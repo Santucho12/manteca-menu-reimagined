@@ -18,4 +18,11 @@ describe('la separación de los grupos de la barra', () => {
     const fuente = readFileSync('src/components/panel/BarraLateral.tsx', 'utf8');
     expect(fuente).toContain('[scrollbar-width:none] [&::-webkit-scrollbar]:hidden');
   });
+
+  // Fuera de una capa, la regla global de las barras le gana a las clases de Tailwind y la barra
+  // lateral seguía mostrando la suya (Santiago, 2026-11-21).
+  it('la regla global de las barras va en la capa base, para que la barra lateral la esconda', () => {
+    const css = readFileSync('src/app/admin/panel.css', 'utf8');
+    expect(css).toMatch(/@layer base \{\s*\*\s*\{\s*scrollbar-width: thin;/);
+  });
 });

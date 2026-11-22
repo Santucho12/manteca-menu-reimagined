@@ -2,7 +2,6 @@
 
 import {
   Calculator,
-  ChevronRight,
   CircleDollarSign,
   Receipt,
   ShoppingBag,
@@ -14,6 +13,7 @@ import {
 import Link from 'next/link';
 import { useState } from 'react';
 import type { Aviso } from '@/lib/inicio/avisos';
+import { cn } from '@/lib/utils';
 import { colorDelAviso } from '@/lib/inicio/colorDelAviso';
 
 const ICONOS: Record<string, LucideIcon> = {
@@ -24,41 +24,42 @@ const ICONOS: Record<string, LucideIcon> = {
   costos: Calculator,
 };
 
-// El ícono de la sección del aviso, en su cuadrado de color (Santiago, 2026-11-21).
-function IconoDelAviso({ enlace }: { enlace: string }) {
+// El ícono de la sección del aviso, sin cuadrado: en rojo suave, para que no pese (Santiago, 2026-11-21).
+function IconoDelAviso({ enlace, grande }: { enlace: string; grande: boolean }) {
   const color = colorDelAviso(enlace);
   const Icono = ICONOS[color.nombre] ?? TriangleAlert;
+  if (!grande) return <Icono size={16} aria-hidden="true" className="shrink-0 text-rose-500" />;
   return (
-    <span
-      aria-hidden="true"
-      className={`grid size-8 shrink-0 place-items-center rounded-lg border ${color.fondo} ${color.texto} ${color.borde}`}
-    >
-      <Icono size={15} />
+    <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-rose-50 text-rose-600">
+      <Icono size={20} aria-hidden="true" />
     </span>
   );
 }
 
-type Props = { aviso: Aviso; descartar: (aviso: Aviso) => void };
+type Props = {
+  aviso: Aviso;
+  descartar: (aviso: Aviso) => void;
+  /** En la ventana de "Ver todos" cada aviso muestra su detalle. */
+  conDetalle?: boolean;
+};
 
 // Antes de sacar el aviso pregunta si está seguro, en la misma fila (Santiago, 2026-11-20).
 function Confirmar({ si, no }: { si: () => void; no: () => void }) {
   return (
-    <div className="flex items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-5 py-3 text-sm">
-      <span className="font-bold text-rose-800">
-        ¿Seguro que querés eliminar este aviso por hoy?
-      </span>
-      <span className="flex shrink-0 gap-2">
+    <div className="flex items-center justify-between gap-3 rounded-lg bg-rose-50 px-3 py-2 text-sm">
+      <span className="font-semibold text-rose-800">¿Eliminar este aviso por hoy?</span>
+      <span className="flex shrink-0 gap-1.5">
         <button
           type="button"
           onClick={no}
-          className="h-8 rounded-lg px-3 text-xs font-bold text-muted-foreground hover:bg-white"
+          className="h-7 rounded-md px-2.5 text-xs font-bold text-muted-foreground hover:bg-white"
         >
           Cancelar
         </button>
         <button
           type="button"
           onClick={si}
-          className="h-8 rounded-lg bg-rose-600 px-3 text-xs font-bold text-white hover:bg-rose-700"
+          className="h-7 rounded-md bg-rose-600 px-2.5 text-xs font-bold text-white hover:bg-rose-700"
         >
           Eliminar
         </button>
@@ -67,8 +68,8 @@ function Confirmar({ si, no }: { si: () => void; no: () => void }) {
   );
 }
 
-/** Un aviso que lleva a donde se resuelve; el tacho lo saca por hoy, después de confirmar. */
-export function FilaDeAviso({ aviso, descartar }: Props) {
+/** Un aviso que lleva a donde se resuelve: toda la fila es el enlace; el tacho lo saca por hoy. */
+export function FilaDeAviso({ aviso, descartar, conDetalle = false }: Props) {
   const [confirmando, setConfirmando] = useState(false);
   if (confirmando) {
     return (
@@ -78,23 +79,39 @@ export function FilaDeAviso({ aviso, descartar }: Props) {
     );
   }
   return (
-    <li className="relative">
+    <li className="group relative">
       <Link
         href={aviso.enlace}
-        className="group flex items-center justify-between gap-3 rounded-xl border border-border bg-white/60 py-3 pl-3 pr-12 text-sm font-bold hover:bg-white hover:border-slate-300 hover:shadow-xl hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200"
+        className={cn(
+          'flex items-center gap-3 rounded-lg py-2.5 pl-2 pr-10 text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-50',
+          conDetalle &&
+            'gap-4 rounded-2xl border border-slate-200 bg-white py-3.5 pl-4 pr-14 text-base font-bold shadow-xs hover:border-slate-300 hover:shadow-md',
+        )}
       >
-        <IconoDelAviso enlace={aviso.enlace} />
-        <span className="min-w-0 flex-1">{aviso.texto}</span>
-        <span className="shrink-0 h-6 w-6 rounded-full bg-secondary text-muted-foreground flex items-center justify-center transition-all duration-200 group-hover:bg-rose-600 group-hover:text-white">
-          <ChevronRight size={13} aria-hidden="true" />
+        <IconoDelAviso enlace={aviso.enlace} grande={conDetalle} />
+        <span className="min-w-0 flex-1">
+          {aviso.texto}
+          {conDetalle && aviso.detalle ? (
+            <span className="mt-1 block text-sm font-medium text-muted-foreground">
+              {aviso.detalle}
+            </span>
+          ) : null}
         </span>
+        {conDetalle && aviso.accion ? (
+          <span className="w-36 shrink-0 rounded-full bg-rose-600 px-4 py-2 text-center text-sm font-bold text-white shadow-sm transition-colors group-hover:bg-rose-700">
+            {aviso.accion}
+          </span>
+        ) : null}
       </Link>
       <button
         type="button"
         aria-label={`Eliminar el aviso: ${aviso.texto}`}
         title="Eliminar por hoy"
         onClick={() => setConfirmando(true)}
-        className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-muted-foreground hover:bg-rose-50 hover:text-rose-600"
+        className={cn(
+          'absolute right-1.5 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-slate-400 transition-opacity hover:bg-rose-50 hover:text-rose-600 focus-visible:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100',
+          conDetalle && 'right-3',
+        )}
       >
         <Trash2 size={15} aria-hidden="true" />
       </button>

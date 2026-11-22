@@ -14,6 +14,7 @@ import {
 import { CartelDelMes } from './CartelDelMes';
 import { TOOLTIP_DE_BARRAS } from './estiloDelTooltip';
 import { pesosCortos } from '@/lib/reportes/ejeCorto';
+import { etiquetasDelEje } from '@/lib/reportes/ejeDeMeses';
 import { etiquetaDe } from '@/lib/reportes/agrupar';
 import type { ResultadoDelMes } from '@/lib/reportes/resultado';
 
@@ -64,6 +65,8 @@ export function GraficoPorMes({ datos, alto = 'h-72', mesEnCurso }: Props) {
             {...EJE}
             height={enCurso ? 36 : 30}
             tickLine={false}
+            ticks={etiquetasDelEje(meses)}
+            interval={0}
             tick={<TickDelMes enCurso={enCurso} />}
           />
           <YAxis

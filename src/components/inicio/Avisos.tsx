@@ -10,7 +10,7 @@ import { VerTodosLosAvisos } from './VerTodosLosAvisos';
 
 /** Solo aparece si hay algo que atender; cada aviso lleva a donde se resuelve. */
 export function Avisos({ avisos }: { avisos: Aviso[] }) {
-  const { quedan, descartar } = useDescartados(avisos);
+  const { quedan, descartar, descartarTodos } = useDescartados(avisos);
   if (quedan.length === 0) return null;
   const { visibles, ocultos } = avisosALaVista(quedan);
   return (
@@ -28,13 +28,18 @@ export function Avisos({ avisos }: { avisos: Aviso[] }) {
           {quedan.length}
         </span>
       </h2>
-      <ul className="flex-1 min-h-0 flex flex-col gap-2.5 p-5">
+      <ul className="flex-1 min-h-0 flex flex-col gap-2 px-3 py-2">
         {visibles.map((aviso) => (
           <FilaDeAviso key={aviso.texto} aviso={aviso} descartar={descartar} />
         ))}
       </ul>
       {ocultos > 0 ? (
-        <VerTodosLosAvisos avisos={quedan} ocultos={ocultos} descartar={descartar} />
+        <VerTodosLosAvisos
+          avisos={quedan}
+          ocultos={ocultos}
+          descartar={descartar}
+          descartarTodos={descartarTodos}
+        />
       ) : null}
     </section>
   );

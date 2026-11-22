@@ -57,7 +57,7 @@ function FilaDeProducto({ producto, posicion, ancho }: PropsDeFila) {
         </div>
         <div aria-hidden="true" className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
           <div
-            className={`h-full rounded-full transition-colors duration-300 ${colorDeBarra(posicion)}`}
+            className={`h-full rounded-full transition-colors duration-300 ${colorDeBarra()}`}
             style={{ width: `${ancho}%` }}
           />
         </div>
