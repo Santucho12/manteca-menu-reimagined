@@ -11,8 +11,8 @@ Registrar todo lo que sale, para que el resultado del mes (ventas menos gastos) 
 
 ## Quién lo usa
 
-Solo Admin. Caja no entra a este módulo: anota en su cierre lo que pagó con la caja, y eso
-llega acá como un gasto sin clasificar.
+Solo Admin. Caja no entra a este módulo: anota lo que pagó con la caja, en el momento («Turno abierto») o
+en su cierre, y eso llega acá como un gasto, con la categoría que eligió (pedido 105).
 
 ## Datos de un gasto
 
@@ -23,7 +23,7 @@ llega acá como un gasto sin clasificar.
 | Monto | Obligatorio, mayor que cero |
 | Descripción | Opcional |
 | Proveedor | Solo en las categorías que lo piden (Mercadería arranca pidiéndolo), y ahí es obligatorio |
-| Medio de pago | Efectivo de la caja (solo desde un cierre), efectivo fuera de la caja, transferencia, tarjeta, cheque u otro |
+| Medio de pago | Efectivo de la caja (solo desde la caja: lo anotado en el turno o un cierre), efectivo fuera de la caja, transferencia, tarjeta, cheque u otro |
 | Número de comprobante | Texto, opcional. No se adjuntan fotos |
 
 ## Categorías
@@ -34,8 +34,9 @@ El admin puede sumar, renombrar y desactivar categorías.
 Mercadería es la compra de insumos y de productos de reventa. En esta fase se carga como
 gasto (`docs/producto.md`).
 
-Existe además **Sin clasificar**, que usa el sistema para los gastos que vienen de un
-cierre. No se puede elegir a mano ni desactivar.
+Existe además **Sin clasificar**, que usa el sistema para los gastos de un cierre que no traen
+categoría (los de antes del pedido 105). No se puede elegir a mano ni desactivar; los gastos
+que Caja anota ahora llevan la categoría que eligió.
 
 ## Gastos fijos
 
@@ -104,8 +105,9 @@ Editar, "Próximo pago" con el calendario, pausar y reactivar, y los últimos se
 1. Un gasto no se borra: se anula, con motivo obligatorio. Lo anulado no cuenta en ningún
    total y sigue en el historial.
 2. Un gasto se puede editar, y queda el valor anterior y el nuevo.
-3. A un gasto que vino de un cierre no se le puede cambiar el monto ni el medio de pago:
-   cambiaría la caja. Sí la categoría, el proveedor y la descripción.
+3. A un gasto de la caja (de un cierre o anotado en el turno) no se le puede cambiar el monto,
+   la fecha ni el medio de pago, ni se anula suelto: cambiaría la caja. Se corrige desde la caja
+   o editando el cierre. Sí la categoría, el proveedor y la descripción.
 4. Un gasto sin clasificar cuenta en el resultado desde que se crea.
 5. Un fijo no se genera dos veces para el mismo período.
 6. Un fijo pausado deja de generar. Los gastos que ya generó quedan.
@@ -145,7 +147,8 @@ Editar, "Próximo pago" con el calendario, pausar y reactivar, y los últimos se
 - Se desactiva la categoría o el proveedor de algo por pagar: se paga igual.
 - Se carga un gasto con fecha de un mes anterior: cuenta en ese mes y cambia su resultado.
 - Doble clic en "Guardar": no crea dos gastos.
-- Se anula el cierre del que vino un gasto: se define en el módulo de Cierres.
+- Se anula el cierre del que vino un gasto: se define en el módulo de Cierres (un gasto anotado en
+  el momento sigue siendo gasto; uno agregado al cerrar queda anulado).
 
 ## Qué queda en la auditoría
 
@@ -182,7 +185,7 @@ Editar, "Próximo pago" con el calendario, pausar y reactivar, y los últimos se
 | Por pagar | Se anota con "¿Ya lo pagaste? Todavía no", se ve en Próximos pagos y cuenta al pagarse, en la fecha del pago (Santiago, 2026-10-28) |
 | Marcar pagado | Una ventana con fecha, monto y medio ya completos, para confirmar o corregir (Santiago, 2026-10-28) |
 | Frecuencia | Mensual, bimestral y anual |
-| Gastos pagados con la caja | Caja los anota en el cierre; el admin los clasifica |
+| Gastos pagados con la caja | Caja los anota en el momento o en el cierre, con su categoría; el admin cambia la categoría o suma el proveedor |
 | Corregir un gasto | Se edita, con auditoría |
 
 ## Parte técnica
@@ -210,7 +213,9 @@ Construido el 2026-10-08 (pedido 27). El detalle está en
   y `/admin/gastos/categorias`.
 
 Con el módulo de Cierres (pedido 28) llegan los gastos pagados con la caja: entran en "Sin
-clasificar", marcados "De caja", y la regla 3 quedó en la base (`PC305` y `PC306`).
+clasificar", marcados "De caja", y la regla 3 quedó en la base (`PC305` y `PC306`). Desde el pedido
+105 entran con la categoría que se eligió, con su turno ("De caja · Mediodía 21/11"), y los que se
+anotan en el momento aparecen acá antes de que exista el cierre del turno.
 
 Pedido 58 (2026-10-27): la pantalla se rehízo (diseño en
 `docs/superpowers/specs/2026-10-27-gastos-desde-cero-design.md`). En la base,

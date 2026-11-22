@@ -22,6 +22,9 @@ en una pantalla de este alcance, manda esta.
 de su archivo. Si una pieza nueva hace falta en más de una pantalla, sale a
 `src/components/panel/` o a `estilos.ts`, no se repite a mano.
 
+**Nunca el ícono de destellos** (`Sparkles`, `WandSparkles` de lucide): Santiago no lo quiere ver
+en ninguna parte del sistema (2026-11-21). Lo controla `tests/iconos-prohibidos.test.ts`.
+
 ## El clima
 
 - **Fondo de la pantalla** gris muy claro (`bg-background`, `#f9fafb`); **todo lo que se lee va en

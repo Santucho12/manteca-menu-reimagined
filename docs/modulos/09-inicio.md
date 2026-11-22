@@ -20,7 +20,8 @@ Caja no ve Inicio: entra directo a cargar su cierre. Un invitado ve la pantalla 
 
 ### 1. Lo que requiere acción
 
-Aparece solo si hay algo pendiente. Cada aviso lleva a la pantalla donde se resuelve.
+Se llama «Para atender». Aparece solo si hay algo pendiente. Cada aviso lleva a la pantalla
+donde se resuelve.
 
 | Aviso | Lleva a |
 |---|---|
@@ -29,16 +30,35 @@ Aparece solo si hay algo pendiente. Cada aviso lleva a la pantalla donde se resu
 | Personas que esperan un rol | Usuarios |
 | Gastos sin clasificar | Gastos |
 | Pagos vencidos o que vencen esta semana | Gastos (Próximos pagos) |
-| Las ventas no se sincronizan desde hace más de un día | Ventas |
+| Productos debajo del margen mínimo (pedido 87) | Costos |
+| Descuentos de hoy de 30 % o más (pedido 102) | Ventas |
+| Ventas de hoy editadas después de cobrarlas (pedido 102) | Ventas |
+| Productos de hoy cobrados por debajo del precio del menú (pedido 104) | La venta, o Ventas si son varias |
+| Ventas de hoy de 5 veces o más el ticket promedio de los últimos 30 días (pedido 104) | La venta, o Ventas si son varias |
+
+El aviso de Fudo («las ventas no se sincronizan») se sacó con el pedido 89: las ventas se cargan
+al cobrar.
+
+- **La lista** (Santiago, 2026-11-21): renglones sin cajas, con el ícono de su sección en rojo; toda
+  la fila es el enlace. En la tarjeta entran 5 avisos.
+- **Ver todos** abre una ventana con la lista entera, agrupada por sección (Caja, Gastos, Ventas de
+  hoy, Usuarios y Costos), con el detalle de cada aviso, su botón y una pastilla por sección para
+  filtrar.
+- **El tacho** elimina un aviso por hoy, después de preguntar en la misma fila. En la ventana,
+  «Eliminar todos por hoy» los saca a todos. Vale solo en ese equipo y hasta el día siguiente:
+  si lo que lo causa sigue, vuelve. También vuelve si cambia su número (de 3 a 4 gastos).
+- **El menú lateral** descuenta de cada sección el número de los avisos eliminados hoy (pedido
+  102).
 
 ### 2. Los números del mes
 
-Ventas, gastos, balance y ticket promedio del mes en curso.
+Ventas, gastos, balance y ticket promedio del mes en curso, del 1 a hoy. Al pie, cada tarjeta
+dice de dónde sale su número: «Cobrado del 1 a hoy», «Pagado del 1 a hoy», «Ventas menos
+gastos» y «Por venta cobrada».
 
-Cada uno se compara con **los mismos días del mes anterior**: el día 12 compara del 1 al 12
-de este mes contra del 1 al 12 del anterior. Muestra la variación en porcentaje, en verde si
-mejora y en rojo si empeora, con una flecha que dice si subió o bajó. En gastos, bajar es
-mejorar (Santiago, 2026-10-27).
+La variación contra los mismos días del mes anterior (con su flecha, en verde si mejoraba y en
+rojo si empeoraba) se sacó de las tarjetas: Santiago pidió esa descripción en su lugar
+(2026-11-19, pedido 102). El cálculo sigue en `numerosDelMes`.
 
 Al lado de los avisos va el bloque oscuro de ventas del mes: lo vendido, los gastos y el
 balance, con una barra de avance que dice qué parte de las ventas queda como balance.
@@ -52,8 +72,9 @@ Un mes con ventas y sin gastos cargados muestra solo las ventas, sin balance.
 
 ### 4. Más vendidos
 
-Los 5 productos que más plata dejaron en el mes, con la cantidad vendida al lado y medallas
-de oro, plata y bronce para los tres primeros. La nota que aclaraba las ventas del Excel de
+Los 5 productos que más plata dejaron en el mes, con la cantidad vendida al lado, una barra
+que compara cada uno con el primero y medallas de oro, plata y bronce para los tres primeros
+(pedido 102). La nota que aclaraba las ventas del Excel de
 Fudo, sin productos (pedido 85), se sacó en el pedido 89: toda venta tiene sus productos.
 
 ### 5. Esta semana contra la anterior
@@ -77,7 +98,11 @@ porcentaje de cada una.
 4. Las ventas se cargan al cobrar (pedido 89): los números están al día. El "Ventas de Fudo
    cargadas hasta" del pedido 84 se sacó.
 5. Los avisos no se guardan ni se marcan como vistos: se calculan al abrir la pantalla y
-   desaparecen solos cuando se resuelve lo que los causa.
+   desaparecen solos cuando se resuelve lo que los causa. El tacho solo los esconde por hoy y
+   en ese equipo: se guarda en el navegador, no en la base. Guardar un aviso como resuelto sería
+   el centro de avisos, que es de la segunda fase.
+5. bis. Un cierre con diferencia avisa mientras sea de la última semana; se va antes si se
+   corrige o se anula. No se marca como revisado: «Revisado» se sacó el 2026-10-28.
 6. Las ventas de productos sin vincular (solo pudo haberlas de Fudo) cuentan en los números del
    mes y no aparecen entre los más vendidos.
 7. Todo cierre tiene resultado desde que se guarda: "Esperando ventas" se sacó en el pedido 89.
@@ -97,8 +122,9 @@ porcentaje de cada una.
 - Filtros y elección de fechas.
 - Ventas del día en vivo, al minuto.
 - Productos más rentables, mermas del mes y valor del stock.
-- Avisos de stock bajo y de margen bajo.
-- El centro de avisos: avisos guardados, con estado visto o eliminado.
+- Avisos de stock bajo. El de margen bajo está desde que Costos entró a la primera fase
+  (pedido 87).
+- El centro de avisos: avisos guardados, con estado visto, resuelto o eliminado.
 
 ## Dónde se aparta de la propuesta
 
@@ -106,7 +132,8 @@ porcentaje de cada una.
 |---|---|---|
 | KPI de margen | Balance: ventas menos gastos | Sin costos por producto no hay margen |
 | Más rentables, mermas y valor del stock | No están | Dependen de Costos, Producción y Stock |
-| Alertas de stock bajo y de margen bajo | No están | Dependen de Stock y de Costos |
+| Alertas de stock bajo | No están | Dependen de Stock |
+| Alertas de margen bajo | Están | Costos entró a la primera fase por excepción (pedido 87) |
 
 Falta reflejarlo en `PROPUESTA.md`, con el texto que defina Santiago.
 
@@ -114,7 +141,8 @@ Falta reflejarlo en `PROPUESTA.md`, con el texto que defina Santiago.
 
 | Tema | Decisión |
 |---|---|
-| Período | El mes en curso contra los mismos días del mes anterior |
+| Período | El mes en curso, del 1 a hoy. La comparación contra los mismos días del mes anterior se sacó de las tarjetas (2026-11-19, pedido 102) |
+| Avisos | Se eliminan por hoy con el tacho; no se guardan como resueltos (2026-11-20 y 21, pedido 102) |
 | Orden | Primero lo que requiere acción, después los números |
 | Más vendidos | Los 5 que más plata dejaron, con la cantidad al lado |
 | Gráfico | Los últimos 4 meses, ampliable a todo el año (antes, 12 meses fijos) |
@@ -141,6 +169,29 @@ Construido el 2026-10-12 (pedido 33). Diseño en `docs/superpowers/specs/2026-10
 | Personas esperando un rol | `contarPendientes` | `/admin/usuarios?estado=pendientes` |
 | Gastos sin clasificar | Gastos sin anular de la categoría de sistema | `/admin/gastos` (Para clasificar, de cualquier mes; pedido 58) |
 | Pagos vencidos o que vencen esta semana | Lo mismo que lista Próximos pagos: vencido antes de hoy, o de hoy a 6 días; un fijo con su por pagar ya generado cuenta una vez (pedido 85) | `/admin/gastos`, con `?pagar=` si es uno solo |
+| Productos debajo del margen mínimo | Productos con alguna presentación cuya ganancia, sobre su precio, queda debajo del margen mínimo de Costos; sin costo calculado no cuenta (pedido 87) | `/admin/costos` |
+| Descuentos grandes | Ventas de hoy sin anular con un descuento del 30 % o más de lo que sumaban (pedido 102) | `/admin/ventas` |
+| Ventas editadas | Ventas de hoy sin anular marcadas como editadas (pedido 102) | `/admin/ventas` |
+| Precios bajados a mano | Renglones de las ventas de hoy sin anular, con el precio cambiado a mano y más bajo que el que tiene hoy el menú para ese producto en esa forma; los cambiados para arriba (Pedidos Ya) no cuentan, y lo que ya no está en el menú no se compara (pedido 104) | La venta si es una sola; si no, `/admin/ventas` |
+| Ventas fuera de lo normal | Ventas de hoy sin anular de 5 veces o más el ticket promedio de los 30 días anteriores (`reporte_ventas_por_dia`, el cálculo de Reportes); con menos de 20 ventas en esos días no avisa (pedido 104) | La venta si es una sola; si no, `/admin/ventas` |
+
+Los avisos de descuentos y editadas los cuenta `ventasParaAvisar`: «hoy» va de las 03:00 UTC de
+hoy a las de mañana, el día en Argentina. Los del pedido 104 los leen `lecturasDeVentas`
+(`avisosNuevosDeVentas`) y los arman `preciosBajados` y `fueraDeLoNormal`. El precio del menú sale
+de `catalogo_para_vender()`, que se lee solo si hoy hubo precios cambiados: la venta no guarda el
+precio del menú de ese momento, así que un precio del menú cambiado en el día compara contra el
+nuevo. El número de Ventas del menú lateral suma estos dos avisos.
+
+### Para atender, la lista y «Ver todos» (pedido 102)
+
+- `avisosALaVista`: los 5 de la tarjeta, los eliminados de hoy (`Descartados`, con el día, los
+  textos y lo que resta cada sección del menú lateral) y `sinDescartados`.
+- `useDescartados`: los guarda en `localStorage` (`manteca.avisosDescartados.v2`) y avisa al menú
+  lateral con un evento. Si el navegador no deja guardar, el aviso vuelve al recargar.
+- `gruposDeAvisos`: la ventana agrupada por sección, en el orden Caja, Gastos, Ventas de hoy,
+  Usuarios, Costos y Otros.
+- Componentes: `Avisos`, `FilaDeAviso` (el tacho con su pregunta), `VerTodosLosAvisos` y
+  `VentanaDeAvisos` (las pastillas por sección y «Eliminar todos por hoy»).
 
 ### Código
 

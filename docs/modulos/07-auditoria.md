@@ -42,8 +42,15 @@ No se registran los ingresos al sistema ni las consultas. Nunca se guarda una co
 ### Auditoría (`/admin/auditoria`)
 
 - Lista de lo que pasó, de lo más nuevo a lo más viejo.
-- Filtros por persona, fechas, módulo y tipo de acción. La lista está paginada.
-- Al abrir un registro se ve el valor anterior y el nuevo.
+- Lo que se carga junto es una sola tarjeta: una venta con lo que llevó y cómo se pagó, un cierre
+  con sus retiros, ingresos, gastos y tipos de venta. El alta de esas partes no se lista aparte (se
+  siguen guardando); sus cambios y anulaciones sí se ven. Los cambios de un mismo movimiento se
+  cuentan en una sola frase.
+- Filtros por persona, fechas y módulo (el de tipo de acción se sacó, 2026-11-22). La lista está paginada.
+- Al abrir un registro se ve una frase que dice qué pasó («Ana anuló: Venta. Motivo: error de carga»), el
+  valor anterior y el nuevo de cada campo, y el motivo si lo hay (2026-11-22, pedido 107).
+- Cada movimiento de la lista lleva debajo sus datos: lo cargado o de qué a qué cambió. El detalle
+  tiene un bloque «Qué hizo» que lo cuenta en frases con los datos (pedido 107).
 - Desde un registro se puede ir al dato afectado.
 
 ### En cada ficha del sistema
@@ -69,7 +76,7 @@ entrar a Auditoría. La historia completa de ese dato se ve en Auditoría, filtr
 ## Fuera de alcance
 
 - Registrar ingresos, salidas y consultas.
-- Historial propio dentro de cada ficha.
+- Historial propio dentro de cada ficha (salvo el de ediciones de una venta).
 - Exportar la auditoría.
 - Deshacer un cambio desde la auditoría.
 
@@ -79,6 +86,11 @@ entrar a Auditoría. La historia completa de ese dato se ve en Auditoría, filtr
 |---|---|
 | Cómo se consulta | Una pantalla con todo, filtrable |
 | Ingresos al sistema | No se registran |
+
+## Diccionario (pedido 107)
+
+El diccionario cubre todas las tablas que audita un trigger, con su módulo en el filtro, y todas
+sus columnas con nombre en español; hay un test que lo comprueba.
 
 ## Parte técnica
 

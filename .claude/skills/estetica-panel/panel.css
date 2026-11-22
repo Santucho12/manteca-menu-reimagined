@@ -285,3 +285,76 @@ input[type='date']::-webkit-calendar-picker-indicator:hover {
   opacity: 1;
   background-color: color-mix(in srgb, var(--color-primary) 10%, transparent);
 }
+
+/*
+ * La lista de los desplegables de los filtros, con la estética del panel (Santiago, 2026-11-21).
+ * base-select deja estilar la lista del <select> sin cambiar lo que es: un select de verdad.
+ * Donde el navegador no lo entiende, queda la lista común.
+ */
+@supports (appearance: base-select) {
+  .selector-del-panel,
+  .selector-del-panel::picker(select) {
+    appearance: base-select;
+  }
+  .selector-del-panel {
+    border: 0;
+    padding: 0 1.25rem 0 0;
+  }
+  .selector-del-panel::picker-icon {
+    display: none;
+  }
+  .selector-del-panel::picker(select) {
+    margin-top: 0.5rem;
+    padding: 0.375rem;
+    min-width: anchor-size(width);
+    background: #fff;
+    border: 1px solid var(--color-slate-200);
+    border-radius: 1rem;
+    box-shadow: 0 18px 40px -12px rgb(15 23 42 / 0.25);
+  }
+  .selector-del-panel option {
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.625rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--color-slate-700);
+    cursor: pointer;
+  }
+  .selector-del-panel option::checkmark {
+    display: none;
+  }
+  .selector-del-panel option:hover,
+  .selector-del-panel option:focus-visible {
+    background: var(--color-slate-100);
+  }
+  .selector-del-panel option:checked {
+    background: var(--color-slate-900);
+    color: #fff;
+  }
+}
+
+/*
+ * Todas las barras de desplazamiento del panel: finas, discretas y sin flechas (Santiago, 2026-11-21).
+ * Van en la capa base para que una pantalla pueda esconder la suya con una clase: fuera de una
+ * capa le ganaban a las clases de Tailwind, y la barra lateral mostraba la suya aunque la
+ * escondiera (Santiago no la quiere ver, 2026-11-21).
+ */
+@layer base {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-slate-300) transparent;
+  }
+  *::-webkit-scrollbar {
+    width: 8px;
+  }
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  *::-webkit-scrollbar-thumb {
+    background: var(--color-slate-300);
+    border-radius: 9999px;
+  }
+  *::-webkit-scrollbar-thumb:hover {
+    background: var(--color-slate-400);
+  }
+}

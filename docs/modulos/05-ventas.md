@@ -3,8 +3,9 @@
 Módulo 10 de `PROPUESTA.md`. Sexto paso del orden de construcción.
 
 Este archivo tiene dos partes. La definición funcional dice qué hace el módulo: se acordó con
-Santiago el 2026-10-06 y se rehízo el 2026-11-18, cuando Manteca dejó Fudo (pedido 89). La
-parte técnica se escribe al construirlo.
+Santiago el 2026-10-06, se rehízo el 2026-11-18, cuando Manteca dejó Fudo (pedido 89), y se puso
+al día el 2026-11-21 con lo que Santiago decidió en el pedido 102. La parte técnica se escribe al
+construirlo.
 
 ## Para qué
 
@@ -15,73 +16,79 @@ entró y calcular lo que debería haber en la caja.
 
 | Quién | Qué hace acá |
 |---|---|
-| Caja | Vende en el mostrador. No ve las ventas ni lo vendido en el día, y no anula |
-| Admin | Vende en el mostrador, carga ventas a mano, ve todas y las anula |
+| Caja | Vende en el mostrador. No ve lo vendido en el día, para contar la caja a ciegas, y no anula. Por excepción, ve en Ventas las ventas de los últimos 30 minutos, sin filtros ni totales, y puede editarlas en ese tiempo, con motivo (Santiago, 2026-11-20, pedido 102) |
+| Admin | Vende en el mostrador, ve todas las ventas, las edita y las anula |
 
 ## De dónde salen las ventas
 
-| Origen | Quién y cuándo |
-|---|---|
-| Mostrador | Caja o el admin, en el momento de cobrar, desde Vender |
-| A mano | El admin: lo que no se cobró en el mostrador (encargos, ventas a comercios, Cheaf) o lo que se vendió sin conexión |
+Todas se cobran en el mostrador, en Vender, en el momento de cobrar: las cobra Caja o el admin.
 
 Manteca dejó Fudo y registra sus ventas acá (Santiago, 2026-11-18). El sistema no factura: la
 facturación sigue fuera del sistema, como antes.
 
+La carga a mano se sacó (Santiago, pedido 102): primero el botón «Cargar venta» y después la
+pantalla `/admin/ventas/nueva`, con su acción. Las ventas viejas cargadas a mano siguen en la
+lista, como están.
+
 ## Vender en el mostrador
 
 Pantalla `/admin/vender`, pensada para una pantalla táctil de computadora o tablet. También anda
-en el celular.
+en el celular. A la izquierda, lo que se vende; a la derecha, la cuenta del cliente.
 
-- **Productos.** Arriba, las categorías del menú en su orden; abajo, sus productos activos como
-  botones grandes, se muestren o no en la carta (el agua se vende aunque no esté en la carta).
-  Un producto con una sola forma de venta se suma de un toque; con varias (Docena, Media docena,
-  Unidad), el toque muestra cada una con su precio.
-- **Ticket.** Cada renglón con el producto, la forma de venta, la cantidad (con − y +) y el
-  subtotal, y el total abajo. Se puede sacar un renglón o vaciar el ticket.
-- **Cobrar.** Se elige el medio: efectivo, débito, crédito, QR o transferencia. "Pagar con dos
-  medios" suma un segundo medio: se escribe cuánto va con el primero y el resto va con el
-  segundo. Con efectivo se puede escribir con cuánto paga el cliente, y la pantalla muestra el
-  vuelto.
-- **Al guardar,** avisa "Venta guardada" con el total (y el vuelto, si hay) y deja el ticket
-  vacío para la próxima.
-- **Sin conexión,** avisa que no se pudo guardar y el ticket queda como estaba, para volver a
-  probar. Si no vuelve, se anota en papel y el admin la carga a mano después, con su fecha.
+- **Productos.** Arriba, un buscador y las categorías del menú en su orden; abajo, los productos
+  activos de la categoría, se muestren o no en la carta (el agua se vende aunque no esté en la
+  carta). Cada producto muestra sus formas de venta con su precio (Docena, Media docena, Unidad):
+  un toque suma una. Lo que ya está en la cuenta se pinta distinto.
+- **Por peso** (pedido 102). Lo que se vende por peso abre la balanza: viene el peso de la forma,
+  se cambia con − y + de a 50 g, escribiéndolo o con un atajo (100, 250, 500 g o 1 kg), y se
+  cobra en proporción. Tocando el peso en la cuenta, se vuelve a pesar.
+- **Docena variada** (pedido 102). Las facturas sueltas de una categoría se juntan: cada 12 se
+  cobra la docena y, si sobran 6 o más, la media docena, aunque sean distintas, solo si así sale
+  menos. En la cuenta dicen «por cantidad», con el desglose y cuánto se ahorra.
+- **Surtidas** (pedido 102). Una tarjeta para cobrar Docena, Media docena o Unidad de una
+  categoría sin elegir cuáles, que se arman después de cobrar. Está oculta por ahora (Santiago,
+  2026-11-20) y vuelve con `MOSTRAR_SURTIDAS` en `src/lib/vender/catalogo.ts`. Si vuelve, hay que
+  rehacer la ventana para armarlas: se borró con el frente anterior.
+- **La cuenta.** Cada renglón con el producto, la forma, la cantidad (con − y +) y el subtotal, y
+  el total abajo. Se puede sacar un renglón. «Cambiar precio» le pone otro precio a un producto,
+  con motivo (pedido 102).
+- **Cobrar** abre una ventana con el total a la vista:
+  - el tipo de venta, que viene Local;
+  - el medio: efectivo, débito, crédito, QR o transferencia. «Paga con dos medios» suma un
+    segundo medio: se escribe cuánto va con el primero y el resto va con el segundo;
+  - «Hacer un descuento»: por porcentaje, por monto fijo o escribiendo el total final, con motivo
+    (pedido 102);
+  - «Confirmar cobro», que la guarda.
+- **Al guardar,** lleva a Ventas. Si hubo efectivo, ahí se abre «Calcular vuelto»: se escribe con
+  cuánto pagó el cliente y muestra el vuelto. Se cierra sola a los 5 segundos si no se la toca
+  (pedido 102).
+- **Sin conexión** (pedido 102), la venta queda en el equipo y se manda sola cuando vuelve
+  internet; arriba avisa cuántas faltan mandar. Al mandarse tarde, toma la fecha y el turno del
+  momento en que llega.
 
 ### Reglas del mostrador
 
-1. El precio es el del menú y lo calcula el servidor. En el mostrador no se cambia ni se hacen
-   descuentos.
-2. Si un precio cambió con el ticket armado, no se cobra: la pantalla avisa cuál cambió y trae
-   los precios nuevos.
+1. El precio es el del menú y lo calcula el servidor. Por excepción de Santiago (pedido 102), se
+   puede cambiar el precio de un producto (una promo, Pedidos Ya) y hacer un descuento, siempre
+   con motivo: queda marcado en la venta («precio a mano») y en Auditoría. Un precio a mano no
+   cambia el menú. Pedidos Ya se cobra a mano en cada venta, sin lista de precios propia.
+2. Si un precio del menú cambió con la cuenta armada, no se cobra: la pantalla avisa y trae los
+   precios nuevos.
 3. Se paga con uno o dos medios distintos, cada uno mayor que cero, que suman el total.
 4. La fecha es hoy en Argentina y no se elige.
 5. El tipo de venta viene Local y se puede cambiar, por ejemplo a PedidosYa o Mayorista
    (pedido 90). Lo que se vende en el mostrador se cobra siempre en la caja del local: los
    tipos que no son Local se controlan aparte en el cierre (pedido 99).
-6. Un doble toque en Cobrar guarda una sola venta.
+6. Un doble toque en Confirmar cobro guarda una sola venta.
 6. bis. Cada venta guarda su turno de caja, Mediodía o Noche, y a la hora de cierre de un turno
    el mostrador se traba hasta cargar su cierre o postergarlo (pedido 98, ver
    `06-cierres-de-caja.md`).
 7. Caja no ve lo vendido en el día, ni en total ni por medio: si lo viera, dejaría de contar a
-   ciegas al cerrar la caja (ver `06-cierres-de-caja.md`).
-8. Caja no anula. Si se equivocó, le avisa al admin, que anula la venta con motivo.
+   ciegas al cerrar la caja (ver `06-cierres-de-caja.md`). Solo ve las ventas de los últimos 30
+   minutos, sin totales (pedido 102).
+8. Caja no anula. Si se equivocó, edita la venta en sus 30 minutos o le avisa al admin, que la
+   anula con motivo.
 9. Se vende solo un producto activo con precio en esa forma de venta.
-
-## Ventas cargadas a mano
-
-| Dato | Detalle |
-|---|---|
-| Fecha | Por defecto hoy; no acepta un día futuro |
-| Producto | Del catálogo del sistema |
-| Cantidad | Mayor que cero |
-| Precio | Trae el del menú y se puede cambiar |
-| Medio de pago | Efectivo, débito, crédito, QR o transferencia |
-| Tipo de venta (en el código, canal) | Cheaf, Encargo, Venta a comercios u Otro. El admin puede cambiar la lista |
-| Se cobró en la caja del local | Casilla, sin marcar. Marcada, aparece el turno (viene el abierto de hoy) y la venta suma a lo esperado del cierre de ese turno |
-
-- Suma a los reportes y al resultado como cualquier venta.
-- Se anula con motivo obligatorio. No se edita: se anula y se carga de nuevo.
 
 ## Pantallas
 
@@ -91,53 +98,86 @@ La de "Vender en el mostrador". Para Caja es la primera de su menú; el admin en
 Vender de arriba de Ventas, porque su barra lateral tiene que entrar entera en una pantalla baja
 (pedido 83).
 
-### Ventas (`/admin/ventas`), solo admin
+### Ventas (`/admin/ventas`)
 
-- Lista de ventas con fecha, origen (Mostrador o A mano), quién la cargó, total, medios de pago
-  y estado.
-- Filtros por fechas, origen, medio de pago, tipo de venta (pedido 90) y estado. La lista está
-  paginada.
-- Los totales de arriba siguen a los filtros, también al tipo de venta.
-- Total de lo filtrado.
-- Al abrir una venta se ven sus productos y sus pagos, y se anula con motivo.
+- **El admin** ve todas, de a 25 por página. Cada fila dice la fecha y la hora, el tipo de venta,
+  quién la cobró, el medio, el descuento, el estado (Cerrada o Anulada, y Editada si se editó) y
+  el total. No muestra el origen: el origen es el tipo de venta (Santiago, pedido 102).
+- **Filtros:** el período (arranca en Hoy; Semana, Mes o Personalizado, con calendario;
+  2026-11-21), el medio de pago, el tipo de venta, el empleado y el estado.
+- **Arriba,** Cobrado, Ticket promedio y Anuladas, que siguen a los filtros, y los botones Vender
+  y Tipos de venta.
+- **Caja** ve las de los últimos 30 minutos, sin filtros ni totales (pedido 102).
 
-### Cargar una venta a mano (`/admin/ventas/nueva`), solo admin
+### Una venta (`/admin/ventas/[id]`)
 
-- El formulario de la tabla de arriba.
+- Lo que llevó (producto, cantidad, precio y subtotal), el total y los datos: con qué se cobró (y
+  cuánto con cada medio, si fueron dos), el tipo de venta, si pasó por la caja y quién la cargó.
+- El descuento con su motivo, el precio cambiado a mano y la docena variada como precio por
+  cantidad.
+- Editar (el admin siempre y Caja en sus 30 minutos) y Anular (solo el admin). Una anulada lo dice
+  arriba, con el motivo.
+
+### Editar una venta (`/admin/ventas/[id]/editar`)
+
+El mostrador con la venta cargada: se cambian los productos, las cantidades, los precios, el tipo
+de venta, el medio y el descuento, con motivo (pedido 102).
+
+### Tipos de venta (`/admin/ventas/canales`)
+
+Se suman, se ordenan arrastrando (es el orden de los botones de Vender; pedido 102), se prenden o
+apagan, se renombran y se borran si nunca se usaron. Local no se renombra, no se apaga ni se borra.
 
 ## Reglas
 
 1. "El día" de una venta es el día calendario en Argentina en que se cobró.
 2. Lo anulado no cuenta en ningún total y sigue visible.
-3. Una venta no se edita: se anula con motivo y se carga de nuevo.
-4. Lo esperado de la caja suma solo lo cobrado en la caja del local: todo lo del mostrador y lo
-   cargado a mano con la casilla marcada.
-5. Si cambian las ventas de un día (se carga o se anula una), el resultado del cierre de ese día
+3. Una venta se edita con motivo (excepción de Santiago a «una venta no se edita», pedido 102): el
+   admin siempre y Caja durante 30 minutos. Queda marcada como Editada, con el motivo, quién y
+   cuándo, y Auditoría guarda cómo estaba y cómo quedó. Se vuelve a calcular con los precios del
+   menú de hoy, salvo los cambiados a mano.
+4. Lo esperado de la caja suma lo cobrado en el mostrador. De las ventas viejas cargadas a mano,
+   suman solo las que se marcaron como cobradas en la caja del local.
+5. Si cambian las ventas de un turno (se cobra, se edita o se anula una), el resultado de su cierre
    cambia solo: se calcula al mostrar.
 
 ## Casos de borde
 
-- Se vende después de cargado el cierre del día: el resultado del cierre cambia y puede quedar
-  con diferencia.
-- Se desactiva un producto con el ticket armado: no se cobra, la pantalla avisa cuál y se saca
-  del ticket.
+- Se vende o se edita una venta después de cargado el cierre de su turno: el resultado del cierre
+  cambia y puede quedar con diferencia.
+- Se desactiva un producto con la cuenta armada: no se cobra, la pantalla avisa cuál y se saca
+  de la cuenta.
 - Un empleado desactivado con ventas: siguen a su nombre.
 - Se cae la conexión justo al cobrar y la venta sí se guardó: el reintento no la duplica.
+- Una venta que esperó sin conexión toma la fecha y el turno de cuando llegó.
 
 ## Qué queda en la auditoría
 
-- Cada venta, del mostrador o a mano: quién, cuándo y todo lo cargado.
+- Cada venta: quién, cuándo y todo lo cobrado, con el precio a mano y el descuento, y sus motivos.
+- Cada edición: cómo estaba, cómo quedó, quién, cuándo y el motivo.
 - Cada anulación, con quién, cuándo y el motivo.
+
+## Avisos en Inicio
+
+De las ventas de hoy salen cuatro avisos de «Para atender»:
+
+- los descuentos de 30 % o más (pedido 102);
+- las ventas editadas después de cobrarlas (pedido 102);
+- los productos cobrados por debajo del precio que tiene hoy el menú, con cualquier baja y su
+  motivo (pedido 104);
+- las ventas de 5 veces o más el ticket promedio de los últimos 30 días, si en esos días hubo al
+  menos 20 ventas (pedido 104).
+
+Ver `09-inicio.md`.
 
 ## Fuera de alcance
 
 - Facturar o emitir comprobantes.
-- Descuentos o cambiar el precio en el mostrador.
 - Mesas y pedidos abiertos.
 - Imprimir.
-- Vender sin conexión.
+- Cargar ventas a mano o con otra fecha (se sacó en el pedido 102).
 - Descontar stock.
-- Costo y ganancia de cada venta.
+- El costo y la ganancia de cada venta (la ganancia por producto está en Reportes, pedido 97).
 
 ## Lo que quedó de Fudo
 
@@ -166,11 +206,13 @@ Falta reflejarlo en `PROPUESTA.md`, con el texto que defina Santiago.
 | Historial de Fudo | No se trae: se arranca de cero |
 | Pantalla del mostrador | Táctil, de computadora o tablet |
 | Medios por venta | Uno o dos |
-| Precio en el mostrador | El del menú, sin cambios ni descuentos |
+| Precio en el mostrador | El del menú; con motivo, un precio a mano o un descuento (pedido 102) |
+| Editar una venta | Sí, con motivo: el admin siempre y Caja durante 30 minutos (pedido 102) |
 | Quién anula | Solo el admin, con motivo |
+| Carga a mano | Se sacó (pedido 102) |
+| Origen | No se muestra: el origen es el tipo de venta (pedido 102) |
 | Facturación | Fuera del sistema |
-| Tipos de venta a mano (antes «canales»: Santiago cambió la palabra el 2026-10-28) | Lista inicial que el admin puede cambiar |
-| Precio de venta a mano | Trae el del menú y se puede cambiar |
+| Tipos de venta (antes «canales»: Santiago cambió la palabra el 2026-10-28) | Lista que el admin cambia y ordena; Local es del sistema |
 
 ## Parte técnica
 
@@ -185,12 +227,11 @@ Primera parte construida el 2026-10-11 (pedido 30). El detalle está en
   redondeado a centavos) y el total, y guarda venta, renglones y pago juntos. Rechaza un día
   futuro (`PV301`), una venta sin productos (`PV302`) y un tipo de venta o producto que ya no está
   disponible (`PV303`, `PV304`). Se anula con motivo (`PV306`) y no se cambia después
-  (`PV305`); una de Fudo no se anula (`PV307`).
+  (`PV305`); una de Fudo no se anula (`PV307`). Su pantalla se borró en el pedido 102.
 - **Totales:** `ventas_totales` suma lo cobrado y, aparte, lo cancelado, sin lo anulado; con
   un medio, solo lo pagado con él.
-- **Pantallas:** `/admin/ventas` (filtros, totales, paginada), `/admin/ventas/nueva` (varios
-  productos, el precio del menú editable, el total mientras se escribe), `/admin/ventas/[id]` y
-  `/admin/ventas/canales`.
+- **Pantallas de entonces:** `/admin/ventas`, `/admin/ventas/nueva` (borrada en el pedido 102),
+  `/admin/ventas/[id]` y `/admin/ventas/canales`.
 
 ### El mostrador (pedido 89)
 
@@ -213,8 +254,39 @@ un enum no se usa en la misma transacción) y `20261118120100_vender_en_el_mostr
 - **Sin Fudo:** se sacan `ventas_importar_excel` y sus piezas, `ventas_fudo_cargadas_hasta` y
   `reporte_ventas_sin_detalle`.
 - **Código:** `src/lib/vender/` (ticket, pagos, cobro, catálogo, esquemas, consultas, escritura y
-  los hooks) y `/admin/vender` (`Mostrador`, `CatalogoDelMostrador`, `TicketDelMostrador`,
-  `CobroDelMostrador`, `ElegirMedio`).
+  los hooks). Las pantallas de entonces se reemplazaron con el frente nuevo (ver abajo).
 - **Pruebas:** los puros de `src/lib/vender`, `tests/servicios/vender.base.test.ts`,
   `tests/servicios/caja-con-el-mostrador.base.test.ts`, `tests/rls/vender.base.test.ts` y
   `e2e/vender.spec.ts`.
+
+### Pedido 102 (2026-11-20)
+
+Migraciones aplicadas solo en `mantecatest`; falta pasarlas a la base de pruebas y a la real.
+
+| Migración | Qué hace |
+|---|---|
+| `20261120120000_orden_de_los_tipos_de_venta` | Los tipos de venta se ordenan arrastrando; el orden vale también para Vender |
+| `20261120130000_unidades_y_gramos_de_las_formas` | Cada forma dice cuánto es, en unidades (Docena = 12) o en gramos (Por cuarto = 250) |
+| `20261120140000_cuenta_del_mostrador` | La docena variada y la venta por peso; la cuenta es la de `src/lib/vender/cuenta.ts` |
+| `20261120150000_editar_ventas` | Editar una venta con motivo: `editada`, `motivo_edicion`, `editada_por`, `fecha_edicion` y `ventas_editar`; Caja ve las de los últimos 30 minutos |
+| `20261120160000_descuento_en_el_cobro` | El descuento al cobrar, por porcentaje o por monto, con motivo |
+| `20261120170000_facturas_surtidas` | El renglón surtido, `ventas_por_armar` y `ventas_armar` |
+| `20261120180000_descuento_porcentaje` | El porcentaje del descuento, para mostrarlo |
+| `20261120190000_ventas_por_empleado` | Ventas se filtra por quién la cobró, también en los totales |
+| `20261120200000_precio_a_mano` | El precio a mano y el total final, con motivo (`precio_cambiado`) |
+
+Los avisos de Inicio los cuenta `src/lib/inicio/ventasParaAvisar.ts`.
+
+### El frente nuevo (2026-11-21)
+
+Santiago pidió rehacer el frente desde cero, con la estética de bloques de `src/components/bento/`.
+La lógica y las acciones no cambiaron.
+
+- **Vender:** `Mostrador`, `Catalogo`, `Cuenta`, `LadoDeLaCuenta` (lo comparte el editor),
+  `Balanza`, `Cobro`, `PartesDelCobro` y `SinMandar`.
+- **Ventas:** `PiezasDeVentas` (filtros, tabla y tarjetas del celular), `Vuelto`,
+  `[id]/PartesDeLaVenta` y `[id]/editar/EditorDeVenta`. El período usa `PildoraDePeriodo` y el
+  calendario propio (`Periodo` y `Calendario`, en `src/components/bento/`).
+- **Tipos de venta:** `ListaOrdenable`, `AccionesDeCanal` y `FormularioDeCanal`.
+- **Pruebas:** los tests que miraban el frente anterior se borraron con él. Faltan los del frente
+  nuevo y reescribir el e2e.
