@@ -8,6 +8,7 @@ const DIA = '2026-11-17';
 const venta = (pagos: [Medio, number][]): VentaDeEjemplo => ({
   fecha: DIA,
   cerradaEn: `${DIA}T15:00:00.000Z`,
+  turno: 1,
   renglones: [],
   pagos: pagos.map(([medio, montoCentavos]) => ({ medio, montoCentavos })),
   totalCentavos: pagos.reduce((s, [, monto]) => s + monto, 0),

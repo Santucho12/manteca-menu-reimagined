@@ -37,6 +37,7 @@ function filasDeLaTanda<V extends VentaDeEjemplo>(destino: Destino<V>, tanda: V[
     canal_id: destino.canalDe(venta),
     clave: crypto.randomUUID(),
     en_la_caja: destino.enLaCaja,
+    turno: venta.turno,
     creado_por: destino.creadoPor,
   }));
   return { conId, ventas };
@@ -96,7 +97,7 @@ export async function escribirCierres(caja: Cliente, cierres: CierreDeEjemplo[])
   for (const cierre of cierres) {
     comprobar(
       (await caja.rpc('cierres_guardar', { datos: cierre })).error,
-      `cerrar el ${cierre.fecha}`,
+      `cerrar el ${cierre.fecha} (turno ${cierre.turno})`,
     );
   }
 }

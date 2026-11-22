@@ -44,8 +44,11 @@ const datos = (fecha: string, cambios: Partial<DatosDeCierre> = {}): DatosDeCier
   transferencia: '1.500',
   quedaEnCaja: '8.000',
   comentario: 'Todo normal',
-  retiros: [{ monto: '5.000', quien: 'Dueño' }],
-  gastos: [{ monto: '1.200', descripcion: 'Hielo' }],
+  retiros: [{ monto: '5.000', quien: 'Dueño', movimientoId: '' }],
+  ingresos: [],
+  // Sin categoría elegida, el gasto del cierre queda Sin clasificar, como siempre.
+  gastos: [{ monto: '1.200', descripcion: 'Hielo', categoriaId: '', gastoId: '' }],
+  vistos: [],
   controles: [],
   ...cambios,
 });

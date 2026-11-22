@@ -37,7 +37,9 @@ const datos = (fecha: string, controles: DatosDeCierre['controles']): DatosDeCie
   quedaEnCaja: '10.000',
   comentario: '',
   retiros: [],
+  ingresos: [],
   gastos: [],
+  vistos: [],
   controles,
 });
 

@@ -32,14 +32,22 @@ function diasSinAbrir(azar: Azar, dias: string[]): string[] {
   return [primero, otros[entero(azar, 0, otros.length - 1)]!].sort();
 }
 
+// Un cierre por turno que vendió: el del Mediodía y después el de la Noche.
+function cierresDelDia(azar: Azar, dia: string, ventas: VentaDeEjemplo[]): CierreDeEjemplo[] {
+  return ([1, 2] as const)
+    .map((turno) => ({ turno, deTurno: ventas.filter((v) => v.turno === turno) }))
+    .filter(({ deTurno }) => deTurno.length > 0)
+    .map(({ turno, deTurno }) => cierreDelDia(azar, dia, deTurno, turno));
+}
+
 function delDia(azar: Azar, dia: string, formas: FormaDeEjemplo[], ultimo: boolean) {
   const ventas = ventasDelDia(azar, dia, formas);
-  const cierre = ultimo ? null : cierreDelDia(azar, dia, ventas);
-  return { ventas, cierre, aMano: ventasAManoDelDia(azar, dia, formas) };
+  const cierres = ultimo ? [] : cierresDelDia(azar, dia, ventas);
+  return { ventas, cierres, aMano: ventasAManoDelDia(azar, dia, formas) };
 }
 
 /**
- * Los días hasta ayer: ventas del mostrador y su cierre cada día, salvo dos en que el local no
+ * Los días hasta ayer: ventas del mostrador y sus dos cierres (Mediodía y Noche) cada día, salvo dos en que el local no
  * abrió y ayer, que queda sin cierre para que Inicio lo avise. Más los gastos del período.
  */
 export function planDeEjemplo(
@@ -54,7 +62,7 @@ export function planDeEjemplo(
   const abiertos = dias.filter((d) => !sinAbrir.includes(d));
   const diarios = abiertos.map((d) => delDia(azar, d, formas, d === dias.at(-1)));
   const ventas = diarios.flatMap((d) => d.ventas);
-  const cierres = diarios.flatMap((d) => (d.cierre ? [d.cierre] : []));
+  const cierres = diarios.flatMap((d) => d.cierres);
   const aMano = diarios.flatMap((d) => d.aMano);
   return { dias, sinAbrir, ventas, aMano, cierres, gastos: gastosDelPeriodo(azar, dias) };
 }

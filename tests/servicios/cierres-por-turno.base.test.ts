@@ -49,7 +49,9 @@ const datos = (fecha: string, turno: '1' | '2'): DatosDeCierre => ({
   quedaEnCaja: '10.000',
   comentario: '',
   retiros: [],
+  ingresos: [],
   gastos: [],
+  vistos: [],
   controles: [],
 });
 

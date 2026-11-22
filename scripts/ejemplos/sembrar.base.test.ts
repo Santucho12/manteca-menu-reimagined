@@ -32,7 +32,8 @@ describe('sembrarEjemplos', () => {
     expect(await cuantas('ventas', resumen.localId)).toBe(resumen.ventas);
     expect(await cuantas('cierres_de_caja', resumen.localId)).toBe(resumen.cierres);
     expect(resumen.ventas).toBeGreaterThan(0);
-    expect(resumen.cierres).toBe(6 - 2 - 1);
+    // Dos cierres por día (Mediodía y Noche), salvo los dos días sin abrir y ayer.
+    expect(resumen.cierres).toBe((6 - 2 - 1) * 2);
     const { data: categorias } = await secreto
       .from('categorias')
       .select('id')

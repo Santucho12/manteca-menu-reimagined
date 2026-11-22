@@ -140,9 +140,30 @@ describe('lista y totales', () => {
     });
   });
 
-  it('caja no ve ventas', async () => {
-    const { filas } = await listarVentas(await clienteComo('caja'), filtros(HOY));
+  it('las ventas de un día van de la última a la primera por su hora de cobro', async () => {
+    const dia = diaLibre();
+    // La de la noche se carga primero: ordenar por cuándo se cargó daría el orden al revés.
+    const noche = await sembrarVenta({ fecha: dia, cerradaEn: `${dia}T23:30:00Z` });
+    const manana = await sembrarVenta({ fecha: dia, cerradaEn: `${dia}T13:00:00Z` });
+    ventas.push(noche.id, manana.id);
+    const { filas } = await listarVentas(await clienteComo('admin'), filtros(dia));
+    expect(filas.map((f) => f.id)).toEqual([noche.id, manana.id]);
+  });
+
+  // Caja ve solo las ventas de los últimos 30 minutos (pedido 102); lo anterior, no.
+  it('caja no ve las ventas de hace más de media hora', async () => {
+    const dia = diaLibre();
+    const vieja = await sembrarVenta({ fecha: dia, cerradaEn: `${dia}T13:00:00Z` });
+    ventas.push(vieja.id);
+    const { filas } = await listarVentas(await clienteComo('caja'), filtros(dia));
     expect(filas).toEqual([]);
+  });
+
+  it('caja ve las ventas de los últimos 30 minutos', async () => {
+    const reciente = await sembrarVenta({ fecha: HOY, cerradaEn: new Date().toISOString() });
+    ventas.push(reciente.id);
+    const { filas } = await listarVentas(await clienteComo('caja'), filtros(HOY));
+    expect(filas.map((f) => f.id)).toContain(reciente.id);
   });
 });
 

@@ -13,6 +13,8 @@ export type PagoDeEjemplo = { medio: Medio; montoCentavos: number };
 export type VentaDeEjemplo = {
   fecha: string;
   cerradaEn: string;
+  /** 1 es el Mediodía y 2 la Noche, según la hora a la que se cobró. */
+  turno: 1 | 2;
   renglones: RenglonDeEjemplo[];
   pagos: PagoDeEjemplo[];
   totalCentavos: number;
@@ -54,9 +56,19 @@ function pagosAlAzar(azar: Azar, totalCentavos: number): PagoDeEjemplo[] {
   ];
 }
 
-// Entre las 8 y las 20 de Argentina (UTC-3), guardado en UTC.
+// Hasta las 16 (la hora del cierre del Mediodía) cuenta para el Mediodía; después, para la Noche.
+const MINUTOS_DEL_MEDIODIA = 16 * 60;
+
+/** El turno de una venta por su hora de Argentina (UTC-3). */
+export function turnoDeLaVenta(cerradaEn: string): 1 | 2 {
+  const instante = new Date(Date.parse(cerradaEn) - 180 * 60000);
+  const minutos = instante.getUTCHours() * 60 + instante.getUTCMinutes();
+  return minutos < MINUTOS_DEL_MEDIODIA ? 1 : 2;
+}
+
+// Entre las 8 y las 23 de Argentina (UTC-3), guardado en UTC.
 function horaAlAzar(azar: Azar, dia: string): string {
-  const minutos = entero(azar, 8 * 60, 20 * 60 - 1);
+  const minutos = entero(azar, 8 * 60, 23 * 60 - 1);
   return new Date(Date.parse(`${dia}T00:00:00Z`) + (minutos + 180) * 60000).toISOString();
 }
 
@@ -67,6 +79,7 @@ function ventaAlAzar(azar: Azar, dia: string, formas: FormaDeEjemplo[]): VentaDe
   return {
     fecha: dia,
     cerradaEn,
+    turno: turnoDeLaVenta(cerradaEn),
     renglones,
     pagos: pagosAlAzar(azar, totalCentavos),
     totalCentavos,
@@ -89,7 +102,8 @@ type Tipo = VentaAManoDeEjemplo['tipo'];
 function ventaAMano(dia: string, cerradaEn: string, renglon: RenglonDeEjemplo, tipo: Tipo) {
   const totalCentavos = renglon.precioCentavos * renglon.cantidad;
   const pagos = [{ medio: 'transferencia' as const, montoCentavos: totalCentavos }];
-  return { fecha: dia, cerradaEn, renglones: [renglon], pagos, totalCentavos, tipo };
+  const turno = turnoDeLaVenta(cerradaEn);
+  return { fecha: dia, cerradaEn, turno, renglones: [renglon], pagos, totalCentavos, tipo };
 }
 
 /** A veces, una venta de Cheaf o a comercios del día, de varias docenas, por transferencia. */

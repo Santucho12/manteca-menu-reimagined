@@ -86,6 +86,8 @@ type SemillaDeVenta = {
   origen?: 'manual' | 'fudo' | 'mostrador';
   otroLocal?: boolean;
   fecha?: string;
+  /** La hora de cobro; sin ella, la venta queda sin hora (como las de Fudo). */
+  cerradaEn?: string;
   canalId?: string;
 };
 
@@ -101,6 +103,7 @@ async function filaDeVenta(semilla: SemillaDeVenta) {
     fecha: semilla.fecha ?? '2026-10-05',
     total_centavos: 100000,
     canal_id: semilla.canalId ?? null,
+    ...(semilla.cerradaEn ? { cerrada_en: semilla.cerradaEn } : {}),
   };
 }
 

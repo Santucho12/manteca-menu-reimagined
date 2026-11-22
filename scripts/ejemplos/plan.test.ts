@@ -30,11 +30,26 @@ describe('planDeEjemplo', () => {
     }
   });
 
-  it('ayer tiene ventas y le falta el cierre; los demás días, uno cada uno', () => {
+  it('ayer tiene ventas y le falta el cierre; los demás días, uno al Mediodía y otro a la Noche', () => {
     expect(plan.ventas.some((v) => v.fecha === AYER)).toBe(true);
     expect(plan.cierres.some((c) => c.fecha === AYER)).toBe(false);
     const conCierre = plan.dias.filter((d) => d !== AYER && !plan.sinAbrir.includes(d));
-    expect(plan.cierres.map((c) => c.fecha)).toEqual(conCierre);
+    expect(plan.cierres.map((c) => [c.fecha, c.turno])).toEqual(
+      conCierre.flatMap((d) => [
+        [d, 1],
+        [d, 2],
+      ]),
+    );
+  });
+
+  it('cada venta lleva su turno según la hora, y cada cierre se arma con las de su turno', () => {
+    expect(new Set(plan.ventas.map((v) => v.turno))).toEqual(new Set([1, 2]));
+    const cierre = plan.cierres[0]!;
+    const deSuTurno = plan.ventas.filter(
+      (v) => v.fecha === cierre.fecha && v.turno === cierre.turno,
+    );
+    const efectivo = deSuTurno.flatMap((v) => v.pagos).filter((p) => p.medio === 'efectivo');
+    expect(efectivo.length).toBeGreaterThan(0);
   });
 
   it('las ventas a mano no pasan por la caja: los cierres cuadran solo con las del mostrador', () => {

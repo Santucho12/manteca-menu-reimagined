@@ -70,3 +70,12 @@ describe('ventasAManoDelDia', () => {
     }
   });
 });
+
+describe('turnoDeLaVenta', () => {
+  it('hasta las 16 de Argentina es el Mediodía; después, la Noche', async () => {
+    const { turnoDeLaVenta } = await import('./ventas');
+    expect(turnoDeLaVenta('2026-11-17T18:59:00.000Z')).toBe(1);
+    expect(turnoDeLaVenta('2026-11-17T19:00:00.000Z')).toBe(2);
+    expect(turnoDeLaVenta('2026-11-18T01:30:00.000Z')).toBe(2);
+  });
+});

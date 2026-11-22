@@ -90,18 +90,37 @@ export async function gastosDelCierre(id: string) {
   return data ?? [];
 }
 
-/** Borra cierres de prueba con sus retiros, sus gastos y su auditoria. */
+/** Borra cierres de prueba con sus retiros, sus ingresos, sus gastos y su auditoria. */
 export async function borrarCierres(ids: string[]) {
   const secreto = clienteSecretoDePruebas();
   const gastos = (await secreto.from('gastos').select('id').in('cierre_id', ids)).data ?? [];
   const retiros =
     (await secreto.from('retiros_de_caja').select('id').in('cierre_id', ids)).data ?? [];
+  const ingresos =
+    (await secreto.from('ingresos_de_caja').select('id').in('cierre_id', ids)).data ?? [];
   await secreto.from('gastos').delete().in('cierre_id', ids);
   await secreto.from('retiros_de_caja').delete().in('cierre_id', ids);
+  await secreto.from('ingresos_de_caja').delete().in('cierre_id', ids);
   await secreto.from('controles_de_cierre').delete().in('cierre_id', ids);
   await secreto.from('cierres_de_caja').delete().in('id', ids);
-  const todos = [...ids, ...gastos.map((g) => g.id), ...retiros.map((r) => r.id)];
+  const todos = [
+    ...ids,
+    ...gastos.map((g) => g.id),
+    ...retiros.map((r) => r.id),
+    ...ingresos.map((i) => i.id),
+  ];
   await secreto.from('auditoria').delete().in('registro_id', todos);
+}
+
+/** Borra lo que se anoto en un turno (retiros, ingresos y gastos anotados), con su auditoria. */
+export async function borrarAnotados(movimientos: string[], gastos: string[]) {
+  const secreto = clienteSecretoDePruebas();
+  await secreto.from('movimientos_de_caja').delete().in('id', movimientos);
+  await secreto.from('gastos').delete().in('id', gastos);
+  await secreto
+    .from('auditoria')
+    .delete()
+    .in('registro_id', [...movimientos, ...gastos]);
 }
 
 /** El dia siguiente a una fecha AAAA-MM-DD. */

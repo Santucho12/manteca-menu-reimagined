@@ -12,6 +12,7 @@ type GastoDeCaja = { monto_centavos: number; descripcion: string };
 /** Lo que manda la pantalla de Caja al guardar: va tal cual a cierres_guardar. */
 export type CierreDeEjemplo = {
   fecha: string;
+  turno: 1 | 2;
   fondo_inicial_centavos: number;
   efectivo_centavos: number;
   credito_centavos: number;
@@ -61,11 +62,13 @@ export function cierreCuadrado(
   fecha: string,
   ventas: VentaDeEjemplo[],
   gastos: GastoDeCaja[],
+  turno: 1 | 2 = 2,
 ): CierreDeEjemplo {
   const vendido = vendidoPorMedio(ventas);
   const { retiros, efectivo } = efectivoDelDia(vendido.efectivo, gastos);
   return {
     fecha,
+    turno,
     fondo_inicial_centavos: FONDO_CENTAVOS,
     efectivo_centavos: efectivo,
     ...mediosDeclarados(vendido),
@@ -79,7 +82,7 @@ export function cierreCuadrado(
 const GASTOS_DE_CAJA = ['Hielo', 'Artículos de limpieza', 'Bolsas', 'Servilletas'];
 
 function gastosAlAzar(azar: Azar): GastoDeCaja[] {
-  if (azar() >= 0.3) return [];
+  if (azar() >= 0.2) return [];
   const descripcion = GASTOS_DE_CAJA[entero(azar, 0, GASTOS_DE_CAJA.length - 1)]!;
   return [{ monto_centavos: entero(azar, 3, 15) * 100000, descripcion }];
 }
@@ -93,9 +96,14 @@ function diferenciaAlAzar(azar: Azar): number {
   ]);
 }
 
-/** El cierre inventado de un día, contra las ventas de ese día. */
-export function cierreDelDia(azar: Azar, fecha: string, ventas: VentaDeEjemplo[]): CierreDeEjemplo {
-  const cuadrado = cierreCuadrado(fecha, ventas, gastosAlAzar(azar));
+/** El cierre inventado de un turno de un día, contra las ventas de ese turno. */
+export function cierreDelDia(
+  azar: Azar,
+  fecha: string,
+  ventas: VentaDeEjemplo[],
+  turno: 1 | 2 = 2,
+): CierreDeEjemplo {
+  const cuadrado = cierreCuadrado(fecha, ventas, gastosAlAzar(azar), turno);
   const efectivo = Math.max(0, cuadrado.efectivo_centavos + diferenciaAlAzar(azar));
   const queda = Math.min(cuadrado.queda_en_caja_centavos, efectivo);
   return { ...cuadrado, efectivo_centavos: efectivo, queda_en_caja_centavos: queda };

@@ -103,7 +103,7 @@ test('el estado ya no ofrece Esperando ventas', async ({ page }) => {
   await expect(page.getByRole('option', { name: 'Esperando ventas' })).toHaveCount(0);
 });
 
-test('marca un dia pendiente como que no abrio y lo deshace', async ({ page }) => {
+test('un dia pendiente, porque vendio, no ofrece marcarlo como que no abrio', async ({ page }) => {
   const fecha = dia();
   const pendiente = diaSiguiente(fecha);
   const tercero = diaSiguiente(fecha, 2);
@@ -113,16 +113,9 @@ test('marca un dia pendiente como que no abrio y lo deshace', async ({ page }) =
   await ventaDelDia(pendiente);
   await page.goto(`/admin/caja/control?desde=${fecha}&hasta=${tercero}`);
   await page.getByText(/turnos? pendientes?/).click();
-  await fila(page, 'Turnos sin cierre', fechaParaMostrar(pendiente))
-    .getByRole('button', { name: 'No abrió' })
-    .click();
-  await expect(page.getByText(/turnos? pendientes?/)).toHaveCount(0);
-  // El día que no abrió va en la lista de cierres, en su fecha (Santiago, 2026-11-20).
-  const marcado = page.getByRole('row').filter({ hasText: fechaParaMostrar(pendiente) });
-  await expect(marcado).toContainText('No abrió');
-  await marcado.getByRole('button', { name: 'Deshacer' }).click();
-  await expect(page.getByRole('row').filter({ hasText: 'No abrió' })).toHaveCount(0);
-  await expect(page.getByText(/turnos? pendientes?/)).toHaveCount(1);
+  const pendientes = fila(page, 'Turnos sin cierre', fechaParaMostrar(pendiente));
+  await expect(pendientes.getByRole('link', { name: 'Cargar cierre' })).toBeVisible();
+  await expect(pendientes.getByRole('button', { name: 'No abrió' })).toHaveCount(0);
 });
 
 test('un faltante en efectivo y un sobrante igual en tarjeta no se compensan', async ({ page }) => {
