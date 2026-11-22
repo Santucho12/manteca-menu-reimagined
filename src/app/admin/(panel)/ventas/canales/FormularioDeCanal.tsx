@@ -1,14 +1,12 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Plus, Store } from 'lucide-react';
+import { Plus, Save } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import type { z } from 'zod';
-import { AvisoDeError } from '@/components/formularios/AvisoDeError';
-import { Campo } from '@/components/formularios/Campo';
-import { ACCESO_SECUNDARIO, ICONO_DE_ACCESO_SUAVE } from '@/components/panel/estilos';
-import { PieDelFormulario } from '@/components/formularios/PieDelFormulario';
+import { Boton, BotonEnlace } from '@/components/bento/Botones';
+import { Entrada, ErrorDeEnvio } from '@/components/bento/Campos';
 import { conValorInicial } from '@/lib/formularios/valorInicial';
 import { useGuardar } from '@/lib/gastos/useGuardar';
 import { esquemaCanal } from '@/lib/ventas/esquemas';
@@ -16,33 +14,15 @@ import { crearCanalDesdeElPanel, editarCanalDesdeElPanel } from '../acciones';
 
 type Datos = z.infer<typeof esquemaCanal>;
 
-// Desde la tablet, el botón vive dentro del campo, a la derecha: escribir y sumar es un solo
-// gesto. En el celular va abajo y a lo ancho: adentro tapaba el ejemplo del campo. Más bajo
-// solo con mouse: al tacto conserva su alto, para no errarle.
-const BOTON = `${ACCESO_SECUNDARIO} mt-3 w-full flex-none pl-1.5 sm:absolute sm:right-1 sm:top-1 sm:mt-0 sm:w-auto sm:pointer-fine:h-9!`;
-
-function BotonSumar({ enviando }: { enviando: boolean }) {
-  return (
-    <button type="submit" disabled={enviando} className={BOTON}>
-      <span className={ICONO_DE_ACCESO_SUAVE}>
-        <Plus size={15} strokeWidth={2.6} aria-hidden="true" />
-      </span>
-      Sumar
-    </button>
-  );
-}
-
-/** Sin id suma un canal y queda vacio para el siguiente; con id lo renombra. */
+/** Sin id suma un tipo de venta y queda vacío para el siguiente; con id lo renombra. */
 export function FormularioDeCanal({ id, inicial = '' }: { id?: string; inicial?: string }) {
   const router = useRouter();
   const valores = { nombre: inicial };
-  const {
-    register: registrar,
-    handleSubmit,
-    reset,
-    formState,
-  } = useForm<Datos>({ resolver: zodResolver(esquemaCanal), defaultValues: valores });
-  const registro = conValorInicial(registrar, valores);
+  const { register, handleSubmit, reset, formState } = useForm<Datos>({
+    resolver: zodResolver(esquemaCanal),
+    defaultValues: valores,
+  });
+  const registro = conValorInicial(register, valores);
   const guardar = (datos: Datos) =>
     id ? editarCanalDesdeElPanel({ ...datos, id }) : crearCanalDesdeElPanel(datos);
   const guardado = useGuardar(guardar, () => {
@@ -51,34 +31,29 @@ export function FormularioDeCanal({ id, inicial = '' }: { id?: string; inicial?:
     router.refresh();
   });
   return (
-    <form
-      onSubmit={handleSubmit(guardado.enviar)}
-      noValidate
-      className={id ? 'space-y-5' : 'space-y-3'}
-    >
-      <div className={id ? undefined : 'relative'}>
-        <div>
-          <Campo
-            id="nombre"
-            etiqueta={id ? 'Nombre' : 'Nombre del tipo de venta nuevo'}
-            {...(id
-              ? {}
-              : {
-                  variante: 'ingreso',
-                  icono: Store,
-                  tono: 'gris',
-                  placeholder: 'Ej: Pedidos Ya, Mayorista',
-                })}
-            error={formState.errors.nombre?.message}
-            {...registro('nombre')}
-          />
-        </div>
-        {id ? null : <BotonSumar enviando={guardado.enviando} />}
-      </div>
-      {guardado.mensaje ? <AvisoDeError mensaje={guardado.mensaje} /> : null}
+    <form onSubmit={handleSubmit(guardado.enviar)} noValidate className="space-y-4">
+      <Entrada
+        id="nombre"
+        etiqueta={id ? 'Nombre' : 'Nombre del tipo de venta nuevo'}
+        placeholder="Ej: Pedidos Ya, Mayorista"
+        error={formState.errors.nombre?.message}
+        {...registro('nombre')}
+      />
+      <ErrorDeEnvio mensaje={guardado.mensaje} />
       {id ? (
-        <PieDelFormulario enviando={guardado.enviando} cancelar="/admin/ventas/canales" />
-      ) : null}
+        <div className="flex flex-col-reverse gap-2.5 sm:flex-row">
+          <BotonEnlace href="/admin/ventas/canales" estilo="cancelar">
+            Cancelar
+          </BotonEnlace>
+          <Boton type="submit" estilo="principal" icono={Save} disabled={guardado.enviando}>
+            {guardado.enviando ? 'Guardando...' : 'Guardar'}
+          </Boton>
+        </div>
+      ) : (
+        <Boton type="submit" estilo="oscuro" ancho icono={Plus} disabled={guardado.enviando}>
+          Sumar
+        </Boton>
+      )}
     </form>
   );
 }

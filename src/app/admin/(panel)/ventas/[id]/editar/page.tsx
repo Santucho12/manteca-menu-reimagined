@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
+import { PackageX, Pencil } from 'lucide-react';
 import { notFound } from 'next/navigation';
-import { FranjaDeAviso } from '@/components/panel/Avisos';
-import { Pantalla } from '@/components/panel/Pantalla';
+import { Escena } from '@/components/bento/Escena';
+import { Aviso, Volver } from '@/components/bento/Pildoras';
 import { exigirPaginaYLeer } from '@/lib/acceso/servidor';
 import { fechaParaMostrar } from '@/lib/gastos/pantalla';
 import { catalogoParaVender, tiposParaVender } from '@/lib/vender/consultas';
@@ -27,20 +28,20 @@ export default async function EditarVenta({ params }: { params: Promise<{ id: st
     descuento: descuentoDeLaVenta(venta),
   };
   return (
-    <Pantalla
-      titulo={`Editar la venta del ${fechaParaMostrar(venta.fecha)}`}
-      subtitulo="Cambiá lo que haga falta y, al final, escribí el motivo."
+    <Escena
+      titulo="Editar la venta"
+      subtitulo={`Del ${fechaParaMostrar(venta.fecha)}. Cambiá lo que haga falta y guardá con el motivo.`}
+      icono={Pencil}
+      arriba={<Volver href={`/admin/ventas/${venta.id}`}>La venta</Volver>}
       ayuda="ventas"
     >
       {faltan > 0 ? (
-        <FranjaDeAviso>
-          <p>
-            {faltan === 1 ? 'Un producto ya no está' : `${faltan} productos ya no están`} en el menú
-            y no se cargaron: si guardás, salen de la venta.
-          </p>
-        </FranjaDeAviso>
+        <Aviso tono="mal" icono={PackageX}>
+          {faltan === 1 ? 'Un producto ya no está' : `${faltan} productos ya no están`} en el menú y
+          no se cargaron: si guardás, salen de la venta.
+        </Aviso>
       ) : null}
       <EditorDeVenta id={venta.id} catalogo={catalogo} tipos={tipos} inicial={inicial} />
-    </Pantalla>
+    </Escena>
   );
 }

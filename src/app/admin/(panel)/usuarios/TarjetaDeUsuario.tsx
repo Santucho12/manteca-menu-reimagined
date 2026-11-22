@@ -16,7 +16,7 @@ const TONOS: Record<EstadoDeCuenta, Tono> = {
 
 // La franja del costado dice el estado de un vistazo, antes de leer la insignia.
 const FRANJAS: Record<EstadoDeCuenta, string> = {
-  Pendiente: 'border-l-blue-400',
+  Pendiente: 'border-l-amber-400',
   Activa: 'border-l-emerald-400',
   Desactivada: 'border-l-slate-300',
   Rechazada: 'border-l-rose-400',

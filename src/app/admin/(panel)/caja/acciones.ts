@@ -2,8 +2,11 @@
 
 import { ejecutarAccion } from '@/lib/acceso/servidor';
 import {
+  anotarMovimiento,
   anularCierre,
+  anularMovimiento,
   cambiarHorasDeCierre,
+  cambiarDiferenciaGrande,
   cambiarTolerancia,
   editarCierre,
   guardarCierre,
@@ -14,8 +17,10 @@ import {
   esquemaCierre,
   esquemaEdicion,
   esquemaSinAbrir,
+  esquemaDiferenciaGrande,
   esquemaTolerancia,
 } from '@/lib/caja/esquemas';
+import { esquemaAnulacionDeMovimiento, esquemaMovimiento } from '@/lib/caja/movimientos';
 import { marcarSinAbrir } from '@/lib/caja/sinAbrir';
 import { esquemaDeHoras } from '@/lib/caja/turnos';
 
@@ -52,9 +57,32 @@ export async function cambiarToleranciaDesdeElPanel(datos: unknown) {
   );
 }
 
+export async function cambiarDiferenciaGrandeDesdeElPanel(datos: unknown) {
+  return ejecutarAccion('admin', esquemaDiferenciaGrande, datos, ({ cliente }, d) =>
+    cambiarDiferenciaGrande(cliente, centavosDeCaja(d.diferenciaGrande)!),
+  );
+}
+
 // Solo el admin cambia a qué hora se traba el mostrador para cada cierre.
 export async function cambiarHorasDesdeElPanel(datos: unknown) {
   return ejecutarAccion('admin', esquemaDeHoras, datos, ({ cliente }, horas) =>
     cambiarHorasDeCierre(cliente, horas),
+  );
+}
+
+// Caja y Admin anotan retiros, ingresos y gastos de la caja en el turno (pedido 105).
+export async function anotarMovimientoDesdeElPanel(datos: unknown) {
+  return ejecutarAccion('caja', esquemaMovimiento, datos, ({ cliente }, movimiento) =>
+    anotarMovimiento(cliente, movimiento),
+  );
+}
+
+// Quien lo anotó o el admin puede anularlo antes del cierre.
+export async function anularMovimientoDesdeElPanel(datos: unknown) {
+  return ejecutarAccion(
+    'caja',
+    esquemaAnulacionDeMovimiento,
+    datos,
+    ({ cliente }, { id, motivo }) => anularMovimiento(cliente, id, motivo),
   );
 }

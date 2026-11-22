@@ -1,0 +1,110 @@
+'use client';
+
+import { zodResolver } from '@hookform/resolvers/zod';
+import { Check, HandCoins } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+import { Controller, useForm } from 'react-hook-form';
+import { toast } from 'sonner';
+import { Boton } from '@/components/bento/Botones';
+import { Entrada, ErrorDeEnvio, Lista } from '@/components/bento/Campos';
+import { FechaConAtajos } from '@/components/bento/Formulario';
+import { Ventana } from '@/components/bento/Ventana';
+import { esquemaPago, type DatosDePago } from '@/lib/gastos/esquemas';
+import { opcionesDeMedio } from '@/lib/gastos/pantalla';
+import { pagoInicial, type ItemPorPagar } from '@/lib/gastos/porPagar';
+import { useGuardar } from '@/lib/gastos/useGuardar';
+import { formatearPesos } from '@/lib/plata';
+import { sumarDias } from '@/lib/reportes/periodos';
+import { pagarDesdeElPanel } from './acciones';
+
+type Props = { item: ItemPorPagar; hoy: string };
+
+function FormularioDePago({ item, hoy, cerrar }: Props & { cerrar: () => void }) {
+  const router = useRouter();
+  // Una clave por ventana abierta: un toque repetido no anota dos pagos.
+  const [clave] = useState(() => crypto.randomUUID());
+  const guardado = useGuardar(pagarDesdeElPanel, () => {
+    cerrar();
+    toast.success('Pago anotado');
+    router.refresh();
+  });
+  const { register, handleSubmit, control, formState } = useForm<DatosDePago>({
+    resolver: zodResolver(esquemaPago(hoy)),
+    defaultValues: pagoInicial(item, hoy, clave),
+  });
+  const { errors } = formState;
+  const atajos = [
+    { texto: 'Hoy', fecha: hoy },
+    { texto: 'Ayer', fecha: sumarDias(hoy, -1) },
+  ];
+  return (
+    <form onSubmit={handleSubmit(guardado.enviar)} noValidate className="space-y-5">
+      <Controller
+        control={control}
+        name="fecha"
+        render={({ field }) => (
+          <FechaConAtajos
+            id="fecha-del-pago"
+            etiqueta="Fecha del pago"
+            valor={field.value}
+            alCambiar={field.onChange}
+            hasta={hoy}
+            atajos={atajos}
+            error={errors.fecha?.message}
+          />
+        )}
+      />
+      <Entrada
+        id="monto-del-pago"
+        etiqueta="Monto"
+        prefijo="$"
+        inputMode="decimal"
+        error={errors.monto?.message}
+        {...register('monto')}
+      />
+      <Lista
+        id="medio-del-pago"
+        etiqueta="Medio de pago"
+        opciones={[{ valor: '', texto: 'Elegí cómo se pagó' }, ...opcionesDeMedio()]}
+        error={errors.medioDePago?.message}
+        {...register('medioDePago')}
+      />
+      <ErrorDeEnvio mensaje={guardado.mensaje} />
+      <div className="flex flex-col-reverse gap-2.5 sm:flex-row">
+        <Boton estilo="cancelar" ancho onClick={cerrar}>
+          Cancelar
+        </Boton>
+        <Boton type="submit" estilo="principal" ancho icono={Check} disabled={guardado.enviando}>
+          {guardado.enviando ? 'Anotando...' : 'Anotar el pago'}
+        </Boton>
+      </div>
+    </form>
+  );
+}
+
+/** Marcar como pago: una ventana con la fecha, el monto y el medio ya completos, para confirmar. */
+export function BotonDePago({
+  item,
+  hoy,
+  abierta: alInicio = false,
+}: Props & { abierta?: boolean }) {
+  const [abierta, setAbierta] = useState(alInicio);
+  return (
+    <>
+      <Boton estilo="principal" tamano="chico" icono={Check} onClick={() => setAbierta(true)}>
+        Marcar como pago
+      </Boton>
+      <Ventana
+        abierta={abierta}
+        cerrar={() => setAbierta(false)}
+        titulo="Marcar como pago"
+        nota={`${item.nombre} · ${formatearPesos(item.montoCentavos)}`}
+        icono={HandCoins}
+        tono="bien"
+      >
+        <FormularioDePago item={item} hoy={hoy} cerrar={() => setAbierta(false)} />
+      </Ventana>
+    </>
+  );
+}

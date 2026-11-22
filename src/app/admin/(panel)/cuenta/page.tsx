@@ -1,63 +1,43 @@
-import { KeyRound, UserCog } from 'lucide-react';
 import type { Metadata } from 'next';
-import type { ReactNode } from 'react';
-import { BotonDeAyuda } from '@/components/panel/Ayuda';
-import { DatosDeLaCuenta } from '@/components/panel/DatosDeLaCuenta';
-import { EncabezadoDePantalla } from '@/components/panel/EncabezadoDePantalla';
-import { EntradaDePantalla } from '@/components/panel/Entradas';
-import { TARJETA_DE_FORMULARIO } from '@/components/panel/estilos';
+import { UserRound } from 'lucide-react';
+import { Escena } from '@/components/bento/Escena';
+import { Bloque, Grilla } from '@/components/bento/Grilla';
+import { Chip, Dato, Datos } from '@/components/bento/Pildoras';
 import { exigirPagina } from '@/lib/acceso/servidor';
-import { AYUDAS } from '@/lib/panel/ayudas';
-import { FormularioCambioDeContrasena } from './FormularioCambioDeContrasena';
+import { nombreDeRol } from '@/lib/usuarios/presentacion';
+import { CambioDeContrasena } from './CambioDeContrasena';
 
 export const metadata: Metadata = { title: 'Mi cuenta' };
 
-export default async function PaginaMiCuenta() {
+export default async function MiCuenta() {
   const { perfil } = await exigirPagina('cuenta');
   return (
-    <>
-      <EncabezadoDePantalla
-        titulo="Mi cuenta"
-        subtitulo="Tus datos y tu contraseña."
-        ayuda={<BotonDeAyuda ayuda={AYUDAS.cuenta} />}
-      />
-      <EntradaDePantalla className="space-y-10">
-        <Seccion titulo="Tus datos" icono={<UserCog className="text-primary" size={24} />}>
-          <DatosDeLaCuenta perfil={perfil} />
-        </Seccion>
-        <Seccion
-          titulo="Cambiar la contraseña"
-          icono={<KeyRound className="text-primary" size={24} />}
-        >
-          <FormularioCambioDeContrasena />
-        </Seccion>
-      </EntradaDePantalla>
-    </>
-  );
-}
-
-/** Titulo con la barrita verde y la tarjeta de formulario de Plan Reminder Pro (Configuracion). */
-function Seccion({
-  titulo,
-  icono,
-  children,
-}: {
-  titulo: string;
-  icono: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <section className="space-y-6">
-      <div className="flex items-center gap-3 px-1">
-        <div className="w-1 h-6 bg-primary rounded-full" />
-        <h2 className="text-xl font-bold tracking-tight text-slate-800">{titulo}</h2>
-      </div>
-      <div className={TARJETA_DE_FORMULARIO}>
-        <div className="w-12 h-12 shrink-0 rounded-2xl bg-primary/10 flex items-center justify-center border border-primary/20">
-          {icono}
-        </div>
-        {children}
-      </div>
-    </section>
+    <Escena
+      titulo="Mi cuenta"
+      subtitulo="Tus datos y tu contraseña."
+      icono={UserRound}
+      ayuda="cuenta"
+    >
+      <Grilla>
+        <Bloque ancho="tercio">
+          <div className="flex flex-col items-center gap-3 pb-2 text-center">
+            <span className="grid size-20 place-items-center rounded-full bg-gradient-to-br from-violet-500 to-violet-700 font-display text-3xl font-bold text-white shadow-[0_18px_36px_-16px_rgba(124,58,237,0.8)]">
+              {perfil.nombre.charAt(0).toUpperCase()}
+            </span>
+            <div>
+              <p className="font-display text-2xl font-bold tracking-tight">{perfil.nombre}</p>
+              <Chip tono="violeta">{nombreDeRol(perfil.rol)}</Chip>
+            </div>
+          </div>
+          <Datos>
+            <Dato titulo="Email">
+              <span className="wrap-anywhere">{perfil.email}</span>
+            </Dato>
+            <Dato titulo="Rol">{nombreDeRol(perfil.rol)}</Dato>
+          </Datos>
+        </Bloque>
+        <CambioDeContrasena />
+      </Grilla>
+    </Escena>
   );
 }

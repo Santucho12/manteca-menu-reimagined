@@ -1,58 +1,132 @@
-import { EnlaceDeVolver } from '@/components/panel/EnlaceDeVolver';
-import { Repeat } from 'lucide-react';
 import type { Metadata } from 'next';
+import { Receipt, Repeat } from 'lucide-react';
 import { notFound } from 'next/navigation';
-import { BotonDeEstado } from '@/components/panel/BotonDeEstado';
-import { InsigniaDeEstado } from '@/components/panel/Insignias';
-import { Pantalla } from '@/components/panel/Pantalla';
-import { Seccion } from '@/components/panel/Seccion';
+import { Escena } from '@/components/bento/Escena';
+import { Ficha, Fila, Monto } from '@/components/bento/Filas';
+import { Bloque, Grilla } from '@/components/bento/Grilla';
+import { Chip, Volver } from '@/components/bento/Pildoras';
+import { Tabla, type Columna } from '@/components/bento/Tabla';
 import { exigirPaginaYLeer } from '@/lib/acceso/servidor';
+import { diaDeLaSemana } from '@/lib/caja/diaDeLaSemana';
 import { diaEnArgentina } from '@/lib/fechas';
-import { opcionesDeGasto, pagosDelRecurrente, recurrentePorId } from '@/lib/gastos/consultas';
+import {
+  opcionesDeGasto,
+  pagosDelRecurrente,
+  recurrentePorId,
+  type PagoDelRecurrente,
+} from '@/lib/gastos/consultas';
 import { datosDeFijoParaEditar } from '@/lib/gastos/esquemas';
-import { cambiarEstadoDeRecurrenteDesdeElPanel } from '../../acciones-de-configuracion';
+import { fechaCorta } from '@/lib/gastos/filas';
+import { fechaParaMostrar } from '@/lib/gastos/pantalla';
+import { formatearPesos } from '@/lib/plata';
+import type { Cliente } from '@/lib/supabase/cliente';
+import { EstadoDelFijo } from '../EstadoDelFijo';
 import { FormularioDeFijo } from '../FormularioDeFijo';
-import { PagosDelFijo } from '../PagosDelFijo';
 
 export const metadata: Metadata = { title: 'Gasto fijo' };
 
+const COLUMNAS: Columna<PagoDelRecurrente>[] = [
+  {
+    titulo: 'Fecha',
+    celda: (p) => (
+      <span className="leading-tight">
+        <span className="block tabular-nums">{fechaParaMostrar(p.fecha)}</span>
+        <span className="block text-xs font-normal capitalize text-slate-400">
+          {diaDeLaSemana(p.fecha)}
+        </span>
+      </span>
+    ),
+  },
+  {
+    titulo: 'Estado',
+    celda: (p) => (p.anulado ? <Chip>Anulado</Chip> : <Chip tono="bien">Pagado</Chip>),
+  },
+  {
+    titulo: 'Monto',
+    celda: (p) => (
+      <span
+        className={
+          p.anulado
+            ? 'tabular-nums text-slate-400 line-through'
+            : 'font-semibold tabular-nums text-slate-900'
+        }
+      >
+        {formatearPesos(p.monto_centavos)}
+      </span>
+    ),
+  },
+];
+
+/** Los últimos seis pagos del fijo, para ver qué se pagó. Lo que falta está en Próximos pagos. */
+function PagosDelFijo({ pagos }: { pagos: PagoDelRecurrente[] }) {
+  return (
+    <Bloque
+      lleno
+      ancho="dosTercios"
+      titulo="Pagos"
+      nota="Los últimos seis."
+      icono={Receipt}
+      tono="bien"
+    >
+      {pagos.length === 0 ? (
+        <p className="mx-6 mb-4 rounded-[20px] bg-slate-50 px-5 py-10 text-center text-sm text-slate-500 md:mx-7">
+          Todavía no se pagó ninguno.
+        </p>
+      ) : (
+        <Tabla
+          etiqueta="Pagos del fijo"
+          filas={pagos}
+          clave={(p) => p.id}
+          columnas={COLUMNAS}
+          enlace={(p) => `/admin/gastos/${p.id}`}
+          apagada={(p) => p.anulado}
+          tarjeta={(p) => {
+            const { dia, mes } = fechaCorta(p.fecha);
+            return (
+              <Fila
+                href={`/admin/gastos/${p.id}`}
+                apagada={p.anulado}
+                ficha={<Ficha arriba={dia} abajo={mes} tono={p.anulado ? 'apagado' : 'bien'} />}
+                titulo={fechaParaMostrar(p.fecha)}
+                detalle={p.anulado ? 'Anulado' : 'Pagado'}
+                derecha={<Monto valor={formatearPesos(p.monto_centavos)} tachado={p.anulado} />}
+              />
+            );
+          }}
+        />
+      )}
+    </Bloque>
+  );
+}
+
+const leer = (id: string) => (cliente: Cliente) =>
+  Promise.all([recurrentePorId(cliente, id), opcionesDeGasto(cliente)]);
+
 export default async function FichaDeFijo({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { cliente, datos } = await exigirPaginaYLeer('admin', (cliente) =>
-    Promise.all([recurrentePorId(cliente, id), opcionesDeGasto(cliente)]),
-  );
+  const { cliente, datos } = await exigirPaginaYLeer('admin', leer(id));
   const [fijo, opciones] = datos;
   if (!fijo) notFound();
   const hoy = diaEnArgentina(new Date());
   const pagos = await pagosDelRecurrente(cliente, fijo.id);
   return (
-    <Pantalla titulo="Gasto fijo" subtitulo="Se carga solo cada vez que toca." ayuda="fijos">
-      {fijo.activo ? null : (
-        <div>
-          <InsigniaDeEstado tono="pizarra">Pausado</InsigniaDeEstado>
-        </div>
-      )}
-      <Seccion icono={<Repeat className="text-primary" size={24} />}>
-        <FormularioDeFijo
-          id={fijo.id}
-          inicial={datosDeFijoParaEditar(fijo, hoy)}
-          hoy={hoy}
-          {...opciones}
-        />
-      </Seccion>
-      <div className="space-y-2">
-        <BotonDeEstado
-          id={fijo.id}
-          activo={fijo.activo}
-          cambiar={cambiarEstadoDeRecurrenteDesdeElPanel}
-          apagar="Pausar"
-        />
-        <p className="text-xs text-muted-foreground">
-          Pausado, deja de cargarse. Al reactivarlo, se carga desde ese día.
-        </p>
-      </div>
-      <PagosDelFijo pagos={pagos} />
-      <EnlaceDeVolver href="/admin/gastos">Volver a gastos</EnlaceDeVolver>
-    </Pantalla>
+    <Escena
+      titulo={fijo.descripcion ?? 'Gasto fijo'}
+      subtitulo={fijo.activo ? 'Se carga solo cada vez que toca.' : 'Pausado: no se carga.'}
+      icono={Repeat}
+      arriba={<Volver href="/admin/gastos">Gastos</Volver>}
+      ayuda="fijos"
+    >
+      <FormularioDeFijo
+        id={fijo.id}
+        inicial={datosDeFijoParaEditar(fijo, hoy)}
+        hoy={hoy}
+        estado={<EstadoDelFijo id={fijo.id} activo={fijo.activo} />}
+        {...opciones}
+      />
+      <Grilla>
+        <PagosDelFijo pagos={pagos} />
+      </Grilla>
+    </Escena>
   );
 }

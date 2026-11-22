@@ -1,14 +1,18 @@
 'use client';
 
+import { Wallet } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { useState } from 'react';
 import { toast } from 'sonner';
+import { Boton } from '@/components/bento/Botones';
 import { formatearPesos } from '@/lib/plata';
 import { destinoAlCobrar } from '@/lib/ventas/edicion';
 import type { CategoriaParaVender } from '@/lib/vender/catalogo';
-import type { TipoParaVender } from '@/lib/vender/consultas';
 import { estadoDelCobro } from '@/lib/vender/cobro';
-import { ventaDelTicket } from '@/lib/vender/esquemas';
+import type { TipoParaVender } from '@/lib/vender/consultas';
 import { descuentoEnCentavos } from '@/lib/vender/descuento';
+import { ventaDelTicket } from '@/lib/vender/esquemas';
+import type { ItemDelCatalogo } from '@/lib/vender/ticket';
 import {
   useCobrar,
   useDescuento,
@@ -18,17 +22,11 @@ import {
 } from '@/lib/vender/useMostrador';
 import { usePasos } from '@/lib/vender/usePasos';
 import { venderDesdeElMostrador } from './acciones';
-import { BarraDePasos } from './BarraDePasos';
-import { CobroDelMostrador } from './CobroDelMostrador';
-import { Descuento } from './Descuento';
-import { ElegirTipo } from './ElegirTipo';
-import { MotivoDelPrecio } from './MotivoDelPrecio';
-import { PasoDeProductos } from './PasoDeProductos';
-import { PieDelPaso } from './PieDelPaso';
+import { Catalogo } from './Catalogo';
+import { Cobro } from './Cobro';
+import { LadoDeLaCuenta } from './LadoDeLaCuenta';
 
 type Props = { catalogo: CategoriaParaVender[]; tipos: TipoParaVender[] };
-
-const productos = (n: number) => `${n} ${n === 1 ? 'producto' : 'productos'}`;
 
 // Sin internet la venta queda en el equipo: se avisa y no se va a Ventas, que no cargaría.
 function avisarSinConexion(venta: { sinConexion?: boolean }) {
@@ -39,83 +37,78 @@ function avisarSinConexion(venta: { sinConexion?: boolean }) {
   return true;
 }
 
-/** El mostrador en tres pasos: qué lleva, dónde se vendió y cómo paga (pedido 102). */
-export function Mostrador({ catalogo = [], tipos = [] }: Props) {
+/** El mostrador: el catálogo, la cuenta del cliente y la ventana para cobrar. */
+export function Mostrador({ catalogo, tipos }: Props) {
+  const router = useRouter();
   const pasos = usePasos(tipos);
   const ticket = useTicket(catalogo);
   const eleccion = useEleccion();
   const descuento = useDescuento();
+  const precio = useMotivoDelPrecio(ticket.ticket);
+  const [cobrando, setCobrando] = useState(false);
   const descontado = descuentoEnCentavos(ticket.totalCentavos, descuento.elegido);
   const total = ticket.totalCentavos - descontado;
   const cobro = estadoDelCobro(total, eleccion.eleccion, eleccion.pagaCon);
-  const router = useRouter();
-  // Si hay un precio a mano, el cobro pide el motivo (pedido 102).
-  const precio = useMotivoDelPrecio(ticket.ticket);
   const cobrar = useCobrar(venderDesdeElMostrador, (venta) => {
+    const efectivo = cobro.pagos?.find((p) => p.medio === 'efectivo')?.montoCentavos ?? null;
     ticket.vaciar();
     eleccion.reiniciar();
     descuento.reiniciar();
     precio.setMotivo('');
     pasos.reiniciar();
+    setCobrando(false);
     if (avisarSinConexion(venta)) return;
     toast.success(`Venta guardada: ${formatearPesos(venta.totalCentavos)}`);
-    // Al cobrar lleva a Ventas; con efectivo, allá se abre la ventana de vuelto (pedido 102).
-    const efectivo = cobro.pagos?.find((p) => p.medio === 'efectivo')?.montoCentavos ?? null;
-    const surtidas = ticket.ticket.some((r) => r.surtida);
-    router.push(destinoAlCobrar(efectivo, surtidas ? venta.id : null));
+    router.push(destinoAlCobrar(efectivo));
   });
-  if (catalogo.length === 0) {
-    return (
-      <p className="p-12 text-center text-sm font-medium text-muted-foreground">
-        Todavía no hay productos con precio en el menú.
-      </p>
-    );
-  }
-  const tipoParaGuardar = pasos.tipo === pasos.local ? null : pasos.tipo;
+  const elegir = (forma: ItemDelCatalogo) =>
+    forma.gramosDeLaForma ? pasos.pesar(forma, ticket.ticket) : ticket.sumar(forma);
+  const confirmar = () =>
+    cobro.pagos &&
+    cobrar.enviar({
+      ...ventaDelTicket(
+        ticket.ticket,
+        cobro.pagos,
+        pasos.tipo === pasos.local ? null : pasos.tipo,
+        descuento.elegido ?? undefined,
+      ),
+      ...(precio.aMano ? { motivoPrecio: precio.motivo } : {}),
+      totalCentavos: total,
+    });
   return (
-    <div className="space-y-6">
-      <BarraDePasos paso={pasos.paso} irA={pasos.irA} />
-      {pasos.paso === 0 ? (
-        <PasoDeProductos catalogo={catalogo} ticket={ticket} pasos={pasos} />
-      ) : null}
-      {pasos.paso === 1 ? (
-        <ElegirTipo tipos={tipos} elegido={pasos.tipo} elegir={pasos.setTipo} />
-      ) : null}
-      {pasos.paso === 2 ? (
-        <CobroDelMostrador
-          totalCentavos={total}
-          eleccion={eleccion}
-          cobro={cobro}
-          enviando={cobrar.enviando}
-          mensaje={cobrar.mensaje}
-          descuento={<Descuento {...descuento} descuentoCentavos={descontado} />}
-          antesDelBoton={
-            precio.aMano ? (
-              <MotivoDelPrecio valor={precio.motivo} cambiar={precio.setMotivo} />
-            ) : null
-          }
-          listo={precio.listo}
-          resumen={`${productos(ticket.ticket.length)} · ${pasos.nombreDelTipo}`}
-          cobrar={() =>
-            cobro.pagos &&
-            cobrar.enviar({
-              ...ventaDelTicket(
-                ticket.ticket,
-                cobro.pagos,
-                tipoParaGuardar,
-                descuento.elegido ?? undefined,
-              ),
-              ...(precio.aMano ? { motivoPrecio: precio.motivo } : {}),
-              totalCentavos: total,
-            })
-          }
-        />
-      ) : null}
-      <PieDelPaso
-        paso={pasos.paso}
+    <div className="grid items-start gap-5 lg:grid-cols-[1fr_minmax(340px,420px)]">
+      <Catalogo catalogo={catalogo} ticket={ticket.ticket} elegir={elegir} />
+      <LadoDeLaCuenta
+        ticket={ticket}
+        pasos={pasos}
+        pie={
+          <Boton
+            estilo="principal"
+            tamano="grande"
+            ancho
+            icono={Wallet}
+            disabled={ticket.ticket.length === 0}
+            onClick={() => setCobrando(true)}
+          >
+            Cobrar
+          </Boton>
+        }
+      />
+      <Cobro
+        abierta={cobrando}
+        cerrar={() => setCobrando(false)}
+        tipos={tipos}
+        tipo={pasos.tipo}
+        elegirTipo={pasos.setTipo}
+        eleccion={eleccion}
+        descuento={descuento}
+        precio={precio}
+        cobro={cobro}
+        descontado={descontado}
         totalCentavos={total}
-        vacio={ticket.ticket.length === 0}
-        irA={pasos.irA}
+        enviando={cobrar.enviando}
+        mensaje={cobrar.mensaje}
+        confirmar={confirmar}
       />
     </div>
   );

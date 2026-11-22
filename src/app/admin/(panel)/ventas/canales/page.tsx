@@ -1,35 +1,51 @@
 import type { Metadata } from 'next';
-import { EnlaceDeVolver } from '@/components/panel/EnlaceDeVolver';
-import { Pantalla } from '@/components/panel/Pantalla';
+import { ListOrdered, Plus, Store } from 'lucide-react';
+import { Escena } from '@/components/bento/Escena';
+import { Bloque, Grilla } from '@/components/bento/Grilla';
+import { Chip, Volver } from '@/components/bento/Pildoras';
 import { exigirPaginaYLeer } from '@/lib/acceso/servidor';
 import { canalesDeVenta } from '@/lib/ventas/consultas';
 import { FormularioDeCanal } from './FormularioDeCanal';
-import { TarjetasDeCanales } from './TarjetasDeCanales';
+import { ListaOrdenable } from './ListaOrdenable';
 
 export const metadata: Metadata = { title: 'Tipos de venta' };
 
-export default async function PaginaDeCanales() {
+export default async function TiposDeVenta() {
   const { datos: canales } = await exigirPaginaYLeer('admin', canalesDeVenta);
   return (
-    <Pantalla
+    <Escena
       titulo="Tipos de venta"
       subtitulo="Por dónde se vende: se elige en Vender al cobrar."
+      icono={Store}
+      arriba={<Volver href="/admin/ventas">Ventas</Volver>}
       ayuda="canales"
     >
-      <section
-        aria-label="Sumar un tipo de venta"
-        className="rounded-2xl border border-border bg-white p-5 shadow-card md:p-6"
-      >
-        <div className="mb-4">
-          <p className="font-display text-lg font-bold tracking-tight">Sumar un tipo de venta</p>
-          <p className="text-sm text-muted-foreground">
-            Escribí cómo se llama y aparece en Vender.
-          </p>
-        </div>
-        <FormularioDeCanal />
-      </section>
-      <TarjetasDeCanales canales={canales} />
-      <EnlaceDeVolver href="/admin/ventas">Volver a ventas</EnlaceDeVolver>
-    </Pantalla>
+      <Grilla>
+        <Bloque
+          ancho="dosTercios"
+          lleno
+          titulo="En el orden de Vender"
+          nota="Arrastrá desde la manija para ordenarlos."
+          icono={ListOrdered}
+          tono="violeta"
+          accion={
+            <Chip>
+              {canales.length} {canales.length === 1 ? 'tipo' : 'tipos'}
+            </Chip>
+          }
+        >
+          <ListaOrdenable canales={canales} />
+        </Bloque>
+        <Bloque
+          ancho="tercio"
+          titulo="Sumar uno"
+          nota="Aparece en Vender al cobrar."
+          icono={Plus}
+          tono="bien"
+        >
+          <FormularioDeCanal />
+        </Bloque>
+      </Grilla>
+    </Escena>
   );
 }

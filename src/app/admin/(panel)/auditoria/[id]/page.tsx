@@ -1,81 +1,55 @@
-import { EnlaceDeVolver } from '@/components/panel/EnlaceDeVolver';
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import { History, UserRound } from 'lucide-react';
 import { notFound } from 'next/navigation';
-import { FranjaDeAviso } from '@/components/panel/Avisos';
-import { BOTON_DE_ENCABEZADO } from '@/components/panel/estilos';
-import { Pantalla } from '@/components/panel/Pantalla';
+import { Escena } from '@/components/bento/Escena';
+import { Bloque } from '@/components/bento/Grilla';
+import { Chip, Dato, Datos, Volver } from '@/components/bento/Pildoras';
 import { exigirPaginaYLeer } from '@/lib/acceso/servidor';
 import { nombresDe, registroPorId } from '@/lib/auditoria/consultas';
+import { queHizo, tablaDelCierre } from '@/lib/auditoria/detalle';
+import { repercusionDe } from '@/lib/auditoria/repercusion';
 import {
-  cambiosDe,
   datoDelRegistro,
-  enlaceDe,
   fechaYHora,
   nombreDeAccion,
   nombreDelDato,
-  personaDe,
-  type Cambio,
+  quienFue,
 } from '@/lib/auditoria/textos';
+import { tonoDeAccion } from '@/lib/panel/tonosDeLaRegla';
+import { BotonesDelRegistro, Relato, Repercusion, TablaDeLoCargado } from './PiezasDelRegistro';
 
 export const metadata: Metadata = { title: 'Registro de auditoría' };
 
-const TITULO = 'text-[10px] font-bold text-muted-foreground uppercase tracking-widest';
-
-// Cada campo con su valor anterior y el nuevo; en un alta, solo lo cargado.
-function Cambios({ cambios, conAntes }: { cambios: Cambio[]; conAntes: boolean }) {
-  if (cambios.length === 0) return null;
-  const columnas = conAntes ? 'sm:grid-cols-3' : 'sm:grid-cols-2';
-  return (
-    <div className="bg-card rounded-2xl shadow-card border border-border overflow-hidden">
-      <div className={`hidden gap-3 border-b border-border bg-muted/30 p-4 sm:grid ${columnas}`}>
-        <span className={TITULO}>Campo</span>
-        {conAntes ? <span className={TITULO}>Antes</span> : null}
-        <span className={TITULO}>{conAntes ? 'Después' : 'Valor'}</span>
-      </div>
-      <ul aria-label="Cambios" className="divide-y divide-border">
-        {cambios.map((cambio) => (
-          <li key={cambio.campo} className={`grid gap-1 p-4 text-sm sm:gap-3 ${columnas}`}>
-            <span className="font-bold">{cambio.campo}</span>
-            {conAntes ? <span className="text-muted-foreground">{cambio.antes}</span> : null}
-            <span>{cambio.despues}</span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
 export default async function RegistroDeAuditoria({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { cliente, datos: registro } = await exigirPaginaYLeer('admin', (cliente) =>
-    registroPorId(cliente, id),
+  const { cliente, datos: registro } = await exigirPaginaYLeer('admin', (c) =>
+    registroPorId(c, id),
   );
   if (!registro) notFound();
   const nombres = await nombresDe(cliente, [registro]);
   const { modulo, dato } = datoDelRegistro(registro);
-  const enlace = enlaceDe(registro);
   const nombre = nombreDelDato(registro, nombres);
+  const tabla = tablaDelCierre(registro, nombres);
   return (
-    <Pantalla
-      titulo={`${nombreDeAccion(registro.accion)}: ${dato}${nombre ? ` · ${nombre}` : ''}`}
-      subtitulo={`${modulo} · ${fechaYHora(registro.fecha)} · ${personaDe(registro.usuario_id, nombres)}`}
-      acciones={
-        enlace ? (
-          <Link href={enlace} className={BOTON_DE_ENCABEZADO}>
-            Ver el dato
-          </Link>
-        ) : undefined
-      }
+    <Escena
+      titulo={`${dato}${nombre ? ` · ${nombre}` : ''}`}
+      subtitulo={modulo}
+      icono={History}
+      arriba={<Volver href="/admin/auditoria">Auditoría</Volver>}
+      acciones={<BotonesDelRegistro registro={registro} />}
       ayuda="auditoria"
     >
-      {registro.motivo ? (
-        <FranjaDeAviso>
-          <p>Motivo: {registro.motivo}</p>
-        </FranjaDeAviso>
-      ) : null}
-      <Cambios cambios={cambiosDe(registro, nombres)} conAntes={registro.antes !== null} />
-      <EnlaceDeVolver href="/admin/auditoria">Volver a la auditoría</EnlaceDeVolver>
-    </Pantalla>
+      <Bloque titulo="Quién y cuándo" icono={UserRound}>
+        <Datos>
+          <Dato titulo="Quién">{quienFue(registro, nombres)}</Dato>
+          <Dato titulo="Cuándo">{fechaYHora(registro.fecha)}</Dato>
+          <Dato titulo="Acción">
+            <Chip tono={tonoDeAccion(registro.accion)}>{nombreDeAccion(registro.accion)}</Chip>
+          </Dato>
+        </Datos>
+      </Bloque>
+      {tabla ? <TablaDeLoCargado filas={tabla} /> : <Relato frases={queHizo(registro, nombres)} />}
+      <Repercusion frases={repercusionDe(registro, nombres)} />
+    </Escena>
   );
 }

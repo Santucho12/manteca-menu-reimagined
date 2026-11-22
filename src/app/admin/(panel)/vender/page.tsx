@@ -1,29 +1,42 @@
 import type { Metadata } from 'next';
-import { Pantalla } from '@/components/panel/Pantalla';
+import { Receipt, ShoppingCart, UtensilsCrossed } from 'lucide-react';
+import { BotonEnlace } from '@/components/bento/Botones';
+import { Escena } from '@/components/bento/Escena';
+import { Vacio } from '@/components/bento/Pildoras';
 import { exigirPaginaYLeer } from '@/lib/acceso/servidor';
-import { catalogoParaVender, porArmar, tiposParaVender } from '@/lib/vender/consultas';
-import { productosParaArmar } from '@/lib/vender/surtidas';
-import { MOSTRAR_SURTIDAS } from '@/lib/vender/catalogo';
+import { catalogoParaVender, tiposParaVender } from '@/lib/vender/consultas';
 import { Mostrador } from './Mostrador';
-import { PorArmarEnVender } from './PorArmarEnVender';
-import { VentasSinMandar } from './VentasSinMandar';
+import { SinMandar } from './SinMandar';
 
 export const metadata: Metadata = { title: 'Vender' };
 
-export default async function PaginaDeVender() {
+export default async function Vender() {
   const { datos } = await exigirPaginaYLeer('caja', (cliente) =>
-    Promise.all([catalogoParaVender(cliente), tiposParaVender(cliente), porArmar(cliente)]),
+    Promise.all([catalogoParaVender(cliente), tiposParaVender(cliente)]),
   );
-  const [catalogo, tipos, pendientes] = datos;
-  const productos = Object.fromEntries(
-    pendientes.map((p) => [p.categoriaId, productosParaArmar(catalogo, p.categoriaId)]),
-  );
+  const [catalogo, tipos] = datos;
   return (
-    <Pantalla titulo="Vender" subtitulo="Tocá lo que lleva el cliente y cobrá." ayuda="vender">
-      <VentasSinMandar />
-      {/* Con Surtidas oculta (Santiago, 2026-11-20), tampoco se muestra Por armar. */}
-      {MOSTRAR_SURTIDAS ? <PorArmarEnVender pendientes={pendientes} productos={productos} /> : null}
-      <Mostrador catalogo={catalogo} tipos={tipos} />
-    </Pantalla>
+    <Escena
+      titulo="Vender"
+      subtitulo="Tocá lo que lleva el cliente y cobrá."
+      icono={ShoppingCart}
+      acciones={
+        <BotonEnlace href="/admin/ventas" icono={Receipt}>
+          Volver a Ventas
+        </BotonEnlace>
+      }
+      ayuda="vender"
+    >
+      <SinMandar />
+      {catalogo.length === 0 ? (
+        <Vacio
+          icono={UtensilsCrossed}
+          titulo="Todavía no hay productos con precio en el menú"
+          texto="Cargalos en Menú y vuelven a aparecer acá."
+        />
+      ) : (
+        <Mostrador catalogo={catalogo} tipos={tipos} />
+      )}
+    </Escena>
   );
 }

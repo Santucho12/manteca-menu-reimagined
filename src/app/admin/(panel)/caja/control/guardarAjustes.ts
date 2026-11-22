@@ -1,9 +1,16 @@
 import type { AjustesDeCaja } from '@/lib/caja/ajustes';
-import { cambiarHorasDesdeElPanel, cambiarToleranciaDesdeElPanel } from '../acciones';
+import {
+  cambiarDiferenciaGrandeDesdeElPanel,
+  cambiarHorasDesdeElPanel,
+  cambiarToleranciaDesdeElPanel,
+} from '../acciones';
 
-/** Un solo Guardar: primero las horas y, si salieron bien, la tolerancia. */
-export async function guardarAjustes({ mediodia, noche, tolerancia }: AjustesDeCaja) {
+/** Un solo Guardar: las horas, después la tolerancia y la diferencia grande, cada una si la anterior salió bien. */
+export async function guardarAjustes(datos: AjustesDeCaja) {
+  const { mediodia, noche, tolerancia, diferenciaGrande } = datos;
   const horas = await cambiarHorasDesdeElPanel({ mediodia, noche });
   if (!horas.ok) return horas;
-  return cambiarToleranciaDesdeElPanel({ tolerancia });
+  const aceptada = await cambiarToleranciaDesdeElPanel({ tolerancia });
+  if (!aceptada.ok) return aceptada;
+  return cambiarDiferenciaGrandeDesdeElPanel({ diferenciaGrande });
 }

@@ -1,45 +1,42 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { Banknote, ChevronLeft, ChevronRight, Repeat } from 'lucide-react';
 import Link from 'next/link';
-import { Paginas } from '@/components/panel/Paginas';
-import { ETIQUETA } from '@/components/panel/estilos';
-import { PanelDeLista } from '@/components/panel/PanelDeLista';
-import type { ListaDeGastos as Lista, OpcionDeCategoria } from '@/lib/gastos/consultas';
+import { Ficha, Fila, Monto } from '@/components/bento/Filas';
+import { Filtros, PildoraDeSeleccion } from '@/components/bento/Filtros';
+import { Chip } from '@/components/bento/Pildoras';
+import { Tabla, type Columna } from '@/components/bento/Tabla';
+import { diaDeLaSemana } from '@/lib/caja/diaDeLaSemana';
+import type { FilaDeGasto, OpcionDeCategoria } from '@/lib/gastos/consultas';
+import { esDeCaja, marcaDeCaja } from '@/lib/gastos/deCaja';
+import { detalleDelGasto, fechaCorta, nombreDelGasto } from '@/lib/gastos/filas';
 import { esElMesDeHoy, mesAnterior, mesSiguiente, nombreDelMes } from '@/lib/gastos/meses';
-import { enlaceDeGastos, type FiltrosDeGastos, type TipoDeGasto } from '@/lib/gastos/pantalla';
-import { cantidadDeResultados } from '@/lib/panel/lista';
+import {
+  enlaceDeGastos,
+  fechaParaMostrar,
+  nombreDeFrecuencia,
+  nombreDeMedio,
+  type FiltrosDeGastos,
+} from '@/lib/gastos/pantalla';
+import { tonoDeFrecuencia, tonoDelMedio } from '@/lib/panel/tonosDeLaRegla';
 import { formatearPesos } from '@/lib/plata';
-import { cantidadDePaginas } from '@/lib/usuarios/presentacion';
-import { cn } from '@/lib/utils';
-import { CategoriaQueSeAplicaSola } from './CategoriaQueSeAplicaSola';
-import { ListaDeGastos } from './ListaDeGastos';
 
-type Props = {
-  lista: Lista;
-  filtros: FiltrosDeGastos;
-  hoy: string;
-  categorias: OpcionDeCategoria[];
-};
+type PropsDelMes = { filtros: FiltrosDeGastos; hoy: string };
 
 const FLECHA =
-  'size-9 pointer-coarse:size-11 inline-flex items-center justify-center rounded-full text-muted-foreground hover:text-foreground hover:bg-secondary active:scale-95 transition-all';
-const TIPOS: { tipo: TipoDeGasto | null; texto: string }[] = [
-  { tipo: null, texto: 'Todos' },
-  { tipo: 'fijos', texto: 'Fijos' },
-  { tipo: 'caja', texto: 'De caja' },
-];
+  'grid size-9 place-items-center rounded-full bg-white text-slate-600 ring-1 ring-slate-200 transition-all hover:text-slate-900 hover:shadow-md';
 
-function MesConFlechas({ filtros, hoy }: Pick<Props, 'filtros' | 'hoy'>) {
+/** El mes de Pagados, con flechas: no se pasa del mes de hoy. */
+export function MesConFlechas({ filtros, hoy }: PropsDelMes) {
   const ir = (mes: string) => enlaceDeGastos({ ...filtros, mes, pagina: 1 }, hoy);
   return (
-    <div className="flex items-center gap-1 rounded-full border border-border bg-white p-1 shadow-xs">
+    <div className="flex items-center gap-1.5">
       <Link href={ir(mesAnterior(filtros.mes))} aria-label="Mes anterior" className={FLECHA}>
         <ChevronLeft size={16} aria-hidden="true" />
       </Link>
-      <span className="min-w-[8.5rem] text-center font-display text-sm font-bold capitalize">
+      <span className="min-w-32 text-center text-sm font-semibold capitalize text-slate-900">
         {nombreDelMes(filtros.mes)}
       </span>
       {esElMesDeHoy(filtros.mes, hoy) ? (
-        <span className="size-9 pointer-coarse:size-11" aria-hidden="true" />
+        <span aria-hidden="true" className="size-9" />
       ) : (
         <Link href={ir(mesSiguiente(filtros.mes))} aria-label="Mes siguiente" className={FLECHA}>
           <ChevronRight size={16} aria-hidden="true" />
@@ -49,68 +46,147 @@ function MesConFlechas({ filtros, hoy }: Pick<Props, 'filtros' | 'hoy'>) {
   );
 }
 
-function Tipos({ filtros, hoy }: Pick<Props, 'filtros' | 'hoy'>) {
+const TIPOS = [
+  { valor: '', texto: 'Todos los gastos' },
+  { valor: 'fijos', texto: 'Solo los fijos' },
+  { valor: 'caja', texto: 'Solo los de caja' },
+];
+
+/** El tipo y la categoría, en píldoras: cada cambio vuelve a pedir la lista. */
+export function FiltrosDePagados({
+  filtros,
+  hoy,
+  categorias,
+}: PropsDelMes & { categorias: OpcionDeCategoria[] }) {
+  const ocultos: Record<string, string> = esElMesDeHoy(filtros.mes, hoy)
+    ? {}
+    : { mes: filtros.mes };
   return (
-    <nav aria-label="Tipo de gasto" className="flex gap-1 rounded-full bg-secondary/60 p-1">
-      {TIPOS.map(({ tipo, texto }) => (
-        <Link
-          key={texto}
-          href={enlaceDeGastos({ ...filtros, tipo, pagina: 1 }, hoy)}
-          aria-current={filtros.tipo === tipo ? 'true' : undefined}
-          className={cn(
-            'inline-flex h-9 pointer-coarse:h-11 items-center rounded-full px-4 text-sm font-semibold transition-all',
-            filtros.tipo === tipo
-              ? 'bg-white text-foreground shadow-sm'
-              : 'text-muted-foreground hover:text-foreground',
-          )}
-        >
-          {texto}
-        </Link>
-      ))}
-    </nav>
+    <Filtros accion="/admin/gastos" ocultos={ocultos}>
+      <PildoraDeSeleccion
+        name="tipo"
+        etiqueta="Tipo de gasto"
+        valor={filtros.tipo ?? ''}
+        opciones={TIPOS}
+      />
+      <PildoraDeSeleccion
+        name="categoria"
+        etiqueta="Categoría"
+        valor={filtros.categoriaId ?? ''}
+        opciones={[
+          { valor: '', texto: 'Todas las categorías' },
+          ...categorias.map((c) => ({
+            valor: c.id,
+            texto: c.activo ? c.nombre : `${c.nombre} (desactivada)`,
+          })),
+        ]}
+      />
+    </Filtros>
   );
 }
 
-/** Lo pagado en el mes elegido, con sus filtros, su total y sus páginas. */
-export function Pagados({ lista, filtros, hoy, categorias }: Props) {
-  const ultima = cantidadDePaginas(lista.total);
-  const conFiltros = filtros.tipo !== null || filtros.categoriaId !== null;
-  const vacio = conFiltros
-    ? 'No hay gastos que coincidan con los filtros.'
-    : `No hay gastos en ${nombreDelMes(filtros.mes).split(' ')[0]}.`;
+const NADA = <span className="text-slate-300">—</span>;
+
+/** De dónde salió: un fijo (con cada cuánto), el cierre de caja, o cargado suelto. */
+function Origen({ g }: { g: FilaDeGasto }) {
+  if (g.frecuencia) {
+    return (
+      <Chip tono={tonoDeFrecuencia(g.frecuencia)} icono={Repeat}>
+        {nombreDeFrecuencia(g.frecuencia)}
+      </Chip>
+    );
+  }
+  const deCaja = marcaDeCaja(g);
+  if (deCaja) {
+    return (
+      <Chip tono="naranja" icono={Banknote}>
+        {deCaja}
+      </Chip>
+    );
+  }
+  return <span className="text-slate-500">Suelto</span>;
+}
+
+const Fecha = ({ fecha }: { fecha: string }) => (
+  <span className="leading-tight">
+    <span className="block tabular-nums">{fechaParaMostrar(fecha)}</span>
+    <span className="block text-xs font-normal capitalize text-slate-400">
+      {diaDeLaSemana(fecha)}
+    </span>
+  </span>
+);
+
+const COLUMNAS: Columna<FilaDeGasto>[] = [
+  { titulo: 'Fecha', ancho: 'minmax(0,0.8fr)', celda: (g) => <Fecha fecha={g.fecha} /> },
+  {
+    titulo: 'Qué',
+    ancho: 'minmax(0,1.4fr)',
+    celda: (g) => g.descripcion ?? <span className="text-slate-400">Sin descripción</span>,
+  },
+  { titulo: 'Categoría', celda: (g) => g.categoria },
+  { titulo: 'Proveedor', celda: (g) => g.proveedor ?? NADA },
+  {
+    titulo: 'Medio',
+    ancho: 'minmax(0,1.5fr)',
+    celda: (g) => (
+      <Chip tono={tonoDelMedio(g.medio_de_pago)}>{nombreDeMedio(g.medio_de_pago)}</Chip>
+    ),
+  },
+  { titulo: 'Origen', ancho: 'minmax(0,1.2fr)', celda: (g) => <Origen g={g} /> },
+  {
+    titulo: 'Estado',
+    ancho: 'minmax(0,0.8fr)',
+    celda: (g) => (g.anulado ? <Chip>Anulado</Chip> : <Chip tono="bien">Pagado</Chip>),
+  },
+  {
+    titulo: 'Monto',
+    celda: (g) => (
+      <span
+        className={
+          g.anulado
+            ? 'tabular-nums text-slate-400 line-through'
+            : 'font-semibold tabular-nums text-slate-900'
+        }
+      >
+        {formatearPesos(g.monto_centavos)}
+      </span>
+    ),
+  },
+];
+
+function TarjetaDeGasto({ g }: { g: FilaDeGasto }) {
+  const { dia, mes } = fechaCorta(g.fecha);
   return (
-    <PanelDeLista
-      titulo="Pagados"
-      contador="verde"
-      desplegable={{
-        abierto: conFiltros || filtros.pagina > 1 || !esElMesDeHoy(filtros.mes, hoy),
-        tituloCerrado: 'Ver los pagados',
-      }}
-      cantidad={cantidadDeResultados(lista.total)}
-      extra={<MesConFlechas filtros={filtros} hoy={hoy} />}
-    >
-      <div className="px-4 md:px-6 py-3 border-b border-border flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <Tipos filtros={filtros} hoy={hoy} />
-          <CategoriaQueSeAplicaSola filtros={filtros} hoy={hoy} categorias={categorias} />
-        </div>
-        <p className="flex items-baseline gap-2 px-1">
-          <span className={ETIQUETA}>Total:</span>{' '}
-          <strong className="font-display text-xl font-bold tracking-tight">
-            {formatearPesos(lista.totalCentavos)}
-          </strong>
-        </p>
-      </div>
-      <ListaDeGastos filas={lista.filas} vacio={vacio} />
-      {ultima > 1 ? (
-        <div className="px-4 md:px-6 py-3 border-t border-border">
-          <Paginas
-            pagina={lista.pagina}
-            ultima={ultima}
-            enlaceA={(pagina) => enlaceDeGastos({ ...filtros, pagina }, hoy)}
-          />
-        </div>
-      ) : null}
-    </PanelDeLista>
+    <Fila
+      href={`/admin/gastos/${g.id}`}
+      apagada={g.anulado}
+      ficha={<Ficha arriba={dia} abajo={mes} tono={g.anulado ? 'apagado' : 'violeta'} />}
+      titulo={nombreDelGasto(g)}
+      detalle={detalleDelGasto(g)}
+      chips={g.frecuencia || esDeCaja(g) ? <Origen g={g} /> : undefined}
+      derecha={<Monto valor={formatearPesos(g.monto_centavos)} tachado={g.anulado} />}
+    />
+  );
+}
+
+/** Los gastos pagados del mes: columnas en la computadora y filas en el celular. */
+export function TablaDePagados({ filas, vacio }: { filas: FilaDeGasto[]; vacio: string }) {
+  if (filas.length === 0) {
+    return (
+      <p className="mx-6 mb-4 rounded-[20px] bg-slate-50 px-5 py-10 text-center text-sm text-slate-500 md:mx-7">
+        {vacio}
+      </p>
+    );
+  }
+  return (
+    <Tabla
+      etiqueta="Gastos pagados"
+      filas={filas}
+      clave={(g) => g.id}
+      columnas={COLUMNAS}
+      enlace={(g) => `/admin/gastos/${g.id}`}
+      apagada={(g) => g.anulado}
+      tarjeta={(g) => <TarjetaDeGasto g={g} />}
+    />
   );
 }

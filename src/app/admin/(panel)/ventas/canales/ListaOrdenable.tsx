@@ -1,23 +1,31 @@
 'use client';
 
 import { Reorder, useDragControls } from 'framer-motion';
-import { GripVertical, Store } from 'lucide-react';
+import { GripVertical } from 'lucide-react';
 import Link from 'next/link';
 import { useState, type KeyboardEvent } from 'react';
-import { AvisoDeError } from '@/components/formularios/AvisoDeError';
-import { InsigniaDeEstado } from '@/components/panel/Insignias';
+import { ErrorDeEnvio } from '@/components/bento/Campos';
+import { Chip } from '@/components/bento/Pildoras';
+import { TONOS } from '@/components/bento/tonos';
 import { useAccionDelMenu } from '@/lib/menu/useAccionDelMenu';
+import { tonoDelTipo } from '@/lib/panel/tonosDeLaRegla';
 import { cn } from '@/lib/utils';
 import { moverEnLista } from '@/lib/ventas/orden';
 import { ordenarCanalesDesdeElPanel } from '../acciones';
 import { AccionesDeCanal } from './AccionesDeCanal';
 
 type Canal = { id: string; nombre: string; activo: boolean };
-type PropsDeFila = { canal: Canal; mover: (paso: -1 | 1) => void; soltar: () => void };
+type PropsDeFila = {
+  canal: Canal;
+  nombres: string[];
+  mover: (paso: -1 | 1) => void;
+  soltar: () => void;
+};
 
 /** Una fila: se arrastra solo desde la manija, así el nombre y los botones siguen andando. */
-function Fila({ canal, mover, soltar }: PropsDeFila) {
+function Fila({ canal, nombres, mover, soltar }: PropsDeFila) {
   const controles = useDragControls();
+  const tono = TONOS[canal.activo ? tonoDelTipo(canal.nombre, nombres) : 'apagado'];
   const conTeclado = (evento: KeyboardEvent) => {
     if (evento.key === 'ArrowUp') mover(-1);
     else if (evento.key === 'ArrowDown') mover(1);
@@ -30,32 +38,27 @@ function Fila({ canal, mover, soltar }: PropsDeFila) {
       dragListener={false}
       dragControls={controles}
       onDragEnd={soltar}
-      className={cn(
-        'flex items-center gap-3 rounded-2xl bg-white px-3 py-1.5 transition-colors duration-200 hover:bg-secondary/50',
-        !canal.activo && 'opacity-60',
-      )}
+      className="flex items-center gap-3 rounded-[20px] bg-white px-2 py-2.5 transition-shadow hover:bg-slate-50 data-[dragging]:shadow-xl"
     >
       <button
         type="button"
         aria-label={`Mover ${canal.nombre}`}
         title="Arrastrá para ordenar, o usá las flechas"
-        onPointerDown={(evento) => controles.start(evento)}
+        onPointerDown={(e) => controles.start(e)}
         onKeyDown={conTeclado}
-        className="flex h-9 w-6 pointer-coarse:w-11 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg text-slate-300 hover:text-slate-500 active:cursor-grabbing"
+        className="grid size-9 cursor-grab touch-none place-items-center rounded-full text-slate-300 hover:bg-slate-100 hover:text-slate-600 active:cursor-grabbing"
       >
-        <GripVertical size={16} aria-hidden="true" />
+        <GripVertical size={18} aria-hidden="true" />
       </button>
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-secondary text-muted-foreground">
-        <Store size={16} aria-hidden="true" />
-      </span>
-      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+      <span className={cn('size-3 shrink-0 rounded-full', tono.punto)} aria-hidden="true" />
+      <div className={cn('flex min-w-0 flex-1 items-center gap-2', !canal.activo && 'opacity-60')}>
         <Link
           href={`/admin/ventas/canales/${canal.id}`}
-          className="min-w-0 wrap-break-word text-sm font-bold text-foreground"
+          className="truncate text-[15px] font-semibold text-slate-900 hover:underline"
         >
           {canal.nombre}
         </Link>
-        {canal.activo ? null : <InsigniaDeEstado tono="pizarra">Desactivado</InsigniaDeEstado>}
+        {canal.activo ? null : <Chip>Apagado</Chip>}
       </div>
       <AccionesDeCanal id={canal.id} nombre={canal.nombre} activo={canal.activo} />
     </Reorder.Item>
@@ -79,25 +82,27 @@ export function ListaOrdenable({ canales }: { canales: Canal[] }) {
     setLista(nueva);
     if (nueva !== lista) void guardar(nueva);
   };
+  const nombres = lista.filter((c) => c.activo).map((c) => c.nombre);
   return (
-    <>
+    <div className="space-y-3 px-3 md:px-4">
       <Reorder.Group
         axis="y"
         values={lista}
         onReorder={setLista}
         aria-label="Tipos de venta"
-        className="space-y-0.5"
+        className="space-y-1"
       >
         {lista.map((canal, indice) => (
           <Fila
             key={canal.id}
             canal={canal}
+            nombres={nombres}
             mover={(paso) => mover(indice, paso)}
             soltar={() => void guardar(lista)}
           />
         ))}
       </Reorder.Group>
-      {mensaje ? <AvisoDeError mensaje={mensaje} /> : null}
-    </>
+      <ErrorDeEnvio mensaje={mensaje} />
+    </div>
   );
 }

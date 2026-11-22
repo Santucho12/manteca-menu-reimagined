@@ -1,21 +1,32 @@
 import type { Metadata } from 'next';
-import { Plus } from 'lucide-react';
-import Link from 'next/link';
-import { ACCESO_VERDE, ICONO_DE_ACCESO_SOBRE_VERDE } from '@/components/panel/estilos';
-import { Paginas } from '@/components/panel/Paginas';
-import { Pantalla } from '@/components/panel/Pantalla';
+import { Banknote, ClipboardCheck, Plus } from 'lucide-react';
+import { BotonEnlace } from '@/components/bento/Botones';
+import { Escena } from '@/components/bento/Escena';
+import { Paginado } from '@/components/bento/Filas';
+import { Filtros, PildoraDeSeleccion } from '@/components/bento/Filtros';
+import { PildoraDePeriodo } from '@/components/bento/Periodo';
+import { Bloque, Grilla } from '@/components/bento/Grilla';
+import { Chip } from '@/components/bento/Pildoras';
 import { exigirPaginaYLeer } from '@/lib/acceso/servidor';
 import {
   diasConCierre,
+  fondosDelRango,
   listarCierres,
   personasDeCaja,
   toleranciaDeCaja,
+  diferenciaGrandeDeCaja,
 } from '@/lib/caja/consultas';
-import { horasDeCierreDelLocal, turnosPendientes } from '@/lib/caja/consultasDeTurnos';
+import {
+  categoriasDeGastoParaCaja,
+  horasDeCierreDelLocal,
+  movimientosDelTurno,
+  turnosPendientes,
+} from '@/lib/caja/consultasDeTurnos';
 import { diasQueNoAbrio } from '@/lib/caja/dias';
 import {
   enlaceDeControl,
   filtrosDeControl,
+  opcionesDeEstado,
   sinCierresCargados,
   type FiltrosDeControl,
   type ParametrosDeControl,
@@ -23,38 +34,66 @@ import {
 import { diasSinAbrir } from '@/lib/caja/sinAbrir';
 import { diaEnArgentina } from '@/lib/fechas';
 import { montoParaEditar } from '@/lib/gastos/plata';
+import { cantidadDeResultados } from '@/lib/panel/lista';
 import type { Cliente } from '@/lib/supabase/cliente';
 import { cantidadDePaginas } from '@/lib/usuarios/presentacion';
-import { TablaDeCierres } from '../TablaDeCierres';
-import { AjustesDeCaja } from './AjustesDeCaja';
-import { FiltrosDelControl, TurnosPendientes } from './PiezasDelControl';
+import { FilasDeCierres } from '../FilasDeCierres';
+import { TurnoAbierto } from '../TurnoAbierto';
+import { Ajustes } from './Ajustes';
+import { Pendientes } from './Pendientes';
 
 export const metadata: Metadata = { title: 'Control de cierres' };
 
 // Todo en una tanda: cada viaje a la base suma tiempo.
-const leerElControl = (cliente: Cliente, filtros: FiltrosDeControl) =>
+const leer = (cliente: Cliente, f: FiltrosDeControl) =>
   Promise.all([
-    listarCierres(cliente, filtros),
+    listarCierres(cliente, f),
     personasDeCaja(cliente),
     toleranciaDeCaja(cliente),
-    diasConCierre(cliente, filtros.desde, filtros.hasta),
-    turnosPendientes(cliente, filtros.desde, filtros.hasta),
-    diasSinAbrir(cliente, filtros.desde, filtros.hasta),
+    diferenciaGrandeDeCaja(cliente),
+    diasConCierre(cliente, f.desde, f.hasta),
+    turnosPendientes(cliente, f.desde, f.hasta),
+    diasSinAbrir(cliente, f.desde, f.hasta),
     horasDeCierreDelLocal(cliente),
+    fondosDelRango(cliente, f.desde, f.hasta),
+    movimientosDelTurno(cliente),
+    categoriasDeGastoParaCaja(cliente),
   ]);
 
 // Los días sin cierre no son de nadie: con una persona elegida no se muestran.
 const sinPersona = (f: FiltrosDeControl, estado: string) =>
   !f.personaId && (f.estado === null || f.estado === estado);
 
-const CargarCierre = () => (
-  <Link href="/admin/caja" className={ACCESO_VERDE}>
-    <span className={ICONO_DE_ACCESO_SOBRE_VERDE}>
-      <Plus size={15} aria-hidden="true" />
-    </span>
-    Cargar cierre
-  </Link>
-);
+function FiltrosDelControl({
+  filtros,
+  personas,
+  hoy,
+}: {
+  filtros: FiltrosDeControl;
+  personas: { id: string; nombre: string }[];
+  hoy: string;
+}) {
+  return (
+    <Filtros accion="/admin/caja/control">
+      <PildoraDePeriodo desde={filtros.desde} hasta={filtros.hasta} hoy={hoy} />
+      <PildoraDeSeleccion
+        name="persona"
+        etiqueta="Persona"
+        valor={filtros.personaId ?? ''}
+        opciones={[
+          { valor: '', texto: 'Todos los empleados' },
+          ...personas.map((p) => ({ valor: p.id, texto: p.nombre })),
+        ]}
+      />
+      <PildoraDeSeleccion
+        name="estado"
+        etiqueta="Estado"
+        valor={filtros.estado ?? ''}
+        opciones={[{ valor: '', texto: 'Todos los estados' }, ...opcionesDeEstado()]}
+      />
+    </Filtros>
+  );
+}
 
 export default async function ControlDeCierres({
   searchParams,
@@ -63,42 +102,75 @@ export default async function ControlDeCierres({
 }) {
   const hoy = diaEnArgentina(new Date());
   const filtros = filtrosDeControl(await searchParams, hoy);
-  const { datos } = await exigirPaginaYLeer('admin', (c) => leerElControl(c, filtros));
-  const [lista, personas, tolerancia, conCierre, faltan, sinAbrir, horas] = datos;
+  const { datos } = await exigirPaginaYLeer('admin', (c) => leer(c, filtros));
+  const [
+    lista,
+    personas,
+    tolerancia,
+    grande,
+    conCierre,
+    faltan,
+    sinAbrir,
+    horas,
+    fondos,
+    movimientos,
+    categorias,
+  ] = datos;
   const ultima = cantidadDePaginas(lista.total);
-  const ajustes = { ...horas, tolerancia: montoParaEditar(tolerancia) };
   return (
-    <Pantalla
+    <Escena
       titulo="Control de cierres"
       subtitulo="Los cierres de cada turno, quién los cargó y si cierran."
+      icono={ClipboardCheck}
       acciones={
         <>
-          <CargarCierre />
-          <AjustesDeCaja inicial={ajustes} />
+          <BotonEnlace href="/admin/caja" estilo="principal" icono={Plus}>
+            Cargar cierre
+          </BotonEnlace>
+          <Ajustes
+            inicial={{
+              ...horas,
+              tolerancia: montoParaEditar(tolerancia),
+              diferenciaGrande: montoParaEditar(grande),
+            }}
+          />
         </>
       }
       ayuda="control"
     >
-      <FiltrosDelControl filtros={filtros} personas={personas} />
-      <TurnosPendientes
-        turnos={sinPersona(filtros, 'pendiente') ? faltan : []}
-        abierto={filtros.estado === 'pendiente'}
-      />
-      {filtros.estado === 'pendiente' ? null : (
-        <TablaDeCierres
-          admin
-          filas={sinCierresCargados(filtros.estado) ? [] : lista.filas}
-          total={lista.total}
-          noAbrio={sinPersona(filtros, 'no_abrio') ? diasQueNoAbrio({ conCierre, sinAbrir }) : []}
-          primera={lista.pagina === 1}
-          ultima={lista.pagina >= ultima}
-        />
-      )}
-      <Paginas
+      <TurnoAbierto movimientos={movimientos} categorias={categorias} />
+      <Grilla>
+        {sinPersona(filtros, 'pendiente') ? <Pendientes turnos={faltan} /> : null}
+        <Bloque
+          lleno
+          titulo="Cierres"
+          nota="Tocá uno para ver el resultado medio por medio."
+          icono={Banknote}
+          tono="violeta"
+          accion={<Chip>{cantidadDeResultados(lista.total)}</Chip>}
+        >
+          <div className="px-6 pb-4 md:px-7">
+            <FiltrosDelControl filtros={filtros} personas={personas} hoy={hoy} />
+          </div>
+          {filtros.estado === 'pendiente' ? null : (
+            <FilasDeCierres
+              admin
+              filas={sinCierresCargados(filtros.estado) ? [] : lista.filas}
+              fondos={fondos}
+              noAbrio={
+                sinPersona(filtros, 'no_abrio') ? diasQueNoAbrio({ conCierre, sinAbrir }) : []
+              }
+              primera={lista.pagina === 1}
+              ultima={lista.pagina >= ultima}
+            />
+          )}
+        </Bloque>
+      </Grilla>
+      <Paginado
         pagina={lista.pagina}
         ultima={ultima}
         enlaceA={(pagina) => enlaceDeControl({ ...filtros, pagina }, hoy)}
       />
-    </Pantalla>
+    </Escena>
   );
 }

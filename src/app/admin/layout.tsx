@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Inter, Outfit } from 'next/font/google';
-import type { ReactNode } from 'react';
+import { Suspense, type ReactNode } from 'react';
+import { RegistroDeVisitas } from '@/components/panel/RegistroDeVisitas';
 import { ScrollSuave } from '@/components/panel/ScrollSuave';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import './panel.css';
@@ -42,6 +43,9 @@ export default function LayoutDelPanel({ children }: { children: ReactNode }) {
         {process.env.E2E === '1' ? <style>{ESCONDER_AVISO_DE_NEXT}</style> : null}
         <TooltipProvider>
           <ScrollSuave />
+          <Suspense fallback={null}>
+            <RegistroDeVisitas />
+          </Suspense>
           {children}
         </TooltipProvider>
       </body>

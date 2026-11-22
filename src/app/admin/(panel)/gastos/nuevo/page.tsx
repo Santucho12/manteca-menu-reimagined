@@ -1,7 +1,7 @@
-import { Receipt } from 'lucide-react';
 import type { Metadata } from 'next';
-import { Pantalla } from '@/components/panel/Pantalla';
-import { Seccion } from '@/components/panel/Seccion';
+import { Receipt } from 'lucide-react';
+import { Escena } from '@/components/bento/Escena';
+import { Volver } from '@/components/bento/Pildoras';
 import { exigirPaginaYLeer } from '@/lib/acceso/servidor';
 import { diaEnArgentina } from '@/lib/fechas';
 import { opcionesDeGasto } from '@/lib/gastos/consultas';
@@ -19,7 +19,7 @@ export default async function NuevoGasto() {
     monto: '',
     descripcion: '',
     proveedorId: '',
-    // Vacio a proposito: la persona elige como pago, el formulario no lo supone.
+    // Vacío a propósito: la persona elige cómo pagó, el formulario no lo supone.
     medioDePago: '' as DatosDeCarga['medioDePago'],
     comprobante: '',
     seRepite: 'no',
@@ -28,14 +28,14 @@ export default async function NuevoGasto() {
     clave: crypto.randomUUID(),
   };
   return (
-    <Pantalla
+    <Escena
       titulo="Cargar gasto"
       subtitulo="Anotá lo que pagaste. Si se repite, se carga solo."
+      icono={Receipt}
+      arriba={<Volver href="/admin/gastos">Gastos</Volver>}
       ayuda="gastos"
     >
-      <Seccion icono={<Receipt className="text-primary" size={24} />}>
-        <FormularioDeGasto inicial={inicial} hoy={hoy} {...opciones} />
-      </Seccion>
-    </Pantalla>
+      <FormularioDeGasto inicial={inicial} hoy={hoy} {...opciones} />
+    </Escena>
   );
 }
