@@ -19,6 +19,13 @@ const fila: FilaConVentas = {
 };
 
 describe('resultadoDeFila', () => {
+  it('suma al efectivo esperado lo que entró a la caja (pedido 105)', () => {
+    const resultado = resultadoDeFila({ ...fila, ingresos_centavos: 200000 });
+    const efectivo = resultado.medios.find((m) => m.medio === 'efectivo');
+    expect(efectivo?.esperadoCentavos).toBe(1000000 + 2120000 + 200000 - 500000 - 120000);
+    expect(efectivo?.diferenciaCentavos).toBe(-200000);
+  });
+
   it('compara lo declarado con lo vendido y cierra', () => {
     const resultado = resultadoDeFila(fila);
     expect(resultado.estado).toBe('cierra');

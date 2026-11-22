@@ -1,7 +1,7 @@
 import type { Aviso } from './avisos';
 
-/** La tarjeta tiene alto fijo: entran 4 avisos; el resto se ve en "Ver todos". */
-export const AVISOS_EN_LA_TARJETA = 4;
+/** La tarjeta tiene alto fijo: entran 5 avisos con el botón de "Ver todos" abajo; el resto se ve en "Ver todos". */
+export const AVISOS_EN_LA_TARJETA = 5;
 
 export function avisosALaVista(avisos: Aviso[]) {
   return {

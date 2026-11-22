@@ -1,3 +1,8 @@
+import {
+  edicionesDeLaVenta,
+  type EdicionDeVenta,
+  type FilaDeAuditoriaDeVenta,
+} from './historialDeEdiciones';
 import type { MedioDeVenta as Medio } from '../caja/resultado';
 import { leerPanel } from '../menu/consultas';
 import type { Cliente } from '../supabase/cliente';
@@ -10,6 +15,9 @@ export type FilaDeVenta = {
   fecha: string;
   /** Cuando se cobro, o null si no se sabe: las viejas del Excel de Fudo solo traen el dia. */
   cerrada_en: string | null;
+  /** El turno de la caja al que entró (1 Mediodía, 2 Noche), y su cierre si ya se cargó. */
+  turno?: number;
+  cierre_id?: string | null;
   origen: Origen;
   estado: string;
   anulado: boolean;
@@ -54,7 +62,7 @@ function comprobar<T>(
 function columnasDe(filtros: FiltrosDeVentas, contar: boolean): string {
   const pagos = `pagos:pagos_de_venta${filtros.medio ? '!inner' : ''}(medio)`;
   if (contar) return `id, ${pagos}`;
-  return `id, fecha, cerrada_en, origen, estado, anulado, editada, descuento_centavos, descuento_porcentaje, descuento_tipo, total_centavos, canal:canales_de_venta(nombre), autor:perfiles!ventas_creado_por_fkey(nombre), ${pagos}`;
+  return `id, fecha, cerrada_en, turno, origen, estado, anulado, editada, descuento_centavos, descuento_porcentaje, descuento_tipo, total_centavos, canal:canales_de_venta(nombre), autor:perfiles!ventas_creado_por_fkey(nombre), ${pagos}`;
 }
 
 function consultaDe(cliente: Cliente, filtros: FiltrosDeVentas, contar = false) {
@@ -111,6 +119,24 @@ async function contar(cliente: Cliente, filtros: FiltrosDeVentas): Promise<numbe
   return count ?? 0;
 }
 
+// A cada venta, el cierre de su turno si ya se cargó (el que no está anulado).
+async function conSuCierre(cliente: Cliente, filas: FilaDeVenta[]): Promise<FilaDeVenta[]> {
+  const dias = [...new Set(filas.map((f) => f.fecha))];
+  if (dias.length === 0) return filas;
+  const respuesta = await cliente
+    .from('cierres_de_caja')
+    .select('id, fecha, turno')
+    .in('fecha', dias)
+    .eq('anulado', false);
+  const cierres = comprobar(respuesta, 'los cierres') as {
+    id: string;
+    fecha: string;
+    turno: number;
+  }[];
+  const porTurno = new Map(cierres.map((c) => [`${c.fecha}|${c.turno}`, c.id]));
+  return filas.map((f) => ({ ...f, cierre_id: porTurno.get(`${f.fecha}|${f.turno}`) ?? null }));
+}
+
 /** Una pagina de ventas, las ultimas primero, con los totales de todo lo filtrado. */
 export async function listarVentas(
   cliente: Cliente,
@@ -121,9 +147,11 @@ export async function listarVentas(
   const desde = (pagina - 1) * POR_PAGINA;
   const respuesta = await consultaDe(cliente, filtros)
     .order('fecha', { ascending: false })
+    .order('cerrada_en', { ascending: false, nullsFirst: false })
     .order('fecha_creacion', { ascending: false })
     .range(desde, desde + POR_PAGINA - 1);
-  const filas = (comprobar(respuesta, 'las ventas') as unknown as Leida[]).map(aFila);
+  const leidas = (comprobar(respuesta, 'las ventas') as unknown as Leida[]).map(aFila);
+  const filas = await conSuCierre(cliente, leidas);
   return { filas, total, pagina, totales: await totalesDe(cliente, filtros) };
 }
 
@@ -139,6 +167,25 @@ export async function ventasRecientes(cliente: Cliente, ahora: Date): Promise<Fi
     .order('cerrada_en', { ascending: false })
     .limit(50);
   return (comprobar(respuesta, 'las ventas') as unknown as Leida[]).map(aFila);
+}
+
+// Un turno no llega a tantas ventas; el tope es el de una lectura de la base.
+const VENTAS_DE_UN_TURNO = 1000;
+
+/** Las ventas de un turno de un día, en el orden en que se cobraron: el detalle del cierre. */
+export async function ventasDelTurno(
+  cliente: Cliente,
+  fecha: string,
+  turno: number,
+): Promise<FilaDeVenta[]> {
+  const respuesta = await cliente
+    .from('ventas')
+    .select(columnasDe({ medio: null } as FiltrosDeVentas, false))
+    .eq('fecha', fecha)
+    .eq('turno', turno)
+    .order('cerrada_en', { ascending: true })
+    .limit(VENTAS_DE_UN_TURNO);
+  return (comprobar(respuesta, 'las ventas del turno') as unknown as Leida[]).map(aFila);
 }
 
 export type Venta = Omit<FilaDeVenta, 'medios'> & {
@@ -187,6 +234,22 @@ export async function ventaPorId(cliente: Cliente, id: string): Promise<Venta | 
   const leida = comprobar(respuesta, 'la venta') as unknown as
     (Omit<Venta, 'canal'> & { canal: { nombre: string } | null }) | null;
   return leida ? { ...leida, canal: leida.canal?.nombre ?? null } : null;
+}
+
+/** Lo que quedó en Auditoría de esa venta, para armar el historial de sus ediciones. */
+export async function ediciones(cliente: Cliente, id: string): Promise<EdicionDeVenta[]> {
+  if (!UUID.test(id)) return [];
+  const respuesta = await cliente
+    .from('auditoria')
+    .select('fecha, motivo, antes, despues, persona:perfiles!auditoria_usuario_id_fkey(nombre)')
+    .eq('tabla', 'ventas')
+    .eq('registro_id', id)
+    .eq('accion', 'cambio');
+  const filas = comprobar(respuesta, 'las ediciones') as unknown as (Omit<
+    FilaDeAuditoriaDeVenta,
+    'persona'
+  > & { persona: { nombre: string } | null })[];
+  return edicionesDeLaVenta(filas.map((f) => ({ ...f, persona: f.persona?.nombre ?? null })));
 }
 
 /** Los productos del menu con cada presentacion y su precio, para cargar una venta a mano. */

@@ -16,6 +16,7 @@ import {
 } from './estados';
 import { diaEnArgentina } from '../fechas';
 import { cierresConDiferencia, gastosSinClasificar } from '../inicio/consultas';
+import { avisosNuevosDeVentas } from '../inicio/lecturasDeVentas';
 import { ventasParaAvisar } from '../inicio/ventasParaAvisar';
 import { enlacesDelMarco, type EnlaceDelMarco, type PendientesDelMarco } from './marco';
 import { accesoYDatos, accesoYLectura } from './enParalelo';
@@ -107,12 +108,18 @@ const SIN_PENDIENTES: PendientesDelMarco = { usuarios: 0, caja: 0, gastos: 0, ve
 // Los mismos casos que los avisos de Inicio, para que la sidebar y el Inicio digan lo mismo.
 async function pendientesDelAdmin(cliente: Cliente): Promise<PendientesDelMarco> {
   const hoy = diaEnArgentina(new Date());
-  const [usuarios, caja, gastos, ventas] = await Promise.all([
+  const [usuarios, caja, gastos, ventas, nuevos] = await Promise.all([
     pendientesActuales(cliente),
     cierresConDiferencia(cliente, hoy),
     gastosSinClasificar(cliente),
     ventasParaAvisar(cliente, hoy),
+    avisosNuevosDeVentas(cliente, hoy),
   ]);
-  const venta = ventas.descuentosGrandes + ventas.editadasHoy;
+  // Lo mismo que suman los avisos de Ventas de hoy (pedido 104).
+  const venta =
+    ventas.descuentosGrandes +
+    ventas.editadasHoy +
+    nuevos.preciosBajados.length +
+    nuevos.fueraDeLoNormal.ventas.length;
   return { usuarios, caja: caja.cantidad, gastos: gastos.cantidad, ventas: venta };
 }

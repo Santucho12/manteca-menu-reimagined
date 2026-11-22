@@ -24,7 +24,10 @@ export const DATOS: Record<string, { modulo: string; dato: string }> = {
   gastos_por_pagar: { modulo: 'Gastos', dato: 'Por pagar' },
   cierres_de_caja: { modulo: 'Caja', dato: 'Cierre de caja' },
   retiros_de_caja: { modulo: 'Caja', dato: 'Retiro' },
-  configuracion_de_caja: { modulo: 'Caja', dato: 'Tolerancia' },
+  ingresos_de_caja: { modulo: 'Caja', dato: 'Ingreso' },
+  movimientos_de_caja: { modulo: 'Caja', dato: 'Anotado en el turno' },
+  configuracion_de_caja: { modulo: 'Caja', dato: 'Ajustes de caja' },
+  controles_de_cierre: { modulo: 'Caja', dato: 'Tipo de venta controlado' },
   dias_sin_abrir: { modulo: 'Caja', dato: 'Día sin abrir' },
   postergaciones_de_cierre: { modulo: 'Caja', dato: 'Postergación del cierre' },
   ventas: { modulo: 'Ventas', dato: 'Venta' },
@@ -36,6 +39,7 @@ export const DATOS: Record<string, { modulo: string; dato: string }> = {
 export const CAMPOS: Record<string, string> = {
   activo: 'Activo',
   actualizadas: 'Actualizadas',
+  anotado_en_el_turno: 'Anotado en el turno',
   anulado: 'Anulado',
   anuladas: 'Anuladas',
   canal_id: 'Tipo de venta',
@@ -84,6 +88,7 @@ export const CAMPOS: Record<string, string> = {
   medio_de_pago: 'Medio de pago',
   margen_minimo_porcentaje: 'Margen mínimo',
   margen_objetivo_porcentaje: 'Margen objetivo',
+  detalle: 'Detalle',
   monto_centavos: 'Monto',
   motivo_anulacion: 'Motivo de la anulación',
   nombre: 'Nombre',
@@ -124,6 +129,7 @@ export const CAMPOS: Record<string, string> = {
   subtitulo: 'Subtítulo',
   telefono: 'Teléfono',
   tolerancia_centavos: 'Tolerancia',
+  tipo: 'Tipo',
   turno: 'Turno',
   transferencia_centavos: 'Transferencia',
   ubicacion: 'Ubicación',
@@ -131,10 +137,39 @@ export const CAMPOS: Record<string, string> = {
   usuario_id: 'Persona',
   vencimiento: 'Vencimiento',
   visible: 'Visible',
+  anulado_por: 'Anulado por',
+  clave: 'Clave de carga',
+  costo_unitario_centavos: 'Costo por unidad',
+  descuento_centavos: 'Descuento',
+  descuento_porcentaje: 'Descuento (%)',
+  descuento_tipo: 'Tipo de descuento',
+  diferencia_grande_centavos: 'Diferencia grande',
+  editada: 'Editada',
+  editada_por: 'Editada por',
+  en_la_caja: 'Cobrada en la caja',
+  fecha_edicion: 'Fecha de la edición',
+  gramos: 'Gramos',
+  motivo_descuento: 'Motivo del descuento',
+  motivo_edicion: 'Motivo de la edición',
+  motivo_precio: 'Motivo del precio',
+  postergado_por: 'Postergado por',
+  precio_cambiado: 'Precio cambiado a mano',
+  se_controla_en_el_cierre: 'Se controla en el cierre',
+  surtida: 'Surtida',
+  productos: 'Productos',
+  pagos: 'Pagado con',
 };
 
 /** Columnas que no le dicen nada a una persona. */
-export const OCULTAS = new Set(['id', 'local_id', 'fecha_creacion', 'fecha_actualizacion']);
+// movimiento_id es de donde vino un renglon del cierre: un dato tecnico, no algo que se lea.
+export const OCULTAS = new Set([
+  'id',
+  'local_id',
+  'fecha_creacion',
+  'fecha_actualizacion',
+  'movimiento_id',
+  'clave',
+]);
 
 /** Columnas que guardan una persona: se muestran con su nombre. */
 export const DE_PERSONA = new Set([
@@ -143,6 +178,8 @@ export const DE_PERSONA = new Set([
   'usuario_id',
   'revisado_por',
   'anulado_por',
+  'editada_por',
+  'postergado_por',
 ]);
 
 export const ACCIONES: Record<string, string> = {
@@ -184,4 +221,9 @@ export const VALORES: Record<string, string> = {
   credito: 'Tarjeta de crédito',
   debito: 'Tarjeta de débito',
   qr: 'QR',
+  retiro: 'Retiro',
+  ingreso: 'Ingreso',
+  gasto: 'Gasto',
+  monto: 'Monto',
+  porcentaje: 'Porcentaje',
 };

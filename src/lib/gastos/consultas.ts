@@ -1,5 +1,6 @@
 import type { Cliente } from '../supabase/cliente';
 import { POR_PAGINA, cantidadDePaginas } from '../usuarios/presentacion';
+import { FILTRO_DE_CAJA } from './deCaja';
 import type { MedioDePago } from './esquemas';
 import type { TipoDeGasto } from './pantalla';
 import type { Frecuencia } from './vencimientos';
@@ -13,6 +14,8 @@ export type FilaDeGasto = {
   anulado: boolean;
   recurrente_id: string | null;
   cierre_id: string | null;
+  turno?: number | null;
+  anotado_en_el_turno?: boolean;
   categoria: string;
   proveedor: string | null;
   /** La frecuencia del fijo que lo cargó, o null si no lo cargó un fijo. */
@@ -39,6 +42,7 @@ export type OpcionDeCategoria = Opcion & { pide_proveedor: boolean };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const COLUMNAS_DE_FILA =
   'id, fecha, monto_centavos, descripcion, medio_de_pago, anulado, recurrente_id, cierre_id, ' +
+  'turno, anotado_en_el_turno, ' +
   'categoria:categorias_de_gasto(nombre), proveedor:proveedores(nombre), ' +
   'recurrente:gastos_recurrentes(frecuencia)';
 
@@ -85,7 +89,7 @@ function consultaDeGastos(
   if (filtros.categoriaId) consulta = consulta.eq('categoria_id', filtros.categoriaId);
   if (filtros.proveedorId) consulta = consulta.eq('proveedor_id', filtros.proveedorId);
   if (filtros.tipo === 'fijos') consulta = consulta.not('recurrente_id', 'is', null);
-  if (filtros.tipo === 'caja') consulta = consulta.not('cierre_id', 'is', null);
+  if (filtros.tipo === 'caja') consulta = consulta.or(FILTRO_DE_CAJA);
   return consulta;
 }
 
@@ -145,6 +149,8 @@ export type Gasto = {
   por_pagar_id: string | null;
   /** La compra que lo generó, directo o por lo por pagar que pagó (pedido 96). */
   compra_id: string | null;
+  turno?: number | null;
+  anotado_en_el_turno?: boolean;
 };
 
 type GastoLeido = Omit<Gasto, 'compra_id'> & {
@@ -160,7 +166,7 @@ export async function gastoPorId(cliente: Cliente, id: string): Promise<Gasto | 
     .select(
       'id, fecha, categoria_id, monto_centavos, descripcion, proveedor_id, medio_de_pago, ' +
         'comprobante, anulado, motivo_anulacion, recurrente_id, cierre_id, por_pagar_id, ' +
-        'compra_id, pago:gastos_por_pagar(compra_id)',
+        'compra_id, turno, anotado_en_el_turno, pago:gastos_por_pagar(compra_id)',
     )
     .eq('id', id)
     .maybeSingle();

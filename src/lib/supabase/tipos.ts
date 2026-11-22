@@ -499,6 +499,7 @@ export type Database = {
       }
       configuracion_de_caja: {
         Row: {
+          diferencia_grande_centavos: number
           fecha_actualizacion: string
           fecha_creacion: string
           hora_cierre_mediodia: string
@@ -508,6 +509,7 @@ export type Database = {
           tolerancia_centavos: number
         }
         Insert: {
+          diferencia_grande_centavos?: number
           fecha_actualizacion?: string
           fecha_creacion?: string
           hora_cierre_mediodia?: string
@@ -517,6 +519,7 @@ export type Database = {
           tolerancia_centavos?: number
         }
         Update: {
+          diferencia_grande_centavos?: number
           fecha_actualizacion?: string
           fecha_creacion?: string
           hora_cierre_mediodia?: string
@@ -778,6 +781,7 @@ export type Database = {
       }
       gastos: {
         Row: {
+          anotado_en_el_turno: boolean
           anulado: boolean
           anulado_por: string | null
           categoria_id: string
@@ -799,9 +803,11 @@ export type Database = {
           por_pagar_id: string | null
           proveedor_id: string | null
           recurrente_id: string | null
+          turno: number | null
           vencimiento: string | null
         }
         Insert: {
+          anotado_en_el_turno?: boolean
           anulado?: boolean
           anulado_por?: string | null
           categoria_id: string
@@ -823,9 +829,11 @@ export type Database = {
           por_pagar_id?: string | null
           proveedor_id?: string | null
           recurrente_id?: string | null
+          turno?: number | null
           vencimiento?: string | null
         }
         Update: {
+          anotado_en_el_turno?: boolean
           anulado?: boolean
           anulado_por?: string | null
           categoria_id?: string
@@ -847,6 +855,7 @@ export type Database = {
           por_pagar_id?: string | null
           proveedor_id?: string | null
           recurrente_id?: string | null
+          turno?: number | null
           vencimiento?: string | null
         }
         Relationships: [
@@ -1114,6 +1123,61 @@ export type Database = {
           },
         ]
       }
+      ingresos_de_caja: {
+        Row: {
+          cierre_id: string
+          detalle: string
+          fecha_actualizacion: string
+          fecha_creacion: string
+          id: string
+          local_id: string
+          monto_centavos: number
+          movimiento_id: string | null
+        }
+        Insert: {
+          cierre_id: string
+          detalle: string
+          fecha_actualizacion?: string
+          fecha_creacion?: string
+          id?: string
+          local_id?: string
+          monto_centavos: number
+          movimiento_id?: string | null
+        }
+        Update: {
+          cierre_id?: string
+          detalle?: string
+          fecha_actualizacion?: string
+          fecha_creacion?: string
+          id?: string
+          local_id?: string
+          monto_centavos?: number
+          movimiento_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ingresos_de_caja_cierre_id_fkey"
+            columns: ["cierre_id"]
+            isOneToOne: false
+            referencedRelation: "cierres_de_caja"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ingresos_de_caja_local_id_fkey"
+            columns: ["local_id"]
+            isOneToOne: false
+            referencedRelation: "locales"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ingresos_de_caja_movimiento_id_fkey"
+            columns: ["movimiento_id"]
+            isOneToOne: false
+            referencedRelation: "movimientos_de_caja"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       insumos: {
         Row: {
           activo: boolean
@@ -1178,6 +1242,79 @@ export type Database = {
           nombre?: string
         }
         Relationships: []
+      }
+      movimientos_de_caja: {
+        Row: {
+          anulado: boolean
+          anulado_por: string | null
+          creado_por: string
+          detalle: string
+          fecha: string
+          fecha_actualizacion: string
+          fecha_anulacion: string | null
+          fecha_creacion: string
+          id: string
+          local_id: string
+          monto_centavos: number
+          motivo_anulacion: string | null
+          tipo: string
+          turno: number
+        }
+        Insert: {
+          anulado?: boolean
+          anulado_por?: string | null
+          creado_por?: string
+          detalle: string
+          fecha: string
+          fecha_actualizacion?: string
+          fecha_anulacion?: string | null
+          fecha_creacion?: string
+          id?: string
+          local_id?: string
+          monto_centavos: number
+          motivo_anulacion?: string | null
+          tipo: string
+          turno: number
+        }
+        Update: {
+          anulado?: boolean
+          anulado_por?: string | null
+          creado_por?: string
+          detalle?: string
+          fecha?: string
+          fecha_actualizacion?: string
+          fecha_anulacion?: string | null
+          fecha_creacion?: string
+          id?: string
+          local_id?: string
+          monto_centavos?: number
+          motivo_anulacion?: string | null
+          tipo?: string
+          turno?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "movimientos_de_caja_anulado_por_fkey"
+            columns: ["anulado_por"]
+            isOneToOne: false
+            referencedRelation: "perfiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "movimientos_de_caja_creado_por_fkey"
+            columns: ["creado_por"]
+            isOneToOne: false
+            referencedRelation: "perfiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "movimientos_de_caja_local_id_fkey"
+            columns: ["local_id"]
+            isOneToOne: false
+            referencedRelation: "locales"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       pagos_de_venta: {
         Row: {
@@ -1746,10 +1883,12 @@ export type Database = {
           fecha_creacion: string
           id: string
           local_id: string
+          precio_cambiado: boolean
           precio_unitario_centavos: number
           presentacion_id: string | null
           producto_id: string | null
           subtotal_centavos: number
+          surtida: boolean
           venta_id: string
         }
         Insert: {
@@ -1760,10 +1899,12 @@ export type Database = {
           fecha_creacion?: string
           id?: string
           local_id: string
+          precio_cambiado?: boolean
           precio_unitario_centavos: number
           presentacion_id?: string | null
           producto_id?: string | null
           subtotal_centavos: number
+          surtida?: boolean
           venta_id: string
         }
         Update: {
@@ -1774,10 +1915,12 @@ export type Database = {
           fecha_creacion?: string
           id?: string
           local_id?: string
+          precio_cambiado?: boolean
           precio_unitario_centavos?: number
           presentacion_id?: string | null
           producto_id?: string | null
           subtotal_centavos?: number
+          surtida?: boolean
           venta_id?: string
         }
         Relationships: [
@@ -1826,6 +1969,7 @@ export type Database = {
           id: string
           local_id: string
           monto_centavos: number
+          movimiento_id: string | null
           quien: string
         }
         Insert: {
@@ -1835,6 +1979,7 @@ export type Database = {
           id?: string
           local_id: string
           monto_centavos: number
+          movimiento_id?: string | null
           quien: string
         }
         Update: {
@@ -1844,6 +1989,7 @@ export type Database = {
           id?: string
           local_id?: string
           monto_centavos?: number
+          movimiento_id?: string | null
           quien?: string
         }
         Relationships: [
@@ -1861,6 +2007,13 @@ export type Database = {
             referencedRelation: "locales"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "retiros_de_caja_movimiento_id_fkey"
+            columns: ["movimiento_id"]
+            isOneToOne: false
+            referencedRelation: "movimientos_de_caja"
+            referencedColumns: ["id"]
+          },
         ]
       }
       ventas: {
@@ -1872,23 +2025,28 @@ export type Database = {
           clave: string | null
           comentario: string | null
           creado_por: string | null
+          descuento_centavos: number
+          descuento_porcentaje: number | null
+          descuento_tipo: string | null
+          editada: boolean
+          editada_por: string | null
           en_la_caja: boolean
           estado: Database["public"]["Enums"]["estado_de_venta"]
           fecha: string
           fecha_actualizacion: string
           fecha_anulacion: string | null
           fecha_creacion: string
+          fecha_edicion: string | null
           fudo_id: string | null
           id: string
           local_id: string
           motivo_anulacion: string | null
+          motivo_descuento: string | null
+          motivo_edicion: string | null
+          motivo_precio: string | null
           origen: Database["public"]["Enums"]["origen_de_venta"]
           total_centavos: number
           turno: number
-          editada: boolean
-          editada_por: string | null
-          fecha_edicion: string | null
-          motivo_edicion: string | null
         }
         Insert: {
           anulado?: boolean
@@ -1898,23 +2056,28 @@ export type Database = {
           clave?: string | null
           comentario?: string | null
           creado_por?: string | null
+          descuento_centavos?: number
+          descuento_porcentaje?: number | null
+          descuento_tipo?: string | null
+          editada?: boolean
+          editada_por?: string | null
           en_la_caja?: boolean
           estado?: Database["public"]["Enums"]["estado_de_venta"]
           fecha: string
           fecha_actualizacion?: string
           fecha_anulacion?: string | null
           fecha_creacion?: string
+          fecha_edicion?: string | null
           fudo_id?: string | null
           id?: string
           local_id?: string
           motivo_anulacion?: string | null
+          motivo_descuento?: string | null
+          motivo_edicion?: string | null
+          motivo_precio?: string | null
           origen?: Database["public"]["Enums"]["origen_de_venta"]
           total_centavos: number
           turno?: number
-          editada?: boolean
-          editada_por?: string | null
-          fecha_edicion?: string | null
-          motivo_edicion?: string | null
         }
         Update: {
           anulado?: boolean
@@ -1924,23 +2087,28 @@ export type Database = {
           clave?: string | null
           comentario?: string | null
           creado_por?: string | null
+          descuento_centavos?: number
+          descuento_porcentaje?: number | null
+          descuento_tipo?: string | null
+          editada?: boolean
+          editada_por?: string | null
           en_la_caja?: boolean
           estado?: Database["public"]["Enums"]["estado_de_venta"]
           fecha?: string
           fecha_actualizacion?: string
           fecha_anulacion?: string | null
           fecha_creacion?: string
+          fecha_edicion?: string | null
           fudo_id?: string | null
           id?: string
           local_id?: string
           motivo_anulacion?: string | null
+          motivo_descuento?: string | null
+          motivo_edicion?: string | null
+          motivo_precio?: string | null
           origen?: Database["public"]["Enums"]["origen_de_venta"]
           total_centavos?: number
           turno?: number
-          editada?: boolean
-          editada_por?: string | null
-          fecha_edicion?: string | null
-          motivo_edicion?: string | null
         }
         Relationships: [
           {
@@ -1995,6 +2163,18 @@ export type Database = {
       }
     }
     Functions: {
+      caja_anotar_movimiento: { Args: { datos: Json }; Returns: string }
+      caja_anular_movimiento: {
+        Args: { el_id: string; el_motivo: string }
+        Returns: undefined
+      }
+      caja_categorias_de_gasto: {
+        Args: never
+        Returns: {
+          id: string
+          nombre: string
+        }[]
+      }
       caja_dia_sin_abrir: {
         Args: { el_local: string; la_fecha: string }
         Returns: boolean
@@ -2027,6 +2207,10 @@ export type Database = {
           turno_trabado: number
         }[]
       }
+      caja_exigir_categoria: {
+        Args: { el_local: string; la_categoria: string }
+        Returns: undefined
+      }
       caja_hora_del_turno: {
         Args: { el_local: string; el_turno: number }
         Returns: string
@@ -2034,6 +2218,19 @@ export type Database = {
       caja_mediodia_sin_cerrar: {
         Args: { el_local: string; la_fecha: string }
         Returns: boolean
+      }
+      caja_movimientos_del_turno: {
+        Args: { el_turno?: number; la_fecha?: string }
+        Returns: {
+          categoria: string
+          categoria_id: string
+          detalle: string
+          hora: string
+          id: string
+          monto_centavos: number
+          persona: string
+          tipo: string
+        }[]
       }
       caja_postergar_cierre: { Args: never; Returns: string }
       caja_tipos_para_vender: {
@@ -2067,17 +2264,26 @@ export type Database = {
           categoria: string
           categoria_id: string
           compartido: boolean
-          gramos: number | null
+          gramos: number
           precio_centavos: number
           presentacion: string
           presentacion_id: string
           producto: string
           producto_id: string
-          unidades: number | null
+          unidades: number
         }[]
       }
       cierres_anotar_controles: {
         Args: { datos: Json; el_cierre: string; el_local: string }
+        Returns: undefined
+      }
+      cierres_auditar_salidas: {
+        Args: {
+          el_cierre: string
+          el_local: string
+          ingresos_antes: Json
+          retiros_antes: Json
+        }
         Returns: undefined
       }
       cierres_con_resultado: {
@@ -2093,6 +2299,7 @@ export type Database = {
           fondo_inicial_centavos: number
           gastos_centavos: number
           id: string
+          ingresos_centavos: number
           motivo_anulacion: string
           persona_nombre: string
           qr_centavos: number
@@ -2146,6 +2353,40 @@ export type Database = {
       }
       cierres_guardar: { Args: { datos: Json }; Returns: string }
       cierres_guardar_caja: { Args: { datos: Json }; Returns: string }
+      cierres_guardar_gastos: {
+        Args: {
+          datos: Json
+          el_cierre: string
+          el_local: string
+          el_turno: number
+          la_fecha: string
+          vistos: string[]
+        }
+        Returns: undefined
+      }
+      cierres_guardar_movimientos: {
+        Args: {
+          datos: Json
+          editando: boolean
+          el_cierre: string
+          el_local: string
+          el_turno: number
+          la_fecha: string
+          vistos: string[]
+        }
+        Returns: undefined
+      }
+      cierres_guardar_salidas: {
+        Args: {
+          datos: Json
+          editando?: boolean
+          el_cierre: string
+          el_local: string
+          el_turno: number
+          la_fecha: string
+        }
+        Returns: undefined
+      }
       cierres_insertar: {
         Args: { datos: Json; el_local: string }
         Returns: string
@@ -2437,12 +2678,55 @@ export type Database = {
         Args: { cuenta: string; tipos: string[] }
         Returns: Record<string, unknown>
       }
+      ventas_anotar_descuento: {
+        Args: { datos: Json; el_local: string; la_venta: string }
+        Returns: undefined
+      }
+      ventas_armar: {
+        Args: { detalle: Json; el_renglon: string }
+        Returns: undefined
+      }
       ventas_borrar_canal: { Args: { el_canal: string }; Returns: undefined }
+      ventas_como_esta: { Args: { la_venta: string }; Returns: Json }
+      ventas_controlar_edicion: {
+        Args: {
+          el_motivo: string
+          v: Database["public"]["Tables"]["ventas"]["Row"]
+        }
+        Returns: undefined
+      }
+      ventas_cuenta_del_mostrador: {
+        Args: { datos: Json; el_local: string }
+        Returns: {
+          cantidad: number
+          descripcion: string
+          orden: number
+          precio_cambiado: boolean
+          precio_centavos: number
+          presentacion_id: string
+          producto_id: string
+          subtotal_centavos: number
+          surtida: boolean
+        }[]
+      }
+      ventas_descuento_del_mostrador: {
+        Args: { datos: Json; lo_que_suma: number }
+        Returns: number
+      }
+      ventas_editar: {
+        Args: { datos: Json; el_motivo: string; la_venta: string }
+        Returns: Json
+      }
       ventas_guardar_manual: { Args: { datos: Json }; Returns: string }
-      ventas_armar: { Args: { detalle: Json; el_renglon: string }; Returns: undefined }
-      ventas_editar: { Args: { datos: Json; el_motivo: string; la_venta: string }; Returns: Json }
-      ventas_ordenar_canales: { Args: { los_ids: string[] }; Returns: undefined }
       ventas_guardar_mostrador: { Args: { datos: Json }; Returns: Json }
+      ventas_ordenar_canales: {
+        Args: { los_ids: string[] }
+        Returns: undefined
+      }
+      ventas_poner_renglones: {
+        Args: { datos: Json; el_local: string; la_venta: string }
+        Returns: undefined
+      }
       ventas_por_armar: {
         Args: never
         Returns: {
@@ -2454,6 +2738,10 @@ export type Database = {
           venta_id: string
         }[]
       }
+      ventas_precio_en_paquetes: {
+        Args: { la_categoria: string; las_unidades: number }
+        Returns: number
+      }
       ventas_renglones_del_mostrador: {
         Args: { datos: Json; el_local: string }
         Returns: {
@@ -2461,14 +2749,16 @@ export type Database = {
           categoria_id: string
           compartido: boolean
           descripcion: string
-          gramos: number | null
+          gramos: number
           mandado_centavos: number
           orden: number
+          precio_cambiado: boolean
           precio_centavos: number
           presentacion_id: string
           producto_id: string
           solo_centavos: number
-          unidades: number | null
+          surtida: boolean
+          unidades: number
         }[]
       }
       ventas_tipo_del_mostrador: {
@@ -2503,6 +2793,10 @@ export type Database = {
       }
       ventas_validar_pagos_del_mostrador: {
         Args: { datos: Json; el_total: number }
+        Returns: undefined
+      }
+      ventas_validar_precios_a_mano: {
+        Args: { datos: Json }
         Returns: undefined
       }
     }

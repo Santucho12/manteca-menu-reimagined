@@ -11,6 +11,7 @@ type DeUnCierre = Pick<
   | 'comentario'
   | 'declarados'
   | 'retiros'
+  | 'ingresos'
   | 'gastos'
   | 'controles'
 >;
@@ -18,11 +19,31 @@ type DeUnCierre = Pick<
 // Un medio sin ventas se deja vacio, como lo escribe la persona.
 const monto = (centavos: number) => (centavos === 0 ? '' : montoParaEditar(centavos));
 
-const salidasParaEditar = ({ retiros, gastos }: Pick<DeUnCierre, 'retiros' | 'gastos'>) => ({
-  retiros: retiros.map((r) => ({ monto: montoParaEditar(r.monto_centavos), quien: r.quien })),
-  gastos: gastos
-    .filter((g) => !g.anulado)
-    .map((g) => ({ monto: montoParaEditar(g.monto_centavos), descripcion: g.descripcion ?? '' })),
+const retiroParaEditar = (r: DeUnCierre['retiros'][number]) => ({
+  monto: montoParaEditar(r.monto_centavos),
+  quien: r.quien,
+  movimientoId: r.movimiento_id ?? '',
+});
+
+const ingresoParaEditar = (i: DeUnCierre['ingresos'][number]) => ({
+  monto: montoParaEditar(i.monto_centavos),
+  detalle: i.detalle,
+  movimientoId: i.movimiento_id ?? '',
+});
+
+const gastoParaEditar = (g: DeUnCierre['gastos'][number]) => ({
+  monto: montoParaEditar(g.monto_centavos),
+  descripcion: g.descripcion ?? '',
+  categoriaId: g.categoria_id,
+  gastoId: g.id,
+});
+
+// Cada renglon conserva lo anotado de donde vino, y cada gasto su id y su categoria (pedido 105).
+const salidasParaEditar = (cierre: Pick<DeUnCierre, 'retiros' | 'ingresos' | 'gastos'>) => ({
+  retiros: cierre.retiros.map(retiroParaEditar),
+  ingresos: cierre.ingresos.map(ingresoParaEditar),
+  gastos: cierre.gastos.filter((g) => !g.anulado).map(gastoParaEditar),
+  vistos: [],
 });
 
 const controlParaEditar = (c: DeUnCierre['controles'][number]) => ({

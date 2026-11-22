@@ -37,6 +37,8 @@ export type FilaDeCierre = {
   diferencias: DiferenciaDeMedio[];
   controles: ResultadoDeControl[];
   fondoInicialCentavos: number;
+  /** Lo que quedó en la caja al cerrar: el fondo del turno siguiente. */
+  quedaEnCajaCentavos: number;
   retirosCentavos: number;
 };
 export type ListaDeCierres = { filas: FilaDeCierre[]; total: number; pagina: number };
@@ -61,6 +63,7 @@ function aFila(leida: Leida): FilaDeCierre {
     diferencias: diferenciasPorMedio(resultado.medios),
     controles: leida.controles,
     fondoInicialCentavos: leida.fondo_inicial_centavos,
+    quedaEnCajaCentavos: leida.queda_en_caja_centavos,
     retirosCentavos: leida.retiros_centavos,
   };
 }
@@ -119,15 +122,24 @@ export type Cierre = FilaDeCierre & {
   quedaEnCajaCentavos: number;
   comentario: string | null;
   motivoDeAnulacion: string | null;
-  retiros: { monto_centavos: number; quien: string }[];
-  gastos: { id: string; monto_centavos: number; descripcion: string | null; anulado: boolean }[];
+  retiros: { monto_centavos: number; quien: string; movimiento_id: string | null }[];
+  /** Lo que entró a la caja en el turno (pedido 105). */
+  ingresos: { monto_centavos: number; detalle: string; movimiento_id: string | null }[];
+  gastos: {
+    id: string;
+    monto_centavos: number;
+    descripcion: string | null;
+    anulado: boolean;
+    categoria_id: string;
+  }[];
 };
 
 const COLUMNAS_DE_CIERRE =
-  'id, fecha, turno, retiros:retiros_de_caja(monto_centavos, quien), ' +
-  'gastos(id, monto_centavos, descripcion, anulado)';
+  'id, fecha, turno, retiros:retiros_de_caja(monto_centavos, quien, movimiento_id), ' +
+  'ingresos:ingresos_de_caja(monto_centavos, detalle, movimiento_id), ' +
+  'gastos(id, monto_centavos, descripcion, anulado, categoria_id)';
 
-type Salidas = Pick<Cierre, 'retiros' | 'gastos'> & { fecha: string; turno: Turno };
+type Salidas = Pick<Cierre, 'retiros' | 'ingresos' | 'gastos'> & { fecha: string; turno: Turno };
 
 // La fila del cierre con sus retiros y sus gastos: de ahi sale la fecha para leer su cuenta.
 async function salidasDelCierre(cliente: Cliente, id: string): Promise<Salidas | null> {
@@ -143,7 +155,8 @@ async function salidasDelCierre(cliente: Cliente, id: string): Promise<Salidas |
 function armarCierre(id: string, salidas: Salidas, delDia: Leida[]): Cierre | null {
   const leida = delDia.find((cierre) => cierre.id === id);
   if (!leida) return null;
-  return { ...aFila(leida), ...detalleDe(leida), retiros: salidas.retiros, gastos: salidas.gastos };
+  const { retiros, ingresos, gastos } = salidas;
+  return { ...aFila(leida), ...detalleDe(leida), retiros, ingresos, gastos };
 }
 
 /** Un cierre con su cuenta, sus retiros y sus gastos, o null si no existe o no le corresponde verlo. */
@@ -235,6 +248,15 @@ export async function toleranciaDeCaja(cliente: Cliente): Promise<number> {
     .select('tolerancia_centavos')
     .single();
   return comprobar(respuesta, 'la tolerancia').tolerancia_centavos;
+}
+
+/** Desde qué monto la diferencia de un medio es grande y se avisa aparte en Inicio. */
+export async function diferenciaGrandeDeCaja(cliente: Cliente): Promise<number> {
+  const respuesta = await cliente
+    .from('configuracion_de_caja')
+    .select('diferencia_grande_centavos')
+    .single();
+  return comprobar(respuesta, 'la diferencia grande').diferencia_grande_centavos;
 }
 
 /** Los dias del rango que tienen un cierre sin anular. */

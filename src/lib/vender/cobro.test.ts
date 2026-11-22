@@ -70,3 +70,16 @@ describe('estadoDelCobro', () => {
     expect(estadoDelCobro(1750000, eleccion(), '').vuelto).toBeNull();
   });
 });
+
+describe('textoDelSegundo', () => {
+  it('dice cuánto va con el segundo medio: lo que resta del total', async () => {
+    const { textoDelSegundo } = await import('./cobro');
+    const pagos = [
+      { medio: 'efectivo' as const, montoCentavos: 8000000 },
+      { medio: 'debito' as const, montoCentavos: 6174400 },
+    ];
+    expect(textoDelSegundo(pagos)).toBe('Con Tarjeta de débito van $61.744,00.');
+    expect(textoDelSegundo([pagos[0]!])).toBeNull();
+    expect(textoDelSegundo(null)).toBeNull();
+  });
+});

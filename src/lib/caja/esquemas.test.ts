@@ -8,6 +8,8 @@ import {
 } from './esquemas';
 
 const IDENTIFICADOR = '6f1c1e0a-2b1d-4c1e-9a6b-1f2e3d4c5b6a';
+const CATEGORIA = '0b7a6c2e-1d3f-4a5b-8c9d-0e1f2a3b4c5d';
+const ANOTADO = '9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a';
 
 const datos: DatosDeCierre = {
   fecha: '2026-10-08',
@@ -20,8 +22,10 @@ const datos: DatosDeCierre = {
   transferencia: '1.500',
   quedaEnCaja: '10.000',
   comentario: '  ',
-  retiros: [{ monto: '5.000', quien: ' Dueño ' }],
-  gastos: [{ monto: '1.200', descripcion: 'Hielo' }],
+  retiros: [{ monto: '5.000', quien: ' Dueño ', movimientoId: '' }],
+  ingresos: [],
+  gastos: [{ monto: '1.200', descripcion: 'Hielo', categoriaId: CATEGORIA, gastoId: '' }],
+  vistos: [],
   controles: [],
 };
 
@@ -53,8 +57,12 @@ describe('esquemaCierre', () => {
       transferencia_centavos: 150000,
       queda_en_caja_centavos: 1000000,
       comentario: null,
-      retiros: [{ monto_centavos: 500000, quien: 'Dueño' }],
-      gastos: [{ monto_centavos: 120000, descripcion: 'Hielo' }],
+      retiros: [{ monto_centavos: 500000, quien: 'Dueño', movimiento_id: null }],
+      ingresos: [],
+      gastos: [
+        { monto_centavos: 120000, descripcion: 'Hielo', categoria_id: CATEGORIA, gasto_id: null },
+      ],
+      vistos: [],
       controles: [],
     });
   });
@@ -84,8 +92,53 @@ describe('esquemaCierre', () => {
       esquemaCierre.safeParse({ ...datos, retiros: [{ monto: '100', quien: '' }] }).success,
     ).toBe(false);
     expect(
-      esquemaCierre.safeParse({ ...datos, gastos: [{ monto: '100', descripcion: '' }] }).success,
+      esquemaCierre.safeParse({
+        ...datos,
+        gastos: [{ monto: '100', descripcion: '', categoriaId: CATEGORIA, gastoId: '' }],
+      }).success,
     ).toBe(false);
+  });
+});
+
+// Acciones rápidas de la caja (pedido 105): lo anotado en el turno viene cargado en el cierre.
+describe('lo que entró y lo anotado en el turno', () => {
+  const gasto = { monto: '100', descripcion: 'Hielo', categoriaId: CATEGORIA, gastoId: '' };
+
+  it('un gasto pide su categoría', () => {
+    const sin = esquemaCierre.safeParse({ ...datos, gastos: [{ ...gasto, categoriaId: '' }] });
+    expect(sin.error?.issues[0]?.message).toBe('Elegí la categoría.');
+  });
+
+  it('un ingreso pide monto y de dónde vino, y pasa a la base en centavos', () => {
+    const ingreso = { monto: '2.000', detalle: ' Cambio del banco ', movimientoId: '' };
+    const base = cierreParaLaBase(esquemaCierre.parse({ ...datos, ingresos: [ingreso] }));
+    expect(base.ingresos).toEqual([
+      { monto_centavos: 200000, detalle: 'Cambio del banco', movimiento_id: null },
+    ]);
+    const sinDetalle = esquemaCierre.safeParse({
+      ...datos,
+      ingresos: [{ ...ingreso, detalle: '' }],
+    });
+    expect(sinDetalle.error?.issues[0]?.message).toBe('Escribí de dónde vino.');
+  });
+
+  it('lo anotado lleva su id a la base, con lo que se vio al cargar', () => {
+    const base = cierreParaLaBase(
+      esquemaCierre.parse({
+        ...datos,
+        retiros: [{ monto: '5.000', quien: 'Dueño', movimientoId: ANOTADO }],
+        gastos: [{ ...gasto, gastoId: IDENTIFICADOR }],
+        vistos: [ANOTADO, IDENTIFICADOR],
+      }),
+    );
+    expect(base.retiros[0]?.movimiento_id).toBe(ANOTADO);
+    expect(base.gastos[0]?.gasto_id).toBe(IDENTIFICADOR);
+    expect(base.vistos).toEqual([ANOTADO, IDENTIFICADOR]);
+  });
+
+  it('un id mal escrito no pasa', () => {
+    const roto = { ...datos, retiros: [{ monto: '5.000', quien: 'Dueño', movimientoId: 'x' }] };
+    expect(esquemaCierre.safeParse(roto).success).toBe(false);
   });
 
   it('una fecha imposible no pasa', () => {

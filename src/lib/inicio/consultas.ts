@@ -11,11 +11,20 @@ import { periodoAnterior, sumarDias } from '../reportes/periodos';
 import { resultadoPorMes } from '../reportes/resultado';
 import { productosDelReporte } from '../reportes/ventas';
 import type { Cliente } from '../supabase/cliente';
-import { contarPendientes } from '../usuarios/consultas';
+import { contarPendientes, listarUsuarios } from '../usuarios/consultas';
+import {
+  detalleDeCierres,
+  detalleDeGastos,
+  detalleDePagos,
+  detalleDePendientes,
+  detalleDeVentas,
+} from './detallesDeAvisos';
+import { avisosDeCaja } from './avisosDeCaja';
 import { avisosDeInicio, type ConFecha, type DatosDeAvisos } from './avisos';
 import { masVendidos, mesEnCurso, ultimosDoceMeses } from './meses';
 import { pagosParaAvisar, type PagosParaAvisar } from './pagos';
 import { semanaContraSemana, rangoDeSemanas } from './semana';
+import { avisosNuevosDeVentas } from './lecturasDeVentas';
 import { ventasParaAvisar } from './ventasParaAvisar';
 
 type Respuesta = {
@@ -48,7 +57,12 @@ export async function cierresConDiferencia(cliente: Cliente, hoy: string): Promi
   };
   const lista = await listarCierres(cliente, { ...filtros, pagina: 1 });
   const fechas = lista.filas.map((fila) => fila.fecha).sort();
-  return { cantidad: lista.total, desde: fechas[0] ?? null };
+  const conDiferencia = lista.filas.filter((f) => f.diferencias.length > 0);
+  return {
+    cantidad: lista.total,
+    desde: fechas[0] ?? null,
+    detalle: detalleDeCierres(conDiferencia),
+  };
 }
 
 // Un solo viaje: la categoria de sistema se filtra en el mismo pedido de los gastos.
@@ -67,6 +81,22 @@ export async function gastosSinClasificar(
   return { ...conFecha(gastos), categoriaId: gastos.data?.[0]?.categoria_id ?? null };
 }
 
+// La suma de lo que espera categoría, para el detalle del aviso.
+async function totalSinClasificar(cliente: Cliente): Promise<number> {
+  const { data, error } = await cliente
+    .from('gastos')
+    .select('monto_centavos, categoria:categorias_de_gasto!inner(de_sistema)')
+    .eq('categoria.de_sistema', true)
+    .eq('anulado', false);
+  if (error) throw new Error(`No pudimos leer los avisos: ${error.message}`);
+  return data.reduce((suma, gasto) => suma + gasto.monto_centavos, 0);
+}
+
+async function nombresDePendientes(cliente: Cliente): Promise<string[]> {
+  const lista = await listarUsuarios(cliente, { busqueda: null, estado: 'pendientes', pagina: 1 });
+  return lista.filas.map((fila) => fila.nombre);
+}
+
 /** Los turnos de ayer con ventas en la caja y sin cierre (la base ya saca los dias sin abrir). */
 async function ayerSinCierre(
   cliente: Cliente,
@@ -77,15 +107,46 @@ async function ayerSinCierre(
   return pendientes.length === 0 ? null : { fecha: ayer, turnos: pendientes.map((p) => p.turno) };
 }
 
-export async function datosDeAvisos(cliente: Cliente, hoy: string): Promise<DatosDeAvisos> {
-  const [conDiferencia, ayer, pendientes, sinClasificar, ventas] = await Promise.all([
+function detallesDeAvisos(
+  cierres: ConFecha,
+  gastos: ConFecha,
+  ventas: Parameters<typeof detalleDeVentas>[0],
+  totalDeGastos: number,
+  pendientes: string[],
+  deCaja: NonNullable<DatosDeAvisos['detalles']> = {},
+): NonNullable<DatosDeAvisos['detalles']> {
+  const v = detalleDeVentas(ventas);
+  return {
+    ...deCaja,
+    cierres: cierres.detalle,
+    pendientes: detalleDePendientes(pendientes),
+    gastos: detalleDeGastos(totalDeGastos, gastos.desde),
+    descuentos: v.descuentos,
+    editadas: v.editadas,
+  };
+}
+
+// Todo en una tanda: cada viaje a la base suma tiempo.
+const leerLosAvisos = (cliente: Cliente, hoy: string) =>
+  Promise.all([
     cierresConDiferencia(cliente, hoy),
     ayerSinCierre(cliente, hoy),
     contarPendientes(cliente),
     gastosSinClasificar(cliente),
     ventasParaAvisar(cliente, hoy),
+    totalSinClasificar(cliente),
+    nombresDePendientes(cliente),
+    avisosNuevosDeVentas(cliente, hoy),
+    avisosDeCaja(cliente, hoy),
   ]);
-  return { conDiferencia, ayerSinCierre: ayer, pendientes, sinClasificar, ...ventas };
+
+export async function datosDeAvisos(cliente: Cliente, hoy: string): Promise<DatosDeAvisos> {
+  const [conDiferencia, ayer, pendientes, sinClasificar, ventas, total, nombres, nuevos, caja] =
+    await leerLosAvisos(cliente, hoy);
+  const { resumen, ...cuentas } = ventas;
+  const todos = [conDiferencia, sinClasificar, resumen, total, nombres, caja.detalles] as const;
+  const base = { conDiferencia, ayerSinCierre: ayer, pendientes, sinClasificar };
+  return { ...base, ...caja.datos, ...cuentas, ...nuevos, detalles: detallesDeAvisos(...todos) };
 }
 
 /** Lo vencido y lo que vence esta semana, de la misma lista que muestra Próximos pagos de Gastos. */
@@ -95,7 +156,10 @@ export async function pagosDelInicio(cliente: Cliente, hoy: string): Promise<Pag
     pagosPendientes(cliente),
     vencimientosTomados(cliente, hoy),
   ]);
-  return pagosParaAvisar(itemsPorPagar(pendientes, proximosPagos(recurrentes, hoy, tomados)), hoy);
+  const items = itemsPorPagar(pendientes, proximosPagos(recurrentes, hoy, tomados));
+  const aviso = pagosParaAvisar(items, hoy);
+  const dentro = items.filter((pago) => pago.fecha <= sumarDias(hoy, 6));
+  return { ...aviso, detalle: detalleDePagos(dentro, hoy) };
 }
 
 // Todo sale a la vez: cada viaje a la base cuesta unos 300 ms y en serie se suman.

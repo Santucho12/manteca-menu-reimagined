@@ -57,14 +57,31 @@ describe('la ayuda de Ventas al día (pedido 102)', () => {
   });
 });
 
-describe('la ayuda de Vender, por pasos (pedido 102)', () => {
+describe('la ayuda de Vender con el frente nuevo (2026-11-21)', () => {
   const ayuda = AYUDAS.vender;
   const texto = [ayuda.introduccion, ...ayuda.temas.flatMap((t) => [t.titulo, ...t.puntos])].join(
     ' ',
   );
 
-  it('cuenta los tres pasos, el peso y la docena variada', () => {
-    for (const parte of ['tres pasos', 'Siguiente', 'balanza', 'docena', 'Tipo de venta'])
+  it('cuenta la cuenta, la ventana de cobro, el peso y la docena variada', () => {
+    for (const parte of [
+      'La cuenta',
+      'Cobrar',
+      'Confirmar cobro',
+      'balanza',
+      'docena',
+      'Tipo de venta',
+    ])
+      expect(texto).toContain(parte);
+  });
+
+  it('ya no habla de los tres pasos ni de Siguiente', () => {
+    expect(texto).not.toContain('tres pasos');
+    expect(texto).not.toContain('Siguiente');
+  });
+
+  it('cuenta el precio a mano y el total final, con motivo', () => {
+    for (const parte of ['Cambiar precio', 'Total final', 'precio a mano'])
       expect(texto).toContain(parte);
   });
 
@@ -98,5 +115,27 @@ describe('las ayudas de Vender y Ventas al día (pedido 102)', () => {
   it('Ventas cuenta el filtro por empleado, el descuento y el precio por cantidad', () => {
     for (const parte of ['empleado', 'descuento', 'por cantidad'])
       expect(texto('ventas')).toContain(parte);
+  });
+});
+
+describe('las ayudas de Ventas y Tipos de venta con el frente nuevo (2026-11-21)', () => {
+  const texto = (clave: 'ventas' | 'canales') => {
+    const ayuda = AYUDAS[clave];
+    return [ayuda.introduccion, ...ayuda.temas.flatMap((t) => [t.titulo, ...t.puntos])].join(' ');
+  };
+
+  it('Ventas cuenta los períodos rápidos y el personalizado', () => {
+    for (const parte of ['Semana', 'Mes', 'Personalizado', 'calendario'])
+      expect(texto('ventas')).toContain(parte);
+  });
+
+  it('Ventas cuenta la tabla del detalle; Cobrado ya no lleva gráfico (2026-11-21)', () => {
+    expect(texto('ventas')).toContain('subtotal');
+    expect(texto('ventas')).not.toContain('gráfico');
+  });
+
+  it('Tipos de venta cuenta el interruptor, el lápiz y el tacho de cada fila', () => {
+    for (const parte of ['interruptor', 'lápiz', 'tacho'])
+      expect(texto('canales')).toContain(parte);
   });
 });

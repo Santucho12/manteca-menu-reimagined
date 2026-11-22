@@ -131,7 +131,8 @@ describe('ayudas', () => {
         'Efectivo contado',
         'a ciegas',
         'Retiros',
-        'Sin clasificar',
+        // El gasto de la caja lleva su categoría desde el pedido 105.
+        'su categoría',
         'un cierre por turno',
         'día anterior',
         'Avisale a un administrador',

@@ -1,4 +1,5 @@
 import type { Cliente } from '../supabase/cliente';
+import { FILTRO_DE_CAJA } from './deCaja';
 import {
   agruparPorCategoria,
   type GastoParaAgrupar,
@@ -21,7 +22,7 @@ function lectura(cliente: Cliente, rango: Rango, desde: number) {
     .gte('fecha', rango.desde)
     .lte('fecha', rango.hasta);
   if (rango.tipo === 'fijos') consulta = consulta.not('recurrente_id', 'is', null);
-  if (rango.tipo === 'caja') consulta = consulta.not('cierre_id', 'is', null);
+  if (rango.tipo === 'caja') consulta = consulta.or(FILTRO_DE_CAJA);
   return consulta.order('id').range(desde, desde + POR_LECTURA - 1);
 }
 

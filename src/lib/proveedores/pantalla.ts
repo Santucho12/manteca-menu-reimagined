@@ -66,3 +66,14 @@ export function vacioDeProveedores({ busqueda, desactivados }: FiltrosDeProveedo
   }
   return { titulo: 'Todavía no hay proveedores', texto: 'Cargá el primero con Nuevo proveedor.' };
 }
+
+const suma = (montos: Map<string, number>) => [...montos.values()].reduce((t, m) => t + m, 0);
+
+/** Lo pagado a todos en el mes, lo que se les debe y a cuántos se les debe algo. */
+export function totalesDeProveedores(pagado: Map<string, number>, porPagar: Map<string, number>) {
+  return {
+    pagadoCentavos: suma(pagado),
+    porPagarCentavos: suma(porPagar),
+    conDeuda: [...porPagar.values()].filter((monto) => monto > 0).length,
+  };
+}

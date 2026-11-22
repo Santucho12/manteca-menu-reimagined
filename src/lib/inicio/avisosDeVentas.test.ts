@@ -51,3 +51,22 @@ describe('cada aviso dice qué número del menú lateral suma', () => {
     ]);
   });
 });
+
+describe('resumenDeVentas', () => {
+  it('suma lo descontado de los descuentos grandes y junta los motivos de lo editado', async () => {
+    const { resumenDeVentas } = await import('./ventasParaAvisar');
+    const ventas = [
+      { total_centavos: 7000, descuento_centavos: 3000, editada: false, motivo_edicion: null },
+      {
+        total_centavos: 8000,
+        descuento_centavos: 2000,
+        editada: true,
+        motivo_edicion: 'Medio de pago',
+      },
+    ];
+    expect(resumenDeVentas(ventas)).toEqual({
+      descontadoCentavos: 3000,
+      motivos: ['Medio de pago'],
+    });
+  });
+});

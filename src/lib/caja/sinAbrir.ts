@@ -4,6 +4,7 @@ import { MENSAJES_DE_CAJA } from './escritura';
 
 export const MENSAJES_DE_SIN_ABRIR = {
   conCierre: 'Ese día tiene un cierre cargado: no se puede marcar como que no abrió.',
+  conVentas: 'Ese día tiene ventas: el local abrió, no se puede marcar como que no abrió.',
   diaFuturo: 'Ese día todavía no llegó.',
   sinPermiso: MENSAJES_DE_CAJA.sinPermiso,
   generico: MENSAJES_DE_CAJA.generico,
@@ -13,6 +14,7 @@ const POR_CODIGO: Record<string, string> = {
   '42501': MENSAJES_DE_SIN_ABRIR.sinPermiso,
   PC307: MENSAJES_DE_SIN_ABRIR.conCierre,
   PC308: MENSAJES_DE_SIN_ABRIR.diaFuturo,
+  PC312: MENSAJES_DE_SIN_ABRIR.conVentas,
 };
 
 /** Los días del rango que el admin marcó como que el local no abrió. Solo el admin los lee. */

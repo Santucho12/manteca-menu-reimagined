@@ -38,6 +38,8 @@ describe('datoDe', () => {
   it('traduce la tabla a su modulo y su dato', () => {
     expect(datoDe('gastos')).toEqual({ modulo: 'Gastos', dato: 'Gasto' });
     expect(datoDe('retiros_de_caja')).toEqual({ modulo: 'Caja', dato: 'Retiro' });
+    expect(datoDe('ingresos_de_caja')).toEqual({ modulo: 'Caja', dato: 'Ingreso' });
+    expect(datoDe('movimientos_de_caja')).toEqual({ modulo: 'Caja', dato: 'Anotado en el turno' });
     expect(datoDe('dias_sin_abrir')).toEqual({ modulo: 'Caja', dato: 'Día sin abrir' });
     expect(datoDe('postergaciones_de_cierre')).toEqual({
       modulo: 'Caja',
@@ -103,6 +105,26 @@ describe('cambiosDe', () => {
     ]);
   });
 
+  // Lo anotado en el turno (pedido 105): se lee como un renglon de caja, sin ids técnicos.
+  it('un movimiento anotado en el turno muestra su tipo, su detalle y su monto, sin el id de donde vino', () => {
+    const alta = registro({
+      accion: 'alta',
+      despues: {
+        tipo: 'retiro',
+        detalle: 'Santiago',
+        monto_centavos: 500000,
+        movimiento_id: '00000000-0000-4000-8000-000000000000',
+        turno: 1,
+      },
+    });
+    expect(cambiosDe(alta, nombres)).toEqual([
+      { campo: 'Tipo', antes: null, despues: 'Retiro' },
+      { campo: 'Detalle', antes: null, despues: 'Santiago' },
+      { campo: 'Monto', antes: null, despues: '$5.000,00' },
+      { campo: 'Turno', antes: null, despues: '1' },
+    ]);
+  });
+
   it('un codigo que ya no existe no rompe, y una columna nueva se muestra tal cual', () => {
     // Un cambio siempre trae el antes: aca, vacio.
     const raro = registro({
@@ -152,6 +174,10 @@ describe('enlaceDe', () => {
     expect(enlaceDe(registro({ tabla: 'retiros_de_caja', despues: { cierre_id: 'c1' } }))).toBe(
       '/admin/caja/cierres/c1',
     );
+    expect(enlaceDe(registro({ tabla: 'ingresos_de_caja', despues: { cierre_id: 'c1' } }))).toBe(
+      '/admin/caja/cierres/c1',
+    );
+    expect(enlaceDe(registro({ tabla: 'movimientos_de_caja' }))).toBe('/admin/caja/control');
     expect(enlaceDe(registro({ tabla: 'configuracion_de_caja' }))).toBe('/admin/caja/control');
     expect(enlaceDe(registro({ tabla: 'postergaciones_de_cierre' }))).toBe('/admin/caja/control');
     expect(enlaceDe(registro({ tabla: 'dias_sin_abrir' }))).toBe(

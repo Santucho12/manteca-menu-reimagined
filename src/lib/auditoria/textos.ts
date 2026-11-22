@@ -25,6 +25,7 @@ export type Cambio = { campo: string; antes: string | null; despues: string | nu
 
 const DIA = /^\d{4}-\d{2}-\d{2}$/;
 const INSTANTE = /^\d{4}-\d{2}-\d{2}T/;
+const HORA = /^\d{2}:\d{2}:00$/;
 const HORA_EN_ARGENTINA = new Intl.DateTimeFormat('es-AR', {
   timeZone: 'America/Argentina/Buenos_Aires',
   year: 'numeric',
@@ -54,7 +55,13 @@ export function fechaYHora(instante: string): string {
   return `${dia} ${partes.get('hour')}:${partes.get('minute')}`;
 }
 
-function textoDe(columna: string, valor: unknown, nombres: Nombres): string {
+/** La hora y el día (sin el año) de un movimiento, para la ficha de la fila. */
+export function horaYDia(instante: string): { hora: string; dia: string } {
+  const [dia = '', hora = ''] = fechaYHora(instante).split(' ');
+  return { hora, dia: dia.slice(0, 5) };
+}
+
+export function textoDe(columna: string, valor: unknown, nombres: Nombres): string {
   if (valor === null || valor === undefined || valor === '') return '—';
   if (typeof valor === 'boolean') return valor ? 'Sí' : 'No';
   if (columna.endsWith('_centavos') && typeof valor === 'number') return formatearPesos(valor);
@@ -64,6 +71,7 @@ function textoDe(columna: string, valor: unknown, nombres: Nombres): string {
   if (typeof valor !== 'string') return JSON.stringify(valor);
   if (DIA.test(valor)) return fechaParaMostrar(valor);
   if (INSTANTE.test(valor)) return fechaYHora(valor);
+  if (HORA.test(valor)) return valor.slice(0, 5);
   return VALORES[valor] ?? valor;
 }
 
@@ -150,6 +158,11 @@ const RUTAS: Record<string, (registro: RegistroDeAuditoria) => string | null> = 
     const cierre = deFila(r, 'cierre_id');
     return cierre ? `/admin/caja/cierres/${cierre}` : '/admin/caja/control';
   },
+  ingresos_de_caja: (r) => {
+    const cierre = deFila(r, 'cierre_id');
+    return cierre ? `/admin/caja/cierres/${cierre}` : '/admin/caja/control';
+  },
+  movimientos_de_caja: () => '/admin/caja/control',
   configuracion_de_caja: () => '/admin/caja/control',
   dias_sin_abrir: () => '/admin/caja/control?estado=no_abrio',
   postergaciones_de_cierre: () => '/admin/caja/control',
@@ -179,6 +192,16 @@ function enlaceDeLaSubida(registro: RegistroDeAuditoria): string {
 export function enlaceDe(registro: RegistroDeAuditoria): string | null {
   if (esSubida(registro)) return enlaceDeLaSubida(registro);
   return RUTAS[registro.tabla]?.(registro) ?? null;
+}
+
+/**
+ * Quien lo hizo: la persona de la sesión; si el movimiento no la trae (un proceso automático o una
+ * carga por fuera de la sesión), quien figura como quien cargó el dato; si no, el sistema.
+ */
+export function quienFue(registro: RegistroDeAuditoria, nombres: Nombres): string {
+  const cargo = registro.despues?.creado_por ?? registro.despues?.cargado_por;
+  const quien = registro.usuario_id ?? (typeof cargo === 'string' ? cargo : null);
+  return personaDe(quien, nombres);
 }
 
 /** Quien hizo el registro: su nombre, el sistema si fue un proceso automatico. */

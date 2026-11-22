@@ -149,3 +149,12 @@ const HORA_EN_ARGENTINA = new Intl.DateTimeFormat('es-AR', {
   minute: '2-digit',
   hourCycle: 'h23',
 });
+
+/** Lo que sumaba la venta antes del descuento, para mostrarlo tachado; sin descuento, nada. */
+export function totalSinDescuento(venta: {
+  total_centavos: number;
+  descuento_centavos?: number | null;
+}): number | null {
+  const descuento = venta.descuento_centavos ?? 0;
+  return descuento > 0 ? venta.total_centavos + descuento : null;
+}

@@ -34,9 +34,13 @@ export const AYUDAS_DE_LA_BASE: Partial<Record<ClaveDeAyuda, Ayuda>> = {
       {
         titulo: 'Para atender',
         puntos: [
-          'Aparece solo si hay algo pendiente: cierres con diferencia, ayer sin cierre de caja, personas que esperan un rol, gastos sin clasificar, productos debajo del margen mínimo en Costos, y pagos vencidos o que vencen en la semana, los mismos de Próximos pagos en Gastos.',
-          'Cada aviso te lleva a la pantalla donde se resuelve, y desaparece solo cuando lo resolvés.',
-          'El aviso de ayer sin cierre sale aunque no haya ventas cargadas. Si ese día el local no abrió, marcalo con No abrió en el control de cierres y el aviso se va.',
+          'Aparece solo si hay algo pendiente: cierres con diferencia, ayer sin cierre de caja, personas que esperan un rol, gastos sin clasificar, pagos vencidos o que vencen en la semana (los mismos de Próximos pagos en Gastos), productos debajo del margen mínimo en Costos y, de las ventas de hoy, los descuentos grandes (30 % o más), las ventas editadas después de cobrarlas, los productos cobrados por debajo del precio del menú y las ventas de 5 veces o más el ticket promedio de los últimos 30 días.',
+          'Tocá un aviso para ir a la pantalla donde se resuelve. Se va solo cuando lo resolvés.',
+          'En la tarjeta entran 5. Ver todos abre la lista entera, agrupada por sección (Caja, Gastos, Ventas de hoy, Usuarios y Costos), con el detalle de cada aviso y una pastilla por sección para filtrar.',
+          'Con el tacho eliminás un aviso por hoy: antes te pregunta. Vale solo en este equipo y hasta mañana: si sigue sin resolverse, vuelve. También vuelve si cambia su número, por ejemplo de 3 a 4 gastos. En Ver todos podés eliminar todos juntos.',
+          'Lo que eliminás por hoy también se descuenta del número de su sección en el menú de la izquierda.',
+          'Un cierre con diferencia se avisa mientras sea de la última semana; se va antes si lo corregís o lo anulás. Aparte avisa los cierres con una diferencia grande (el monto se elige en Ajustes de caja) y los que arrancaron con otro fondo del que quedó en el cierre anterior, que puede tapar un faltante.',
+          'El aviso de ayer sin cierre sale cuando hubo ventas y falta el cierre de un turno. Un día con ventas no se puede marcar como No abrió: se resuelve cargando el cierre.',
         ],
       },
       {
@@ -56,7 +60,7 @@ export const AYUDAS_DE_LA_BASE: Partial<Record<ClaveDeAyuda, Ayuda>> = {
           'Mes a mes: ventas, gastos y balance de cada mes. Arranca con 4 meses y se amplía a todo el año; el mes en curso va más claro y dice en curso.',
           'Esta semana vs la anterior es un acumulado: suma las ventas día a día, desde hoy y los 6 días anteriores, y las compara con los 7 días de antes. El título dice en pesos cuánto vas arriba o abajo. Pasando el mouse por cada etiqueta, se explica qué es.',
           'Gastos por categoría, en una torta: las 5 categorías que más pesan, y el resto junto en Otras.',
-          'Más vendidos: los 5 productos que más plata dejaron en el mes, con medallas de oro, plata y bronce para los tres primeros.',
+          'Más vendidos: los 5 productos que más plata dejaron en el mes, cada uno con una barra que lo compara con el primero y medallas de oro, plata y bronce para los tres primeros.',
         ],
       },
       {
@@ -119,7 +123,7 @@ export const AYUDAS_DE_LA_BASE: Partial<Record<ClaveDeAyuda, Ayuda>> = {
         puntos: [
           'Los gastos del mes, del más nuevo al más viejo, de a 25 por página. Cambiá de mes con las flechas: no se pasa a un mes que no llegó.',
           'Filtrá por Fijos, De caja y categoría: la lista se actualiza sola. El total suma lo filtrado, sin lo anulado.',
-          'Fijo marca el pago de un gasto fijo, con cada cuánto se repite. De caja marca uno que vino de un cierre.',
+          'Fijo marca el pago de un gasto fijo, con cada cuánto se repite. De caja marca uno que vino de la caja, con su turno (por ejemplo, De caja · Mediodía 21/11). Lo que anota Caja en el momento o en su cierre figura acá enseguida.',
         ],
       },
       {
@@ -134,8 +138,8 @@ export const AYUDAS_DE_LA_BASE: Partial<Record<ClaveDeAyuda, Ayuda>> = {
       {
         titulo: 'Para clasificar',
         puntos: [
-          'Los gastos que anota Caja en su cierre llegan sin categoría, de cualquier mes. Elegile una ahí mismo y tocá Listo.',
-          'Cuentan en el balance desde que llegan. A un gasto De caja no se le cambia el monto, la fecha ni el medio de pago, porque cambiaría la caja: se anula su cierre.',
+          'Acá quedan los gastos de la caja que llegaron sin categoría, de cualquier mes: los que anota Caja en el momento o en su cierre llevan la categoría que eligió. Elegile una ahí mismo y tocá Listo.',
+          'Cuentan en el balance desde que llegan. A un gasto De caja no se le cambia el monto, la fecha ni el medio de pago, porque cambiaría la caja: se corrige desde la caja o editando su cierre.',
         ],
       },
       {
@@ -144,7 +148,7 @@ export const AYUDAS_DE_LA_BASE: Partial<Record<ClaveDeAyuda, Ayuda>> = {
           'En ¿Se repite? elegí todos los meses, cada dos meses o una vez por año, y es un gasto fijo: cada pago queda por pagar el día que vence, y la frase de abajo dice qué va a pasar.',
           '¿Ya lo pagaste? Con Sí, la fecha es la del pago, viene con hoy (tocá Ayer o elegí otra) y no puede ser futura: define a qué mes cuenta. Con Todavía no, queda por pagar: la fecha es cuándo vence y el medio lo elegís al pagarlo.',
           'El proveedor aparece solo en las categorías que lo piden, y ahí es obligatorio. El monto va con coma para los centavos: 12.345,50.',
-          'Efectivo de la caja no se ofrece: lo que se paga con la caja se anota en el cierre del día. Efectivo (fuera de la caja) es plata que no salió de la caja.',
+          'Efectivo de la caja no se ofrece: lo que se paga con la caja se anota desde la caja, en el momento o en el cierre del día. Efectivo (fuera de la caja) es plata que no salió de la caja.',
           'Si ya hay un gasto del mismo proveedor, monto y día, te avisa por si lo cargaste dos veces. Si son dos compras distintas, tocá Cargar igual.',
         ],
       },
@@ -152,7 +156,7 @@ export const AYUDAS_DE_LA_BASE: Partial<Record<ClaveDeAyuda, Ayuda>> = {
         titulo: 'Categorías',
         puntos: [
           'El botón Categorías abre la lista: sumá, renombrá, desactivá o reactivá. Pide proveedor hace que esa categoría pida elegir uno.',
-          'Sin clasificar la usa el sistema para los gastos de la caja: no se elige a mano ni se desactiva.',
+          'Sin clasificar la usa el sistema para los gastos de la caja que llegan sin categoría: no se elige a mano ni se desactiva.',
         ],
       },
       {

@@ -6,6 +6,7 @@ import {
   horaDeVenta,
   tarjetasDelResumen,
   tonoDeEstado,
+  totalSinDescuento,
 } from './pantalla';
 
 const HOY = '2026-10-10';
@@ -159,5 +160,19 @@ describe('el filtro por empleado', () => {
     expect(enlaceDeVentas({ ...filtrosDeVentas({}, HOY), persona }, HOY)).toBe(
       `/admin/ventas?persona=${persona}`,
     );
+  });
+});
+
+// Con descuento, el total de la lista va tachado con lo cobrado al lado (Santiago, 2026-11-21).
+describe('el total antes del descuento', () => {
+  it('suma lo cobrado y lo descontado', () => {
+    expect(totalSinDescuento({ total_centavos: 1_150_000, descuento_centavos: 1_150_000 })).toBe(
+      2_300_000,
+    );
+  });
+
+  it('sin descuento no hay nada que tachar', () => {
+    expect(totalSinDescuento({ total_centavos: 400_000, descuento_centavos: 0 })).toBeNull();
+    expect(totalSinDescuento({ total_centavos: 400_000, descuento_centavos: null })).toBeNull();
   });
 });

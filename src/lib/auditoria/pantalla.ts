@@ -29,7 +29,10 @@ export const MODULOS = {
     tablas: [
       'cierres_de_caja',
       'retiros_de_caja',
+      'ingresos_de_caja',
+      'movimientos_de_caja',
       'configuracion_de_caja',
+      'controles_de_cierre',
       'dias_sin_abrir',
       'postergaciones_de_cierre',
     ],
@@ -37,6 +40,7 @@ export const MODULOS = {
 } as const;
 
 export type Modulo = keyof typeof MODULOS;
+
 export type FiltrosDeAuditoria = {
   desde: string;
   hasta: string;

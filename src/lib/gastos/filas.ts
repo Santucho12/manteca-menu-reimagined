@@ -1,3 +1,4 @@
+import { marcaDeCaja } from './deCaja';
 import type { MedioDePago } from './esquemas';
 import { nombreDeFrecuencia, nombreDeMedio } from './pantalla';
 import type { Frecuencia } from './vencimientos';
@@ -34,11 +35,14 @@ export function detalleDelGasto(
 export function marcasDelGasto(gasto: {
   frecuencia: Frecuencia | null;
   cierre_id: string | null;
+  turno?: number | null;
+  fecha?: string | null;
+  anotado_en_el_turno?: boolean;
   anulado: boolean;
 }): string[] {
   const marcas = [
     gasto.frecuencia ? `Fijo · ${nombreDeFrecuencia(gasto.frecuencia)}` : null,
-    gasto.cierre_id ? 'De caja' : null,
+    marcaDeCaja(gasto),
     gasto.anulado ? 'Anulado' : null,
   ];
   return marcas.filter((marca): marca is string => marca !== null);

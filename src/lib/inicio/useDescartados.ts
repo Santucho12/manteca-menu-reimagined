@@ -30,14 +30,22 @@ export function useDescartadosDeHoy() {
   return { descartados: JSON.parse(texto) as Descartados | null, hoy: diaEnArgentina(new Date()) };
 }
 
-/** Los avisos que quedan a la vista y cómo eliminar uno con el tacho (Santiago, 2026-11-20). */
+/** Los avisos que quedan a la vista y cómo eliminarlos: uno con el tacho o todos juntos. */
 export function useDescartados(avisos: Aviso[]) {
   const { descartados, hoy } = useDescartadosDeHoy();
-  const descartar = (aviso: Aviso) => {
+  const guardar = (nuevo: Descartados) => {
     try {
-      localStorage.setItem(CLAVE, JSON.stringify(conUnDescartado(descartados, aviso, hoy)));
+      localStorage.setItem(CLAVE, JSON.stringify(nuevo));
     } catch {}
     window.dispatchEvent(new Event(EVENTO));
   };
-  return { quedan: sinDescartados(avisos, descartados, hoy), descartar };
+  const descartar = (aviso: Aviso) => guardar(conUnDescartado(descartados, aviso, hoy));
+  const descartarTodos = (lista: Aviso[]) => {
+    const todos = lista.reduce<Descartados | null>(
+      (previos, a) => conUnDescartado(previos, a, hoy),
+      descartados,
+    );
+    if (todos) guardar(todos);
+  };
+  return { quedan: sinDescartados(avisos, descartados, hoy), descartar, descartarTodos };
 }

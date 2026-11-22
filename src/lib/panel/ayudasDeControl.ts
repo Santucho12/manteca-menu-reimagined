@@ -95,8 +95,11 @@ export const AYUDAS_DE_CONTROL: Partial<Record<ClaveDeAyuda, Ayuda>> = {
         titulo: 'Cómo se lee',
         puntos: [
           'Va de lo más nuevo a lo más viejo y arranca en los últimos 7 días.',
-          'Filtrá por fechas, persona, módulo y acción. Lo que hace el sistema solo (como cargar un gasto fijo) figura como El sistema.',
-          'Ver el detalle muestra cada campo con su valor anterior y el nuevo, con nombres y pesos, y te lleva al dato que cambió.',
+          'Lo que se carga junto es una sola tarjeta: una venta con lo que llevó y cómo se pagó, un cierre con sus retiros, ingresos, gastos y tipos de venta. Esas partes no se listan aparte, salvo que se cambien o se anulen.',
+          'Filtrá por fechas, persona y módulo. Lo que hace el sistema solo (como cargar un gasto fijo) figura como El sistema.',
+          'Cada movimiento de la lista lleva debajo sus datos: lo que se cargó (monto, quién, a qué tipo de venta) o de qué a qué cambió.',
+          'El botón Ver detalle de cada movimiento abre una frase que dice qué pasó, por ejemplo «Ana anuló: Venta. Motivo: error de carga», un bloque Qué hizo que lo cuenta con los datos (por ejemplo «Retiró $1.000 de la caja (retiró Ian), en el cierre del 21/11») y cada campo con su valor anterior y el nuevo, con nombres y pesos.',
+          'Ver el dato te lleva a su pantalla.',
         ],
       },
       {

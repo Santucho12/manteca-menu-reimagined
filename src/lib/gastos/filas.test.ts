@@ -38,6 +38,15 @@ describe('marcasDelGasto', () => {
       'De caja',
       'Anulado',
     ]);
+    expect(
+      marcasDelGasto({
+        frecuencia: null,
+        cierre_id: 'c',
+        turno: 1,
+        fecha: '2026-11-21',
+        anulado: false,
+      }),
+    ).toEqual(['De caja · Mediodía 21/11']);
     expect(marcasDelGasto({ frecuencia: null, cierre_id: null, anulado: false })).toEqual([]);
   });
 });

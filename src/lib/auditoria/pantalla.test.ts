@@ -45,7 +45,10 @@ describe('tablasDe', () => {
     expect(tablasDe('caja')).toEqual([
       'cierres_de_caja',
       'retiros_de_caja',
+      'ingresos_de_caja',
+      'movimientos_de_caja',
       'configuracion_de_caja',
+      'controles_de_cierre',
       'dias_sin_abrir',
       'postergaciones_de_cierre',
     ]);

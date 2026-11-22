@@ -10,6 +10,8 @@ export type FilaConVentas = {
   transferencia_centavos: number;
   retiros_centavos: number;
   gastos_centavos: number;
+  /** Lo que entró a la caja durante el turno (pedido 105); los cierres de antes no lo traen. */
+  ingresos_centavos?: number;
   ventas_efectivo_centavos: number;
   ventas_credito_centavos: number;
   ventas_debito_centavos: number;
@@ -22,6 +24,7 @@ const declaradoDe = (f: FilaConVentas) => ({
   fondoInicialCentavos: f.fondo_inicial_centavos,
   retirosCentavos: f.retiros_centavos,
   gastosCentavos: f.gastos_centavos,
+  ingresosCentavos: f.ingresos_centavos ?? 0,
   medios: {
     efectivo: f.efectivo_centavos,
     credito: f.credito_centavos,

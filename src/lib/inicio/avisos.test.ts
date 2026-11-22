@@ -22,6 +22,8 @@ describe('avisosDeInicio', () => {
       {
         texto: '3 productos están debajo del margen mínimo.',
         enlace: '/admin/costos?filtro=debajo',
+        detalle: 'Revisá su precio o su receta en Costos.',
+        accion: 'Ver costos',
       },
     ]);
     expect(textosDe({ debajoDelMinimo: 1 })).toEqual(['1 producto está debajo del margen mínimo.']);
@@ -57,7 +59,12 @@ describe('avisosDeInicio', () => {
 
   it('avisa los pagos que vencen esta semana, al final', () => {
     expect(avisosDeInicio({ ...NADA, pagos: pagos(0, 2) })).toEqual([
-      { texto: 'Esta semana vencen 2 pagos.', enlace: '/admin/gastos' },
+      {
+        texto: 'Esta semana vencen 2 pagos.',
+        enlace: '/admin/gastos',
+        detalle: 'Están en Próximos pagos, en Gastos.',
+        accion: 'Ver pagos',
+      },
     ]);
     expect(textosDe({ pagos: pagos(0, 1, 'x') })).toEqual(['Esta semana vence 1 pago.']);
   });
@@ -87,6 +94,78 @@ describe('avisosDeInicio', () => {
     expect(avisos.map((a) => a.texto)).toEqual([
       'Hay 1 cierre con diferencia sin revisar.',
       'Hay 1 gasto sin clasificar.',
+    ]);
+  });
+
+  it('cada aviso trae un detalle que lo explica, con el día más viejo cuando lo hay', () => {
+    const detalles = avisosDeInicio({
+      ...NADA,
+      conDiferencia: { cantidad: 2, desde: '2026-09-20' },
+      pendientes: 1,
+      sinClasificar: { cantidad: 3, desde: '2026-08-02', categoriaId: 'sc' },
+    }).map((a) => a.detalle);
+    expect(detalles).toEqual([
+      'El más viejo es del 20/09.',
+      'Asignale un rol para que pueda entrar.',
+      'El más viejo es del 02/08.',
+    ]);
+  });
+
+  it('cada aviso nombra la acción que lo resuelve', () => {
+    const acciones = avisosDeInicio({
+      ...NADA,
+      conDiferencia: { cantidad: 1, desde: '2026-10-01' },
+      pendientes: 1,
+      sinClasificar: { cantidad: 1, desde: '2026-10-01', categoriaId: 'sc' },
+      pagos: pagos(1, 0),
+      debajoDelMinimo: 1,
+      editadasHoy: 1,
+    }).map((a) => a.accion);
+    expect(acciones).toEqual([
+      'Revisar cierre',
+      'Asignar rol',
+      'Clasificar',
+      'Ver pagos',
+      'Ver costos',
+      'Ver ventas',
+    ]);
+  });
+});
+
+describe('avisos de Caja: diferencia grande y fondo distinto', () => {
+  const grande = { cantidad: 2, desde: '2026-11-18', umbralCentavos: 2_000_000 };
+
+  it('avisa los cierres con una diferencia grande y dice desde cuánto es grande', () => {
+    const avisos = avisosDeInicio({ ...NADA, diferenciaGrande: grande });
+    expect(avisos).toEqual([
+      {
+        texto: 'Hay 2 cierres con una diferencia grande (de $20.000 o más).',
+        enlace: '/admin/caja/control?estado=con_diferencia&desde=2026-11-18',
+        detalle: 'El más viejo es del 18/11.',
+        accion: 'Revisar cierre',
+      },
+    ]);
+    expect(textosDe({ diferenciaGrande: { ...grande, cantidad: 1 } })).toEqual([
+      'Hay 1 cierre con una diferencia grande (de $20.000 o más).',
+    ]);
+    expect(textosDe({ diferenciaGrande: { ...grande, cantidad: 0 } })).toEqual([]);
+  });
+
+  it('avisa los cierres que arrancaron con otro fondo y suma a Caja en el menú', () => {
+    const [aviso] = avisosDeInicio({
+      ...NADA,
+      fondoDistinto: { cantidad: 1, desde: '2026-11-19', detalle: 'El 19/11, de Ian: x.' },
+    });
+    expect(aviso).toEqual({
+      texto: 'Hay 1 cierre que arrancó con otro fondo del que quedó.',
+      enlace: '/admin/caja/control?desde=2026-11-19',
+      detalle: 'El 19/11, de Ian: x.',
+      accion: 'Revisar cierre',
+      seccion: 'caja',
+      cantidad: 1,
+    });
+    expect(textosDe({ fondoDistinto: { cantidad: 3, desde: '2026-11-19' } })).toEqual([
+      'Hay 3 cierres que arrancaron con otro fondo del que quedó.',
     ]);
   });
 });

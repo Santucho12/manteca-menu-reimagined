@@ -6,7 +6,6 @@ import {
   gastoParaLaBase,
   MENSAJE_DE_REPETIDO,
   porPagarParaLaBase,
-  quedaPorPagar,
   recurrenteParaLaBase,
   type DatosDeCarga,
   type DatosDeCategoria,
@@ -16,6 +15,7 @@ import {
   type MedioDePago,
 } from './esquemas';
 import { cambiaLaSerie } from './fijos';
+import { tipoDeLaCarga } from './tablero';
 
 export const MENSAJES_DE_GASTOS = {
   sinPermiso: 'No tenés permiso para hacer esto.',
@@ -145,10 +145,8 @@ export async function crearPorPagar(cliente: Cliente, datos: DatosDeCarga) {
 
 export type TipoDeCarga = 'gasto' | 'fijo' | 'porPagar';
 
-function tipoDeCarga(datos: DatosDeCarga): TipoDeCarga {
-  if (datos.seRepite !== 'no') return 'fijo';
-  return quedaPorPagar(datos) ? 'porPagar' : 'gasto';
-}
+// La misma regla que muestra el resumen al costado de la carga.
+const tipoDeCarga = (datos: DatosDeCarga): TipoDeCarga => tipoDeLaCarga(datos);
 
 const CARGAR: Record<TipoDeCarga, typeof crearRecurrente> = {
   fijo: crearRecurrente,

@@ -94,3 +94,26 @@ export function cambiarPrecio(
     return centavos ? { ...sinPrecio, precioEspecial: centavos } : sinPrecio;
   });
 }
+
+type CuentaParaElRenglon = {
+  renglones: { clave: string; subtotalCentavos: number }[];
+  variadas: { categoriaId: string }[];
+};
+
+/**
+ * Lo que sale un renglón en la cuenta; null si entra en la docena variada de su categoría, que
+ * se cobra junta (lo pesado y lo de precio a mano no entran).
+ */
+export function subtotalDelRenglon(
+  r: RenglonDelTicket,
+  cuenta: CuentaParaElRenglon,
+): number | null {
+  const enLaVariada =
+    !!r.compartido &&
+    !!r.unidades &&
+    !r.gramos &&
+    r.precioEspecial === undefined &&
+    cuenta.variadas.some((v) => v.categoriaId === r.categoriaId);
+  if (enLaVariada) return null;
+  return cuenta.renglones.find((x) => x.clave === claveDe(r))?.subtotalCentavos ?? 0;
+}

@@ -4,6 +4,7 @@ import {
   filasConPagado,
   textoDePorPagar,
   filtrosDeProveedores,
+  totalesDeProveedores,
   vacioDeProveedores,
 } from './pantalla';
 
@@ -69,5 +70,23 @@ describe('vacioDeProveedores', () => {
     expect(vacioDeProveedores({ ...base, desactivados: true }).titulo).toBe(
       'No hay proveedores desactivados',
     );
+  });
+});
+
+describe('totalesDeProveedores', () => {
+  it('suma lo pagado en el mes y lo que se debe, y cuenta a cuántos se les debe', () => {
+    const pagado = new Map([
+      ['a', 10_000],
+      ['b', 5_000],
+    ]);
+    const porPagar = new Map([
+      ['a', 2_000],
+      ['c', 0],
+    ]);
+    expect(totalesDeProveedores(pagado, porPagar)).toEqual({
+      pagadoCentavos: 15_000,
+      porPagarCentavos: 2_000,
+      conDeuda: 1,
+    });
   });
 });

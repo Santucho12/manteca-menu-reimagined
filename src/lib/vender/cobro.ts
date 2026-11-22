@@ -1,5 +1,6 @@
 import { centavosDeCaja } from '../caja/esquemas';
 import type { Medio } from '../caja/resultado';
+import { nombreDeMedio } from '../caja/pantalla';
 import { formatearPesos } from '../plata';
 import { pagosDelCobro, vueltoDe, type Cobro, type PagoDelMostrador } from './pagos';
 
@@ -48,4 +49,11 @@ export function estadoDelCobro(
   const pagos = pagosDelCobro(totalCentavos, cobro);
   if (!pagos.ok) return { pagos: null, aviso: pagos.mensaje, vuelto: null };
   return { pagos: pagos.datos, aviso: null, vuelto: textoDelVuelto(pagos.datos, pagaConEscrito) };
+}
+
+/** Con dos medios, lo que resta del total va con el segundo: se calcula, no se escribe. */
+export function textoDelSegundo(pagos: PagoDelMostrador[] | null): string | null {
+  const segundo = pagos?.[1];
+  if (!segundo) return null;
+  return `Con ${nombreDeMedio(segundo.medio)} van ${formatearPesos(segundo.montoCentavos)}.`;
 }
