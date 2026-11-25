@@ -93,10 +93,10 @@ export function cantidadDelRenglon(
   return contenidoParaEditar(renglon.cantidad);
 }
 
-/** Las formas que se le compran a este proveedor, y las que no tienen proveedor. */
+/** Lo que se le compra a este proveedor, unido desde Proveedores (pedido 114). */
 export function formasDelProveedor(formas: FormaParaComprar[], proveedorId: string) {
   if (proveedorId === '') return [];
-  return formas.filter((f) => f.proveedorId === proveedorId || f.proveedorId === null);
+  return formas.filter((f) => f.proveedorId === proveedorId);
 }
 
 function precioDeReferencia(forma: FormaParaComprar): string {
@@ -130,9 +130,11 @@ type Pedido = {
   renglonesDeLaCompra: { formaId: string; cantidadPedida: number | null }[];
 };
 
+// La misma forma puede venderla mas de un proveedor, cada uno a su precio: va el del pedido.
 function renglonesDelPedido(pedido: Pedido, formas: FormaParaComprar[]) {
+  const suyas = formasDelProveedor(formas, pedido.proveedorId);
   return pedido.renglonesDeLaCompra.map((r) => {
-    const forma = formas.find((f) => f.id === r.formaId);
+    const forma = suyas.find((f) => f.id === r.formaId);
     return {
       formaId: r.formaId,
       cantidad: r.cantidadPedida === null ? '' : contenidoParaEditar(r.cantidadPedida),

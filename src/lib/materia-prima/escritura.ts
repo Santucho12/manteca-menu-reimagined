@@ -5,6 +5,7 @@ import {
   formaParaLaBase,
   insumoParaLaBase,
   type DatosDeFormaDeCompra,
+  type DatosDeFormasNuevas,
   type DatosDeInsumo,
 } from './esquemas';
 
@@ -80,17 +81,15 @@ export function cambiarEstadoDeInsumo(cliente: Cliente, id: string, activo: bool
   return cambiarInsumo(cliente, id, { activo });
 }
 
-export async function crearFormaDeCompra(
+/** Varias formas de compra del insumo de una vez: se guardan todas o ninguna. */
+export async function crearFormasDeCompra(
   cliente: Cliente,
   insumoId: string,
-  datos: DatosDeFormaDeCompra,
-): Promise<Resultado<{ id: string }>> {
-  const { data, error } = await cliente
-    .from('formas_de_compra')
-    .insert({ insumo_id: insumoId, ...formaParaLaBase(datos) })
-    .select('id')
-    .single();
-  return error ? fallo(mensajeDe(error)) : exito({ id: data.id });
+  datos: DatosDeFormasNuevas,
+): Promise<Resultado<{ ids: string[] }>> {
+  const filas = datos.formas.map((forma) => ({ insumo_id: insumoId, ...formaParaLaBase(forma) }));
+  const { data, error } = await cliente.from('formas_de_compra').insert(filas).select('id');
+  return error ? fallo(mensajeDe(error)) : exito({ ids: data.map((fila) => fila.id) });
 }
 
 export function editarFormaDeCompra(cliente: Cliente, id: string, datos: DatosDeFormaDeCompra) {

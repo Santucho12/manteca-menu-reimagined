@@ -1,11 +1,11 @@
 import { exito, fallo, type Resultado } from '../resultado';
 import type { Cliente } from '../supabase/cliente';
 import {
+  agregadoParaLaBase,
   recetaParaLaBase,
-  unidadesParaLaBase,
+  type DatosDeAgregado,
   type DatosDeMargenes,
   type DatosDeReceta,
-  type DatosDeUnidades,
 } from './esquemas';
 
 export const MENSAJES_DE_COSTOS: Record<string, string> = {
@@ -43,8 +43,9 @@ async function cambiarOCargar(
   return carga.error ? fallo(mensajeDe(carga.error)) : exito(undefined);
 }
 
-export function guardarUnidades(cliente: Cliente, presentacionId: string, datos: DatosDeUnidades) {
-  const fila = unidadesParaLaBase(datos);
+/** El agregado de una forma de venta (la caja de la docena). Cuánto es la forma lo dice el Menú. */
+export function guardarAgregado(cliente: Cliente, presentacionId: string, datos: DatosDeAgregado) {
+  const fila = agregadoParaLaBase(datos);
   const tabla = 'costos_de_presentacion';
   return cambiarOCargar(
     () => cliente.from(tabla).update(fila).eq('presentacion_id', presentacionId).select('id'),

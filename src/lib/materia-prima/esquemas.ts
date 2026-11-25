@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { centavosDeMonto, montoParaEditar } from '../gastos/plata';
 
 export const UNIDADES_DE_USO = ['g', 'ml', 'unidad'] as const;
 
@@ -34,8 +33,9 @@ export const esquemaInsumo = z.object({
   observaciones: texto(500),
 });
 
+// La forma de compra es del insumo, sin proveedor ni precio: quien la vende y a cuanto se une
+// desde Proveedores (Santiago, 2026-11-24, pedido 114).
 export const esquemaFormaDeCompra = z.object({
-  proveedorId: z.union([z.literal(''), z.uuid('Elegí un proveedor de la lista.')]),
   comoSeCompra: obligatorio(100, 'Escribí cómo se compra, por ejemplo Bolsa de 25 kg.'),
   contenido: z
     .string()
@@ -43,11 +43,20 @@ export const esquemaFormaDeCompra = z.object({
       (escrito) => contenidoDeTexto(escrito) !== undefined,
       'Escribí cuánto trae, con coma para los decimales: 25.000 o 1,5.',
     ),
-  precio: z
-    .string()
+});
+
+const clave = (f: { comoSeCompra: string; contenido: string }) =>
+  `${f.comoSeCompra.trim().toLowerCase()}|${contenidoDeTexto(f.contenido)}`;
+
+/** Varias formas de compra de una vez, sin repetir la misma en la tanda. */
+export const esquemaFormasNuevas = z.object({
+  formas: z
+    .array(esquemaFormaDeCompra)
+    .min(1, 'Agregá al menos una forma de compra.')
+    .max(20, 'Cargá hasta 20 de una vez.')
     .refine(
-      (escrito) => escrito.trim() === '' || centavosDeMonto(escrito) !== undefined,
-      'Escribí el precio en pesos, con coma para los centavos: 32.000 o 1.250,50.',
+      (formas) => new Set(formas.map(clave)).size === formas.length,
+      'Hay una forma de compra repetida.',
     ),
 });
 
@@ -55,6 +64,7 @@ export const esquemaIdDeInsumo = z.object({ id: z.uuid() });
 
 export type DatosDeInsumo = z.infer<typeof esquemaInsumo>;
 export type DatosDeFormaDeCompra = z.infer<typeof esquemaFormaDeCompra>;
+export type DatosDeFormasNuevas = z.infer<typeof esquemaFormasNuevas>;
 
 const vacioANulo = (escrito: string) => (escrito.trim() === '' ? null : escrito.trim());
 
@@ -67,32 +77,17 @@ export function insumoParaLaBase(datos: DatosDeInsumo) {
   };
 }
 
-/** La fila de la forma de compra que se guarda, con el precio en centavos. */
+/** La fila de la forma de compra que se guarda. */
 export function formaParaLaBase(datos: DatosDeFormaDeCompra) {
   return {
-    proveedor_id: datos.proveedorId === '' ? null : datos.proveedorId,
     como_se_compra: datos.comoSeCompra.trim(),
     contenido: contenidoDeTexto(datos.contenido)!,
-    precio_referencia_centavos: centavosDeMonto(datos.precio) ?? null,
   };
 }
 
-type FormaGuardada = {
-  proveedor_id: string | null;
-  como_se_compra: string;
-  contenido: number;
-  precio_referencia_centavos: number | null;
-};
+type FormaGuardada = { como_se_compra: string; contenido: number };
 
-/** El formulario de edicion de una forma, con el contenido y el precio como se escriben. */
+/** El formulario de edicion de una forma, con el contenido como se escribe. */
 export function datosDeFormaParaEditar(forma: FormaGuardada): DatosDeFormaDeCompra {
-  return {
-    proveedorId: forma.proveedor_id ?? '',
-    comoSeCompra: forma.como_se_compra,
-    contenido: contenidoParaEditar(forma.contenido),
-    precio:
-      forma.precio_referencia_centavos === null
-        ? ''
-        : montoParaEditar(forma.precio_referencia_centavos),
-  };
+  return { comoSeCompra: forma.como_se_compra, contenido: contenidoParaEditar(forma.contenido) };
 }

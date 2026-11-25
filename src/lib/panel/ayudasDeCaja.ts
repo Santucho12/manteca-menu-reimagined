@@ -20,9 +20,10 @@ export const AYUDAS_DE_CAJA: Partial<Record<ClaveDeAyuda, Ayuda>> = {
         puntos: [
           'Fondo inicial: la plata con la que arrancó la caja. Viene escrito con lo que quedó en el último cierre; si ese no es de ayer, un aviso dice de qué día viene.',
           'Efectivo contado: los billetes y monedas que hay al cerrar, contando el fondo.',
-          'Lo cobrado con tarjeta de crédito, de débito, QR y transferencia, según los comprobantes del día. Un medio sin ventas se deja vacío.',
-          'Queda en la caja: con cuánto se deja la caja para el turno siguiente. No puede ser más que el efectivo contado.',
+          'Lo cobrado con tarjeta de crédito, de débito, QR y transferencia, según los comprobantes del día. Cada medio arranca en 0: uno sin ventas se deja así.',
+          'Queda en la caja: con cuánto se deja la caja para el turno siguiente. Se va anotando sola con el efectivo contado. Si la cambiás, un cartel dice qué quiere decir: más que lo contado es que hubo un ingreso; menos, que retiraste plata o pagaste algo. Se guarda igual.',
           'Los montos se escriben solo con números: los puntos de miles se ponen solos.',
+          'A la derecha, el resumen va sumando lo que cargás: lo contado en la caja, lo de los otros medios, lo que entró, lo que salió y lo que queda para el turno siguiente. Abajo está Guardar cierre.',
           'El conteo es a ciegas: el sistema no te muestra cuánto debería haber, para que cargues lo que contaste de verdad.',
         ],
       },
@@ -37,13 +38,14 @@ export const AYUDAS_DE_CAJA: Partial<Record<ClaveDeAyuda, Ayuda>> = {
       {
         titulo: 'Tipos de venta y comentario',
         puntos: [
-          'Si el local controla algún tipo de venta (por ejemplo PedidosYa), escribís cuánto facturó ese tipo en el turno, y si querés cuántas ventas. El sistema lo compara con lo que se cargó en Vender.',
+          'Si el local controla algún tipo de venta (por ejemplo PedidosYa), escribís cuánto facturó ese tipo en el turno, y si querés cuántas ventas. Cada uno arranca en 0: si no facturó, se deja así. El sistema lo compara con lo que se cargó en Vender.',
           'El comentario es opcional y se escribe antes de guardar: sirve para explicar una diferencia. Después no se cambia.',
         ],
       },
       {
         titulo: 'Reglas',
         puntos: [
+          'El cierre queda a nombre de quien entró. Si lo carga otra persona, tocá ¿No sos vos?: se cierra la sesión y entra con su cuenta.',
           'Hay un cierre por turno: un segundo cierre del mismo turno no se guarda. Arriba elegís si es el del mediodía o el de la noche; viene elegido el que toca. Si ese turno ya está cargado, la pantalla lo dice y te lleva a verlo.',
           'La noche de hoy se carga después del mediodía, si al mediodía se vendió.',
           'Podés cargar el de un día anterior que quedó sin cargar, pero no uno de un día futuro. Si cambiás la fecha, vuelve a elegirse el turno y el fondo.',
@@ -120,7 +122,7 @@ export const AYUDAS_DE_CAJA: Partial<Record<ClaveDeAyuda, Ayuda>> = {
           'El efectivo esperado es el fondo inicial, más las ventas en efectivo, más lo que entró a la caja (los ingresos), menos los retiros y los gastos de caja. En los demás medios, lo esperado son las ventas de ese medio.',
           'Solo cuentan las ventas cobradas en la caja del local, y no las anuladas. Lo cobrado fuera de la caja no cambia lo esperado.',
           'Cada venta cuenta en el turno en que se cobró: lo vendido mientras se posterga el cierre queda en el turno que se está cerrando.',
-          'Efectivo contado es todo el efectivo que había en la caja, fondo incluido. Queda en la caja no puede ser más que lo contado.',
+          'Efectivo contado es todo el efectivo que había en la caja, fondo incluido. Queda en la caja puede ser distinto de lo contado: más es un ingreso y menos, un retiro o un pago.',
           'Lo que queda en la caja de un cierre es el fondo inicial del siguiente. Si no coincide, el detalle lo avisa.',
           'Para cargar un cierre que falta, usá el botón Cargar cierre o el del turno pendiente. Si ese turno ya está cargado, no te deja cargar otro.',
         ],

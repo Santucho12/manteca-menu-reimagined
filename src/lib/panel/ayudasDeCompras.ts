@@ -10,10 +10,10 @@ export const AYUDAS_DE_COMPRAS: Partial<Record<ClaveDeAyuda, Ayuda>> = {
       {
         titulo: 'Cargar compra',
         puntos: [
-          'Elegí el proveedor, el día que llegó y, por cada renglón, qué llegó, cuánto y a qué precio la unidad, con impuestos.',
+          'Elegí el proveedor, el día que llegó y, por cada artículo, qué llegó, cuánto y a qué precio la unidad, con impuestos.',
           'Otros cargos (flete, percepciones, redondeos) suman al total pero no al costo de los insumos.',
           'Si ya la pagaste, elegí con qué y cuándo; si no, queda por pagar con su vencimiento, en Próximos pagos de Gastos.',
-          'Un renglón a $0 es una bonificación: no cambia el precio del insumo.',
+          'Un artículo a $0 es una bonificación: no cambia el precio del insumo.',
         ],
       },
       {
@@ -26,7 +26,7 @@ export const AYUDAS_DE_COMPRAS: Partial<Record<ClaveDeAyuda, Ayuda>> = {
       {
         titulo: 'Pagada con la caja',
         puntos: [
-          'Lo que Caja pagó con la caja llega a Gastos para clasificar. Ahí, Es una compra carga sus renglones sin crear otro gasto.',
+          'Lo que Caja pagó con la caja llega a Gastos para clasificar. Ahí, Es una compra carga sus artículos sin crear otro gasto.',
         ],
       },
       {
@@ -49,13 +49,14 @@ export const AYUDAS_DE_COMPRAS: Partial<Record<ClaveDeAyuda, Ayuda>> = {
           'Cada producto muestra, por presentación, el costo, el precio del menú, la ganancia en pesos y en porcentaje y el Precio sugerido.',
           'Por defecto va del que menos deja al que más. También se puede ordenar por nombre.',
           'Debajo del mínimo muestra los que dejan menos que el Margen mínimo; Sin receta, los que todavía no la tienen.',
-          'Si no hay número, dice por qué: falta la receta, faltan las unidades o un insumo no tiene precio.',
+          'Si no hay número, dice por qué: falta la receta, falta la medida en el Menú (o una receta propia) o un insumo no tiene precio.',
         ],
       },
       {
         titulo: 'La receta',
         puntos: [
           'Lleva los insumos con su cantidad, cuánto rinde y el desperdicio, que se suma al costo.',
+          'Si la categoría se vende por peso, la receta rinde en gramos: el cuarto cuesta 250 gramos de la receta.',
           'Lo que cuesta cada insumo sale de Materia prima.',
           'Una presentación que no es un múltiplo, como un café grande, puede tener su receta propia.',
         ],
@@ -64,8 +65,8 @@ export const AYUDAS_DE_COMPRAS: Partial<Record<ClaveDeAyuda, Ayuda>> = {
         titulo: 'Ajustes',
         puntos: [
           'Margen objetivo: da el Precio sugerido, redondeado hacia arriba a $100. Margen mínimo: debajo de este el producto se marca y avisa en Inicio.',
-          'Unidades: cuántas unidades lleva cada presentación (la docena, 12). Agregado: un monto fijo que se suma, como la caja.',
-          'Cambiar una presentación cambia el costo de todos los productos de esa categoría.',
+          'Cuánto es cada forma de venta (la docena, 12; el cuarto, 250 g) sale del Menú, de Cómo se vende en su categoría. Si la cambiás ahí, el costo la sigue al momento.',
+          'Agregado: un monto fijo que se suma a una forma, como la caja de la docena. Cambiarlo cambia el costo de todos los productos de esa categoría.',
         ],
       },
     ],

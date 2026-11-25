@@ -26,7 +26,7 @@ export const esquemaCompra = z
     compraId: z.union([z.literal(''), z.uuid()]),
     proveedorId: z.uuid('Elegí el proveedor.'),
     fecha,
-    renglones: z.array(renglonRecibido).min(1, 'Agregá al menos un renglón.'),
+    renglones: z.array(renglonRecibido).min(1, 'Agregá al menos un artículo.'),
     otrosCargos: montoOCero,
     factura: z.string().trim().max(60, 'Usá hasta 60 caracteres.'),
     pago: z.enum(['pagada', 'por_pagar'], 'Elegí si ya la pagaste.'),
@@ -45,7 +45,7 @@ export const esquemaPedido = z.object({
   proveedorId: z.uuid('Elegí el proveedor.'),
   renglones: z
     .array(z.object({ formaId: z.uuid('Elegí qué pedís.'), cantidad }))
-    .min(1, 'Agregá al menos un renglón.'),
+    .min(1, 'Agregá al menos un artículo.'),
 });
 
 export const esquemaAnularCompra = z.object({
@@ -56,7 +56,7 @@ export const esquemaAnularCompra = z.object({
 export const esquemaDesdeGasto = z.object({
   gastoId: z.uuid(),
   proveedorId: z.uuid('Elegí el proveedor.'),
-  renglones: z.array(renglonRecibido).min(1, 'Agregá al menos un renglón.'),
+  renglones: z.array(renglonRecibido).min(1, 'Agregá al menos un artículo.'),
   factura: z.string().trim().max(60, 'Usá hasta 60 caracteres.'),
 });
 

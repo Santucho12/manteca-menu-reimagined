@@ -5,7 +5,7 @@ export {
   formasParaComprar,
   ultimosPrecios,
   type FormaParaComprar,
-  type UltimoPrecio,
+  type UltimoPagado,
 } from './formas';
 
 export type FilaDeCompra = {

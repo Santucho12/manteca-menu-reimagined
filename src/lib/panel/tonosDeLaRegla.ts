@@ -69,3 +69,24 @@ const FRECUENCIAS: Record<string, TonoDeLaRegla> = {
 /** Cada cuánto se repite un gasto fijo: un tono por frecuencia, para distinguirlas. */
 export const tonoDeFrecuencia = (frecuencia: string): TonoDeLaRegla =>
   FRECUENCIAS[frecuencia] ?? 'apagado';
+
+// En Usuarios, cada rol y cada estado con un color propio (Santiago, 2026-11-23): el estado sigue
+// la regla (verde entra, gris afuera, rojo rechazada, naranja espera); los roles toman los que quedan.
+const ROLES: Record<string, TonoDeLaRegla> = {
+  admin: 'violeta',
+  caja: 'turquesa',
+  invitado: 'amarillo',
+  encargado: 'azul',
+};
+
+export const tonoDeRol = (rol: string): TonoDeLaRegla => ROLES[rol] ?? 'apagado';
+
+const ESTADOS_DE_CUENTA: Record<string, TonoDeLaRegla> = {
+  Pendiente: 'naranja',
+  Activa: 'bien',
+  Desactivada: 'apagado',
+  Rechazada: 'mal',
+};
+
+export const tonoDeEstadoDeCuenta = (estado: string): TonoDeLaRegla =>
+  ESTADOS_DE_CUENTA[estado] ?? 'apagado';

@@ -13,7 +13,7 @@ export type FilaDeCosto = {
 
 const MOTIVOS: Record<Exclude<EstadoDelCosto, 'ok'>, string> = {
   sin_receta: 'Falta la receta',
-  sin_unidades: 'Faltan las unidades',
+  sin_unidades: 'Falta la medida en el Menú o una receta propia',
   insumo_sin_precio: 'Un insumo no tiene precio',
 };
 const CIEN_PESOS = 10_000;

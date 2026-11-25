@@ -1,6 +1,7 @@
 import { numeroDePagina, unValor } from '../usuarios/presentacion';
 import type { FiltrosDeInsumos } from './consultas';
 import type { UnidadDeUso } from './costo';
+import { contenidoDeTexto } from './esquemas';
 
 const UNIDADES: Record<UnidadDeUso, { texto: string; enElContenido: string }> = {
   g: { texto: 'Gramos', enElContenido: 'gramos' },
@@ -19,6 +20,23 @@ export const textoDeUnidad = (unidad: UnidadDeUso) => UNIDADES[unidad].texto;
 export const etiquetaDelContenido = (unidad: UnidadDeUso) =>
   `Cuánto trae, en ${UNIDADES[unidad].enElContenido}`;
 
+// Lo que pidio Santiago (2026-11-24): al escribir en gramos, ver a cuantos kilos equivale.
+const MAYORES: Partial<Record<UnidadDeUso, { regla: string; una: string; varias: string }>> = {
+  g: { regla: '1 kg = 1.000 g', una: 'kg', varias: 'kg' },
+  ml: { regla: '1 litro = 1.000 ml', una: 'litro', varias: 'litros' },
+};
+
+/** Ayuda del contenido: "Son 25 kg" si ya pasa de mil; si no, cuanto es un kilo o un litro. */
+export function equivalenciaDelContenido(escrito: string, unidad: UnidadDeUso) {
+  const mayor = MAYORES[unidad];
+  if (!mayor) return undefined;
+  const valor = contenidoDeTexto(escrito);
+  if (valor === undefined || valor < 1000) return mayor.regla;
+  const cantidad = valor / 1000;
+  const texto = cantidad.toLocaleString('es-AR', { maximumFractionDigits: 3 });
+  return `Son ${texto} ${cantidad === 1 ? mayor.una : mayor.varias}`;
+}
+
 export type ParametrosDeInsumos = Record<string, string | string[] | undefined>;
 
 function busquedaDe(texto: string | undefined): string | null {
@@ -26,27 +44,32 @@ function busquedaDe(texto: string | undefined): string | null {
   return limpio === '' ? null : limpio;
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const idDe = (texto: string | undefined) => (texto && UUID.test(texto) ? texto : null);
+
 /** Los filtros de la lista, leidos de la URL: asi se pueden compartir y volver atras. */
 export function filtrosDeInsumos(parametros: ParametrosDeInsumos): FiltrosDeInsumos {
   return {
     busqueda: busquedaDe(unValor(parametros.q)),
     desactivados: unValor(parametros.desactivados) === '1',
     pagina: numeroDePagina(unValor(parametros.pagina)),
+    proveedor: idDe(unValor(parametros.proveedor)),
   };
 }
 
-export function enlaceDeInsumos({ busqueda, desactivados, pagina }: FiltrosDeInsumos) {
+export function enlaceDeInsumos({ busqueda, desactivados, pagina, proveedor }: FiltrosDeInsumos) {
   const parametros = new URLSearchParams();
   if (busqueda) parametros.set('q', busqueda);
   if (desactivados) parametros.set('desactivados', '1');
+  if (proveedor) parametros.set('proveedor', proveedor);
   if (pagina > 1) parametros.set('pagina', String(pagina));
   const texto = parametros.toString();
   return texto ? `/admin/materia-prima?${texto}` : '/admin/materia-prima';
 }
 
 /** Que dice la lista vacia, segun por que esta vacia. */
-export function vacioDeInsumos({ busqueda, desactivados }: FiltrosDeInsumos) {
-  if (busqueda) {
+export function vacioDeInsumos({ busqueda, desactivados, proveedor }: FiltrosDeInsumos) {
+  if (busqueda || proveedor) {
     return {
       titulo: 'No se encontraron insumos',
       texto: 'No hay registros que coincidan con tu búsqueda.',

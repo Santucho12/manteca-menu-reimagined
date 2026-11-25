@@ -14,7 +14,6 @@ export const esquemaProveedor = z.object({
       'Escribí el número con la característica y sin el 15, por ejemplo 11 2345 6789.',
     ),
   ubicacion: opcional(200),
-  queCompra: opcional(200),
   observaciones: opcional(1000),
 });
 
@@ -24,13 +23,15 @@ export type DatosDeProveedor = z.infer<typeof esquemaProveedor>;
 
 const vacioANulo = (texto: string) => (texto.trim() === '' ? null : texto.trim());
 
-/** La fila que se guarda: sin local, que lo pone la base con la sesion. */
+/**
+ * La fila que se guarda: sin local, que lo pone la base con la sesion. Que le compras ya no
+ * se escribe: se elige de Materia prima (Santiago, 2026-11-24); que_compra queda como estaba.
+ */
 export function proveedorParaLaBase(datos: DatosDeProveedor) {
   return {
     nombre: datos.nombre.trim(),
     telefono: normalizarTelefono(datos.telefono) ?? null,
     ubicacion: vacioANulo(datos.ubicacion),
-    que_compra: vacioANulo(datos.queCompra),
     observaciones: vacioANulo(datos.observaciones),
   };
 }
@@ -41,7 +42,6 @@ export function datosParaEditar(proveedor: Proveedor): DatosDeProveedor {
     nombre: proveedor.nombre,
     telefono: proveedor.telefono ? telefonoParaMostrar(proveedor.telefono) : '',
     ubicacion: proveedor.ubicacion ?? '',
-    queCompra: proveedor.que_compra ?? '',
     observaciones: proveedor.observaciones ?? '',
   };
 }

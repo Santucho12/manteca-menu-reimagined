@@ -118,6 +118,7 @@ export const AYUDAS_DEL_NEGOCIO: Partial<Record<ClaveDeAyuda, Ayuda>> = {
         titulo: 'Qué tenés que saber',
         puntos: [
           'Local es el tipo del mostrador: viene elegido en Vender y no se renombra, no se apaga ni se borra.',
+          'Todos los tipos, salvo Local, se controlan en el cierre de caja: quien cierra escribe cuánto facturó cada uno según su propio sistema, y el cierre lo compara con lo cargado en Vender.',
           'Cada tipo tiene su color, en Vender y en Ventas; Otro va en gris.',
         ],
       },
@@ -128,6 +129,22 @@ export const AYUDAS_DEL_NEGOCIO: Partial<Record<ClaveDeAyuda, Ayuda>> = {
     introduccion:
       'Lo que ve el cliente en la carta: categorías, productos y precios. Cada cambio sale en la carta al guardar, sin borrador.',
     temas: [
+      {
+        titulo: 'Los números de arriba',
+        puntos: [
+          'En la carta: cuántos productos ve hoy el cliente, de todos los que hay cargados.',
+          'Categorías: cuántas hay y cuántas están a la vista.',
+          'Ocultos o sin precio: los productos que no salen en la carta. Se pone en rojo si alguno no tiene precio.',
+        ],
+      },
+      {
+        titulo: 'Cómo se lee la lista',
+        puntos: [
+          'Cada categoría es una tarjeta, en el orden de la carta, con su ícono, su subtítulo, cuántos productos tiene y cómo se vende. Si está oculta, lo dice al lado de su nombre.',
+          'Cada producto muestra sus precios, su etiqueta y su estado: En la carta (verde), Oculto (gris) o Sin precio (rojo).',
+          'El precio propio del producto va marcado; el que toma de la categoría va más suave. Así sabés de dónde sale cada precio.',
+        ],
+      },
       {
         titulo: 'Categorías',
         puntos: [
@@ -150,16 +167,16 @@ export const AYUDAS_DEL_NEGOCIO: Partial<Record<ClaveDeAyuda, Ayuda>> = {
       {
         titulo: 'Crear y editar',
         puntos: [
-          'Nuevo crea una categoría o un producto. Para editar uno que ya está, tocalo en la lista.',
+          'Crear, arriba, te pregunta si es un Producto o una Categoría. Para editar uno que ya está, tocalo en la lista o usá el lápiz.',
           'Aumentar precios sube o baja de una vez los precios de todo el menú o de una categoría. Tiene su propia ayuda.',
         ],
       },
       {
         titulo: 'Ordenar, ocultar y desactivar',
         puntos: [
-          'Las flechas suben y bajan categorías y productos en la carta.',
+          'Cada categoría y cada producto tienen sus botones redondos: las flechas lo suben y lo bajan en la carta, el ojo lo oculta o lo muestra, el lápiz lo edita y el tacho lo desactiva.',
           'Ocultar saca algo de la carta sin borrarlo. Una categoría oculta esconde todos sus productos. Un producto sin precio no se puede mostrar.',
-          'Desactivar es para lo que ya no se usa: no se ofrece más y conserva su historial. En Ver desactivados lo reactivás, y vuelve oculto para que lo revises.',
+          'Desactivar es para lo que ya no se usa, y antes te pregunta: no se ofrece más y conserva su historial. En Ver desactivados lo reactivás, y vuelve oculto para que lo revises.',
           'Una categoría con productos no se desactiva hasta mover o desactivar sus productos.',
         ],
       },

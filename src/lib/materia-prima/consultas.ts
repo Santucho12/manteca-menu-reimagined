@@ -4,7 +4,13 @@ import { POR_PAGINA, cantidadDePaginas } from '../usuarios/presentacion';
 import type { OrigenDelCosto, UnidadDeUso } from './costo';
 import { recetasPorInsumo, renglonesDeReceta } from './usos';
 
-export type FiltrosDeInsumos = { busqueda: string | null; desactivados: boolean; pagina: number };
+export type FiltrosDeInsumos = {
+  busqueda: string | null;
+  desactivados: boolean;
+  pagina: number;
+  /** Solo lo que se le compra a este proveedor (Santiago, 2026-11-24). */
+  proveedor: string | null;
+};
 export type CostoDeInsumo = {
   costo_por_unidad: number | null;
   origen: OrigenDelCosto;
@@ -16,14 +22,20 @@ export type FilaDeInsumo = CostoDeInsumo & {
   unidad_de_uso: UnidadDeUso;
   activo: boolean;
 };
+/** Un proveedor que vende una forma de compra, con su precio de referencia (pedido 114). */
+export type ProveedorDeLaForma = {
+  unionId: string;
+  proveedorId: string;
+  proveedor: string;
+  referenciaCentavos: number | null;
+  activo: boolean;
+};
 export type FormaDeCompra = {
   id: string;
-  proveedor_id: string | null;
-  proveedor: string | null;
   como_se_compra: string;
   contenido: number;
-  precio_referencia_centavos: number | null;
   activo: boolean;
+  proveedores: ProveedorDeLaForma[];
 };
 export type Insumo = FilaDeInsumo & { observaciones: string | null; formas: FormaDeCompra[] };
 export type FilaDeLaLista = FilaDeInsumo & { recetas: number };
@@ -33,11 +45,32 @@ const SIN_COSTO: CostoDeInsumo = { costo_por_unidad: null, origen: null, fecha_o
 const COLUMNAS = 'id, nombre, unidad_de_uso, activo';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-type Filtrable<T> = { eq(columna: string, valor: boolean): T; ilike(c: string, p: string): T };
+type Filtrable<T> = {
+  eq(columna: string, valor: boolean): T;
+  ilike(c: string, p: string): T;
+  in(columna: string, valores: string[]): T;
+};
 
-function filtrar<T extends Filtrable<T>>(consulta: T, filtros: FiltrosDeInsumos): T {
+/** `ids`: los insumos del proveedor elegido; null si no se filtra por proveedor. */
+function filtrar<T extends Filtrable<T>>(consulta: T, filtros: FiltrosDeInsumos, ids: Ids): T {
   const porEstado = consulta.eq('activo', !filtros.desactivados);
-  return filtros.busqueda ? porEstado.ilike('nombre', patronDe(filtros.busqueda)) : porEstado;
+  const porProveedor = ids ? porEstado.in('id', ids) : porEstado;
+  return filtros.busqueda ? porProveedor.ilike('nombre', patronDe(filtros.busqueda)) : porProveedor;
+}
+
+type Ids = string[] | null;
+
+/** Los insumos que hoy se le compran a un proveedor, en cualquier presentación. */
+async function insumosDelProveedor(cliente: Cliente, proveedor: string | null): Promise<Ids> {
+  if (!proveedor) return null;
+  const { data, error } = await cliente
+    .from('proveedores_de_formas')
+    .select('formas_de_compra!inner(insumo_id)')
+    .eq('proveedor_id', proveedor)
+    .eq('activo', true)
+    .limit(5000);
+  if (error) throw new Error(`No pudimos leer lo que se le compra: ${error.message}`);
+  return [...new Set(data.map((u) => u.formas_de_compra.insumo_id))];
 }
 
 /** El costo de hoy de estos insumos, que calcula la base, por id. */
@@ -71,9 +104,9 @@ async function conRecetas(cliente: Cliente, filas: FilaDeInsumo[]): Promise<Fila
   return filas.map((f) => ({ ...f, recetas: conteo.get(f.id) ?? 0 }));
 }
 
-async function contar(cliente: Cliente, filtros: FiltrosDeInsumos): Promise<number> {
+async function contar(cliente: Cliente, filtros: FiltrosDeInsumos, ids: Ids): Promise<number> {
   const consulta = cliente.from('insumos').select('id', { count: 'exact', head: true });
-  const { count, error } = await filtrar(consulta, filtros);
+  const { count, error } = await filtrar(consulta, filtros, ids);
   if (error) throw new Error(`No pudimos contar los insumos: ${error.message}`);
   return count ?? 0;
 }
@@ -83,10 +116,11 @@ export async function listarInsumos(
   cliente: Cliente,
   filtros: FiltrosDeInsumos,
 ): Promise<ListaDeInsumos> {
-  const total = await contar(cliente, filtros);
+  const ids = await insumosDelProveedor(cliente, filtros.proveedor);
+  const total = await contar(cliente, filtros, ids);
   const pagina = Math.min(filtros.pagina, cantidadDePaginas(total));
   const desde = (pagina - 1) * POR_PAGINA;
-  const { data, error } = await filtrar(cliente.from('insumos').select(COLUMNAS), filtros)
+  const { data, error } = await filtrar(cliente.from('insumos').select(COLUMNAS), filtros, ids)
     .order('nombre')
     .order('id')
     .range(desde, desde + POR_PAGINA - 1);
@@ -94,19 +128,39 @@ export async function listarInsumos(
   return { filas: await conRecetas(cliente, await conCosto(cliente, data)), total, pagina };
 }
 
+type UnionLeida = {
+  id: string;
+  proveedor_id: string;
+  precio_referencia_centavos: number | null;
+  activo: boolean;
+  proveedores: { nombre: string } | null;
+};
+
+// Primero los que lo venden hoy, por nombre.
+const proveedoresDe = (uniones: UnionLeida[]): ProveedorDeLaForma[] =>
+  uniones
+    .map((u) => ({
+      unionId: u.id,
+      proveedorId: u.proveedor_id,
+      proveedor: u.proveedores?.nombre ?? '',
+      referenciaCentavos: u.precio_referencia_centavos,
+      activo: u.activo,
+    }))
+    .sort((a, b) => Number(b.activo) - Number(a.activo) || a.proveedor.localeCompare(b.proveedor));
+
 async function formasDe(cliente: Cliente, insumoId: string): Promise<FormaDeCompra[]> {
   const { data, error } = await cliente
     .from('formas_de_compra')
     .select(
-      'id, proveedor_id, como_se_compra, contenido, precio_referencia_centavos, activo, proveedores(nombre)',
+      'id, como_se_compra, contenido, activo, proveedores_de_formas(id, proveedor_id, precio_referencia_centavos, activo, proveedores(nombre))',
     )
     .eq('insumo_id', insumoId)
     .order('activo', { ascending: false })
     .order('fecha_creacion');
   if (error) throw new Error(`No pudimos leer las formas de compra: ${error.message}`);
-  return data.map(({ proveedores, ...forma }) => ({
+  return data.map(({ proveedores_de_formas, ...forma }) => ({
     ...forma,
-    proveedor: proveedores?.nombre ?? null,
+    proveedores: proveedoresDe(proveedores_de_formas as UnionLeida[]),
   }));
 }
 
@@ -154,5 +208,23 @@ export async function proveedoresParaElegir(
     .order('nombre')
     .limit(1000);
   if (error) throw new Error(`No pudimos leer los proveedores: ${error.message}`);
+  return data;
+}
+
+export type InsumoParaElegir = { id: string; nombre: string };
+
+/** Los insumos activos para filtrar Proveedores; el elegido aparece aunque se haya desactivado. */
+export async function insumosParaElegir(
+  cliente: Cliente,
+  actual: string | null,
+): Promise<InsumoParaElegir[]> {
+  const filtro = actual && UUID.test(actual) ? `activo.eq.true,id.eq.${actual}` : 'activo.eq.true';
+  const { data, error } = await cliente
+    .from('insumos')
+    .select('id, nombre')
+    .or(filtro)
+    .order('nombre')
+    .limit(1000);
+  if (error) throw new Error(`No pudimos leer los insumos: ${error.message}`);
   return data;
 }

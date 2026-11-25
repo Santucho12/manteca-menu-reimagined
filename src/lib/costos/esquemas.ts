@@ -34,8 +34,8 @@ export const esquemaMargenes = z
     message: 'El mínimo no puede ser más que el objetivo.',
   });
 
-export const esquemaUnidades = z.object({
-  unidades: positivo('Escribí cuántas unidades lleva, por ejemplo 12.'),
+// Cuánto es cada forma lo dice el Menú; en Costos se carga solo lo que se suma (la caja).
+export const esquemaAgregado = z.object({
   agregado: z
     .string()
     .refine(
@@ -46,7 +46,7 @@ export const esquemaUnidades = z.object({
 
 export type DatosDeReceta = z.infer<typeof esquemaReceta>;
 export type DatosDeMargenes = z.infer<typeof esquemaMargenes>;
-export type DatosDeUnidades = z.infer<typeof esquemaUnidades>;
+export type DatosDeAgregado = z.infer<typeof esquemaAgregado>;
 
 /** Lo que recibe recetas_guardar: los numeros ya leidos. */
 export function recetaParaLaBase(datos: DatosDeReceta) {
@@ -62,9 +62,6 @@ export function recetaParaLaBase(datos: DatosDeReceta) {
   };
 }
 
-export function unidadesParaLaBase(datos: DatosDeUnidades) {
-  return {
-    unidades: contenidoDeTexto(datos.unidades)!,
-    agregado_centavos: centavosDeMonto(datos.agregado) ?? 0,
-  };
+export function agregadoParaLaBase(datos: DatosDeAgregado) {
+  return { agregado_centavos: centavosDeMonto(datos.agregado) ?? 0 };
 }

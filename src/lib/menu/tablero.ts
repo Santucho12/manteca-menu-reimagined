@@ -1,0 +1,48 @@
+import type { Tono } from '@/components/bento/tonos';
+import { formatearPesosEnteros } from '../plata';
+import type { CategoriaDelPanel, ProductoDelPanel } from './panel';
+import type { PrecioVigente } from './precios';
+
+export type CifrasDelMenu = {
+  categorias: number;
+  categoriasVisibles: number;
+  productos: number;
+  /** Los que el cliente ve: visibles, con precio y en una categoría visible. */
+  enLaCarta: number;
+  ocultos: number;
+  sinPrecio: number;
+};
+
+const enLaCarta = (c: CategoriaDelPanel, p: ProductoDelPanel) =>
+  c.visible && p.visible && p.conPrecio;
+
+/** Los números de arriba de Menú: cuánto hay y cuánto ve el cliente. */
+export function cifrasDelMenu(menu: CategoriaDelPanel[]): CifrasDelMenu {
+  const productos = menu.flatMap((c) => c.productos.map((p) => ({ c, p })));
+  return {
+    categorias: menu.length,
+    categoriasVisibles: menu.filter((c) => c.visible).length,
+    productos: productos.length,
+    enLaCarta: productos.filter(({ c, p }) => enLaCarta(c, p)).length,
+    ocultos: productos.filter(({ p }) => !p.visible).length,
+    sinPrecio: productos.filter(({ p }) => !p.conPrecio).length,
+  };
+}
+
+/** Cómo está un producto: sin precio no se puede mostrar; oculto, el cliente no lo ve. */
+export function estadoDelProducto(producto: ProductoDelPanel): { texto: string; tono: Tono } {
+  if (!producto.conPrecio) return { texto: 'Sin precio', tono: 'mal' };
+  if (!producto.visible) return { texto: 'Oculto', tono: 'apagado' };
+  return { texto: 'En la carta', tono: 'bien' };
+}
+
+export type PrecioDeLaFila = { forma: string; monto: string; propio: boolean };
+
+/** Los precios de un producto en la lista: cada forma con su monto, propio o de la categoría. */
+export function preciosDeLaFila(precios: PrecioVigente[]): PrecioDeLaFila[] {
+  return precios.map((p) => ({
+    forma: p.presentacion,
+    monto: p.montoCentavos === null ? 'sin precio' : formatearPesosEnteros(p.montoCentavos),
+    propio: p.origen === 'propio',
+  }));
+}

@@ -193,27 +193,39 @@ export const AYUDAS_DE_LA_BASE: Partial<Record<ClaveDeAyuda, Ayuda>> = {
   },
   cuenta: {
     titulo: 'Cómo funciona Mi cuenta',
-    introduccion: 'Tus datos y tu contraseña.',
+    introduccion:
+      'Tus datos y tu contraseña. Es lo único del sistema que ve y puede tocar cualquiera que entre, sea Caja o Admin.',
     temas: [
       {
         titulo: 'Tus datos',
         puntos: [
-          'Tu nombre, tu email y tu rol se ven acá pero no se cambian: los corrige un administrador.',
-          'El email es tu nombre de usuario para entrar.',
+          'Tu nombre, tu email y tu rol se ven acá, pero no se cambian: los corrige un administrador desde Usuarios.',
+          'El email es tu nombre de usuario para entrar. Si lo cambian, entrás con el nuevo.',
+          'Lo que cargues en el sistema (ventas, cierres, gastos) queda a tu nombre, y se ve en la Auditoría.',
         ],
       },
       {
         titulo: 'Cambiar la contraseña',
         puntos: [
-          'Escribí la actual y después la nueva, de 6 caracteres como mínimo.',
-          'Con el ojo ves lo que escribiste antes de guardar.',
-          'Si te olvidaste la contraseña, pedile a un administrador que te dé una temporal: la cambiás apenas entrás.',
+          'Escribí la actual y después la nueva, de 6 caracteres como mínimo. Si la actual está mal, no se cambia.',
+          'Con el ojo ves lo que escribiste antes de guardar. Al guardar, los campos se vacían y aparece Contraseña cambiada.',
+          'Cambiarla queda anotado en la Auditoría (que la cambiaste y cuándo, nunca la contraseña).',
+          'Elegí una que no uses en otro lado: todo lo que se hace con tu cuenta queda a tu nombre.',
+        ],
+      },
+      {
+        titulo: 'Si te olvidaste la contraseña',
+        puntos: [
+          'No hay «olvidé mi contraseña»: pedile a un administrador que te la resetee desde Usuarios. Te pasa una temporal, que se muestra una sola vez.',
+          'Entrás con la temporal y el sistema te pide elegir una nueva en el momento. Hasta que la cambies no podés ir a ninguna otra pantalla.',
+          'Si sos el único administrador, nadie puede resetearte la contraseña desde el sistema: por eso conviene que haya dos.',
         ],
       },
       {
         titulo: 'La sesión',
         puntos: [
-          'La sesión no vence: queda abierta hasta que tocás Salir. En una computadora compartida, salí al terminar.',
+          'La sesión no vence: queda abierta hasta que tocás Salir, en el menú de la izquierda, junto a tu nombre. En una computadora compartida, salí al terminar.',
+          'Si un administrador desactiva tu cuenta, perdés el acceso en el momento, aunque tengas la sesión abierta.',
         ],
       },
     ],

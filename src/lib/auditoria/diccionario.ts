@@ -16,7 +16,8 @@ export const DATOS: Record<string, { modulo: string; dato: string }> = {
   compras: { modulo: 'Compras', dato: 'Compra' },
   renglones_de_compra: { modulo: 'Compras', dato: 'Renglón de la compra' },
   renglones_de_receta: { modulo: 'Costos', dato: 'Insumo de la receta' },
-  costos_de_presentacion: { modulo: 'Costos', dato: 'Unidades' },
+  // Desde el pedido 112 guarda solo el agregado: cuánto es cada forma lo dice el Menú.
+  costos_de_presentacion: { modulo: 'Costos', dato: 'Agregado' },
   configuracion_de_costos: { modulo: 'Costos', dato: 'Márgenes' },
   gastos: { modulo: 'Gastos', dato: 'Gasto' },
   gastos_recurrentes: { modulo: 'Gastos', dato: 'Gasto fijo' },

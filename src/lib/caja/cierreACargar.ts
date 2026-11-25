@@ -30,3 +30,18 @@ export function destinoDeLaFecha(nueva: string, actual: string, hoy: string): st
   if (nueva === actual || !esFechaValida(nueva) || nueva > hoy) return null;
   return `/admin/caja?fecha=${nueva}`;
 }
+
+// Un medio sin ventas no se escribe a mano: cada uno arranca en 0 (Santiago, 2026-11-23).
+export const MEDIOS_EN_CERO = {
+  efectivo: '0',
+  credito: '0',
+  debito: '0',
+  qr: '0',
+  transferencia: '0',
+};
+
+export const QUEDA_EN_CERO = { quedaEnCaja: '0' };
+
+/** Lo facturado de cada tipo de venta controlado: en 0 si no facturó; la cantidad es opcional. */
+export const controlesEnCero = (tipos: { canalId: string }[]) =>
+  tipos.map(({ canalId }) => ({ canalId, total: '0', cantidad: '' }));

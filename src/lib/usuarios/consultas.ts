@@ -50,7 +50,7 @@ function filtrar<T extends Filtrable<T>>(consulta: T, { estado, busqueda }: Filt
   return conEstado.or(`nombre.ilike.${patron},email.ilike.${patron}`);
 }
 
-async function contarUsuarios(cliente: Cliente, filtros: FiltrosDeLista): Promise<number> {
+export async function contarUsuarios(cliente: Cliente, filtros: FiltrosDeLista): Promise<number> {
   const consulta = cliente.from('perfiles').select('id', { count: 'exact', head: true });
   const { count, error } = await filtrar(consulta, filtros);
   if (error) throw new Error(`No pudimos contar los usuarios: ${error.message}`);

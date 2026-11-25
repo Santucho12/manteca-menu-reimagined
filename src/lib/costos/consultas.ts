@@ -1,6 +1,7 @@
 import type { Cliente } from '../supabase/cliente';
 import { filaDeCosto, type EstadoDelCosto, type FilaDeCosto, type Margenes } from './calculo';
 import { porPorcentaje, type FiltrosDeCostos } from './lista';
+import type { MedidaDelMenu } from './medida';
 
 export { presentacionesParaAjustar, type CategoriaParaAjustar } from './ajustes';
 export {
@@ -11,11 +12,12 @@ export {
   type RecetaDelProducto,
 } from './receta';
 
-export type PresentacionConCosto = FilaDeCosto & {
-  presentacionId: string;
-  nombre: string;
-  estado: EstadoDelCosto;
-};
+export type PresentacionConCosto = FilaDeCosto &
+  MedidaDelMenu & {
+    presentacionId: string;
+    nombre: string;
+    estado: EstadoDelCosto;
+  };
 export type ProductoConCosto = {
   productoId: string;
   producto: string;
@@ -34,7 +36,12 @@ type Producto = {
   categoria_id: string;
   categorias: { nombre: string } | null;
 };
-type Presentacion = { id: string; nombre: string; categoria_id: string; orden: number };
+type Presentacion = MedidaDelMenu & {
+  id: string;
+  nombre: string;
+  categoria_id: string;
+  orden: number;
+};
 type Precio = { presentacion_id: string; producto_id: string | null; monto_centavos: number };
 type Menu = { productos: Producto[]; presentaciones: Presentacion[]; precios: Precio[] };
 
@@ -59,13 +66,16 @@ export async function margenesDelLocal(cliente: Cliente): Promise<Margenes> {
   return { objetivo: data.margen_objetivo_porcentaje, minimo: data.margen_minimo_porcentaje };
 }
 
+// Con cuánto es cada forma según el Menú: la receta de lo que se vende por peso rinde en gramos.
+const COLUMNAS_DE_PRESENTACION = 'id, nombre, categoria_id, orden, unidades, gramos';
+
 async function leerMenu(cliente: Cliente): Promise<Menu> {
   const [productos, presentaciones, precios] = await Promise.all([
     cliente
       .from('productos')
       .select('id, nombre, categoria_id, categorias(nombre)')
       .eq('activo', true),
-    cliente.from('presentaciones').select('id, nombre, categoria_id, orden').eq('activo', true),
+    cliente.from('presentaciones').select(COLUMNAS_DE_PRESENTACION).eq('activo', true),
     cliente
       .from('precios')
       .select('presentacion_id, producto_id, monto_centavos')
@@ -98,7 +108,8 @@ function presentacionConCosto(
   const estado = (costo?.estado ?? 'sin_receta') as EstadoDelCosto;
   const precio = precioDe(menu.precios, productoId, presentacion.id);
   const fila = filaDeCosto({ costo: costo?.costo_centavos ?? null, precio, estado }, margenes);
-  return { presentacionId: presentacion.id, nombre: presentacion.nombre, estado, ...fila };
+  const { id: presentacionId, nombre, unidades, gramos } = presentacion;
+  return { presentacionId, nombre, unidades, gramos, estado, ...fila };
 }
 
 function armarProducto(menu: Menu, costos: Costo[], producto: Producto, margenes: Margenes) {
