@@ -2,15 +2,11 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
+import type { ReactNode } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
-import { AvisoDeError } from '@/components/formularios/AvisoDeError';
-import { Campo } from '@/components/formularios/Campo';
-import { CampoDeSeleccion } from '@/components/formularios/CampoDeSeleccion';
-import { CampoDeTextoLargo } from '@/components/formularios/CampoDeTextoLargo';
-import { Casilla } from '@/components/formularios/Casilla';
-import { PieDelFormulario } from '@/components/formularios/PieDelFormulario';
-import { conValorInicial } from '@/lib/formularios/valorInicial';
+import { CLASES_DE_GRILLA } from '@/components/bento/Grilla';
 import { esquemaProducto, type DatosDeProducto } from '@/lib/menu/esquemas';
+import { textoDelPrecioQuePisa } from '@/lib/menu/pisar';
 import { useAvisoDePisar } from '@/lib/menu/useAvisoDePisar';
 import { useGuardado } from '@/lib/menu/useGuardado';
 import {
@@ -18,94 +14,92 @@ import {
   type OpcionDeCategoria,
 } from '@/lib/menu/usePreciosSegunCategoria';
 import { guardarProductoDelMenu } from '../acciones';
-import { ConfirmacionDeOcultar } from '../ConfirmacionDeOcultar';
-import { ConfirmacionDePisar } from './ConfirmacionDePisar';
-import { PreciosDelFormulario } from './PreciosDelFormulario';
+import { Pregunta } from '@/components/bento/Pregunta';
+import { DatosDelProducto, PreciosDelProducto } from './CamposDelProducto';
+import { ResumenDelProducto } from './ResumenDelProducto';
 
-const ETIQUETAS = [
-  { valor: '', texto: 'Sin etiqueta' },
-  { valor: 'mas_vendido', texto: 'Más vendido' },
-  { valor: 'artesanal', texto: 'Artesanal' },
-  { valor: 'nuevo', texto: 'Nuevo' },
-];
+type Aviso = ReturnType<typeof useAvisoDePisar>;
+type Guardado = ReturnType<typeof useGuardado<DatosDeProducto>>;
 
-type Props = { inicial: DatosDeProducto; opciones: OpcionDeCategoria[] };
-
-function CamposDelProducto({ opciones }: { opciones: OpcionDeCategoria[] }) {
-  const categoria = usePreciosSegunCategoria(opciones);
-  return <PreciosDelFormulario categoria={categoria} />;
+// Lo que frena el guardado: un precio que pisa el de la categoría, o productos que quedan ocultos.
+function preguntaDe(aviso: Aviso, guardado: Guardado) {
+  if (aviso.pendiente) {
+    return (
+      <Pregunta
+        titulo={`Este producto está tomando el precio de ${aviso.pendiente.categoria}.`}
+        lista={aviso.pendiente.precios.map(textoDelPrecioQuePisa)}
+        pie="¿Seguro que querés pisarlo?"
+        enviando={guardado.enviando}
+        alConfirmar={aviso.confirmar}
+        alVolver={aviso.volver}
+      />
+    );
+  }
+  if (!guardado.pendiente) return undefined;
+  return (
+    <Pregunta
+      titulo="Estos productos se van a ocultar porque quedan sin precio:"
+      lista={guardado.pendiente}
+      enviando={guardado.enviando}
+      alConfirmar={guardado.confirmar}
+      alVolver={guardado.cancelar}
+    />
+  );
 }
 
-export function FormularioDeProducto({ inicial, opciones }: Props) {
+type Props = { inicial: DatosDeProducto; opciones: OpcionDeCategoria[]; pie?: ReactNode };
+
+// Los precios siguen a la categoría elegida: necesita estar dentro del FormProvider.
+function Contenido({
+  inicial,
+  opciones,
+  aviso,
+  guardado,
+  pie,
+}: Props & { aviso: Aviso; guardado: Guardado }) {
+  const categoria = usePreciosSegunCategoria(opciones);
+  return (
+    <>
+      <div className="space-y-4 md:col-span-6 xl:col-span-8">
+        <DatosDelProducto inicial={inicial} opciones={opciones} />
+        <PreciosDelProducto categoria={categoria} />
+      </div>
+      <ResumenDelProducto
+        categoria={categoria}
+        enviando={guardado.enviando}
+        mensaje={guardado.mensaje}
+        nuevo={!inicial.id}
+        pregunta={preguntaDe(aviso, guardado)}
+        pie={pie}
+      />
+    </>
+  );
+}
+
+/** Crear (sin id) o editar (con id) un producto del menú, con sus precios. */
+export function FormularioDeProducto({ inicial, opciones, pie }: Props) {
   const router = useRouter();
   const formulario = useForm<DatosDeProducto>({
     resolver: zodResolver(esquemaProducto),
     defaultValues: inicial,
   });
   const guardado = useGuardado(guardarProductoDelMenu, () => router.push('/admin/menu'));
-  // Si un precio nuevo pisa el de la categoria, primero se pregunta (pedido 82).
+  // Si un precio nuevo pisa el de la categoría, primero se pregunta (pedido 82).
   const aviso = useAvisoDePisar(opciones, guardado.enviar);
-  const {
-    register,
-    handleSubmit,
-    formState: { errors, isSubmitting },
-  } = formulario;
-  const registro = conValorInicial(register, inicial);
-  const categorias = [
-    { valor: '', texto: 'Elegí una categoría' },
-    ...opciones.map((o) => ({ valor: o.id, texto: o.nombre })),
-  ];
   return (
     <FormProvider {...formulario}>
-      <form onSubmit={handleSubmit(aviso.revisar)} noValidate className="space-y-5">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <CampoDeSeleccion
-            id="categoria"
-            etiqueta="Categoría"
-            opciones={categorias}
-            error={errors.categoriaId?.message}
-            {...registro('categoriaId')}
-          />
-          <Campo
-            id="nombre"
-            etiqueta="Nombre"
-            error={errors.nombre?.message}
-            {...registro('nombre')}
-          />
-        </div>
-        <CampoDeTextoLargo
-          id="descripcion"
-          etiqueta="Descripción"
-          error={errors.descripcion?.message}
-          {...registro('descripcion')}
+      <form
+        onSubmit={formulario.handleSubmit(aviso.revisar)}
+        noValidate
+        className={CLASES_DE_GRILLA}
+      >
+        <Contenido
+          inicial={inicial}
+          opciones={opciones}
+          aviso={aviso}
+          guardado={guardado}
+          pie={pie}
         />
-        <CampoDeSeleccion
-          id="etiqueta"
-          etiqueta="Etiqueta"
-          opciones={ETIQUETAS}
-          {...registro('etiqueta')}
-        />
-        <CamposDelProducto opciones={opciones} />
-        <Casilla id="visible" etiqueta="Se muestra en el menú" {...registro('visible')} />
-        {guardado.mensaje ? <AvisoDeError mensaje={guardado.mensaje} /> : null}
-        {aviso.pendiente ? (
-          <ConfirmacionDePisar
-            categoria={aviso.pendiente.categoria}
-            precios={aviso.pendiente.precios}
-            enviando={guardado.enviando}
-            alConfirmar={aviso.confirmar}
-            alVolver={aviso.volver}
-          />
-        ) : guardado.pendiente ? (
-          <ConfirmacionDeOcultar
-            productos={guardado.pendiente}
-            enviando={guardado.enviando}
-            alConfirmar={guardado.confirmar}
-            alVolver={guardado.cancelar}
-          />
-        ) : (
-          <PieDelFormulario enviando={isSubmitting} cancelar="/admin/menu" />
-        )}
       </form>
     </FormProvider>
   );

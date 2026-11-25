@@ -1,16 +1,13 @@
 import { DropdownMenu } from 'radix-ui';
-import { MoreVertical } from 'lucide-react';
-import { LISTA_DE_DESPLEGABLE } from '@/components/panel/estiloDeDesplegable';
+import { MoreHorizontal } from 'lucide-react';
 import { ETIQUETAS_DE_ACCION, type AccionDeUsuario } from '@/lib/usuarios/presentacion';
+import { LISTA, OPCION } from './estilos';
 
 type Props = {
   acciones: AccionDeUsuario[];
   deshabilitado: boolean;
   alElegir: (accion: AccionDeUsuario) => void;
 };
-
-const OPCION =
-  'cursor-pointer rounded-xl px-3 py-2.5 text-sm font-bold outline-hidden data-[highlighted]:bg-secondary';
 
 /** Las acciones menos frecuentes de una cuenta, detrás de los tres puntitos. */
 export function MenuDeAcciones({ acciones, deshabilitado, alElegir }: Props) {
@@ -19,17 +16,12 @@ export function MenuDeAcciones({ acciones, deshabilitado, alElegir }: Props) {
       <DropdownMenu.Trigger
         aria-label="Más acciones"
         disabled={deshabilitado}
-        className="flex size-9 shrink-0 pointer-coarse:size-11 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground disabled:opacity-50"
+        className="grid size-9 shrink-0 place-items-center rounded-full bg-slate-100 text-slate-600 transition-colors hover:bg-slate-200 hover:text-slate-900 disabled:opacity-50 pointer-coarse:size-11"
       >
-        <MoreVertical size={18} aria-hidden="true" />
+        <MoreHorizontal size={17} aria-hidden="true" />
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
-        <DropdownMenu.Content
-          side="bottom"
-          align="end"
-          sideOffset={8}
-          className={`${LISTA_DE_DESPLEGABLE} z-50 border`}
-        >
+        <DropdownMenu.Content side="bottom" align="end" sideOffset={8} className={LISTA}>
           {acciones.map((accion) => (
             <DropdownMenu.Item key={accion} className={OPCION} onSelect={() => alElegir(accion)}>
               {ETIQUETAS_DE_ACCION[accion]}

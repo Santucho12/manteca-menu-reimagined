@@ -93,7 +93,8 @@ export function Tabla<T>({
         <div
           role="row"
           style={estilo}
-          className="grid items-center gap-3 border-b border-slate-100 px-3 pb-2.5 text-[11px] font-medium text-slate-400"
+          // Fijo arriba al bajar: los títulos de las columnas no se pierden (Santiago, 2026-11-22).
+          className="sticky top-0 z-20 grid items-center gap-3 border-b border-slate-100 bg-white/95 px-3 pb-2.5 pt-2.5 text-[11px] font-medium text-slate-400 backdrop-blur-sm"
         >
           {columnas.map((c) => (
             <div key={c.titulo} role="columnheader" className={CENTRADA}>

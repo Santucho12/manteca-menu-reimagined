@@ -42,9 +42,16 @@ export function Escena({
               {subtitulo ? <p className="mt-0.5 text-[15px] text-slate-500">{subtitulo}</p> : null}
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            {acciones}
-            {ayuda ? <BotonDeAyuda ayuda={AYUDAS[ayuda]} /> : null}
+          {/* El botón de ayuda va siempre arriba a la derecha, aunque los botones bajen de renglón. */}
+          <div className="flex items-start gap-2.5">
+            <div className="flex flex-1 flex-wrap items-center gap-2.5 lg:justify-end">
+              {acciones}
+            </div>
+            {ayuda ? (
+              <div className="shrink-0">
+                <BotonDeAyuda ayuda={AYUDAS[ayuda]} />
+              </div>
+            ) : null}
           </div>
         </div>
       </header>

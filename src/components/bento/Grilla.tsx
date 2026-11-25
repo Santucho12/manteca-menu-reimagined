@@ -27,6 +27,8 @@ type PropsDeBloque = {
   nota?: string;
   icono?: LucideIcon;
   tono?: Tono;
+  /** En lugar del ícono: algo propio, como el emoji de una categoría del menú. */
+  marca?: ReactNode;
   /** Arriba a la derecha: un botón, un filtro, un contador. */
   accion?: ReactNode;
   /** Sin relleno: para listas que llegan al borde del bloque. */
@@ -64,6 +66,7 @@ export function Bloque({
   nota,
   icono,
   tono,
+  marca,
   accion,
   lleno,
   className,
@@ -88,7 +91,7 @@ export function Bloque({
           )}
         >
           <div className="flex min-w-0 items-center gap-3">
-            {icono ? <IconoDeBloque icono={icono} tono={tono} /> : null}
+            {marca ?? (icono ? <IconoDeBloque icono={icono} tono={tono} /> : null)}
             <div className="min-w-0">
               <h2 className="font-display text-lg font-bold tracking-tight text-slate-900">
                 {titulo}

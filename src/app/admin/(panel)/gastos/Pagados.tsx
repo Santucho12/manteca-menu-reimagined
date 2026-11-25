@@ -154,7 +154,7 @@ const COLUMNAS: Columna<FilaDeGasto>[] = [
   },
 ];
 
-function TarjetaDeGasto({ g }: { g: FilaDeGasto }) {
+function TarjetaDeGasto({ g, sinOrigen }: { g: FilaDeGasto; sinOrigen?: boolean }) {
   const { dia, mes } = fechaCorta(g.fecha);
   return (
     <Fila
@@ -163,14 +163,21 @@ function TarjetaDeGasto({ g }: { g: FilaDeGasto }) {
       ficha={<Ficha arriba={dia} abajo={mes} tono={g.anulado ? 'apagado' : 'violeta'} />}
       titulo={nombreDelGasto(g)}
       detalle={detalleDelGasto(g)}
-      chips={g.frecuencia || esDeCaja(g) ? <Origen g={g} /> : undefined}
+      chips={!sinOrigen && (g.frecuencia || esDeCaja(g)) ? <Origen g={g} /> : undefined}
       derecha={<Monto valor={formatearPesos(g.monto_centavos)} tachado={g.anulado} />}
     />
   );
 }
 
+type PropsDePagados = {
+  filas: FilaDeGasto[];
+  vacio: string;
+  /** Sin la columna Origen: en la ficha de un proveedor no dice nada (Santiago, 2026-11-24). */
+  sinOrigen?: boolean;
+};
+
 /** Los gastos pagados del mes: columnas en la computadora y filas en el celular. */
-export function TablaDePagados({ filas, vacio }: { filas: FilaDeGasto[]; vacio: string }) {
+export function TablaDePagados({ filas, vacio, sinOrigen }: PropsDePagados) {
   if (filas.length === 0) {
     return (
       <p className="mx-6 mb-4 rounded-[20px] bg-slate-50 px-5 py-10 text-center text-sm text-slate-500 md:mx-7">
@@ -183,10 +190,10 @@ export function TablaDePagados({ filas, vacio }: { filas: FilaDeGasto[]; vacio: 
       etiqueta="Gastos pagados"
       filas={filas}
       clave={(g) => g.id}
-      columnas={COLUMNAS}
+      columnas={sinOrigen ? COLUMNAS.filter((c) => c.titulo !== 'Origen') : COLUMNAS}
       enlace={(g) => `/admin/gastos/${g.id}`}
       apagada={(g) => g.anulado}
-      tarjeta={(g) => <TarjetaDeGasto g={g} />}
+      tarjeta={(g) => <TarjetaDeGasto g={g} sinOrigen={sinOrigen} />}
     />
   );
 }

@@ -4,7 +4,12 @@ import { Boton, BotonEnlace } from '@/components/bento/Botones';
 import { Escena } from '@/components/bento/Escena';
 import { Aviso } from '@/components/bento/Pildoras';
 import { exigirPaginaYLeer } from '@/lib/acceso/servidor';
-import { cierreACargar } from '@/lib/caja/cierreACargar';
+import {
+  cierreACargar,
+  controlesEnCero,
+  MEDIOS_EN_CERO,
+  QUEDA_EN_CERO,
+} from '@/lib/caja/cierreACargar';
 import { cierreCargadoDe, textoDeCierreCargado } from '@/lib/caja/cierreCargado';
 import { fechaDelFondoSugerido, fondoSugerido } from '@/lib/caja/consultas';
 import { categoriasDeGastoParaCaja, movimientosDelTurno } from '@/lib/caja/consultasDeTurnos';
@@ -45,14 +50,14 @@ const inicialDe = (d: Awaited<ReturnType<typeof leerLaCarga>>): DatosDeCierre =>
   fecha: d.fecha,
   turno: d.turno === 1 ? '1' : '2',
   fondoInicial: d.fondo === null ? '' : montoParaEditar(d.fondo),
-  ...{ efectivo: '', credito: '', debito: '', qr: '', transferencia: '' },
-  quedaEnCaja: '',
+  ...MEDIOS_EN_CERO,
+  ...QUEDA_EN_CERO,
   comentario: '',
   retiros: d.renglones.retiros,
   ingresos: d.renglones.ingresos,
   gastos: d.renglones.gastos,
   vistos: d.renglones.vistos,
-  controles: d.controlados.map((t) => ({ canalId: t.canalId, total: '', cantidad: '' })),
+  controles: controlesEnCero(d.controlados),
 });
 
 // El cierre queda a nombre de la sesión: si carga otra persona, sale y entra con su cuenta.

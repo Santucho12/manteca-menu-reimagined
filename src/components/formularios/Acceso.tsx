@@ -11,22 +11,22 @@ type PropsDelTitulo = {
 /** El titulo de la tarjeta de ingreso, con la ultima palabra en el color de marca. */
 export function TituloDeAcceso({ inicio, resaltado, subtitulo }: PropsDelTitulo) {
   return (
-    <div className="mb-5">
-      <h1 className="text-2xl font-bold tracking-tight text-slate-800">
+    <div className="mb-6">
+      <h1 className="font-display text-[28px] font-bold leading-tight tracking-tight text-slate-900">
         {inicio} <span className="text-primary">{resaltado}</span>
       </h1>
-      <p className="mt-1 text-sm text-muted-foreground">{subtitulo}</p>
+      <p className="mt-1.5 text-sm text-slate-500">{subtitulo}</p>
     </div>
   );
 }
 
-/** El boton principal del ingreso: el azul de marca con letra blanca. */
+/** El boton principal del ingreso: la pildora dorada de Manteca, con letra oscura. */
 export function BotonDeAcceso({ enviando, children }: { enviando: boolean; children: ReactNode }) {
   return (
     <button
       type="submit"
       disabled={enviando}
-      className="w-full h-11 rounded-full bg-primary text-primary-foreground font-bold text-sm shadow-lg shadow-primary/25 hover:-translate-y-0.5 hover:brightness-105 hover:shadow-xl hover:shadow-primary/30 active:translate-y-0 active:scale-95 transition-all duration-200 flex items-center justify-center gap-3 disabled:opacity-50"
+      className="flex h-12 w-full items-center justify-center gap-3 rounded-full bg-primary text-[15px] font-semibold text-primary-foreground shadow-lg shadow-primary/40 transition-all duration-200 hover:brightness-105 active:scale-[0.97] disabled:opacity-45"
     >
       {enviando ? <Loader2 size={16} className="animate-spin" aria-hidden /> : null}
       {children}
@@ -41,7 +41,7 @@ export function BotonSecundarioDeAcceso({ href, texto, icono: Icono }: PropsDelS
   return (
     <Link
       href={href}
-      className="mt-3 w-full h-11 rounded-full border border-primary/30 bg-primary/5 text-slate-800 font-bold text-sm flex items-center justify-center gap-2 hover:bg-primary/10 hover:border-primary/50 transition-colors"
+      className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-white text-[15px] font-semibold text-slate-800 ring-1 ring-slate-200 transition-all hover:shadow-md hover:ring-slate-300"
     >
       <Icono size={16} aria-hidden className="text-primary" />
       {texto}

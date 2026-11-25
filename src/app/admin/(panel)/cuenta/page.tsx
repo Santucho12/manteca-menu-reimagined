@@ -26,14 +26,15 @@ export default async function MiCuenta() {
             </span>
             <div>
               <p className="font-display text-2xl font-bold tracking-tight">{perfil.nombre}</p>
-              <Chip tono="violeta">{nombreDeRol(perfil.rol)}</Chip>
             </div>
           </div>
           <Datos>
             <Dato titulo="Email">
               <span className="wrap-anywhere">{perfil.email}</span>
             </Dato>
-            <Dato titulo="Rol">{nombreDeRol(perfil.rol)}</Dato>
+            <Dato titulo="Rol">
+              <Chip tono="violeta">{nombreDeRol(perfil.rol)}</Chip>
+            </Dato>
           </Datos>
         </Bloque>
         <CambioDeContrasena />

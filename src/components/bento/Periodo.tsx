@@ -23,7 +23,7 @@ type PropsDeFecha = {
 };
 
 /** Una fecha del filtro con el calendario propio: al elegirla, vuelve a pedir la pantalla. */
-function Fecha({ name, etiqueta, valor, minimo, maximo }: PropsDeFecha) {
+export function Fecha({ name, etiqueta, valor, minimo, maximo }: PropsDeFecha) {
   const campo = useRef<HTMLInputElement>(null);
   const elegir = (fecha: string) => {
     if (!campo.current) return;

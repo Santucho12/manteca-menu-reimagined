@@ -5,13 +5,14 @@ import { ejecutarAccion } from '@/lib/acceso/servidor';
 import {
   cambiarEstadoDeForma,
   cambiarEstadoDeInsumo,
-  crearFormaDeCompra,
+  crearFormasDeCompra,
   crearInsumo,
   editarFormaDeCompra,
   editarInsumo,
 } from '@/lib/materia-prima/escritura';
 import {
   esquemaFormaDeCompra,
+  esquemaFormasNuevas,
   esquemaIdDeInsumo,
   esquemaInsumo,
 } from '@/lib/materia-prima/esquemas';
@@ -41,10 +42,10 @@ export async function cambiarEstadoDeInsumoDesdeElPanel(datos: unknown) {
   );
 }
 
-export async function crearFormaDesdeElPanel(datos: unknown) {
-  const esquema = esquemaFormaDeCompra.extend({ insumoId: z.uuid() });
-  return ejecutarAccion('admin', esquema, datos, ({ cliente }, { insumoId, ...forma }) =>
-    crearFormaDeCompra(cliente, insumoId, forma),
+export async function crearFormasDesdeElPanel(datos: unknown) {
+  const esquema = esquemaFormasNuevas.extend({ insumoId: z.uuid() });
+  return ejecutarAccion('admin', esquema, datos, ({ cliente }, { insumoId, ...formas }) =>
+    crearFormasDeCompra(cliente, insumoId, formas),
   );
 }
 

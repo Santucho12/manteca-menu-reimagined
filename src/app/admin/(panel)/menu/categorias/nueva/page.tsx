@@ -1,18 +1,20 @@
 import { Tags } from 'lucide-react';
 import type { Metadata } from 'next';
-import { Pantalla } from '@/components/panel/Pantalla';
-import { Seccion } from '@/components/panel/Seccion';
+import { Escena } from '@/components/bento/Escena';
+import { Volver } from '@/components/bento/Pildoras';
 import { exigirPaginaYLeer } from '@/lib/acceso/servidor';
 import { localDeQuienPide } from '@/lib/menu/consultas';
+import type { DatosDeCategoria } from '@/lib/menu/esquemas';
 import { FormularioDeCategoria } from '../FormularioDeCategoria';
 
 export const metadata: Metadata = { title: 'Nueva categoría' };
 
-const VACIA = {
+// Arranca con la Unidad, que casi toda categoría tiene.
+const VACIA: DatosDeCategoria = {
   id: '',
   nombre: '',
   subtitulo: '',
-  icono: '🥐' as const,
+  icono: '🥐',
   foto: '',
   precioCompartido: false,
   presentaciones: [
@@ -21,23 +23,23 @@ const VACIA = {
       nombre: 'Unidad',
       compartido: '',
       compartidoOriginal: '',
-      medida: 'unidades' as const,
+      medida: 'unidades',
       cantidad: '1',
     },
   ],
 };
 
-export default async function PaginaNuevaCategoria() {
+export default async function NuevaCategoria() {
   const { datos: localId } = await exigirPaginaYLeer('admin', localDeQuienPide);
   return (
-    <Pantalla
+    <Escena
       titulo="Nueva categoría"
       subtitulo="Se crea oculta: mostrala desde el menú cuando tenga productos."
+      icono={Tags}
+      arriba={<Volver href="/admin/menu">Menú</Volver>}
       ayuda="menu"
     >
-      <Seccion icono={<Tags className="text-primary" size={24} />}>
-        <FormularioDeCategoria inicial={VACIA} localId={localId} />
-      </Seccion>
-    </Pantalla>
+      <FormularioDeCategoria inicial={VACIA} localId={localId} />
+    </Escena>
   );
 }

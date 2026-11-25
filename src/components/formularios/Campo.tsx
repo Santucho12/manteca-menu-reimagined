@@ -19,7 +19,7 @@ export type PropsDeCampo = ComponentProps<'input'> & {
 // En el ingreso, la etiqueta queda para el lector: a la vista, el icono y el texto de ayuda.
 const ETIQUETA_DE_INGRESO = 'sr-only';
 const CAMPO_DE_INGRESO =
-  'w-full h-11 rounded-xl border border-border bg-white/70 pl-11 pr-3 text-sm font-medium placeholder:text-muted-foreground/60 focus:border-primary focus:ring-4 focus:ring-primary/15 transition-all outline-hidden';
+  'w-full h-12 rounded-2xl bg-slate-50 pl-11 pr-4 text-[15px] font-medium text-slate-900 ring-1 ring-transparent placeholder:text-slate-400 hover:bg-slate-100 focus:bg-white focus:ring-2 focus:ring-primary transition-all outline-hidden aria-[invalid=true]:bg-rose-50 aria-[invalid=true]:ring-rose-300';
 
 export const clasesDeEtiqueta = (variante: VarianteDeCampo) =>
   variante === 'ingreso' ? ETIQUETA_DE_INGRESO : ETIQUETA;

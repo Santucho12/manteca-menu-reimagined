@@ -1,8 +1,8 @@
 import { Tags } from 'lucide-react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { Pantalla } from '@/components/panel/Pantalla';
-import { Seccion } from '@/components/panel/Seccion';
+import { Escena } from '@/components/bento/Escena';
+import { Volver } from '@/components/bento/Pildoras';
 import { exigirPaginaYLeer } from '@/lib/acceso/servidor';
 import { leerPanel, localDeQuienPide } from '@/lib/menu/consultas';
 import { categoriaParaEditar } from '@/lib/menu/panel';
@@ -10,27 +10,23 @@ import { FormularioDeCategoria } from '../FormularioDeCategoria';
 
 export const metadata: Metadata = { title: 'Editar categoría' };
 
-export default async function PaginaEditarCategoria({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+export default async function EditarCategoria({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { datos } = await exigirPaginaYLeer('admin', (cliente) =>
     Promise.all([leerPanel(cliente), localDeQuienPide(cliente)]),
   );
-  const [panel, localId] = datos;
-  const inicial = categoriaParaEditar(panel, id);
+  const [menu, localId] = datos;
+  const inicial = categoriaParaEditar(menu, id);
   if (!inicial) notFound();
   return (
-    <Pantalla
-      titulo={`Editar ${inicial.nombre}`}
+    <Escena
+      titulo={inicial.nombre}
       subtitulo="Cambiá sus datos y cómo se vende."
+      icono={Tags}
+      arriba={<Volver href="/admin/menu">Menú</Volver>}
       ayuda="menu"
     >
-      <Seccion icono={<Tags className="text-primary" size={24} />}>
-        <FormularioDeCategoria inicial={inicial} localId={localId} />
-      </Seccion>
-    </Pantalla>
+      <FormularioDeCategoria inicial={inicial} localId={localId} />
+    </Escena>
   );
 }

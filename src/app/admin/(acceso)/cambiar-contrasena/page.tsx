@@ -19,7 +19,7 @@ export default async function PaginaCambioObligado() {
       <form action="/admin/salir" method="post" className="mt-3">
         <button
           type="submit"
-          className="w-full h-12 px-4 rounded-xl text-muted-foreground font-bold text-[10px] uppercase tracking-widest hover:bg-secondary"
+          className="h-11 w-full rounded-full px-4 text-sm font-semibold text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
         >
           Salir
         </button>

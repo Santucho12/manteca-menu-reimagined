@@ -6,7 +6,7 @@ const TAMANOS = {
   lateral: {
     caja: 'flex flex-col items-center',
     recuadro: '',
-    logo: 'w-[164px]',
+    logo: 'w-[116px]',
     lema: null,
   },
   barra: {

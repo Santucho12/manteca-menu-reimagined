@@ -28,7 +28,7 @@ export function Cifra({
   grande,
 }: Props) {
   return (
-    <Bloque ancho={ancho} className="flex flex-col justify-between">
+    <Bloque ancho={ancho} className="flex flex-col justify-between self-stretch">
       <div className="flex items-start justify-between gap-3">
         <p className="text-[13px] font-medium text-slate-500">{etiqueta}</p>
         {icono ? <IconoDeBloque icono={icono} tono={tono} /> : null}
