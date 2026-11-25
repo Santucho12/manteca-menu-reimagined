@@ -36,6 +36,12 @@ La categoría define sus **presentaciones**: las formas en que se vende lo que t
 | Clásicos | Por cuarto |
 | Cafetería | Mediano, Grande |
 
+Cada forma dice cuánto es: unidades (Docena = 12) o gramos (Por cuarto = 250), o nada si se
+vende entera (el café Mediano). Es el único lugar donde se carga: lo usan Vender, para la
+docena variada y la balanza (pedido 102), y Costos, que la toma de acá y no la vuelve a pedir
+(pedido 112). Si la docena pasa a traer 18, Vender junta de a 18 y el costo de la docena
+cambia al instante.
+
 ### Productos
 
 Cada producto tiene nombre, descripción, etiqueta opcional, orden dentro de su categoría y

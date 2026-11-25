@@ -28,17 +28,29 @@ Solo Admin. Caja no entra, y los costos nunca llegan al menú público.
 Costo de una unidad = suma de (cantidad × lo que cuesta hoy el insumo), más el desperdicio,
 dividido lo que rinde.
 
+Si la categoría se vende solo por peso (Por cuarto, Por kilo), la receta rinde en **gramos**
+(una tanda de 2.000 g) y lo que se calcula es el costo de un gramo (pedido 112).
+
 ## Presentaciones
 
-Las presentaciones son las del Menú y son de la categoría. Para Costos, cada una lleva:
+Las presentaciones son las del Menú y son de la categoría. **Cuánto es cada una lo dice el
+Menú**, en «Cómo se vende» de su categoría: unidades (Unidad 1, Media docena 6, Docena 12) o
+gramos (Por cuarto 250). Costos lo toma de ahí, siempre, y no se puede cambiar en Costos
+(Santiago, 2026-11-24, pedido 112; antes se cargaba también en Costos). Si la docena pasa a
+traer 18, el costo la sigue al instante; las ventas ya hechas conservan el costo que guardaron.
 
-- **Unidades:** cuántas unidades del producto lleva (unidad 1, media docena 6, docena 12).
+Para Costos, cada presentación lleva solo:
+
 - **Agregado:** un monto fijo que se suma (la caja de la docena). Por defecto, $0.
 
 Costo de una presentación:
 
 - con receta propia: el costo de esa receta, más el agregado;
-- si no: costo de una unidad × unidades, más el agregado.
+- por unidades: costo de una unidad × las unidades del Menú, más el agregado;
+- por peso: costo de un gramo × los gramos del Menú, más el agregado. Vale si la categoría no
+  tiene ninguna forma por unidad: si las mezcla, la receta del producto rinde en unidades y la
+  forma por peso necesita su receta propia, para no dar un costo falso;
+- sin medida en el Menú (el café Mediano y Grande) y sin receta propia: no hay costo.
 
 Se redondea al centavo una sola vez, al final.
 
@@ -58,7 +70,8 @@ Para cada producto activo y cada presentación con precio en el menú:
 - **Precio sugerido:** costo / (1 − margen objetivo), redondeado hacia arriba a $100.
 - **Debajo del mínimo:** el porcentaje de ganancia es menor que el margen mínimo.
 
-Sin números, con el motivo: "Falta la receta", "Faltan las unidades", "Sin precio en el
+Sin números, con el motivo: "Falta la receta", "Falta la medida en el Menú o una receta
+propia", "Sin precio en el
 menú" o "Un insumo no tiene precio".
 
 ## El costo de lo vendido
@@ -81,15 +94,18 @@ producto no tenía costo queda sin costo, y los totales lo dicen ("12 ventas sin
 
 - Los insumos, cada uno con su cantidad, lo que cuesta hoy y lo que aporta. Se agregan desde
   un buscador de insumos activos.
-- Rinde y desperdicio.
+- Rinde y desperdicio. Si la categoría se vende solo por peso, la ayuda del Rinde dice que
+  son gramos.
 - Por presentación, "Usa la receta del producto" o "Tiene su propia receta".
 - Abajo, la tabla del producto por presentación, que se actualiza al guardar.
 
-### Ajustes (`/admin/costos/ajustes`)
+### Márgenes y agregados (`/admin/costos/ajustes`)
 
 - Margen objetivo y margen mínimo.
-- Por categoría, sus presentaciones con unidades y agregado. Cambiar una afecta a todos los
-  productos de esa categoría, y la pantalla lo dice.
+- Por categoría, cada forma de venta con su medida del Menú, que solo se ve («12 unidades»,
+  «250 g» o «Sin medida»), con el enlace «Cambiar en el Menú», y su agregado, que se carga
+  acá. Cambiar un agregado afecta a todos los productos de esa categoría, y la pantalla lo
+  dice.
 
 ### Reportes: Ganancia por producto
 
@@ -122,8 +138,8 @@ Stock, producción, preparaciones dentro de otras recetas y el centro de avisos.
   `renglones_de_receta`, `costos_de_presentacion` y `configuracion_de_costos`, solo para el
   admin activo de su local. Recetas y renglones se escriben solo con `recetas_guardar(datos)`
   (`PK300` sin permiso, `PK301` algo de otro local o de otra categoría, `PK302` un insumo
-  desactivado nuevo, `PK303` repetidos, `PK304` sin insumos). Unidades y márgenes se escriben
-  directo, con RLS. La unidad de uso de un insumo que está en una receta no cambia (`PI303`).
+  desactivado nuevo, `PK303` repetidos, `PK304` sin insumos). Agregados (antes también las
+  unidades, hasta el pedido 112) y márgenes se escriben directo, con RLS. La unidad de uso de un insumo que está en una receta no cambia (`PI303`).
 - El costo se calcula en un solo lugar: `costos_de_productos_del_local(local)` (sin acceso
   directo) y `costos_de_productos()`, que lo da solo al admin activo de su local. Redondea al
   centavo una vez, la mitad hacia arriba. La venta (pedido 97) va a usar la primera.
@@ -141,3 +157,21 @@ Stock, producción, preparaciones dentro de otras recetas y el centro de avisos.
   queda nula). Caja no lee la columna: no ve las ventas.
 - `ganancia_por_producto(desde, hasta)`: unidades, ventas, costo, ganancia (sobre lo que tiene
   costo) y cuántos renglones no lo tienen. El reporte está en `/admin/reportes/ganancia`.
+
+### La medida sale del Menú (pedido 112)
+
+- `supabase/migrations/20261124130000_costos_con_la_medida_del_menu.sql` (reversa en
+  `supabase/reversas/`): se borra `costos_de_presentacion.unidades`, que queda con el agregado
+  (el admin escribe `presentacion_id` y `agregado_centavos`). `costos_de_productos_del_local`
+  multiplica por `presentaciones.unidades` o, si la categoría no tiene formas por unidad, por
+  `presentaciones.gramos`; sin medida y sin receta propia, el estado sigue siendo
+  `sin_unidades`, que en pantalla dice «Falta la medida en el Menú o una receta propia». El
+  costo que guarda cada venta sale de la misma función, así que también sigue al Menú.
+- En la app: `src/lib/costos/medida.ts` (el texto de la medida, si la receta rinde en gramos y
+  la ayuda del Rinde), `guardarAgregado` y `esquemaAgregado` en lugar de las unidades, y la
+  lista de costos trae `unidades` y `gramos` de cada forma. Auditoría llama «Agregado» a la
+  tabla.
+- Pruebas: `tests/reglas/costos.base.test.ts` (la medida del Menú, la docena que pasa a 18, lo
+  vendido por peso y la categoría mixta), `tests/rls/costos.base.test.ts` (el agregado solo lo
+  escribe el admin), `tests/servicios/costos.base.test.ts`, los puros de `src/lib/costos` y de
+  las dos pantallas, y `e2e/costos.spec.ts` puesto al día.
