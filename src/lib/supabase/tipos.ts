@@ -636,7 +636,6 @@ export type Database = {
           id: string
           local_id: string
           presentacion_id: string
-          unidades: number
         }
         Insert: {
           agregado_centavos?: number
@@ -645,7 +644,6 @@ export type Database = {
           id?: string
           local_id?: string
           presentacion_id: string
-          unidades: number
         }
         Update: {
           agregado_centavos?: number
@@ -654,7 +652,6 @@ export type Database = {
           id?: string
           local_id?: string
           presentacion_id?: string
-          unidades?: number
         }
         Relationships: [
           {
@@ -728,8 +725,6 @@ export type Database = {
           id: string
           insumo_id: string
           local_id: string
-          precio_referencia_centavos: number | null
-          proveedor_id: string | null
         }
         Insert: {
           activo?: boolean
@@ -740,8 +735,6 @@ export type Database = {
           id?: string
           insumo_id: string
           local_id?: string
-          precio_referencia_centavos?: number | null
-          proveedor_id?: string | null
         }
         Update: {
           activo?: boolean
@@ -752,8 +745,6 @@ export type Database = {
           id?: string
           insumo_id?: string
           local_id?: string
-          precio_referencia_centavos?: number | null
-          proveedor_id?: string | null
         }
         Relationships: [
           {
@@ -768,13 +759,6 @@ export type Database = {
             columns: ["local_id"]
             isOneToOne: false
             referencedRelation: "locales"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "formas_de_compra_proveedor_id_fkey"
-            columns: ["proveedor_id"]
-            isOneToOne: false
-            referencedRelation: "proveedores"
             referencedColumns: ["id"]
           },
         ]
@@ -1689,6 +1673,64 @@ export type Database = {
             columns: ["local_id"]
             isOneToOne: false
             referencedRelation: "locales"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      proveedores_de_formas: {
+        Row: {
+          activo: boolean
+          creado_por: string | null
+          fecha_actualizacion: string
+          fecha_creacion: string
+          forma_de_compra_id: string
+          id: string
+          local_id: string
+          precio_referencia_centavos: number | null
+          proveedor_id: string
+        }
+        Insert: {
+          activo?: boolean
+          creado_por?: string | null
+          fecha_actualizacion?: string
+          fecha_creacion?: string
+          forma_de_compra_id: string
+          id?: string
+          local_id?: string
+          precio_referencia_centavos?: number | null
+          proveedor_id: string
+        }
+        Update: {
+          activo?: boolean
+          creado_por?: string | null
+          fecha_actualizacion?: string
+          fecha_creacion?: string
+          forma_de_compra_id?: string
+          id?: string
+          local_id?: string
+          precio_referencia_centavos?: number | null
+          proveedor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "proveedores_de_formas_forma_de_compra_id_fkey"
+            columns: ["forma_de_compra_id"]
+            isOneToOne: false
+            referencedRelation: "formas_de_compra"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "proveedores_de_formas_local_id_fkey"
+            columns: ["local_id"]
+            isOneToOne: false
+            referencedRelation: "locales"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "proveedores_de_formas_proveedor_id_fkey"
+            columns: ["proveedor_id"]
+            isOneToOne: false
+            referencedRelation: "proveedores"
             referencedColumns: ["id"]
           },
         ]
@@ -2620,6 +2662,19 @@ export type Database = {
       registrar_cambio_de_contrasena: {
         Args: { cuenta: string; por: string; tipo: string }
         Returns: undefined
+      }
+      renglones_cobrados: {
+        Args: { desde: string; hasta: string }
+        Returns: {
+          cantidad: number
+          cobrado_centavos: number
+          costo_unitario_centavos: number
+          descripcion: string
+          presentacion_id: string
+          producto_id: string
+          subtotal_centavos: number
+          venta_id: string
+        }[]
       }
       reporte_gastos: {
         Args: { desde: string; hasta: string }

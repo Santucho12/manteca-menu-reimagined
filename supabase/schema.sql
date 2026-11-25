@@ -2557,10 +2557,12 @@ $$;
 
 -- La categoria es la de hoy del producto. Un renglon sin producto (de Fudo, sin vincular)
 -- queda con su descripcion y sin categoria.
-create or replace function public.reporte_ventas_por_producto(desde date, hasta date)
+-- Cada renglon de las ventas cerradas y sin anular del periodo, con lo que se cobro de el: el
+-- descuento de la venta repartido en proporcion, con redondeo acumulado (pedido 109).
+create or replace function public.renglones_cobrados(desde date, hasta date)
 returns table (
-  producto_id uuid, producto text, categoria_id uuid, categoria text, presentacion text,
-  cantidad numeric, monto_centavos bigint
+  venta_id uuid, producto_id uuid, presentacion_id uuid, descripcion text, cantidad numeric,
+  costo_unitario_centavos bigint, subtotal_centavos bigint, cobrado_centavos bigint
 )
 language plpgsql
 stable
@@ -2571,15 +2573,49 @@ as $$
 begin
   perform public.reportes_exigir_admin();
   return query
+    with r as (
+      select r.venta_id, r.producto_id, r.presentacion_id, r.descripcion, r.cantidad,
+             r.costo_unitario_centavos costo, r.subtotal_centavos::bigint subtotal,
+             v.descuento_centavos::numeric descuento,
+             sum(r.subtotal_centavos) over (partition by r.venta_id)::numeric suma,
+             sum(r.subtotal_centavos) over (partition by r.venta_id order by r.id
+                                            rows unbounded preceding)::numeric acumulado
+        from public.renglones_de_venta r
+        join public.ventas v on v.id = r.venta_id
+       where v.local_id = public.local_del_usuario() and v.estado = 'cerrada' and not v.anulado
+         and v.fecha between desde and hasta
+    )
+    select r.venta_id, r.producto_id, r.presentacion_id, r.descripcion, r.cantidad, r.costo,
+           r.subtotal,
+           (r.subtotal - case when r.descuento = 0 or r.suma = 0 then 0
+              else round(r.acumulado * r.descuento / r.suma)
+                 - round((r.acumulado - r.subtotal) * r.descuento / r.suma) end)::bigint
+      from r;
+end
+$$;
+
+revoke all on function public.renglones_cobrados(date, date) from public, anon;
+grant execute on function public.renglones_cobrados(date, date) to authenticated;
+
+create or replace function public.reporte_ventas_por_producto(desde date, hasta date)
+returns table (
+  producto_id uuid, producto text, categoria_id uuid, categoria text, presentacion text,
+  cantidad numeric, monto_centavos bigint
+)
+language plpgsql
+stable
+set search_path = ''
+as $$
+#variable_conflict use_column
+begin
+  perform public.reportes_exigir_admin();
+  return query
     select r.producto_id, coalesce(p.nombre, r.descripcion), c.id, c.nombre,
-           coalesce(pr.nombre, ''), sum(r.cantidad), sum(r.subtotal_centavos)::bigint
-      from public.renglones_de_venta r
-      join public.ventas v on v.id = r.venta_id
+           coalesce(pr.nombre, ''), sum(r.cantidad), sum(r.cobrado_centavos)::bigint
+      from public.renglones_cobrados(desde, hasta) r
       left join public.productos p on p.id = r.producto_id
       left join public.categorias c on c.id = p.categoria_id
       left join public.presentaciones pr on pr.id = r.presentacion_id
-     where v.local_id = public.local_del_usuario() and v.estado = 'cerrada' and not v.anulado
-       and v.fecha between desde and hasta
      group by r.producto_id, coalesce(p.nombre, r.descripcion), c.id, c.nombre,
               coalesce(pr.nombre, '')
      order by 7 desc, 2, 5, 1;
@@ -2590,21 +2626,17 @@ create or replace function public.reporte_ventas_por_categoria(desde date, hasta
 returns table (categoria_id uuid, categoria text, ventas bigint, monto_centavos bigint)
 language plpgsql
 stable
-security invoker
 set search_path = ''
 as $$
 #variable_conflict use_column
 begin
   perform public.reportes_exigir_admin();
   return query
-    select c.id, coalesce(c.nombre, 'Sin vincular'), count(distinct v.id),
-           sum(r.subtotal_centavos)::bigint
-      from public.renglones_de_venta r
-      join public.ventas v on v.id = r.venta_id
+    select c.id, coalesce(c.nombre, 'Sin vincular'), count(distinct r.venta_id),
+           sum(r.cobrado_centavos)::bigint
+      from public.renglones_cobrados(desde, hasta) r
       left join public.productos p on p.id = r.producto_id
       left join public.categorias c on c.id = p.categoria_id
-     where v.local_id = public.local_del_usuario() and v.estado = 'cerrada' and not v.anulado
-       and v.fecha between desde and hasta
      group by c.id, c.nombre
      order by 4 desc, 2, 1;
 end
@@ -5490,11 +5522,12 @@ create table if not exists public.renglones_de_receta (
   constraint renglones_de_receta_un_insumo unique (receta_id, insumo_id)
 );
 
+-- Cuanto es cada forma lo dice el Menu (presentaciones.unidades o gramos); aca, solo el agregado
+-- (20261124130000_costos_con_la_medida_del_menu, pedido 112).
 create table if not exists public.costos_de_presentacion (
   id uuid primary key default gen_random_uuid(),
   local_id uuid not null default public.local_del_usuario() references public.locales (id),
   presentacion_id uuid not null unique references public.presentaciones (id),
-  unidades numeric(10, 3) not null check (unidades > 0),
   agregado_centavos bigint not null default 0 check (agregado_centavos >= 0),
   fecha_creacion timestamptz not null default now(),
   fecha_actualizacion timestamptz not null default now()
@@ -5585,10 +5618,10 @@ begin
   end loop;
 end $$;
 
--- Recetas y renglones se escriben solo con recetas_guardar; unidades y margenes, directo.
-grant insert (presentacion_id, unidades, agregado_centavos)
+-- Recetas y renglones se escriben solo con recetas_guardar; el agregado y los margenes, directo.
+grant insert (presentacion_id, agregado_centavos)
   on table public.costos_de_presentacion to authenticated;
-grant update (unidades, agregado_centavos) on table public.costos_de_presentacion to authenticated;
+grant update (agregado_centavos) on table public.costos_de_presentacion to authenticated;
 grant insert (margen_objetivo_porcentaje, margen_minimo_porcentaje)
   on table public.configuracion_de_costos to authenticated;
 grant update (margen_objetivo_porcentaje, margen_minimo_porcentaje)
@@ -5718,6 +5751,11 @@ as $$
       left join insumo_costo ic on ic.insumo_id = rr.insumo_id
      where r.local_id = el_local and r.activo
      group by r.id
+  ), con_unidades as (
+    -- En estas categorias la receta del producto rinde en unidades, no en gramos (pedido 112).
+    select distinct pr.categoria_id
+      from public.presentaciones pr
+     where pr.local_id = el_local and pr.activo and pr.unidades is not null
   )
   select p.id, pr.id,
          case when calculo.estado = 'ok' then round(calculo.valor)::bigint end,
@@ -5729,16 +5767,24 @@ as $$
     left join public.costos_de_presentacion cp on cp.presentacion_id = pr.id
     cross join lateral (
       select case
+               when pr.unidades is not null then pr.unidades
+               when pr.gramos is not null and not exists (
+                      select 1 from con_unidades cu where cu.categoria_id = pr.categoria_id)
+                 then pr.gramos
+             end as medida
+    ) forma
+    cross join lateral (
+      select case
                when propia.id is not null then
                  case when propia.falta then 'insumo_sin_precio' else 'ok' end
                when base.id is null then 'sin_receta'
-               when cp.id is null then 'sin_unidades'
+               when forma.medida is null then 'sin_unidades'
                when base.falta then 'insumo_sin_precio'
                else 'ok'
              end as estado,
              case
                when propia.id is not null then propia.costo + coalesce(cp.agregado_centavos, 0)
-               else base.costo * cp.unidades + cp.agregado_centavos
+               else base.costo * forma.medida + coalesce(cp.agregado_centavos, 0)
              end as valor
     ) calculo
    where p.local_id = el_local and p.activo;
@@ -6331,16 +6377,13 @@ begin
   return query
     select r.producto_id, coalesce(p.nombre, min(r.descripcion)),
            sum(r.cantidad),
-           sum(r.subtotal_centavos)::bigint,
+           sum(r.cobrado_centavos)::bigint,
            coalesce(sum(round(r.cantidad * r.costo_unitario_centavos)), 0)::bigint,
-           (coalesce(sum(r.subtotal_centavos) filter (where r.costo_unitario_centavos is not null), 0)
+           (coalesce(sum(r.cobrado_centavos) filter (where r.costo_unitario_centavos is not null), 0)
              - coalesce(sum(round(r.cantidad * r.costo_unitario_centavos)), 0))::bigint,
            (count(*) filter (where r.costo_unitario_centavos is null))::integer
-      from public.renglones_de_venta r
-      join public.ventas v on v.id = r.venta_id
+      from public.renglones_cobrados(desde, hasta) r
       left join public.productos p on p.id = r.producto_id
-     where v.local_id = public.local_del_usuario() and v.estado = 'cerrada' and not v.anulado
-       and v.fecha between desde and hasta
      group by r.producto_id, p.nombre
      order by 6 desc, 2;
 end
