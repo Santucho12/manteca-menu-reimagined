@@ -60,7 +60,7 @@ describe('datoDe', () => {
       modulo: 'Costos',
       dato: 'Insumo de la receta',
     });
-    expect(datoDe('costos_de_presentacion')).toEqual({ modulo: 'Costos', dato: 'Unidades' });
+    expect(datoDe('costos_de_presentacion')).toEqual({ modulo: 'Costos', dato: 'Agregado' });
     expect(datoDe('configuracion_de_costos')).toEqual({ modulo: 'Costos', dato: 'Márgenes' });
     expect(datoDe('formas_de_compra')).toEqual({
       modulo: 'Materia prima',
@@ -145,7 +145,7 @@ describe('enlaceDe', () => {
     expect(enlaceDe(renglon)).toBe('/admin/compras/c1');
   });
 
-  it('una receta lleva a la del producto, y unidades y margenes a Ajustes', () => {
+  it('una receta lleva a la del producto, y el agregado y los margenes a Ajustes', () => {
     const receta = registro({ tabla: 'recetas', despues: { producto_id: 'p1' } });
     expect(enlaceDe(receta)).toBe('/admin/costos/productos/p1');
     expect(enlaceDe(registro({ tabla: 'costos_de_presentacion' }))).toBe('/admin/costos/ajustes');

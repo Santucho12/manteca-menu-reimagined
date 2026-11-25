@@ -119,14 +119,14 @@ describe('RLS de materia prima: escritura', () => {
       .eq('id', insumo.id);
     await admin
       .from('formas_de_compra')
-      .update({ precio_referencia_centavos: 3_500_000, activo: false })
+      .update({ como_se_compra: 'Bolsa de 50 kg', activo: false })
       .eq('id', forma);
     expect(await filaDe('insumos', insumo.id)).toMatchObject({
       nombre: 'Harina 0000',
       activo: false,
     });
     expect(await filaDe('formas_de_compra', forma)).toMatchObject({
-      precio_referencia_centavos: 3_500_000,
+      como_se_compra: 'Bolsa de 50 kg',
       activo: false,
     });
   });

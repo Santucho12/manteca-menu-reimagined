@@ -22,9 +22,12 @@ export class SiembraDeCostos {
   categorias: string[] = [];
   insumos: string[] = [];
 
-  /** Una categoria con Unidad y Docena y un producto con precio propio en las dos. */
-  async menu(precios: (number | null)[] = [100_000, 1_000_000]) {
-    const categoria = await sembrarCategoria({ presentaciones: ['Unidad', 'Docena'] });
+  /** Una categoria con Unidad y Docena (u otras formas) y un producto con precio propio en cada una. */
+  async menu(
+    precios: (number | null)[] = [100_000, 1_000_000],
+    presentaciones = ['Unidad', 'Docena'],
+  ) {
+    const categoria = await sembrarCategoria({ presentaciones });
     this.categorias.push(categoria.id);
     const producto = await sembrarProducto(categoria, { precios });
     return { categoria, producto };
@@ -50,21 +53,45 @@ export class SiembraDeCostos {
   }
 }
 
-/** Las unidades y el agregado de una presentacion, sin pasar por la pantalla. */
+type Medida = { unidades: number } | { gramos: number };
+
+/** Cuanto es una forma de venta, en el Menu (Docena = 12 o Por cuarto = 250 g), sin pantalla. */
+async function sembrarMedida(categoria: CategoriaSembrada, indice: number, medida: Medida) {
+  const { error } = await clienteSecretoDePruebas()
+    .from('presentaciones')
+    .update(medida)
+    .eq('id', categoria.presentaciones[indice]!.id);
+  if (error) throw new Error(`No pude sembrar la medida: ${error.message}`);
+}
+
+/** El agregado de una forma en Costos (la caja de la docena), sin pasar por la pantalla. */
+export async function sembrarAgregado(
+  categoria: CategoriaSembrada,
+  indice: number,
+  agregadoCentavos: number,
+) {
+  const { error } = await clienteSecretoDePruebas().from('costos_de_presentacion').insert({
+    local_id: categoria.localId,
+    presentacion_id: categoria.presentaciones[indice]!.id,
+    agregado_centavos: agregadoCentavos,
+  });
+  if (error) throw new Error(`No pude sembrar el agregado: ${error.message}`);
+}
+
+/** Las unidades de una forma en el Menu y, si se pide, su agregado en Costos. */
 export async function sembrarUnidades(
   categoria: CategoriaSembrada,
   indice: number,
   unidades: number,
   agregadoCentavos = 0,
 ) {
-  const { error } = await clienteSecretoDePruebas().from('costos_de_presentacion').insert({
-    local_id: categoria.localId,
-    presentacion_id: categoria.presentaciones[indice]!.id,
-    unidades,
-    agregado_centavos: agregadoCentavos,
-  });
-  if (error) throw new Error(`No pude sembrar las unidades: ${error.message}`);
+  await sembrarMedida(categoria, indice, { unidades });
+  if (agregadoCentavos > 0) await sembrarAgregado(categoria, indice, agregadoCentavos);
 }
+
+/** Los gramos de una forma que se vende por peso, en el Menu (Por cuarto = 250). */
+export const sembrarGramos = (categoria: CategoriaSembrada, indice: number, gramos: number) =>
+  sembrarMedida(categoria, indice, { gramos });
 
 async function idsDe(tabla: 'productos' | 'presentaciones', categorias: string[]) {
   const { data } = await clienteSecretoDePruebas()

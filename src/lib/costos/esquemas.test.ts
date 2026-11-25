@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  agregadoParaLaBase,
+  esquemaAgregado,
   esquemaMargenes,
   esquemaReceta,
-  esquemaUnidades,
   recetaParaLaBase,
-  unidadesParaLaBase,
 } from './esquemas';
 
 const INSUMO = '0b8f3c2e-5d1a-4c7e-9f2b-1a2b3c4d5e6f';
@@ -56,15 +56,15 @@ describe('esquemaMargenes', () => {
   });
 });
 
-describe('esquemaUnidades', () => {
-  it('el agregado vacio es cero', () => {
-    const datos = esquemaUnidades.parse({ unidades: '12', agregado: '' });
-    expect(unidadesParaLaBase(datos)).toEqual({ unidades: 12, agregado_centavos: 0 });
-    const conCaja = esquemaUnidades.parse({ unidades: '6', agregado: '500' });
-    expect(unidadesParaLaBase(conCaja)).toEqual({ unidades: 6, agregado_centavos: 50_000 });
+describe('esquemaAgregado', () => {
+  it('solo lleva el agregado: la medida es del Menu, y vacio es cero', () => {
+    const vacio = esquemaAgregado.parse({ agregado: '' });
+    expect(agregadoParaLaBase(vacio)).toEqual({ agregado_centavos: 0 });
+    const conCaja = esquemaAgregado.parse({ agregado: '1.250,50', unidades: '12' });
+    expect(agregadoParaLaBase(conCaja)).toEqual({ agregado_centavos: 125_050 });
   });
 
-  it('rechaza unidades en cero', () => {
-    expect(esquemaUnidades.safeParse({ unidades: '0', agregado: '' }).success).toBe(false);
+  it('rechaza un monto mal escrito', () => {
+    expect(esquemaAgregado.safeParse({ agregado: 'mucho' }).success).toBe(false);
   });
 });

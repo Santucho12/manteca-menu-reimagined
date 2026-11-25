@@ -8,25 +8,41 @@ import {
   vacioDeProveedores,
 } from './pantalla';
 
+const INSUMO = '1b8f3c2e-5d1a-4c7e-9f2b-1a2b3c4d5e6f';
+
 describe('filtros de la lista de proveedores', () => {
   it('lee la busqueda, el estado y la pagina de la URL', () => {
     expect(filtrosDeProveedores({ q: ' molino ', desactivados: '1', pagina: '2' })).toEqual({
       busqueda: 'molino',
       desactivados: true,
       pagina: 2,
+      insumo: null,
     });
   });
 
   it('sin parametros: activos, sin busqueda, primera pagina', () => {
-    expect(filtrosDeProveedores({})).toEqual({ busqueda: null, desactivados: false, pagina: 1 });
+    expect(filtrosDeProveedores({})).toEqual({
+      busqueda: null,
+      desactivados: false,
+      pagina: 1,
+      insumo: null,
+    });
+  });
+
+  // Filtrar por materia prima: a quien se le compra (Santiago, 2026-11-24).
+  it('lee el insumo si es un id; si no, lo ignora', () => {
+    expect(filtrosDeProveedores({ insumo: INSUMO }).insumo).toBe(INSUMO);
+    expect(filtrosDeProveedores({ insumo: 'harina' }).insumo).toBeNull();
   });
 
   it('arma el enlace con lo que haga falta', () => {
-    expect(enlaceDeProveedores({ busqueda: null, desactivados: false, pagina: 1 })).toBe(
-      '/admin/proveedores',
-    );
-    expect(enlaceDeProveedores({ busqueda: 'harina sur', desactivados: true, pagina: 3 })).toBe(
-      '/admin/proveedores?q=harina+sur&desactivados=1&pagina=3',
+    const nada = { busqueda: null, desactivados: false, pagina: 1, insumo: null };
+    expect(enlaceDeProveedores(nada)).toBe('/admin/proveedores');
+    expect(
+      enlaceDeProveedores({ ...nada, busqueda: 'harina sur', desactivados: true, pagina: 3 }),
+    ).toBe('/admin/proveedores?q=harina+sur&desactivados=1&pagina=3');
+    expect(enlaceDeProveedores({ ...nada, insumo: INSUMO })).toBe(
+      `/admin/proveedores?insumo=${INSUMO}`,
     );
   });
 });
@@ -57,7 +73,7 @@ describe('textoDePorPagar', () => {
 });
 
 describe('vacioDeProveedores', () => {
-  const base = { busqueda: null, desactivados: false, pagina: 1 };
+  const base = { busqueda: null, desactivados: false, pagina: 1, insumo: null };
 
   it('con una busqueda dice que no se encontro nada', () => {
     expect(vacioDeProveedores({ ...base, busqueda: 'x' }).titulo).toBe(

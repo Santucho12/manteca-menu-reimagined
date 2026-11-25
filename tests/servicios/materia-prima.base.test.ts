@@ -8,7 +8,7 @@ import {
 import {
   cambiarEstadoDeForma,
   cambiarEstadoDeInsumo,
-  crearFormaDeCompra,
+  crearFormasDeCompra,
   crearInsumo,
   editarFormaDeCompra,
   editarInsumo,
@@ -31,13 +31,9 @@ afterAll(async () => {
   await borrarProveedores(proveedores);
 });
 
-const TODOS: FiltrosDeInsumos = { busqueda: null, desactivados: false, pagina: 1 };
-const FORMA: DatosDeFormaDeCompra = {
-  proveedorId: '',
-  comoSeCompra: 'Bolsa de 25 kg',
-  contenido: '25.000',
-  precio: '32.000',
-};
+const TODOS: FiltrosDeInsumos = { busqueda: null, desactivados: false, pagina: 1, proveedor: null };
+// La forma no lleva proveedor ni precio: se unen desde Proveedores (pedido 114).
+const FORMA: DatosDeFormaDeCompra = { comoSeCompra: 'Bolsa de 25 kg', contenido: '25.000' };
 
 function datos(nombre: string): DatosDeInsumo {
   return { nombre, unidad: 'g', observaciones: '' };
@@ -91,7 +87,7 @@ describe('listarInsumos', () => {
 });
 
 describe('insumoPorId', () => {
-  it('trae la ficha con sus formas de compra y el nombre del proveedor', async () => {
+  it('trae la ficha con sus formas de compra y quien vende cada una, a cuanto', async () => {
     const insumo = await sembrar();
     const proveedor = await sembrarProveedor();
     proveedores.push(proveedor.id);
@@ -106,9 +102,15 @@ describe('insumoPorId', () => {
       expect.objectContaining({
         como_se_compra: 'Bolsa de 25 kg',
         contenido: 25000,
-        precio_referencia_centavos: 3_200_000,
-        proveedor: proveedor.nombre,
         activo: true,
+        proveedores: [
+          expect.objectContaining({
+            proveedorId: proveedor.id,
+            proveedor: proveedor.nombre,
+            referenciaCentavos: 3_200_000,
+            activo: true,
+          }),
+        ],
       }),
     ]);
   });
@@ -155,40 +157,24 @@ describe('crear y editar insumos', () => {
 });
 
 describe('formas de compra', () => {
-  it('crea una, la edita y la desactiva', async () => {
+  it('crea varias de una vez, edita una y la desactiva', async () => {
     const insumo = await sembrar();
     const cliente = await admin();
-    const creada = await crearFormaDeCompra(cliente, insumo.id, FORMA);
-    if (!creada.ok) throw new Error(creada.mensaje);
-    const id = creada.datos.id;
-    await editarFormaDeCompra(cliente, id, { ...FORMA, contenido: '50.000', precio: '60.000' });
+    const maple = { comoSeCompra: 'Maple de 30', contenido: '30' };
+    const creadas = await crearFormasDeCompra(cliente, insumo.id, { formas: [FORMA, maple] });
+    if (!creadas.ok) throw new Error(creadas.mensaje);
+    expect(creadas.datos.ids).toHaveLength(2);
+    const id = creadas.datos.ids[0]!;
+    await editarFormaDeCompra(cliente, id, { ...FORMA, contenido: '50.000' });
     expect((await cambiarEstadoDeForma(cliente, id, false)).ok).toBe(true);
-    expect(await filaDe('formas_de_compra', id)).toMatchObject({
-      contenido: 50000,
-      precio_referencia_centavos: 6_000_000,
-      activo: false,
-    });
+    expect(await filaDe('formas_de_compra', id)).toMatchObject({ contenido: 50000, activo: false });
   });
 
   it('a un insumo desactivado no se le agregan formas', async () => {
     const apagado = await sembrar({ activo: false });
-    expect(await crearFormaDeCompra(await admin(), apagado.id, FORMA)).toEqual({
+    expect(await crearFormasDeCompra(await admin(), apagado.id, { formas: [FORMA] })).toEqual({
       ok: false,
       mensaje: 'Reactivá primero el insumo.',
-    });
-  });
-
-  it('un proveedor de otro local no se acepta', async () => {
-    const insumo = await sembrar();
-    const ajeno = await sembrarProveedor({ otroLocal: true });
-    proveedores.push(ajeno.id);
-    const alta = await crearFormaDeCompra(await admin(), insumo.id, {
-      ...FORMA,
-      proveedorId: ajeno.id,
-    });
-    expect(alta).toEqual({
-      ok: false,
-      mensaje: 'Ese insumo o ese proveedor ya no está disponible. Recargá la página.',
     });
   });
 });

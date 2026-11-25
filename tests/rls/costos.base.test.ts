@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { crearClienteSinSesion } from '../../src/lib/supabase/sin-sesion';
-import { SiembraDeCostos, sembrarUnidades } from '../costos-de-prueba';
+import { SiembraDeCostos, sembrarAgregado, sembrarUnidades } from '../costos-de-prueba';
 import type { RolDePrueba } from '../cuentas';
 import { clienteComo } from '../sesiones';
 
@@ -21,13 +21,16 @@ const siembra = new SiembraDeCostos();
 let productoId: string;
 let insumoId: string;
 let unidadId: string;
+let docenaId: string;
 
 beforeAll(async () => {
   const { categoria, producto } = await siembra.menu();
   productoId = producto.id;
   unidadId = categoria.presentaciones[0]!.id;
+  docenaId = categoria.presentaciones[1]!.id;
   insumoId = (await siembra.insumo(1_000)).id;
   await sembrarUnidades(categoria, 0, 1);
+  await sembrarAgregado(categoria, 1, 500);
   const { error } = await (
     await clienteComo('admin')
   ).rpc('recetas_guardar', {
@@ -85,6 +88,40 @@ describe('RLS de costos', () => {
     expect(error?.code).toBe('42501');
     const borrar = await admin.from('recetas').delete().eq('producto_id', productoId);
     expect(borrar.error?.code).toBe('42501');
+  });
+
+  it('el admin guarda solo el agregado de una forma: la medida es del Menu', async () => {
+    const admin = await clienteComo('admin');
+    const tabla = admin.from('costos_de_presentacion');
+    const { error } = await tabla
+      .update({ agregado_centavos: 700 })
+      .eq('presentacion_id', docenaId);
+    expect(error).toBeNull();
+    const { data } = await admin
+      .from('costos_de_presentacion')
+      .select('agregado_centavos')
+      .eq('presentacion_id', docenaId);
+    expect(data).toEqual([{ agregado_centavos: 700 }]);
+  });
+
+  it.each(SIN_PERMISO)('%s no carga ni cambia el agregado', async (rol) => {
+    const cliente = await clienteComo(rol);
+    const carga = await cliente
+      .from('costos_de_presentacion')
+      .insert({ presentacion_id: unidadId, agregado_centavos: 1 });
+    expect(carga.error).not.toBeNull();
+    await cliente
+      .from('costos_de_presentacion')
+      .update({ agregado_centavos: 1 })
+      .eq('presentacion_id', docenaId);
+    const { data } = await (
+      await clienteComo('admin')
+    )
+      .from('costos_de_presentacion')
+      .select('presentacion_id, agregado_centavos')
+      .in('presentacion_id', [unidadId, docenaId]);
+    expect(data).toHaveLength(1);
+    expect(data![0]!.agregado_centavos).not.toBe(1);
   });
 
   it('caja no cambia los margenes', async () => {

@@ -23,14 +23,18 @@ import { clienteComo } from '../sesiones';
 const creados: string[] = [];
 afterAll(() => borrarProveedores(creados));
 
-const TODOS: FiltrosDeProveedores = { busqueda: null, desactivados: false, pagina: 1 };
+const TODOS: FiltrosDeProveedores = {
+  busqueda: null,
+  desactivados: false,
+  pagina: 1,
+  insumo: null,
+};
 
 function datos(nombre: string): DatosDeProveedor {
   return {
     nombre,
     telefono: '11 2345 6789',
     ubicacion: '',
-    queCompra: 'Harina',
     observaciones: '',
   };
 }

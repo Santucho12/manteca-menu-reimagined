@@ -33,7 +33,7 @@ test('carga la receta de un producto y ve su costo, su ganancia y el sugerido', 
   await expect(fila).toContainText('$350,00');
   await expect(fila).toContainText('$650,00');
   await expect(fila).toContainText('65 %');
-  await expect(fila).toContainText('Faltan las unidades');
+  await expect(fila).toContainText('Falta la medida en el Menú o una receta propia');
 });
 
 test('debajo del minimo se marca y se filtra', async ({ page }) => {
@@ -52,16 +52,20 @@ test('debajo del minimo se marca y se filtra', async ({ page }) => {
   await expect(filaDe(page, producto.nombre)).toContainText('Debajo del mínimo');
 });
 
-test('en Ajustes cambia los margenes y las unidades de una presentacion', async ({ page }) => {
+test('en Ajustes cambia los margenes y el agregado; la medida viene del Menu', async ({ page }) => {
   const { categoria } = await siembra.menu();
+  await sembrarUnidades(categoria, 1, 12);
   await page.goto('/admin/costos/ajustes');
   await esperarHidratacion(page.getByLabel('Margen objetivo'));
   await page.getByLabel('Margen objetivo').fill('70');
   await page.getByLabel('Margen mínimo').fill('55');
   await page.getByRole('button', { name: 'Guardar márgenes' }).click();
   await expect(page.getByText('Guardamos los márgenes.')).toBeVisible();
-  const docena = page.getByRole('group', { name: `${categoria.nombre} · Docena` });
-  await docena.getByLabel('Unidades').fill('12');
+  const docena = page.getByRole('form', { name: `${categoria.nombre} · Docena` });
+  await expect(docena.getByText('12 unidades')).toBeVisible();
+  const alMenu = docena.getByRole('link', { name: `Cambiar ${categoria.nombre} · Docena en el Menú` });
+  await expect(alMenu).toHaveAttribute('href', `/admin/menu/categorias/${categoria.id}`);
+  await docena.getByLabel('Agregado').fill('500');
   await docena.getByRole('button', { name: 'Guardar' }).click();
   await expect(docena.getByText('Guardado.')).toBeVisible();
   await page.getByLabel('Margen objetivo').fill('65');

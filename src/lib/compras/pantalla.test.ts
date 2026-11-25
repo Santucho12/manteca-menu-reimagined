@@ -130,13 +130,10 @@ const forma = (cambios: Partial<FormaParaComprar>): FormaParaComprar => ({
 });
 
 describe('las formas de compra en el formulario', () => {
-  it('ofrece las del proveedor y las que no tienen proveedor', () => {
-    const formas = [
-      forma({}),
-      forma({ id: 'f2', proveedorId: 'otro' }),
-      forma({ id: 'f3', proveedorId: null }),
-    ];
-    expect(formasDelProveedor(formas, 'p1').map((f) => f.id)).toEqual(['f1', 'f3']);
+  // Solo lo que se le compra a ese proveedor: se une desde Proveedores (pedido 114).
+  it('ofrece solo las que se le compran a ese proveedor', () => {
+    const formas = [forma({}), forma({ id: 'f2', proveedorId: 'otro' })];
+    expect(formasDelProveedor(formas, 'p1').map((f) => f.id)).toEqual(['f1']);
     expect(formasDelProveedor(formas, '')).toEqual([]);
   });
 
@@ -183,6 +180,19 @@ describe('inicialDeLaCompra', () => {
       proveedorId: 'p1',
       renglones: [{ formaId: 'f1', cantidad: '2', precio: '30.000' }],
     });
+  });
+
+  it('con la misma forma en dos proveedores, propone el precio del proveedor del pedido', () => {
+    const pedido = {
+      id: 'c1',
+      proveedorId: 'p1',
+      renglonesDeLaCompra: [{ formaId: 'f1', cantidadPedida: 1 }],
+    };
+    const formas = [
+      forma({ proveedorId: 'otro', ultimoPrecioCentavos: 9_900_000 }),
+      forma({ ultimoPrecioCentavos: 3_000_000 }),
+    ];
+    expect(inicialDeLaCompra('2026-11-19', pedido, formas).renglones[0]!.precio).toBe('30.000');
   });
 });
 

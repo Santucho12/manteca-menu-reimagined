@@ -1,5 +1,11 @@
 import { afterAll, describe, expect, it } from 'vitest';
-import { SiembraDeCostos, sembrarUnidades, type DatosDeReceta } from '../costos-de-prueba';
+import {
+  SiembraDeCostos,
+  sembrarAgregado,
+  sembrarGramos,
+  sembrarUnidades,
+  type DatosDeReceta,
+} from '../costos-de-prueba';
 import { clienteSecretoDePruebas } from '../clientes';
 import { sembrarInsumo } from '../materia-prima-de-prueba';
 import { clienteComo } from '../sesiones';
@@ -26,7 +32,7 @@ async function recetaDeMedialuna() {
 }
 
 describe('el costo de un producto', () => {
-  it('suma los insumos, el desperdicio, divide lo que rinde y multiplica las unidades', async () => {
+  it('suma los insumos, el desperdicio, divide lo que rinde y multiplica las unidades del Menu', async () => {
     const { categoria, producto, harina, huevo } = await recetaDeMedialuna();
     await sembrarUnidades(categoria, 0, 1);
     await sembrarUnidades(categoria, 1, 12, 500);
@@ -96,8 +102,67 @@ describe('el costo de un producto', () => {
       renglones: [{ insumo_id: sinPrecio.id, cantidad: 1 }],
     });
     await sembrarUnidades(categoria, 0, 1);
+    // La Docena no dice en el Menu cuanto es y no tiene receta propia.
     const estados = (await costosDe(producto.id)).map((f) => f.estado).sort();
     expect(estados).toEqual(['insumo_sin_precio', 'sin_unidades']);
+  });
+});
+
+describe('la medida sale del Menu', () => {
+  it('si la docena pasa a traer 18, el costo la sigue', async () => {
+    const { categoria, producto, harina } = await recetaDeMedialuna();
+    await sembrarUnidades(categoria, 1, 12);
+    await guardar({
+      producto_id: producto.id,
+      renglones: [{ insumo_id: harina.id, cantidad: 10 }],
+    });
+    const docena = categoria.presentaciones[1]!.id;
+    const costoDeLaDocena = async () =>
+      (await costosDe(producto.id)).find((f) => f.presentacion_id === docena)?.costo_centavos;
+    // 10 g a 128 centavos: 1280 la medialuna.
+    expect(await costoDeLaDocena()).toBe(15_360);
+    await sembrarUnidades(categoria, 1, 18);
+    expect(await costoDeLaDocena()).toBe(23_040);
+  });
+
+  it('lo que se vende por peso usa el costo de un gramo, mas el agregado', async () => {
+    const { categoria, producto } = await siembra.menu([500_000], ['Por cuarto']);
+    const harina = await siembra.insumo(3_200_000, 25_000);
+    await sembrarGramos(categoria, 0, 250);
+    await sembrarAgregado(categoria, 0, 600);
+    await guardar({
+      producto_id: producto.id,
+      rinde: 1000,
+      renglones: [{ insumo_id: harina.id, cantidad: 500 }],
+    });
+    // 500 g a 128 centavos rinden 1000 g: 64 el gramo; el cuarto, 64 * 250 + 600.
+    expect(await costosDe(producto.id)).toEqual([
+      expect.objectContaining({ costo_centavos: 16_600, estado: 'ok' }),
+    ]);
+  });
+
+  it('si la categoria mezcla unidad y peso, la forma por peso pide su receta propia', async () => {
+    const { categoria, producto } = await siembra.menu(
+      [100_000, 500_000],
+      ['Unidad', 'Por cuarto'],
+    );
+    const harina = await siembra.insumo(3_200_000, 25_000);
+    await sembrarUnidades(categoria, 0, 1);
+    await sembrarGramos(categoria, 1, 250);
+    await guardar({
+      producto_id: producto.id,
+      renglones: [{ insumo_id: harina.id, cantidad: 10 }],
+    });
+    // La receta del producto rinde en unidades: multiplicarla por 250 g daria un costo falso.
+    const filas = await costosDe(producto.id);
+    expect(filas.find((f) => f.presentacion_id === categoria.presentaciones[0]!.id)).toMatchObject({
+      costo_centavos: 1280,
+      estado: 'ok',
+    });
+    expect(filas.find((f) => f.presentacion_id === categoria.presentaciones[1]!.id)).toMatchObject({
+      costo_centavos: null,
+      estado: 'sin_unidades',
+    });
   });
 });
 

@@ -147,7 +147,7 @@ describe('tituloDelMovimiento', () => {
     expect(titulo('proveedores', 'desactivacion')).toBe('Proveedor desactivado');
     expect(titulo('precios', 'reactivacion')).toBe('Precio reactivado');
     expect(titulo('postergaciones_de_cierre', 'alta')).toBe('Postergación del cierre cargada');
-    expect(titulo('costos_de_presentacion', 'cambio')).toBe('Unidades modificadas');
+    expect(titulo('costos_de_presentacion', 'cambio')).toBe('Agregado modificado');
   });
 
   it('las contraseñas y la subida del Excel tienen su título', () => {

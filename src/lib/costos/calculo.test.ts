@@ -36,7 +36,7 @@ describe('filaDeCosto', () => {
       motivo: 'Falta la receta',
     });
     expect(filaDeCosto({ costo: null, precio: 1, estado: 'sin_unidades' }, MARGENES).motivo).toBe(
-      'Faltan las unidades',
+      'Falta la medida en el Menú o una receta propia',
     );
     expect(
       filaDeCosto({ costo: null, precio: 1, estado: 'insumo_sin_precio' }, MARGENES).motivo,

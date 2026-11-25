@@ -66,7 +66,7 @@ describe('ayudas', () => {
         'Margen mínimo',
         'Precio sugerido',
         'receta propia',
-        'Unidades',
+        'Cómo se vende',
         'Agregado',
       ],
     ],

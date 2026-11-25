@@ -3,18 +3,14 @@ import {
   contenidoDeTexto,
   datosDeFormaParaEditar,
   esquemaFormaDeCompra,
+  esquemaFormasNuevas,
   esquemaInsumo,
   formaParaLaBase,
   insumoParaLaBase,
 } from './esquemas';
 
-const PROVEEDOR = '0b8f3c2e-5d1a-4c7e-9f2b-1a2b3c4d5e6f';
-const forma = {
-  proveedorId: PROVEEDOR,
-  comoSeCompra: 'Bolsa de 25 kg',
-  contenido: '25.000',
-  precio: '32.000',
-};
+// La forma de compra no lleva proveedor ni precio: eso se une desde Proveedores (pedido 114).
+const forma = { comoSeCompra: 'Bolsa de 25 kg', contenido: '25.000' };
 
 describe('esquemaInsumo', () => {
   it('pide el nombre y una unidad de uso valida', () => {
@@ -53,53 +49,42 @@ describe('contenidoDeTexto', () => {
 });
 
 describe('esquemaFormaDeCompra', () => {
-  it('acepta una forma completa y la pasa a la base en centavos', () => {
-    const datos = esquemaFormaDeCompra.parse(forma);
-    expect(formaParaLaBase(datos)).toEqual({
-      proveedor_id: PROVEEDOR,
+  it('acepta una forma y la pasa a la base, sin proveedor ni precio', () => {
+    expect(formaParaLaBase(esquemaFormaDeCompra.parse(forma))).toEqual({
       como_se_compra: 'Bolsa de 25 kg',
       contenido: 25000,
-      precio_referencia_centavos: 3_200_000,
     });
   });
 
-  it('el proveedor y el precio son opcionales', () => {
-    const datos = esquemaFormaDeCompra.parse({ ...forma, proveedorId: '', precio: '' });
-    expect(formaParaLaBase(datos)).toMatchObject({
-      proveedor_id: null,
-      precio_referencia_centavos: null,
-    });
-  });
-
-  it('rechaza un contenido que no se entiende y un precio mal escrito', () => {
-    const resultado = esquemaFormaDeCompra.safeParse({ ...forma, contenido: '0', precio: '3.2' });
-    expect(resultado.success).toBe(false);
-    const campos = resultado.error!.issues.map((error) => error.path[0]);
-    expect(campos).toEqual(expect.arrayContaining(['contenido', 'precio']));
+  it('rechaza un contenido que no se entiende', () => {
+    const resultado = esquemaFormaDeCompra.safeParse({ ...forma, contenido: '0' });
+    expect(resultado.error!.issues.map((error) => error.path[0])).toEqual(['contenido']);
   });
 
   it('pide como se compra', () => {
     expect(esquemaFormaDeCompra.safeParse({ ...forma, comoSeCompra: ' ' }).success).toBe(false);
   });
 
-  it('la edicion muestra el contenido y el precio como se escriben', () => {
-    expect(
-      datosDeFormaParaEditar({
-        proveedor_id: null,
-        como_se_compra: 'Maple',
-        contenido: 30,
-        precio_referencia_centavos: 500_050,
-      }),
-    ).toEqual({ proveedorId: '', comoSeCompra: 'Maple', contenido: '30', precio: '5.000,50' });
+  it('la edicion muestra el contenido como se escribe', () => {
+    expect(datosDeFormaParaEditar({ como_se_compra: 'Bidón', contenido: 1500.5 })).toEqual({
+      comoSeCompra: 'Bidón',
+      contenido: '1.500,5',
+    });
+  });
+});
+
+describe('esquemaFormasNuevas', () => {
+  it('carga varias de una vez', () => {
+    const maple = { comoSeCompra: 'Maple de 30', contenido: '30' };
+    expect(esquemaFormasNuevas.parse({ formas: [forma, maple] }).formas).toHaveLength(2);
   });
 
-  it('un contenido con decimales vuelve con coma', () => {
-    const editar = datosDeFormaParaEditar({
-      proveedor_id: PROVEEDOR,
-      como_se_compra: 'Bidón',
-      contenido: 1500.5,
-      precio_referencia_centavos: null,
-    });
-    expect(editar).toMatchObject({ contenido: '1.500,5', precio: '' });
+  it('pide al menos una', () => {
+    expect(esquemaFormasNuevas.safeParse({ formas: [] }).success).toBe(false);
+  });
+
+  it('no deja cargar dos veces la misma en la misma tanda', () => {
+    const otra = { comoSeCompra: ' bolsa de 25 KG ', contenido: '25.000' };
+    expect(esquemaFormasNuevas.safeParse({ formas: [forma, otra] }).success).toBe(false);
   });
 });

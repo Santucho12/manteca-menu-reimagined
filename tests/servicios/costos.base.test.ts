@@ -7,7 +7,7 @@ import {
   presentacionesParaAjustar,
   recetaDelProducto,
 } from '../../src/lib/costos/consultas';
-import { guardarMargenes, guardarReceta, guardarUnidades } from '../../src/lib/costos/escritura';
+import { guardarAgregado, guardarMargenes, guardarReceta } from '../../src/lib/costos/escritura';
 import { clienteSecretoDePruebas } from '../clientes';
 import { SiembraDeCostos, sembrarUnidades } from '../costos-de-prueba';
 import { idDelLocalPrincipal } from '../locales';
@@ -52,6 +52,8 @@ describe('listarCostos', () => {
     const fila = await filaDe(producto.id);
     expect(fila?.presentaciones[0]).toMatchObject({
       nombre: 'Unidad',
+      unidades: 1,
+      gramos: null,
       costo: 35_000,
       precio: 100_000,
       ganancia: 65_000,
@@ -59,7 +61,7 @@ describe('listarCostos', () => {
     });
     expect(fila?.presentaciones[1]).toMatchObject({
       nombre: 'Docena',
-      motivo: 'Faltan las unidades',
+      motivo: 'Falta la medida en el Menú o una receta propia',
     });
   });
 
@@ -139,18 +141,20 @@ describe('guardar', () => {
     );
   });
 
-  it('las unidades se cargan y se cambian', async () => {
+  it('el agregado se carga y se cambia, y la medida viene del Menu', async () => {
     const { categoria } = await siembra.menu();
+    await sembrarUnidades(categoria, 1, 12);
     const docena = categoria.presentaciones[1]!.id;
-    expect(
-      (await guardarUnidades(await admin(), docena, { unidades: '12', agregado: '' })).ok,
-    ).toBe(true);
-    expect(
-      (await guardarUnidades(await admin(), docena, { unidades: '12', agregado: '500' })).ok,
-    ).toBe(true);
+    expect((await guardarAgregado(await admin(), docena, { agregado: '' })).ok).toBe(true);
+    expect((await guardarAgregado(await admin(), docena, { agregado: '500' })).ok).toBe(true);
     const ajustes = await presentacionesParaAjustar(await admin());
-    const fila = ajustes.flatMap((c) => c.presentaciones).find((p) => p.id === docena);
-    expect(fila).toMatchObject({ unidades: 12, agregadoCentavos: 50_000 });
+    const presentaciones = ajustes.flatMap((c) => c.presentaciones);
+    expect(presentaciones.find((p) => p.id === docena)).toMatchObject({
+      medida: '12 unidades',
+      agregadoCentavos: 50_000,
+    });
+    const unidad = categoria.presentaciones[0]!.id;
+    expect(presentaciones.find((p) => p.id === unidad)).toMatchObject({ medida: null });
   });
 
   it('los margenes se guardan y se leen, y sin cargar valen 65 y 50', async () => {

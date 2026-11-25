@@ -73,15 +73,12 @@ describe('esquemaCierre', () => {
     expect(esquemaCierre.safeParse({ ...datos, quedaEnCaja: '' }).success).toBe(false);
   });
 
-  it('no deja que quede en la caja mas efectivo del que se conto', () => {
-    const exagerado = esquemaCierre.safeParse({ ...datos, quedaEnCaja: '250.000' });
-    expect(exagerado.error?.issues[0]?.path).toEqual(['quedaEnCaja']);
-    expect(exagerado.error?.issues[0]?.message).toBe(
-      'No puede quedar más efectivo del que contaste.',
-    );
+  // Santiago, 2026-11-23: dejar más de lo contado es un ingreso después de contar; se avisa, no se frena.
+  it('deja que quede en la caja mas efectivo del que se conto', () => {
+    expect(esquemaCierre.safeParse({ ...datos, quedaEnCaja: '250.000' }).success).toBe(true);
     expect(
       esquemaEdicion.safeParse({ ...datos, id: IDENTIFICADOR, quedaEnCaja: '250.000' }).success,
-    ).toBe(false);
+    ).toBe(true);
   });
 
   it('un retiro pide monto y quien; un gasto, monto y descripcion', () => {

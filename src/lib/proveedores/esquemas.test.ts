@@ -6,11 +6,11 @@ import {
   type DatosDeProveedor,
 } from './esquemas';
 
+// Qué le comprás ya no es texto libre: se elige de Materia prima (Santiago, 2026-11-24).
 const PROVEEDOR: DatosDeProveedor = {
   nombre: ' Molino del Sur ',
   telefono: '11 2345-6789',
   ubicacion: '',
-  queCompra: 'Harina 000',
   observaciones: 'Alias: molino.sur',
 };
 
@@ -38,7 +38,6 @@ describe('proveedorParaLaBase', () => {
       nombre: 'Molino del Sur',
       telefono: '5491123456789',
       ubicacion: null,
-      que_compra: 'Harina 000',
       observaciones: 'Alias: molino.sur',
     });
   });
@@ -59,7 +58,6 @@ describe('datosParaEditar', () => {
       nombre: 'Molino',
       telefono: '+54 9 11 2345-6789',
       ubicacion: 'Parque',
-      queCompra: '',
       observaciones: '',
     });
   });

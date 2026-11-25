@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { cierreACargar, destinoDeLaFecha } from './cierreACargar';
+import {
+  cierreACargar,
+  controlesEnCero,
+  destinoDeLaFecha,
+  MEDIOS_EN_CERO,
+  QUEDA_EN_CERO,
+} from './cierreACargar';
+import { centavosDeCaja } from './esquemas';
 import type { EstadoDelTurno } from './turnos';
 
 const HOY = '2026-11-19';
@@ -64,5 +71,32 @@ describe('destinoDeLaFecha', () => {
     expect(destinoDeLaFecha('2026-11-19', '2026-11-19', '2026-11-19')).toBeNull();
     expect(destinoDeLaFecha('2026-11-20', '2026-11-19', '2026-11-19')).toBeNull();
     expect(destinoDeLaFecha('', '2026-11-19', '2026-11-19')).toBeNull();
+  });
+});
+
+// Santiago, 2026-11-23: un medio sin ventas no se escribe a mano, ya viene en 0.
+describe('los medios de un cierre nuevo', () => {
+  it('arrancan en 0, y ese 0 vale cero pesos', () => {
+    expect(MEDIOS_EN_CERO).toEqual({
+      efectivo: '0',
+      credito: '0',
+      debito: '0',
+      qr: '0',
+      transferencia: '0',
+    });
+    for (const monto of Object.values(MEDIOS_EN_CERO)) expect(centavosDeCaja(monto)).toBe(0);
+  });
+});
+
+describe('lo demás que se cuenta en un cierre nuevo', () => {
+  it('queda en caja arranca en 0', () => {
+    expect(QUEDA_EN_CERO).toEqual({ quedaEnCaja: '0' });
+  });
+
+  it('lo facturado de cada tipo de venta arranca en 0, sin cantidad', () => {
+    expect(controlesEnCero([{ canalId: 'a' }, { canalId: 'b' }])).toEqual([
+      { canalId: 'a', total: '0', cantidad: '' },
+      { canalId: 'b', total: '0', cantidad: '' },
+    ]);
   });
 });

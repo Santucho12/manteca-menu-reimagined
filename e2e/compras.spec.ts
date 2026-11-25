@@ -11,7 +11,7 @@ test.afterEach(async () => {
 });
 
 async function cargarRenglon(page: Page, cantidad: string, precio: string) {
-  await page.getByRole('button', { name: 'Agregar renglón' }).click();
+  await page.getByRole('button', { name: 'Agregar artículo' }).click();
   await page.getByLabel('Qué llegó 1').selectOption({ index: 1 });
   await page.getByLabel('Cantidad 1').fill(cantidad);
   await page.getByLabel('Precio 1').fill(precio);
@@ -41,7 +41,7 @@ test('arma un pedido, lo recibe y despues lo anula', async ({ page }) => {
   await page.goto('/admin/compras/pedido');
   await esperarHidratacion(page.getByLabel('Proveedor'));
   await page.getByLabel('Proveedor').selectOption({ label: proveedor.nombre });
-  await page.getByRole('button', { name: 'Agregar renglón' }).click();
+  await page.getByRole('button', { name: 'Agregar artículo' }).click();
   await page.getByLabel('Qué llegó 1').selectOption({ index: 1 });
   await page.getByLabel('Cantidad 1').fill('3');
   await page.getByRole('button', { name: 'Guardar pedido' }).click();

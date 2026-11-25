@@ -3,6 +3,8 @@ import {
   tonoDeAccion,
   tonoDeFrecuencia,
   tonoDeTurno,
+  tonoDeRol,
+  tonoDeEstadoDeCuenta,
   tonoDelMedio,
   tonoDelTipo,
 } from './tonosDeLaRegla';
@@ -55,5 +57,20 @@ describe('los tonos de la regla', () => {
     expect(tonoDeFrecuencia('mensual')).toBe('violeta');
     expect(tonoDeFrecuencia('bimestral')).toBe('naranja');
     expect(tonoDeFrecuencia('anual')).toBe('mal');
+  });
+  it('cada rol y cada estado de una cuenta, con un color que no repite ningún otro', () => {
+    expect(tonoDeRol('admin')).toBe('violeta');
+    expect(tonoDeRol('caja')).toBe('turquesa');
+    expect(tonoDeRol('invitado')).toBe('amarillo');
+    expect(tonoDeRol('encargado')).toBe('azul');
+    expect(tonoDeEstadoDeCuenta('Pendiente')).toBe('naranja');
+    expect(tonoDeEstadoDeCuenta('Activa')).toBe('bien');
+    expect(tonoDeEstadoDeCuenta('Desactivada')).toBe('apagado');
+    expect(tonoDeEstadoDeCuenta('Rechazada')).toBe('mal');
+    const roles = (['admin', 'caja', 'invitado', 'encargado'] as const).map(tonoDeRol);
+    const estados = (['Pendiente', 'Activa', 'Desactivada', 'Rechazada'] as const).map(
+      tonoDeEstadoDeCuenta,
+    );
+    expect(new Set([...roles, ...estados]).size).toBe(8);
   });
 });

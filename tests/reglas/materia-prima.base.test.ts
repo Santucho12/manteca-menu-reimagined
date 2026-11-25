@@ -6,7 +6,7 @@ import {
   sembrarFormaDeCompra,
   sembrarInsumo,
 } from '../materia-prima-de-prueba';
-import { borrarProveedores, sembrarProveedor } from '../proveedores-de-prueba';
+import { borrarProveedores } from '../proveedores-de-prueba';
 import { clienteComo } from '../sesiones';
 
 const insumos: string[] = [];
@@ -23,7 +23,7 @@ async function insumoNuevo(semilla: Parameters<typeof sembrarInsumo>[0] = {}) {
   return insumo;
 }
 
-async function cargarForma(fila: { insumo_id: string; proveedor_id?: string; contenido?: number }) {
+async function cargarForma(fila: { insumo_id: string; contenido?: number }) {
   return (await clienteComo('admin'))
     .from('formas_de_compra')
     .insert({ como_se_compra: 'Bolsa de 25 kg', contenido: 25000, ...fila });
@@ -41,28 +41,7 @@ describe('reglas de las formas de compra', () => {
     expect((await cargarForma({ insumo_id: ajeno.id })).error?.code).toBe('PI301');
   });
 
-  it('un proveedor de otro local no se usa: PI301', async () => {
-    const insumo = await insumoNuevo();
-    const ajeno = await sembrarProveedor({ otroLocal: true });
-    proveedores.push(ajeno.id);
-    const alta = await cargarForma({ insumo_id: insumo.id, proveedor_id: ajeno.id });
-    expect(alta.error?.code).toBe('PI301');
-  });
-
-  it('tampoco al cambiar el proveedor de una forma: PI301', async () => {
-    const insumo = await insumoNuevo();
-    const forma = await sembrarFormaDeCompra({ insumoId: insumo.id, localId: insumo.local_id });
-    const ajeno = await sembrarProveedor({ otroLocal: true });
-    proveedores.push(ajeno.id);
-    const { error } = await (
-      await clienteComo('admin')
-    )
-      .from('formas_de_compra')
-      .update({ proveedor_id: ajeno.id })
-      .eq('id', forma);
-    expect(error?.code).toBe('PI301');
-  });
-
+  // El proveedor ya no es de la forma: se une desde Proveedores (proveedores-de-formas, pedido 114).
   it('un insumo desactivado no lleva formas nuevas: PI302', async () => {
     const apagado = await insumoNuevo({ activo: false });
     expect((await cargarForma({ insumo_id: apagado.id })).error?.code).toBe('PI302');
@@ -95,7 +74,7 @@ describe('costo de los insumos', () => {
     expect(costo?.origen).toBe('referencia');
   });
 
-  it('gana la forma de compra cambiada por ultima vez', async () => {
+  it('gana el precio de proveedor cambiado por ultima vez', async () => {
     const insumo = await insumoNuevo();
     const vieja = await sembrarFormaDeCompra({ insumoId: insumo.id, localId: insumo.local_id });
     await sembrarFormaDeCompra({
@@ -107,9 +86,9 @@ describe('costo de los insumos', () => {
     await (
       await clienteComo('admin')
     )
-      .from('formas_de_compra')
+      .from('proveedores_de_formas')
       .update({ precio_referencia_centavos: 3_000_000 })
-      .eq('id', vieja);
+      .eq('forma_de_compra_id', vieja);
     expect(Number((await costoDe(insumo.id))?.costo_por_unidad)).toBe(120);
   });
 
@@ -137,16 +116,18 @@ describe('auditoria de materia prima', () => {
     });
   });
 
-  it('el cambio de precio de una forma queda con el valor anterior', async () => {
+  it('el cambio de precio de un proveedor queda con el valor anterior', async () => {
     const insumo = await insumoNuevo();
     const forma = await sembrarFormaDeCompra({ insumoId: insumo.id, localId: insumo.local_id });
-    await (
+    const { data } = await (
       await clienteComo('admin')
     )
-      .from('formas_de_compra')
+      .from('proveedores_de_formas')
       .update({ precio_referencia_centavos: 3_300_000 })
-      .eq('id', forma);
-    expect(await registrosDe(forma)).toContainEqual(
+      .eq('forma_de_compra_id', forma)
+      .select('id')
+      .single();
+    expect(await registrosDe(data!.id)).toContainEqual(
       expect.objectContaining({
         accion: 'cambio',
         antes: { precio_referencia_centavos: 3_200_000 },
