@@ -1,6 +1,6 @@
 ---
 name: revisar-modulo
-description: Usar cuando Santiago elige un módulo del Sistema Manteca para revisarlo y completarlo («/revisar-modulo proveedores», «revisá el módulo Gastos», «¿está completo Caja?», «ahora vamos con Menú»). Analiza si el módulo y todos sus «Cómo funciona» están completos, completa lo que falte, lo pasa en limpio, lista sus avisos de Inicio y propone cuatro avisos nuevos. A diferencia de verificacion-funcional, que solo detecta, esta arregla.
+description: Usar cuando Santiago elige un módulo del Sistema Manteca para revisarlo y completarlo («/revisar-modulo proveedores», «revisá el módulo Gastos», «¿está completo Caja?», «ahora vamos con Menú»). Analiza si el módulo y todos sus «Cómo funciona» están completos, corrige y agrega lo que haga falta, lo pasa en limpio, lista sus avisos de Inicio y propone cuatro avisos nuevos. A diferencia de verificacion-funcional, que solo detecta, esta arregla.
 ---
 
 # Revisar un módulo
@@ -13,18 +13,24 @@ pregunta antes de empezar. Un módulo por vez.
 
 ## Qué se hace sin preguntar y qué se pregunta
 
-Pedir esta skill es el OK de Santiago (2026-11-26: «si falta algo, hacerlo») para:
+Pedir esta skill es el OK de Santiago (2026-11-26: «en caso de que haya que corregir algo, lo
+corrige o, si hay que agregar algo, lo agrega») para:
 
-- arreglar errores: algo que no hace lo que la pantalla, su ayuda o su definición dicen;
-- completar lo que ya está decidido en `docs/modulos/` y falta en el sistema;
-- completar los «Cómo funciona» y poner al día los documentos del módulo.
+- corregir lo que esté mal: algo que no hace lo que la pantalla, su ayuda o su definición dicen;
+- agregar lo que le falta al módulo para estar completo: lo decidido que no está y también lo
+  que, sin estar escrito, hace falta para que lo que ya hace se pueda usar de punta a punta
+  (como los casos de la sección 2). Lo que se agregue sin haber estado escrito se anota en el
+  archivo del módulo y se señala en el informe, para que pueda pedir que se saque;
+- completar y corregir los «Cómo funciona» y poner al día los documentos del módulo.
 
-Se pregunta antes, con el resto ya hecho:
+Se pregunta antes, con el resto ya hecho, solo si:
 
-- cualquier cosa que no esté decidida, o que cambie una regla del negocio;
-- lo que dependa de cómo trabaja Manteca: si no está escrito, no se supone;
-- lo de la segunda fase, y lo grande, que lleva spec y plan con su OK (`CLAUDE.md`);
-- publicar, aplicar una migración fuera de la base de pruebas, borrar datos y las excepciones.
+- cambia una regla del negocio o algo ya decidido con él, incluido lo que el módulo deja fuera
+  de alcance;
+- depende de cómo trabaja Manteca: si no está escrito, no se supone;
+- es de la segunda fase, o es una función grande nueva, que lleva spec y plan con su OK
+  (`CLAUDE.md`);
+- es publicar, aplicar una migración fuera de la base de pruebas, borrar datos o una excepción.
 
 Los avisos nuevos **se proponen y no se construyen** hasta que Santiago elija.
 
@@ -90,7 +96,7 @@ Un mensaje corto con el veredicto y lo encontrado, separado en «lo hago» y «t
 Después se sigue sin esperar con lo de «lo hago». Si no falta nada, se dice y no se inventa
 trabajo.
 
-## 5. Completar
+## 5. Corregir, agregar y completar
 
 Con las reglas de siempre (`CLAUDE.md`): el pedido anotado en `PEDIDOS.md` antes de empezar;
 cada cambio con su test primero, visto fallar (en una ayuda, las frases que tiene que decir);
