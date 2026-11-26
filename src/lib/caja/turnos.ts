@@ -18,6 +18,10 @@ export type EstadoDelTurno = {
   horaDeCorte: string;
 };
 
+/** Con la caja del día cerrada la base no deja anotar retiros, ingresos ni gastos (PC313). */
+export const puedeAnotar = (estado: { motivo: MotivoDeLaTraba | null }) =>
+  estado.motivo !== 'cerrada';
+
 /** Lo que devuelve caja_estado_del_mostrador. */
 export type FilaDelEstado = {
   fecha: string;

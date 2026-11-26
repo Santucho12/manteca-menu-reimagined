@@ -65,6 +65,8 @@ export type MovimientoDelTurno = {
   persona: string;
   /** Cuándo se anotó (UTC). */
   hora: string;
+  /** Anula quien lo anotó, o el admin: lo decide la base. */
+  puedeAnular: boolean;
 };
 
 /** Algo que se anoto en el turno y se saco al guardar el cierre: el admin lo ve en su detalle. */
@@ -120,6 +122,7 @@ export type FilaDeMovimiento = {
   categoria: string | null;
   persona: string;
   hora: string;
+  puede_anular: boolean;
 };
 
 export const movimientoDeLaBase = (f: FilaDeMovimiento): MovimientoDelTurno => ({
@@ -131,6 +134,7 @@ export const movimientoDeLaBase = (f: FilaDeMovimiento): MovimientoDelTurno => (
   categoria: f.categoria,
   persona: f.persona,
   hora: f.hora,
+  puedeAnular: f.puede_anular,
 });
 
 const deTipo = (movimientos: MovimientoDelTurno[], tipo: TipoDeMovimiento) =>

@@ -2,6 +2,7 @@ import type { Cliente } from '../supabase/cliente';
 import { POR_PAGINA, cantidadDePaginas } from '../usuarios/presentacion';
 import { diferenciasPorMedio, type DiferenciaDeMedio } from './diferencias';
 import { fondosAnterioresDe } from './fondosAnteriores';
+import { LIMITE_DE_MIS_CIERRES } from './misCierres';
 import type { FiltrosDeControl } from './pantalla';
 import type { EstadoDelCierre, Medio, ResultadoDeMedio } from './resultado';
 import { resultadoDeFila, type FilaConVentas } from './resultadoDeFila';
@@ -106,7 +107,7 @@ export async function misCierres(cliente: Cliente, personaId: string): Promise<F
   return todos
     .map(aFila)
     .filter((fila) => !fila.anulado)
-    .slice(0, 60);
+    .slice(0, LIMITE_DE_MIS_CIERRES);
 }
 
 /** Los cierres de quien entra: el id sale de la sesion, sin esperar a que se lea el perfil. */

@@ -7,7 +7,9 @@ import { Chip } from '@/components/bento/Pildoras';
 import { exigirPaginaYLeer } from '@/lib/acceso/servidor';
 import { misCierresDeLaSesion } from '@/lib/caja/consultas';
 import { categoriasDeGastoParaCaja, movimientosDelTurno } from '@/lib/caja/consultasDeTurnos';
-import { cantidadDeResultados } from '@/lib/panel/lista';
+import { chipDeMisCierres } from '@/lib/caja/misCierres';
+import { puedeAnotar } from '@/lib/caja/turnos';
+import { estadoDelMostrador } from '@/lib/vender/consultas';
 import { FilasDeCierres } from '../FilasDeCierres';
 import { TurnoAbierto } from '../TurnoAbierto';
 
@@ -15,14 +17,15 @@ export const metadata: Metadata = { title: 'Mis cierres' };
 
 export default async function MisCierres() {
   const { datos } = await exigirPaginaYLeer('caja', async (cliente) => {
-    const [filas, movimientos, categorias] = await Promise.all([
+    const [filas, movimientos, categorias, mostrador] = await Promise.all([
       misCierresDeLaSesion(cliente),
       movimientosDelTurno(cliente),
       categoriasDeGastoParaCaja(cliente),
+      estadoDelMostrador(cliente),
     ]);
-    return { filas, movimientos, categorias };
+    return { filas, movimientos, categorias, mostrador };
   });
-  const { filas, movimientos, categorias } = datos;
+  const { filas, movimientos, categorias, mostrador } = datos;
   return (
     <Escena
       titulo="Mis cierres"
@@ -35,13 +38,17 @@ export default async function MisCierres() {
       }
       ayuda="caja"
     >
-      <TurnoAbierto movimientos={movimientos} categorias={categorias} />
+      <TurnoAbierto
+        movimientos={movimientos}
+        categorias={categorias}
+        abierto={puedeAnotar(mostrador)}
+      />
       <Bloque
         lleno
         titulo="Tus cierres"
         icono={Banknote}
         tono="violeta"
-        accion={<Chip>{cantidadDeResultados(filas.length)}</Chip>}
+        accion={<Chip>{chipDeMisCierres(filas.length)}</Chip>}
       >
         <FilasDeCierres filas={filas} />
       </Bloque>

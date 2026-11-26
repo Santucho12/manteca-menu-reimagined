@@ -34,6 +34,8 @@ import {
 import { diasSinAbrir } from '@/lib/caja/sinAbrir';
 import { diaEnArgentina } from '@/lib/fechas';
 import { montoParaEditar } from '@/lib/gastos/plata';
+import { puedeAnotar } from '@/lib/caja/turnos';
+import { estadoDelMostrador } from '@/lib/vender/consultas';
 import { cantidadDeResultados } from '@/lib/panel/lista';
 import type { Cliente } from '@/lib/supabase/cliente';
 import { cantidadDePaginas } from '@/lib/usuarios/presentacion';
@@ -58,6 +60,7 @@ const leer = (cliente: Cliente, f: FiltrosDeControl) =>
     fondosDelRango(cliente, f.desde, f.hasta),
     movimientosDelTurno(cliente),
     categoriasDeGastoParaCaja(cliente),
+    estadoDelMostrador(cliente),
   ]);
 
 // Los días sin cierre no son de nadie: con una persona elegida no se muestran.
@@ -95,6 +98,25 @@ function FiltrosDelControl({
   );
 }
 
+const ajustesDe = (
+  horas: { mediodia: string; noche: string },
+  tolerancia: number,
+  grande: number,
+) => ({
+  ...horas,
+  tolerancia: montoParaEditar(tolerancia),
+  diferenciaGrande: montoParaEditar(grande),
+});
+
+const Acciones = ({ ajustes }: { ajustes: ReturnType<typeof ajustesDe> }) => (
+  <>
+    <BotonEnlace href="/admin/caja" estilo="principal" icono={Plus}>
+      Cargar cierre
+    </BotonEnlace>
+    <Ajustes inicial={ajustes} />
+  </>
+);
+
 export default async function ControlDeCierres({
   searchParams,
 }: {
@@ -115,6 +137,7 @@ export default async function ControlDeCierres({
     fondos,
     movimientos,
     categorias,
+    mostrador,
   ] = datos;
   const ultima = cantidadDePaginas(lista.total);
   return (
@@ -122,23 +145,14 @@ export default async function ControlDeCierres({
       titulo="Control de cierres"
       subtitulo="Los cierres de cada turno, quién los cargó y si cierran."
       icono={ClipboardCheck}
-      acciones={
-        <>
-          <BotonEnlace href="/admin/caja" estilo="principal" icono={Plus}>
-            Cargar cierre
-          </BotonEnlace>
-          <Ajustes
-            inicial={{
-              ...horas,
-              tolerancia: montoParaEditar(tolerancia),
-              diferenciaGrande: montoParaEditar(grande),
-            }}
-          />
-        </>
-      }
+      acciones={<Acciones ajustes={ajustesDe(horas, tolerancia, grande)} />}
       ayuda="control"
     >
-      <TurnoAbierto movimientos={movimientos} categorias={categorias} />
+      <TurnoAbierto
+        movimientos={movimientos}
+        categorias={categorias}
+        abierto={puedeAnotar(mostrador)}
+      />
       <Grilla>
         {sinPersona(filtros, 'pendiente') ? <Pendientes turnos={faltan} /> : null}
         <Bloque

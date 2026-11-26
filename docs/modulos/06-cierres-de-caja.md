@@ -83,8 +83,10 @@ cierre tiene resultado desde que se guarda.
 - El gasto es un gasto: aparece enseguida en Gastos, con medio «Efectivo de la caja» y marcado
   «De caja» con su turno. El retiro y el ingreso quedan en la caja.
 - Cada cosa anotada se puede anular, con motivo, mientras el turno no tenga su cierre. Anula
-  quien la anotó o el admin. Después se corrige editando el cierre.
-- Si la caja de ese turno ya cerró, no se anota (el cierre se corrige editándolo).
+  quien la anotó o el admin, y «Anular» sale solo en lo que quien mira puede anular (pedido 126).
+  Después se corrige editando el cierre.
+- Si la caja de ese turno ya cerró, no se anota (el cierre se corrige editándolo). Con la caja de
+  hoy cerrada, los tres botones no aparecen y el bloque lo dice (pedido 126).
 - Mientras se posterga el cierre, lo anotado queda en el turno que se está por cerrar.
 - Caja sigue contando a ciegas: acá ve lo que anotó, nunca lo vendido.
 
@@ -107,7 +109,7 @@ cierre tiene resultado desde que se guarda.
 ### Mis cierres, para Caja
 
 - El bloque «Turno abierto» y, abajo, la lista de los cierres que cargó esa persona, con su estado
-  y su diferencia.
+  y su diferencia. Muestra los últimos 60 y lo dice cuando llega a ese tope (pedido 126).
 - No ve los de otros.
 
 ### Control de cierres, solo admin
@@ -122,6 +124,7 @@ cierre tiene resultado desde que se guarda.
   rechaza (`PC312`). Las marcas que ya existían se ven con «Deshacer» (pedido 85). Un día con
   cierre sin anular, con ventas o un día futuro no se marcan; si después se carga un cierre de un
   día marcado, la marca se desactiva sola.
+- «Volver a cierres», desde Cargar cierre, vuelve a la lista con los filtros que tenía (pedido 126).
 - Al abrir uno: el resultado, lo contado y lo esperado de cada medio, el fondo inicial, los
   ingresos, los retiros, los gastos de caja, lo que se anotó en el turno y se sacó al cerrar (por
   ejemplo, un retiro que se anotó de más), los tipos de venta controlados, las ventas del turno
@@ -133,13 +136,25 @@ cierre tiene resultado desde que se guarda.
 
 En «Para atender», sección Caja, sobre los cierres sin anular de los últimos 7 días:
 
-- **Con diferencia:** cuántos hay, desde el más viejo, con día, quién cargó y qué medio no dio.
+- **Con diferencia:** cuántos hay en los últimos 7 días, con día, quién cargó y qué medio no dio.
+  Suma al número de Caja del menú. (Desde el pedido 126 no dice «sin revisar»: ese estado no existe.)
 - **Diferencia grande:** los que tienen en algún medio una diferencia, de más o de menos, del monto
   «diferencia grande» o más. No suma otra vez al número de Caja del menú: ya cuentan en el aviso
   anterior.
 - **Fondo distinto:** los que arrancaron con otro fondo del que quedó en el cierre anterior, lo que
   puede tapar un faltante. Suma al número de Caja del menú.
-- **Ayer sin cierre:** un turno de ayer con ventas y sin cierre.
+- **Ayer sin cierre:** un turno de ayer con ventas y sin cierre. No suma al número de Caja.
+
+El número de Caja del menú son los cierres con diferencia más los de fondo distinto.
+
+### Ideas de avisos (pedido 126)
+
+Ofrecidas el 2026-11-26, sin elegir todavía:
+
+1. Turnos sin cierre de la última semana, no solo los de ayer.
+2. Algo anotado en el turno que se sacó al cerrar.
+3. Una persona con faltante en 3 cierres o más en 30 días.
+4. Un cierre que se postergó 3 veces o más.
 
 ### Diferencia grande (pedido 106)
 

@@ -18,6 +18,8 @@ import { diaEnArgentina } from '../fechas';
 import { numerosDeMateriaPrima } from '../inicio/avisosDeMateriaPrima';
 import { numerosDeMenu } from '../inicio/avisosDeMenu';
 import { numeroDeProveedores } from '../inicio/avisosDeProveedores';
+import { avisosDeCaja } from '../inicio/avisosDeCaja';
+import { numeroDeCaja } from '../inicio/cierresParaAvisar';
 import { cierresConDiferencia, gastosSinClasificar, casosDelCatalogo } from '../inicio/consultas';
 import { avisosNuevosDeVentas } from '../inicio/lecturasDeVentas';
 import { ventasParaAvisar } from '../inicio/ventasParaAvisar';
@@ -145,12 +147,14 @@ async function pendientesDelCatalogo(cliente: Cliente, hoy: string) {
 // Los mismos casos que los avisos de Inicio, para que la sidebar y el Inicio digan lo mismo.
 async function pendientesDelAdmin(cliente: Cliente): Promise<PendientesDelMarco> {
   const hoy = diaEnArgentina(new Date());
-  const [usuarios, caja, gastos, ventas, catalogo] = await Promise.all([
+  const [usuarios, diferencias, deCaja, gastos, ventas, catalogo] = await Promise.all([
     pendientesActuales(cliente),
     cierresConDiferencia(cliente, hoy),
+    avisosDeCaja(cliente, hoy),
     gastosSinClasificar(cliente),
     ventasPendientes(cliente, hoy),
     pendientesDelCatalogo(cliente, hoy),
   ]);
-  return { usuarios, caja: caja.cantidad, gastos: gastos.cantidad, ventas, ...catalogo };
+  const caja = numeroDeCaja(diferencias, deCaja.datos.fondoDistinto);
+  return { usuarios, caja, gastos: gastos.cantidad, ventas, ...catalogo };
 }

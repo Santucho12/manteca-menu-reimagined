@@ -93,17 +93,35 @@ function FilaMovimiento({ m }: { m: MovimientoDelTurno }) {
           <span className="font-display font-bold tabular-nums">
             {formatearPesos(m.montoCentavos)}
           </span>
-          <Anular
-            id={m.id}
-            anular={({ id, motivo }) => anularMovimientoDesdeElPanel({ id, motivo })}
-            titulo={`Anular ${textoDelTipo(m.tipo).toLowerCase()}`}
-            texto="Anular"
-            chico
-            aviso="Movimiento anulado"
-          />
+          {m.puedeAnular ? (
+            <Anular
+              id={m.id}
+              anular={({ id, motivo }) => anularMovimientoDesdeElPanel({ id, motivo })}
+              titulo={`Anular ${textoDelTipo(m.tipo).toLowerCase()}`}
+              texto="Anular"
+              chico
+              aviso="Movimiento anulado"
+            />
+          ) : null}
         </div>
       }
     />
+  );
+}
+
+function Botones({ abrir }: { abrir: (tipo: TipoDeMovimiento) => void }) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      <Boton icono={Plus} onClick={() => abrir('retiro')}>
+        Retiro
+      </Boton>
+      <Boton icono={Plus} onClick={() => abrir('ingreso')}>
+        Ingreso
+      </Boton>
+      <Boton icono={Plus} onClick={() => abrir('gasto')}>
+        Gasto con la caja
+      </Boton>
+    </div>
   );
 }
 
@@ -111,9 +129,11 @@ function FilaMovimiento({ m }: { m: MovimientoDelTurno }) {
 export function TurnoAbierto({
   movimientos,
   categorias,
+  abierto = true,
 }: {
   movimientos: MovimientoDelTurno[];
   categorias: Categoria[];
+  abierto?: boolean;
 }) {
   const router = useRouter();
   const [modal, setModal] = useState<TipoDeMovimiento | null>(null);
@@ -128,21 +148,13 @@ export function TurnoAbierto({
         nota="Retiros, ingresos y gastos de la caja anotados en el momento."
         icono={Clock}
         tono="violeta"
-        accion={
-          <div className="flex flex-wrap gap-2">
-            <Boton icono={Plus} onClick={() => setModal('retiro')}>
-              Retiro
-            </Boton>
-            <Boton icono={Plus} onClick={() => setModal('ingreso')}>
-              Ingreso
-            </Boton>
-            <Boton icono={Plus} onClick={() => setModal('gasto')}>
-              Gasto con la caja
-            </Boton>
-          </div>
-        }
+        accion={abierto ? <Botones abrir={setModal} /> : undefined}
       >
-        {movimientos.length === 0 ? (
+        {!abierto ? (
+          <p className="py-4 text-center text-sm text-slate-500">
+            La caja de hoy ya cerró: lo que salga o entre se anota desde mañana.
+          </p>
+        ) : movimientos.length === 0 ? (
           <p className="py-4 text-center text-sm text-slate-500">
             No hay retiros, ingresos ni gastos anotados en este turno.
           </p>

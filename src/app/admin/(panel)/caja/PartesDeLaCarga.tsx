@@ -174,17 +174,25 @@ export function LoFacturado({
   tipos,
 }: PropsDeCampos & { tipos: TipoControlado[] }) {
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div className="space-y-4">
       {tipos.map((tipo, i) => (
-        <Entrada
-          key={tipo.canalId}
-          id={`control-${i}-total`}
-          etiqueta={`Facturado en ${tipo.nombre}`}
-          prefijo="$"
-          inputMode="decimal"
-          error={errors.controles?.[i]?.total?.message}
-          {...registro(`controles.${i}.total`)}
-        />
+        <div key={tipo.canalId} className="grid items-start gap-4 sm:grid-cols-[1.4fr_1fr]">
+          <Entrada
+            id={`control-${i}-total`}
+            etiqueta={`Facturado en ${tipo.nombre}`}
+            prefijo="$"
+            inputMode="decimal"
+            error={errors.controles?.[i]?.total?.message}
+            {...registro(`controles.${i}.total`)}
+          />
+          <Entrada
+            id={`control-${i}-cantidad`}
+            etiqueta={`Ventas en ${tipo.nombre} (opcional)`}
+            inputMode="numeric"
+            error={errors.controles?.[i]?.cantidad?.message}
+            {...registro(`controles.${i}.cantidad`)}
+          />
+        </div>
       ))}
     </div>
   );

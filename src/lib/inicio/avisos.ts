@@ -65,7 +65,7 @@ function deCierres({ cantidad, desde }: ConFecha, detalle?: string): Aviso[] {
   const que = enPlural(cantidad, 'cierre', 'cierres');
   return [
     {
-      texto: `Hay ${cantidad} ${que} con diferencia sin revisar.`,
+      texto: `Hay ${cantidad} ${que} con diferencia en los últimos 7 días.`,
       enlace: `/admin/caja/control?estado=con_diferencia&desde=${desde}`,
       detalle: detalle ?? elMasViejo(desde),
       accion: 'Revisar cierre',

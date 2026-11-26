@@ -11,7 +11,8 @@ export const AYUDAS_DE_CAJA: Partial<Record<ClaveDeAyuda, Ayuda>> = {
         titulo: 'Durante el turno',
         puntos: [
           'En Mis cierres, arriba, está el Turno abierto con tres botones: Retiro (monto y quién retiró), Ingreso (plata que se mete en la caja, como el cambio) y Gasto con la caja (monto, qué se pagó y la categoría).',
-          'Anotalo en el momento: todo viene cargado cuando hacés el cierre. Si te equivocaste, tocá Anular y escribí el motivo.',
+          'Anotalo en el momento: todo viene cargado cuando hacés el cierre. Si te equivocaste, tocá Anular y escribí el motivo: lo anula quien lo anotó o el admin.',
+          'Cuando la caja de hoy ya cerró no se anota nada: los botones no aparecen.',
           'Un gasto con la caja lleva su categoría y aparece enseguida en Gastos. El retiro y el ingreso quedan solo en la caja.',
         ],
       },
@@ -20,7 +21,7 @@ export const AYUDAS_DE_CAJA: Partial<Record<ClaveDeAyuda, Ayuda>> = {
         puntos: [
           'Fondo inicial: la plata con la que arrancó la caja. Viene escrito con lo que quedó en el último cierre; si ese no es de ayer, un aviso dice de qué día viene.',
           'Efectivo contado: los billetes y monedas que hay al cerrar, contando el fondo.',
-          'Lo cobrado con tarjeta de crédito, de débito, QR y transferencia, según los comprobantes del día. Cada medio arranca en 0: uno sin ventas se deja así.',
+          'Lo cobrado con tarjeta de crédito, de débito, QR y transferencia, según los comprobantes del turno. Cada medio arranca en 0: uno sin ventas se deja así.',
           'Queda en la caja: con cuánto se deja la caja para el turno siguiente. Se va anotando sola con el efectivo contado. Si la cambiás, un cartel dice qué quiere decir: más que lo contado es que hubo un ingreso; menos, que retiraste plata o pagaste algo. Se guarda igual.',
           'Los montos se escriben solo con números: los puntos de miles se ponen solos.',
           'A la derecha, el resumen va sumando lo que cargás: lo contado en la caja, lo de los otros medios, lo que entró, lo que salió y lo que queda para el turno siguiente. Abajo está Guardar cierre.',
@@ -39,7 +40,7 @@ export const AYUDAS_DE_CAJA: Partial<Record<ClaveDeAyuda, Ayuda>> = {
         titulo: 'Tipos de venta y comentario',
         puntos: [
           'Si el local controla algún tipo de venta (por ejemplo PedidosYa), escribís cuánto facturó ese tipo en el turno, y si querés cuántas ventas. Cada uno arranca en 0: si no facturó, se deja así. El sistema lo compara con lo que se cargó en Vender.',
-          'El comentario es opcional y se escribe antes de guardar: sirve para explicar una diferencia. Después no se cambia.',
+          'El comentario es opcional y se escribe antes de guardar: sirve para explicar una diferencia. Después solo lo cambia el admin, al editar el cierre.',
         ],
       },
       {
@@ -57,7 +58,7 @@ export const AYUDAS_DE_CAJA: Partial<Record<ClaveDeAyuda, Ayuda>> = {
         titulo: 'Después de guardar',
         puntos: [
           'Ves el resultado enseguida: Cierra si lo que contaste coincide con las ventas del turno, o Con diferencia si no.',
-          'En Mis cierres ves los que cargaste vos, con su estado. Los de otros no se ven.',
+          'En Mis cierres ves los que cargaste vos, con su estado: hasta los últimos 60. Los de otros no se ven.',
           'Si después se edita o se anula una venta de ese turno, el resultado se vuelve a calcular y puede cambiar.',
         ],
       },
@@ -83,7 +84,7 @@ export const AYUDAS_DE_CAJA: Partial<Record<ClaveDeAyuda, Ayuda>> = {
         puntos: [
           'Filtrá por período (Hoy, Semana, Mes o Personalizado), persona y estado.',
           'Los turnos pendientes aparecen en un bloque rojo, cada uno con su botón Cargar cierre. El estado Pendiente los lista.',
-          'Cada cierre dice su turno, Mediodía o Noche, y la diferencia de cada medio.',
+          'Cada cierre dice la fecha, el turno, quién lo cerró, con cuánto inició la caja (Inició con), con cuánto quedó (Cerró con), los Retiros, la diferencia de cada medio y el estado.',
           'Fondo distinto avisa que la caja arrancó con otro monto del que quedó en el cierre anterior: puede tapar un faltante. El detalle dice cuánto.',
           'Desde Cargar cierre, el botón Volver a cierres te trae de vuelta con los mismos filtros.',
         ],
@@ -91,7 +92,7 @@ export const AYUDAS_DE_CAJA: Partial<Record<ClaveDeAyuda, Ayuda>> = {
       {
         titulo: 'Turno abierto',
         puntos: [
-          'Retiro, Ingreso y Gasto con la caja anotan lo que sale o entra de la caja en el momento, con el mismo formulario que usa Caja. Anular pide un motivo.',
+          'Retiro, Ingreso y Gasto con la caja anotan lo que sale o entra de la caja en el momento, con el mismo formulario que usa Caja. Anular pide un motivo. Cuando la caja de hoy ya cerró, los botones no aparecen.',
           'Lo anotado viene cargado cuando se hace el cierre del turno. Si algo se anotó y se sacó al cerrar, el detalle del cierre lo muestra: Se anotó y se sacó.',
         ],
       },

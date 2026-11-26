@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
-import { Calculator, CheckCircle2, History, LogOut, UserRound } from 'lucide-react';
-import { Boton, BotonEnlace } from '@/components/bento/Botones';
+import { Calculator, CheckCircle2, LogOut, UserRound } from 'lucide-react';
+import { BotonDeVuelta } from '@/components/bento/BotonDeVuelta';
+import { Boton } from '@/components/bento/Botones';
 import { Escena } from '@/components/bento/Escena';
 import { Aviso } from '@/components/bento/Pildoras';
 import { exigirPaginaYLeer } from '@/lib/acceso/servidor';
@@ -83,12 +84,11 @@ export default async function CargarCierre({ searchParams }: { searchParams: Par
       icono={Calculator}
       acciones={
         <>
-          <BotonEnlace
+          <BotonDeVuelta
             href={estado === 'admin' ? '/admin/caja/control' : '/admin/caja/mis-cierres'}
-            icono={History}
           >
             Volver a cierres
-          </BotonEnlace>
+          </BotonDeVuelta>
           <CambiarDePersona />
         </>
       }

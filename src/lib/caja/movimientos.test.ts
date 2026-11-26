@@ -70,6 +70,7 @@ const anotados: MovimientoDelTurno[] = [
     categoria: null,
     persona: 'Santiago',
     hora: '2026-11-21T17:05:00Z',
+    puedeAnular: true,
   },
   {
     id: 'i1',
@@ -80,6 +81,7 @@ const anotados: MovimientoDelTurno[] = [
     categoria: null,
     persona: 'Juan',
     hora: '2026-11-21T15:00:00Z',
+    puedeAnular: true,
   },
   {
     id: 'g1',
@@ -90,6 +92,7 @@ const anotados: MovimientoDelTurno[] = [
     categoria: 'Insumos',
     persona: 'Juan',
     hora: '2026-11-21T18:30:00Z',
+    puedeAnular: true,
   },
 ];
 
@@ -139,6 +142,7 @@ describe('movimientoDeLaBase', () => {
       categoria: 'Insumos',
       persona: 'Juan',
       hora: '2026-11-21T18:30:00Z',
+      puede_anular: true,
     };
     expect(movimientoDeLaBase(fila)).toEqual(anotados[2]);
   });

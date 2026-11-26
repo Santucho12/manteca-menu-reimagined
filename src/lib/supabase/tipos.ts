@@ -2274,6 +2274,7 @@ export type Database = {
           id: string
           monto_centavos: number
           persona: string
+          puede_anular: boolean
           tipo: string
         }[]
       }
