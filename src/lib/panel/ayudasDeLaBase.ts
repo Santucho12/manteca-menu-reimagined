@@ -94,8 +94,10 @@ export const AYUDAS_DE_LA_BASE: Partial<Record<ClaveDeAyuda, Ayuda>> = {
         puntos: [
           'Arriba, el total pagado en el mes y del año, y lo por pagar. Los totales no cuentan los gastos anulados; un proveedor sin gastos los muestra en cero.',
           'Contacto tiene el teléfono, la ubicación y las observaciones. Cargado por dice quién lo dio de alta y cuándo.',
-          'Lo pagado este año son sus gastos, del más nuevo al más viejo: tocá uno para verlo en Gastos. La mercadería cargada con lo que vino dice Con detalle.',
-          'Armar pedido arma lo que le pedís y lo deja en Pedidos sin recibir, con Mandar por WhatsApp. Cuando llega, Recibir abre la carga con lo pedido, para corregir lo que vino de verdad.',
+          'Lo que le debés lista lo anotado sin pagar, con su vencimiento. Tocá uno para anotar el pago en Gastos; lo de más de 30 días aparece allá cuando se acerque.',
+          'Lo pagado este año son sus gastos, del más nuevo al más viejo, de a 25: tocá uno para verlo en Gastos. El número cuenta lo no anulado; lo anulado se ve tachado. La mercadería cargada con lo que vino dice Con detalle.',
+          'Armar pedido arma lo que le pedís y te muestra un Total estimado con el último precio de cada artículo (o el de referencia); ese total no va al proveedor. Queda en Pedidos sin recibir, con Mandar por WhatsApp y Copiar, que sirve aunque no tenga teléfono.',
+          'Cambiar abre el pedido con lo que tenía: al guardar, el anterior queda anulado y se guarda el nuevo, con la fecha del original. Si ya lo habías mandado, mandalo de nuevo. Cuando llega, Recibir abre la carga con lo pedido, para corregir lo que vino de verdad.',
         ],
       },
       {
@@ -120,6 +122,7 @@ export const AYUDAS_DE_LA_BASE: Partial<Record<ClaveDeAyuda, Ayuda>> = {
         titulo: 'Desactivados',
         puntos: [
           'Un proveedor no se borra: se desactiva y conserva sus gastos. Desactivado, no se ofrece al cargar un gasto nuevo.',
+          'Desactivado no se le puede pedir, sumarle cosas ni recibir ni cambiar sus pedidos; sí anularlos. Si tiene pedidos sin recibir, la ficha te avisa antes de desactivarlo.',
           'Si tiene gastos fijos activos, te avisa: sus pagos siguen apareciendo por pagar hasta que los pauses aparte, en Gastos.',
           'Con Ver desactivados los ves, y desde su ficha lo podés reactivar.',
         ],

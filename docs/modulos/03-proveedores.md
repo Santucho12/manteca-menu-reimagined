@@ -46,8 +46,18 @@ Solo Admin. Caja no entra a este módulo.
   recibir», el más viejo primero, con «Mandar por WhatsApp» (el chat con el pedido escrito; sin
   teléfono no aparece), «Recibir» (abre Cargar con lo que vino, en Gastos, con lo pedido, para
   corregir lo que llegó de verdad) y «Anular pedido».
-- «Lo pagado este año» son sus gastos: la mercadería cargada con lo que vino dice «Con
-  detalle» (pedido 118).
+- «Lo pagado este año» son sus gastos, de a 25 con paginado; el contador no cuenta lo anulado,
+  que se ve tachado (pedido 124). La mercadería cargada con lo que vino dice «Con detalle»
+  (pedido 118).
+- **Lo que le debés** (pedido 124): lo anotado a ese proveedor sin pagar, con su vencimiento. Lo
+  vencido o de los próximos 30 días lleva a Gastos con el pago abierto.
+- Al armar un pedido se ve un **total estimado** (último precio pagado o referencia, y cuántos
+  artículos no tienen precio); no va en el mensaje. Cada pedido se puede **Cambiar** (se anula
+  el anterior y se crea el nuevo en un paso, con la fecha del original) y **Copiar** (el mismo
+  texto del WhatsApp, sirve sin teléfono) (pedido 124).
+- **Desactivado** (pedido 124) no ofrece armar pedido, sumar lo que se le compra, ni recibir o
+  cambiar sus pedidos (anularlos sí). Antes de desactivarlo, la ficha avisa los pedidos sin
+  recibir.
 - **Qué le comprás** (pedidos 114 y 116): cada insumo de Materia prima en la forma de compra que
   le vende, con su precio. «Agregar» suma varios de una vez; tocar uno abre su precio de
   referencia, que se cambia, y «Desactivar» lo deja como «Ya no se le compra»: no se ofrece al

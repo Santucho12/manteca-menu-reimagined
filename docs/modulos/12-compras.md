@@ -170,3 +170,12 @@ adjuntar la foto de la factura, y el costo de lo vendido calculado con stock.
 - Pantallas: `src/app/admin/(panel)/gastos/mercaderia/` (el formulario con detalle y sus
   acciones), `gastos/[id]/que-vino`, `gastos/compra/[id]` (lleva a donde se ve la compra) y
   `proveedores/[id]/pedido`. Se borró `src/app/admin/(panel)/compras/` y su lugar en la barra.
+
+## Cambiar un pedido (pedido 124)
+
+- Un pedido sin recibir se puede cambiar: el anterior queda anulado con el motivo «Se cambió el
+  pedido» y se crea el nuevo en la misma transacción, con la fecha de creación del original, así
+  el aviso de pedido atrasado no vuelve a empezar. Nada se borra.
+- Base: `supabase/migrations/20261126120000_cambiar_pedido.sql`, función
+  `compras_cambiar_pedido(datos)` (solo admin; `PU306` si el pedido no está pendiente o es de otro
+  proveedor; las demás reglas, las de `compras_pedir`; la clave evita duplicar).
