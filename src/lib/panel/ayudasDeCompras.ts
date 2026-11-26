@@ -26,7 +26,7 @@ export const AYUDAS_DE_COMPRAS: Partial<Record<ClaveDeAyuda, Ayuda>> = {
         ],
       },
       {
-        titulo: 'Ajustes',
+        titulo: 'Márgenes y agregados',
         puntos: [
           'Margen objetivo: da el Precio sugerido, redondeado hacia arriba a $100. Margen mínimo: debajo de este el producto se marca y avisa en Inicio.',
           'Cuánto es cada forma de venta (la docena, 12; el cuarto, 250 g) sale del Menú, de Cómo se vende en su categoría. Si la cambiás ahí, el costo la sigue al momento.',
@@ -38,36 +38,60 @@ export const AYUDAS_DE_COMPRAS: Partial<Record<ClaveDeAyuda, Ayuda>> = {
   'materia-prima': {
     titulo: 'Cómo funciona Materia prima',
     introduccion:
-      'Acá tenés los insumos que usás y lo que cuesta cada uno hoy. Con eso se calcula después cuánto te cuesta cada producto.',
+      'Acá tenés los insumos que usás, cómo se compra cada uno y lo que cuesta hoy. Con eso Costos calcula cuánto te cuesta cada producto.',
     temas: [
       {
         titulo: 'La lista',
         puntos: [
-          'Muestra el nombre, en qué se mide y el costo de hoy. Va de a 25 por página.',
+          'Muestra cada insumo, En qué se mide, el Costo hoy, De dónde sale y En recetas: en cuántas recetas está. Va de a 25 por página.',
           'Lo que se mide en gramos se muestra por kilo, y lo que se mide en mililitros, por litro: se lee mejor que por gramo.',
-          'De dónde sale el costo dice si viene del Precio de referencia o de la última compra. Sin precio, todavía no tiene costo.',
-          'En Buscar por nombre escribí parte del nombre y apretá Buscar.',
+          'De dónde sale dice Compra del 12/11, en verde, si viene de la última compra; Precio de referencia, en gris, si todavía no se compró; o Sin precio, en rojo: ese insumo no tiene costo y Costos lo avisa en los productos que lo usan.',
+          'Buscar por nombre filtra la lista mientras escribís. En Todos los proveedores elegí uno para ver solo lo que le comprás.',
+          'Ver desactivados muestra los que ya no usás, y Ver activos vuelve.',
+        ],
+      },
+      {
+        titulo: 'Lo que cuesta hoy',
+        puntos: [
+          'Es el precio de la última compra cargada con lo que vino, en Gastos, de cualquier proveedor y forma de compra: si la bolsa de 25 kg salió $32.000, el kilo cuesta $1.280.',
+          'Si todavía no se compró, vale el Precio de referencia que cambiaste por última vez, de cualquier proveedor.',
+          'Si anulás esa compra o le sacás lo que vino, vuelve solo el precio anterior.',
+          'No se guarda: se calcula cada vez, así que Costos lo toma al momento.',
         ],
       },
       {
         titulo: 'Cargar un insumo',
         puntos: [
-          'Va el nombre y En qué se mide: gramos, mililitros o unidades. Es como se cuenta en una receta.',
+          'Va en dos pasos. Primero el insumo: el nombre, En qué se mide en las recetas (gramos, mililitros o unidades) y, si querés, Observaciones. Tocá Cargar y seguir.',
           'Si ya hay uno con el mismo nombre, el sistema te avisa y te deja seguir.',
+          'Después, cómo se compra: podés cargar varias formas de compra de una vez. Saltar por ahora te lleva a su ficha, pero sin forma de compra no tiene precio.',
         ],
       },
       {
-        titulo: 'Las formas de compra',
+        titulo: 'Cómo se compra',
         puntos: [
-          'Un insumo se compra de distintas formas y a distintos proveedores: la bolsa de 25 kg a uno y la de 50 kg a otro.',
-          'Cuánto trae se escribe en la unidad del insumo: una bolsa de 25 kg trae 25.000 gramos.',
-          'El Precio de referencia es lo que sale, cargado a mano. Vale el de la forma que cambiaste por última vez.',
+          'Cada forma de compra es cómo llega: la bolsa de 25 kg, el maple de 30. Cuánto trae va en la unidad del insumo (25.000 gramos), y abajo te dice Son 25 kg.',
+          'Si cargás una casi igual a otra que ya tiene, el sistema te avisa.',
+          'Quién la vende y a cuánto no se carga acá: se suma en la ficha de cada proveedor, en Qué le comprás. Una forma sin nadie dice Ningún proveedor: sumalo desde Proveedores.',
+          'En la ficha, cada forma muestra a cada proveedor con su precio: De la compra del 12/11, en verde, o Precio de referencia, en gris.',
+          'Se suman con Agregar, en su bloque, o desde Editar del insumo. Tocá una para cambiarla. En Editar, el tacho la quita sin borrarla: lo que ya se compró queda como estaba, y Volver a usar la trae de nuevo.',
+        ],
+      },
+      {
+        titulo: 'La ficha',
+        puntos: [
+          'Arriba, el Costo hoy, cuántas formas de compra activas tiene y en cuántas recetas está.',
+          'Últimas compras: de quién, cuántas y a cuánto cada una. Tocá una para ver su gasto.',
+          'Recetas que lo usan: cada producto, con su receta o con la receta propia de una presentación.',
+          'Cada lista muestra hasta 3; con más, Ver todas las abre y Ver menos las cierra.',
         ],
       },
       {
         titulo: 'Desactivados',
         puntos: [
-          'Un insumo o una forma de compra no se borran: se desactivan. Una forma desactivada no cuenta para el costo.',
+          'Un insumo no se borra: se desactiva desde su ficha. Desactivado, no se elige en una receta nueva ni al cargar una compra; las recetas que ya lo tenían lo siguen usando y lo muestran marcado.',
+          'En qué se mide no se cambia si el insumo ya está en una receta o en una compra: cambiaría todas sus cantidades.',
+          'Una forma de compra quitada deja de dar su Precio de referencia, pero si la última compra fue de esa forma, sigue marcando el costo.',
           'Con Ver desactivados los ves, y desde su ficha los podés reactivar.',
         ],
       },

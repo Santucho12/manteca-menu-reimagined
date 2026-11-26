@@ -74,13 +74,14 @@ export const AYUDAS_DE_LA_BASE: Partial<Record<ClaveDeAyuda, Ayuda>> = {
   proveedores: {
     titulo: 'Cómo funciona Proveedores',
     introduccion:
-      'Acá tenés a quién le comprás, cómo contactarlo y cuánto le pagaste. Lo pagado sale de los gastos que le cargaste a cada uno.',
+      'Acá tenés a quién le comprás, qué le comprás y a cuánto, cómo contactarlo y cuánto le pagaste. Lo pagado sale de los gastos que le cargaste a cada uno.',
     temas: [
       {
         titulo: 'La lista',
         puntos: [
-          'Muestra el nombre, qué le comprás, el teléfono y lo pagado en el mes. Va de a 25 por página.',
-          'En Buscar por nombre escribí parte del nombre y apretá Buscar.',
+          'Muestra el nombre, qué le comprás, el teléfono, lo pagado en el mes y lo por pagar. Va de a 25 por página.',
+          'Qué le comprás son los insumos de Materia prima que le sumaste; si todavía no tiene ninguno, el texto que se había escrito antes.',
+          'Buscar por nombre filtra la lista mientras escribís. En Toda la materia prima elegí un insumo para ver a quiénes se lo comprás.',
           'Pagado este mes suma los gastos cargados a ese proveedor del 1 del mes hasta hoy, sin los anulados.',
           'Por pagar suma lo anotado a ese proveedor que todavía no se pagó. Desactivarlo no lo cancela: sigue en Próximos pagos.',
           'El botón verde abre el chat de WhatsApp con el proveedor: no arma ningún pedido. Si no tiene teléfono, no aparece.',
@@ -89,10 +90,19 @@ export const AYUDAS_DE_LA_BASE: Partial<Record<ClaveDeAyuda, Ayuda>> = {
       {
         titulo: 'La ficha',
         puntos: [
-          'Tiene sus datos de contacto, el total pagado en el mes y del año, y los gastos del año, del más nuevo al más viejo.',
-          'Los totales no cuentan los gastos anulados. Un proveedor sin gastos muestra los totales en cero.',
+          'Arriba, el total pagado en el mes y del año, y lo por pagar. Los totales no cuentan los gastos anulados; un proveedor sin gastos los muestra en cero.',
+          'Contacto tiene el teléfono, la ubicación y las observaciones. Cargado por dice quién lo dio de alta y cuándo.',
+          'Lo pagado este año son sus gastos, del más nuevo al más viejo: tocá uno para verlo en Gastos. La mercadería cargada con lo que vino dice Con detalle.',
           'Armar pedido arma lo que le pedís y lo deja en Pedidos sin recibir, con Mandar por WhatsApp. Cuando llega, Recibir abre la carga con lo pedido, para corregir lo que vino de verdad.',
-          'Cargado por dice quién lo dio de alta y cuándo.',
+        ],
+      },
+      {
+        titulo: 'Qué le comprás',
+        puntos: [
+          'Cada insumo de Materia prima en la forma de compra que te vende, como la bolsa de 25 kg, con su precio. Con Agregar sumás varios de una vez.',
+          'El Precio de referencia es lo que te cobra hoy, si lo sabés: con eso ya se calcula el costo de las recetas. Vale hasta la primera compra; desde ahí se ve lo que le pagaste, con De la compra del 12/11, y la referencia queda guardada por si anulás esa compra.',
+          'Tocá uno para cambiar su precio, o desactivalo cuando ya no se lo comprás: dice Ya no se le compra, no se ofrece al cargarle una compra ni al armarle un pedido, y lo comprado queda como estaba.',
+          'Al cargarle una compra o armarle un pedido se ofrece solo lo que le comprás.',
         ],
       },
       {
@@ -101,6 +111,7 @@ export const AYUDAS_DE_LA_BASE: Partial<Record<ClaveDeAyuda, Ayuda>> = {
           'Solo el nombre es obligatorio. El alias, el CBU o el CUIT van en Observaciones.',
           'El teléfono escribilo con la característica (por ejemplo 11 2345 6789): se guarda solo con el 549 adelante, que es lo que pide WhatsApp. Con el 15 y sin característica no se acepta.',
           'Si ya hay uno con el mismo nombre, el sistema te avisa y te deja seguir.',
+          'Al cargarlo podés elegir qué le comprás, de lo que hay en Materia prima, con su precio si lo sabés; Agregar otra suma más. Es opcional: también se suma después, desde su ficha.',
         ],
       },
       {
