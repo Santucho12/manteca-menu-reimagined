@@ -128,15 +128,26 @@ function mejoresPorProveedor(precios: PrecioDeProveedor[]): PrecioDeProveedor[] 
   });
 }
 
-function diferenciaDe(insumo: InsumoAvisable, datos: DatosDeMateriaPrima, desde: string) {
-  const suyas = datos.uniones.filter((u) => u.insumoId === insumo.id);
-  const mejores = mejoresPorProveedor(suyas.flatMap((u) => precioDeHoy(u, datos.compras, desde)));
+/** Entre los precios de un mismo tamaño de envase, el mas caro contra el mas barato. */
+function brechaDe(precios: PrecioDeProveedor[]) {
+  const mejores = mejoresPorProveedor(precios);
   if (mejores.length < 2) return [];
   const [barato, caro] = [mejores[0]!, mejores.at(-1)!];
   const porcentaje = masCaro(caro, barato, DIFERENCIA_ENTRE_PROVEEDORES);
   if (porcentaje === null) return [];
-  const { id, nombre } = insumo;
-  return [{ id, nombre, caro: caro.proveedor, barato: barato.proveedor, porcentaje }];
+  return [{ caro: caro.proveedor, barato: barato.proveedor, porcentaje }];
+}
+
+// Solo envases del mismo tamaño: el grande casi siempre sale menos por kilo, y comparado con el
+// chico el aviso quedaria para siempre (Santiago, 2026-11-26). De cada insumo, la mayor brecha.
+function diferenciaDe(insumo: InsumoAvisable, datos: DatosDeMateriaPrima, desde: string) {
+  const suyas = datos.uniones.filter((u) => u.insumoId === insumo.id);
+  const precios = suyas.flatMap((u) => precioDeHoy(u, datos.compras, desde));
+  const tamanos = [...new Set(precios.map((p) => p.contenido))];
+  const [mayor] = tamanos
+    .flatMap((tamano) => brechaDe(precios.filter((p) => p.contenido === tamano)))
+    .sort((a, b) => b.porcentaje - a.porcentaje);
+  return mayor ? [{ id: insumo.id, nombre: insumo.nombre, ...mayor }] : [];
 }
 
 function diferencias(datos: DatosDeMateriaPrima, hoy: string): Diferencia[] {

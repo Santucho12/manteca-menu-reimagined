@@ -192,7 +192,7 @@ barra lo calcula con lo mismo que Inicio (`numerosDeMateriaPrima`). «En recetas
 | Sin precio | Insumos activos, en recetas, sin costo (`costo_de_insumos`) |
 | Suba | Insumos activos cuya última compra es de hoy o de los 6 días anteriores y sale 20 % o más por unidad de uso que la compra anterior, de cualquier proveedor |
 | Desactivado en uso | Insumos desactivados que siguen en recetas |
-| Más caro con un proveedor | Insumos activos con 25 % o más por unidad de uso entre dos proveedores: de cada uno, su mejor precio (lo último pagado por forma o, si no hay, la referencia), sin los de más de 60 días ni lo desactivado |
+| Más caro con un proveedor | Insumos activos con 25 % o más entre dos proveedores **en envases del mismo tamaño** (lo que trae la forma de compra): de cada uno, su mejor precio de ese tamaño (lo último pagado o, si no hay, la referencia), sin los de más de 60 días ni lo desactivado. Con varios tamaños vale la mayor diferencia. No compara tamaños distintos porque el grande casi siempre sale menos por kilo y el aviso quedaba para siempre (Santiago, 2026-11-26) |
 | Pedido sin recibir | Pedidos sin anular armados hace 5 días o más |
 
 Santiago pidió los umbrales más altos que los propuestos (2026-11-26). Son constantes de

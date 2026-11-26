@@ -23,7 +23,8 @@ Uno por tipo en «Para atender». Con un solo caso lo nombra y lleva a él.
 - Se compara por unidad de uso: precio de la forma dividido lo que trae.
 - Suba: la compra anterior puede ser de otro proveedor o presentación. Dos renglones de una
   misma compra no son «anterior».
-- Entre proveedores: de cada uno, su mejor precio actual (el de su última compra de cada forma o,
+- Entre proveedores, solo envases del mismo tamaño (cambio de Santiago al verlo con sus datos:
+  la bolsa grande contra el paquete chico avisaba siempre). Dentro de cada tamaño, de cada uno, su mejor precio actual (el de su última compra de cada forma o,
   si no hay, el de referencia), solo con uniones, formas y proveedores activos. Se descartan los
   precios de más de 60 días (la fecha de la compra o la del último cambio de la referencia).
 - Van al final de la lista, en rojo, en los grupos «Materia prima» y «Proveedores».

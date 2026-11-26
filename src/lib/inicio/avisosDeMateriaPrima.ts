@@ -70,7 +70,7 @@ function deDiferencias(casos: Diferencia[]): Aviso[] {
   if (!d) return [];
   if (casos.length === 1) {
     const texto = `${d.nombre} te sale ${d.porcentaje} % más con ${d.caro} que con ${d.barato}.`;
-    const detalle = 'Compará los precios en la ficha del insumo.';
+    const detalle = 'En el mismo tamaño de envase: compará los precios en la ficha del insumo.';
     return [{ texto, enlace: fichaDe(d.id), detalle, accion: 'Comparar precios' }];
   }
   const texto = `${casos.length} insumos tienen ${DIFERENCIA_ENTRE_PROVEEDORES} % o más de diferencia entre proveedores.`;
