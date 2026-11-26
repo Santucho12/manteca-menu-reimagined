@@ -2,6 +2,7 @@ import type { Cliente } from '../supabase/cliente';
 import { POR_PAGINA, cantidadDePaginas } from '../usuarios/presentacion';
 import { FILTRO_DE_CAJA } from './deCaja';
 import type { MedioDePago } from './esquemas';
+import { conLaMercaderia } from './mercaderia';
 import type { TipoDeGasto } from './pantalla';
 import type { Frecuencia } from './vencimientos';
 
@@ -20,6 +21,8 @@ export type FilaDeGasto = {
   proveedor: string | null;
   /** La frecuencia del fijo que lo cargó, o null si no lo cargó un fijo. */
   frecuencia: Frecuencia | null;
+  /** Trae lo que vino, él o lo por pagar que pagó (pedido 118). */
+  conDetalle: boolean;
 };
 /** Qué gastos leer: Pagados manda el mes; la ficha de un proveedor, el año y el proveedor. */
 export type ConsultaDeGastos = {
@@ -37,23 +40,26 @@ export type ListaDeGastos = {
   totalCentavos: number;
 };
 export type Opcion = { id: string; nombre: string; activo: boolean };
-export type OpcionDeCategoria = Opcion & { pide_proveedor: boolean };
+export type OpcionDeCategoria = Opcion & { pide_proveedor: boolean; es_mercaderia: boolean };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const COLUMNAS_DE_FILA =
   'id, fecha, monto_centavos, descripcion, medio_de_pago, anulado, recurrente_id, cierre_id, ' +
-  'turno, anotado_en_el_turno, ' +
+  'turno, anotado_en_el_turno, compra_id, ' +
   'categoria:categorias_de_gasto(nombre), proveedor:proveedores(nombre), ' +
-  'recurrente:gastos_recurrentes(frecuencia)';
+  'recurrente:gastos_recurrentes(frecuencia), pago:gastos_por_pagar(compra_id)';
 
-type FilaLeida = Omit<FilaDeGasto, 'categoria' | 'proveedor' | 'frecuencia'> & {
+type FilaLeida = Omit<FilaDeGasto, 'categoria' | 'proveedor' | 'frecuencia' | 'conDetalle'> & {
   categoria: { nombre: string } | null;
   proveedor: { nombre: string } | null;
   recurrente: { frecuencia: Frecuencia } | null;
+  compra_id: string | null;
+  pago: { compra_id: string | null } | null;
 };
 
-function aFilaDeGasto({ recurrente, ...fila }: FilaLeida): FilaDeGasto {
-  return { ...aplanar(fila), frecuencia: recurrente?.frecuencia ?? null };
+function aFilaDeGasto({ recurrente, compra_id, pago, ...fila }: FilaLeida): FilaDeGasto {
+  const conDetalle = Boolean(compra_id ?? pago?.compra_id);
+  return { ...aplanar(fila), frecuencia: recurrente?.frecuencia ?? null, conDetalle };
 }
 
 type ConNombres = Pick<FilaLeida, 'categoria' | 'proveedor'>;
@@ -113,8 +119,12 @@ async function contarGastos(cliente: Cliente, filtros: ConsultaDeGastos): Promis
 /** Una pagina de gastos del local, los ultimos primero, con el total sin anulados. */
 export async function listarGastos(
   cliente: Cliente,
-  filtros: ConsultaDeGastos,
+  pedidos: ConsultaDeGastos,
 ): Promise<ListaDeGastos> {
+  return paginaDeGastos(cliente, await conLaMercaderia(cliente, pedidos));
+}
+
+async function paginaDeGastos(cliente: Cliente, filtros: ConsultaDeGastos): Promise<ListaDeGastos> {
   const total = await contarGastos(cliente, filtros);
   const pagina = Math.min(filtros.pagina, cantidadDePaginas(total));
   const desde = (pagina - 1) * POR_PAGINA;
@@ -183,7 +193,7 @@ export async function opcionesDeGasto(
   const [categorias, proveedores] = await Promise.all([
     cliente
       .from('categorias_de_gasto')
-      .select('id, nombre, activo, pide_proveedor')
+      .select('id, nombre, activo, pide_proveedor, es_mercaderia')
       .eq('de_sistema', false)
       .order('nombre'),
     cliente.from('proveedores').select('id, nombre, activo').order('nombre').limit(1000),
@@ -273,66 +283,11 @@ export async function pagosDelRecurrente(
   return comprobar(respuesta, 'los pagos del fijo');
 }
 
-export type FilaDeCategoria = OpcionDeCategoria & { de_sistema: boolean };
-
-export async function listarCategorias(cliente: Cliente): Promise<FilaDeCategoria[]> {
-  const respuesta = await cliente
-    .from('categorias_de_gasto')
-    .select('id, nombre, activo, pide_proveedor, de_sistema')
-    .order('activo', { ascending: false })
-    .order('nombre');
-  return comprobar(respuesta, 'las categorias');
-}
-
-export type FilaParaClasificar = {
-  id: string;
-  fecha: string;
-  descripcion: string | null;
-  monto_centavos: number;
-};
-
-async function idDeSinClasificar(cliente: Cliente): Promise<string | null> {
-  const categoria = await cliente
-    .from('categorias_de_gasto')
-    .select('id')
-    .eq('de_sistema', true)
-    .maybeSingle();
-  return comprobar(categoria, 'la categoria sin clasificar')?.id ?? null;
-}
-
-/** Los gastos de caja que esperan categoría, de cualquier mes, el más viejo primero. */
-export async function paraClasificar(
-  cliente: Cliente,
-): Promise<{ categoriaId: string | null; gastos: FilaParaClasificar[] }> {
-  const categoriaId = await idDeSinClasificar(cliente);
-  if (!categoriaId) return { categoriaId, gastos: [] };
-  const respuesta = await cliente
-    .from('gastos')
-    .select('id, fecha, descripcion, monto_centavos')
-    .eq('categoria_id', categoriaId)
-    .eq('anulado', false)
-    .order('fecha')
-    .order('id')
-    .limit(100);
-  return { categoriaId, gastos: comprobar(respuesta, 'los gastos para clasificar') };
-}
-
-/** Cuantos gastos de caja esperan categoria, y la categoria del sistema donde estan. */
-export async function sinClasificar(
-  cliente: Cliente,
-): Promise<{ cantidad: number; categoriaId: string | null }> {
-  const categoria = await cliente
-    .from('categorias_de_gasto')
-    .select('id')
-    .eq('de_sistema', true)
-    .maybeSingle();
-  const categoriaId = comprobar(categoria, 'la categoria sin clasificar')?.id ?? null;
-  if (!categoriaId) return { cantidad: 0, categoriaId };
-  const { count, error } = await cliente
-    .from('gastos')
-    .select('id', { count: 'exact', head: true })
-    .eq('categoria_id', categoriaId)
-    .eq('anulado', false);
-  if (error) throw new Error(`No pudimos contar los gastos sin clasificar: ${error.message}`);
-  return { cantidad: count ?? 0, categoriaId };
-}
+// Las categorias y lo que espera categoria viven en categorias.ts.
+export {
+  listarCategorias,
+  paraClasificar,
+  sinClasificar,
+  type FilaDeCategoria,
+  type FilaParaClasificar,
+} from './categorias';

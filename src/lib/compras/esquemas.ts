@@ -51,6 +51,8 @@ export const esquemaPedido = z.object({
 export const esquemaAnularCompra = z.object({
   id: z.uuid(),
   motivo: z.string().trim().min(1, 'Escribí el motivo.').max(300, 'Usá hasta 300 caracteres.'),
+  // Sacar lo que vino deja el gasto (pedido 118); si no, se anula todo.
+  soloElDetalle: z.boolean().default(false),
 });
 
 export const esquemaDesdeGasto = z.object({

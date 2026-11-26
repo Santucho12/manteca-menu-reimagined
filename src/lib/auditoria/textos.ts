@@ -1,3 +1,4 @@
+import { enlaceDeLaCompra } from '../compras/destino';
 import { fechaParaMostrar } from '../gastos/pantalla';
 import { formatearPesos } from '../plata';
 import { ACCIONES, CAMPOS, DATOS, DE_PERSONA, OCULTAS, VALORES } from './diccionario';
@@ -134,10 +135,11 @@ const RUTAS: Record<string, (registro: RegistroDeAuditoria) => string | null> = 
   gastos_por_pagar: () => '/admin/gastos',
   proveedores: (r) => `/admin/proveedores/${r.registro_id}`,
   insumos: (r) => `/admin/materia-prima/${r.registro_id}`,
-  compras: (r) => `/admin/compras/${r.registro_id}`,
+  // Sin la sección Compras (pedido 118): la compra tiene su dirección dentro de Gastos.
+  compras: (r) => enlaceDeLaCompra(r.registro_id),
   renglones_de_compra: (r) => {
     const compra = deFila(r, 'compra_id');
-    return compra ? `/admin/compras/${compra}` : '/admin/compras';
+    return compra ? enlaceDeLaCompra(compra) : '/admin/gastos';
   },
   recetas: (r) => {
     const producto = deFila(r, 'producto_id');

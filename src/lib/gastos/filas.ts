@@ -39,10 +39,13 @@ export function marcasDelGasto(gasto: {
   fecha?: string | null;
   anotado_en_el_turno?: boolean;
   anulado: boolean;
+  /** Trae lo que vino: una compra de mercadería con su detalle (pedido 118). */
+  conDetalle?: boolean;
 }): string[] {
   const marcas = [
     gasto.frecuencia ? `Fijo · ${nombreDeFrecuencia(gasto.frecuencia)}` : null,
     marcaDeCaja(gasto),
+    gasto.conDetalle ? 'Con detalle' : null,
     gasto.anulado ? 'Anulado' : null,
   ];
   return marcas.filter((marca): marca is string => marca !== null);

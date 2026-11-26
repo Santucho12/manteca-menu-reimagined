@@ -1,5 +1,6 @@
 import type { Cliente } from '../supabase/cliente';
 import { FILTRO_DE_CAJA } from './deCaja';
+import { conLaMercaderia } from './mercaderia';
 import {
   agruparPorCategoria,
   type GastoParaAgrupar,
@@ -7,7 +8,12 @@ import {
 } from './porCategoria';
 import type { TipoDeGasto } from './pantalla';
 
-type Rango = { desde: string; hasta: string; tipo: TipoDeGasto | null };
+type Rango = {
+  desde: string;
+  hasta: string;
+  tipo: TipoDeGasto | null;
+  categoriaId?: string | null;
+};
 type Leido = Omit<GastoParaAgrupar, 'categoria'> & { categoria: { nombre: string } | null };
 
 const POR_LECTURA = 1000;
@@ -23,6 +29,8 @@ function lectura(cliente: Cliente, rango: Rango, desde: number) {
     .lte('fecha', rango.hasta);
   if (rango.tipo === 'fijos') consulta = consulta.not('recurrente_id', 'is', null);
   if (rango.tipo === 'caja') consulta = consulta.or(FILTRO_DE_CAJA);
+  // «Solo la mercadería» llega como la categoría marcada (conLaMercaderia).
+  if (rango.categoriaId) consulta = consulta.eq('categoria_id', rango.categoriaId);
   return consulta.order('id').range(desde, desde + POR_LECTURA - 1);
 }
 
@@ -40,7 +48,8 @@ async function gastosDelRango(cliente: Cliente, rango: Rango): Promise<GastoPara
 /** Una tarjeta por categoria con los gastos sin anular del rango; no mira la categoria elegida. */
 export async function resumenPorCategoria(
   cliente: Cliente,
-  rango: Rango,
+  { desde, hasta, tipo }: Rango,
 ): Promise<ResumenDeCategoria[]> {
+  const rango = await conLaMercaderia(cliente, { desde, hasta, tipo, categoriaId: null });
   return agruparPorCategoria(await gastosDelRango(cliente, rango));
 }

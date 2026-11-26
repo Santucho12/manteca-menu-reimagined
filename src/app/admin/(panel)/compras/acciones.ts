@@ -38,7 +38,11 @@ export async function compraDesdeGastoDesdeElPanel(datos: unknown) {
 }
 
 export async function anularCompraDesdeElPanel(datos: unknown) {
-  return ejecutarAccion('admin', esquemaAnularCompra, datos, ({ cliente }, { id, motivo }) =>
-    anularCompra(cliente, id, motivo),
+  return ejecutarAccion(
+    'admin',
+    esquemaAnularCompra,
+    datos,
+    ({ cliente }, { id, motivo, soloElDetalle }) =>
+      anularCompra(cliente, id, motivo, soloElDetalle),
   );
 }

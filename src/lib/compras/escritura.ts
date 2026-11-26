@@ -23,9 +23,9 @@ export const MENSAJES_DE_COMPRAS: Record<string, string> = {
   PU308: 'Esa compra ya no está disponible. Recargá la página.',
   PU309: 'Escribí el motivo.',
   PU310: 'Cada artículo lleva una cantidad.',
-  PU312: 'Ese gasto ya no está para clasificar. Recargá la página.',
+  PU312: 'Ese gasto ya tiene lo que vino o no es de Mercadería. Recargá la página.',
+  PC306: 'Un gasto de la caja se anula desde Caja. Acá podés sacarle lo que vino.',
   PG207: 'El efectivo de la caja sale por el cierre del día: elegí otro medio.',
-  PG210: 'Lo por pagar de esta compra ya se pagó: anulá primero el pago, en Gastos.',
 };
 const GENERICO = 'No pudimos guardarla. Revisá los datos e intentá de nuevo.';
 const mensajeDe = (error: { code?: string | null }) =>
@@ -56,11 +56,17 @@ export async function compraDesdeGasto(cliente: Cliente, datos: DatosDesdeGasto,
   return resultadoDe(await cliente.rpc('compras_desde_gasto', { datos: datosDeLaBase }));
 }
 
+/** Anula todo (el gasto, lo por pagar y su pago) o, con soloElDetalle, saca lo que vino y deja el gasto. */
 export async function anularCompra(
   cliente: Cliente,
   id: string,
   motivo: string,
+  soloElDetalle = false,
 ): Promise<Resultado> {
-  const { error } = await cliente.rpc('compras_anular', { la_compra: id, motivo });
+  const { error } = await cliente.rpc('compras_anular', {
+    la_compra: id,
+    motivo,
+    solo_el_detalle: soloElDetalle,
+  });
   return error ? fallo(mensajeDe(error)) : exito(undefined);
 }

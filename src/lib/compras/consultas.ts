@@ -1,4 +1,5 @@
 import type { Cliente } from '../supabase/cliente';
+import { sePuedeDetallar } from './detallable';
 import type { FiltrosDeCompras } from './pantalla';
 
 export {
@@ -49,7 +50,7 @@ type CompraDeLaBase = {
   renglones_de_compra: { count: number }[];
   gastos_por_pagar: { vencimiento: string } | null;
 };
-type DetalleDeLaBase = {
+export type DetalleDeLaBase = {
   forma_de_compra_id: string;
   cantidad_pedida: number | null;
   cantidad: number;
@@ -118,7 +119,7 @@ export async function listarCompras(
   return (data as unknown as CompraDeLaBase[]).map(filaDe);
 }
 
-const renglonDe = (r: DetalleDeLaBase): RenglonDeLaCompra => ({
+export const renglonDe = (r: DetalleDeLaBase): RenglonDeLaCompra => ({
   formaId: r.forma_de_compra_id,
   insumo: r.formas_de_compra?.insumos?.nombre ?? '',
   comoSeCompra: r.formas_de_compra?.como_se_compra ?? '',
@@ -176,19 +177,26 @@ type GastoDeLaBase = {
   fecha: string;
   monto_centavos: number;
   descripcion: string | null;
-  cierre_id: string | null;
   compra_id: string | null;
   anulado: boolean;
-  categorias_de_gasto: { de_sistema: boolean } | null;
+  categorias_de_gasto: { de_sistema: boolean; es_mercaderia: boolean } | null;
+  pago: { compra_id: string | null } | null;
 };
 
 const COLUMNAS_DEL_GASTO =
-  'id, fecha, monto_centavos, descripcion, cierre_id, compra_id, anulado, categorias_de_gasto(de_sistema)';
+  'id, fecha, monto_centavos, descripcion, compra_id, anulado, ' +
+  'categorias_de_gasto(de_sistema, es_mercaderia), pago:gastos_por_pagar(compra_id)';
 
-const estaParaClasificar = (g: GastoDeLaBase) =>
-  Boolean(g.cierre_id && !g.compra_id && !g.anulado && g.categorias_de_gasto?.de_sistema);
+const sePuedeDetallarElGasto = (g: GastoDeLaBase) =>
+  sePuedeDetallar({
+    anulado: g.anulado,
+    compraId: g.compra_id,
+    esMercaderia: Boolean(g.categorias_de_gasto?.es_mercaderia),
+    sinClasificar: Boolean(g.categorias_de_gasto?.de_sistema),
+    pagoConDetalle: Boolean(g.pago?.compra_id),
+  });
 
-/** El gasto de caja sin clasificar sobre el que se arma una compra; si ya no lo esta, nada. */
+/** El gasto al que se le suma lo que vino (pedido 118); si ya no se puede, nada. */
 export async function gastoParaCompra(
   cliente: Cliente,
   id: string,
@@ -200,8 +208,8 @@ export async function gastoParaCompra(
     .eq('id', id)
     .maybeSingle();
   if (error) throw new Error(`No pudimos leer el gasto: ${error.message}`);
-  const gasto = data as GastoDeLaBase | null;
-  if (!gasto || !estaParaClasificar(gasto)) return null;
+  const gasto = data as unknown as GastoDeLaBase | null;
+  if (!gasto || !sePuedeDetallarElGasto(gasto)) return null;
   return {
     id: gasto.id,
     fecha: gasto.fecha,

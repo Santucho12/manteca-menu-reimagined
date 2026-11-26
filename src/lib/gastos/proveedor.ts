@@ -14,15 +14,15 @@ export function muestraProveedor(
   return categoriaId !== '' && categoriaId === inicial.categoriaId && inicial.proveedorId !== '';
 }
 
-// Una compra con detalle se carga en Compras: el gasto a mano no sabe que insumo trajo.
+// El gasto a mano no sabe que insumo trajo: con lo que vino, el precio de cada insumo se actualiza.
 const AVISO_DE_MERCADERIA =
-  'Cargada acá cuenta en el resultado, pero no cambia el precio de ningún insumo. Si querés que lo actualice, cargala en Compras.';
+  'Así cuenta en el resultado, pero no cambia el precio de ningún insumo. Para que lo cambie, cargala con lo que vino.';
 
-/** El aviso de la carga a mano de Mercaderia; en otra categoria, nada. */
+/** El aviso de la Mercaderia, reconocida por su marca y no por el nombre; en otra categoria, nada. */
 export function avisoDeMercaderia(
-  categorias: { id: string; nombre: string }[],
+  categorias: { id: string; es_mercaderia: boolean }[],
   categoriaId: string,
 ): string | null {
   const elegida = categorias.find((c) => c.id === categoriaId);
-  return elegida?.nombre === 'Mercadería' ? AVISO_DE_MERCADERIA : null;
+  return elegida?.es_mercaderia ? AVISO_DE_MERCADERIA : null;
 }

@@ -5,8 +5,12 @@ import type { FRECUENCIAS, MedioDePago } from './esquemas';
 import { esElMesDeHoy, mesDeLaUrl, rangoDelMes } from './meses';
 import { sumarMeses } from './vencimientos';
 
-/** Fijos: los que cargó un gasto fijo. Caja: los que vinieron de un cierre. */
-export type TipoDeGasto = 'fijos' | 'caja';
+/**
+ * Fijos: los que cargó un gasto fijo. Caja: los que vinieron de un cierre. Mercadería: los de la
+ * categoría marcada, que es donde se ven las compras (pedido 118).
+ */
+export type TipoDeGasto = 'fijos' | 'caja' | 'mercaderia';
+const TIPOS: TipoDeGasto[] = ['fijos', 'caja', 'mercaderia'];
 export type FiltrosDeGastos = {
   mes: string;
   desde: string;
@@ -43,7 +47,7 @@ export function mesDe(fecha: string): { desde: string; hasta: string } {
 
 const idDe = (texto: string | undefined) => (z.uuid().safeParse(texto).success ? texto! : null);
 const tipoDe = (texto: string | undefined): TipoDeGasto | null =>
-  texto === 'fijos' || texto === 'caja' ? texto : null;
+  TIPOS.find((tipo) => tipo === texto) ?? null;
 
 /** Los filtros de Pagados, leídos de la URL; sin mes, el de hoy en Argentina. */
 export function filtrosDeGastos(parametros: ParametrosDeGastos, hoy: string): FiltrosDeGastos {
