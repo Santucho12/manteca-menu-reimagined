@@ -46,7 +46,7 @@ describe('avisosDeInicio', () => {
       }),
     ).toMatchObject([
       {
-        texto: 'Hay 2 cierres con diferencia sin revisar.',
+        texto: 'Hay 2 cierres con diferencia en los últimos 7 días.',
         enlace: '/admin/caja/control?estado=con_diferencia&desde=2026-09-20',
       },
       {
@@ -94,7 +94,7 @@ describe('avisosDeInicio', () => {
       sinClasificar: { cantidad: 1, desde: '2026-10-01', categoriaId: 'sc' },
     });
     expect(avisos.map((a) => a.texto)).toEqual([
-      'Hay 1 cierre con diferencia sin revisar.',
+      'Hay 1 cierre con diferencia en los últimos 7 días.',
       'Hay 1 gasto sin clasificar.',
     ]);
   });

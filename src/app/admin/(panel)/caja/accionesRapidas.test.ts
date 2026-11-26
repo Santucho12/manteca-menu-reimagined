@@ -11,7 +11,7 @@ describe('el turno abierto', () => {
 
   it('ofrece anotar un retiro, un ingreso y un gasto con la caja', () => {
     for (const boton of ['Retiro', 'Ingreso', 'Gasto con la caja']) {
-      expect(turno).toContain(`>\n              ${boton}\n`);
+      expect(turno).toMatch(new RegExp(`>\\s+${boton}\\s+<`));
     }
   });
 
