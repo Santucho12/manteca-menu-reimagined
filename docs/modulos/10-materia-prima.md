@@ -72,6 +72,13 @@ anterior.
   le compra hoy a uno, en cualquier presentación (pedido 117). Los desactivados, solo si se
   pide.
 
+- «Sin precio en recetas» (pedido 120): solo los que se usan en una receta y no tienen precio.
+  Se llega desde el aviso de Inicio.
+
+### Avisos en Inicio (pedido 120)
+
+Los cinco avisos de Materia prima de «Para atender», con sus reglas, están en `09-inicio.md`.
+
 ### Nuevo insumo, en dos pasos (pedido 113)
 
 1. El insumo: nombre, en qué se mide en las recetas y observaciones. «Cargar y seguir».

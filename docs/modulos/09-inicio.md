@@ -35,6 +35,11 @@ donde se resuelve.
 | Ventas de hoy editadas después de cobrarlas (pedido 102) | Ventas |
 | Productos de hoy cobrados por debajo del precio del menú (pedido 104) | La venta, o Ventas si son varias |
 | Ventas de hoy de 5 veces o más el ticket promedio de los últimos 30 días (pedido 104) | La venta, o Ventas si son varias |
+| Insumos sin precio que se usan en recetas (pedido 120) | El insumo, o Materia prima en «Sin precio en recetas» |
+| Insumo que subió 20 % o más en su última compra (pedido 120) | El insumo, o Materia prima |
+| Insumos desactivados que siguen en recetas (pedido 120) | El insumo, o los desactivados |
+| El mismo insumo 25 % o más caro con un proveedor que con otro (pedido 120) | El insumo, o Materia prima |
+| Pedidos de 5 días o más sin recibir (pedido 120) | El proveedor, o Proveedores si son de varios |
 
 El aviso de Fudo («las ventas no se sincronizan») se sacó con el pedido 89: las ventas se cargan
 al cobrar.
@@ -42,7 +47,7 @@ al cobrar.
 - **La lista** (Santiago, 2026-11-21): renglones sin cajas, con el ícono de su sección en rojo; toda
   la fila es el enlace. En la tarjeta entran 5 avisos.
 - **Ver todos** abre una ventana con la lista entera, agrupada por sección (Caja, Gastos, Ventas de
-  hoy, Usuarios y Costos), con el detalle de cada aviso, su botón y una pastilla por sección para
+  hoy, Usuarios, Costos, Materia prima y Proveedores), con el detalle de cada aviso, su botón y una pastilla por sección para
   filtrar.
 - **El tacho** elimina un aviso por hoy, después de preguntar en la misma fila. En la ventana,
   «Eliminar todos por hoy» los saca a todos. Vale solo en ese equipo y hasta el día siguiente:
@@ -175,6 +180,24 @@ Construido el 2026-10-12 (pedido 33). Diseño en `docs/superpowers/specs/2026-10
 | Precios bajados a mano | Renglones de las ventas de hoy sin anular, con el precio cambiado a mano y más bajo que el que tiene hoy el menú para ese producto en esa forma; los cambiados para arriba (Pedidos Ya) no cuentan, y lo que ya no está en el menú no se compara (pedido 104) | La venta si es una sola; si no, `/admin/ventas` |
 | Ventas fuera de lo normal | Ventas de hoy sin anular de 5 veces o más el ticket promedio de los 30 días anteriores (`reporte_ventas_por_dia`, el cálculo de Reportes); con menos de 20 ventas en esos días no avisa (pedido 104) | La venta si es una sola; si no, `/admin/ventas` |
 
+### Avisos de Materia prima (pedido 120)
+
+Uno por tipo; con un solo caso lo nombra. Van al final de la lista y no suman números en el menú
+lateral. «En recetas» es una receta activa de un producto activo.
+
+| Aviso | Cuenta |
+|---|---|
+| Sin precio | Insumos activos, en recetas, sin costo (`costo_de_insumos`) |
+| Suba | Insumos activos cuya última compra es de hoy o de los 6 días anteriores y sale 20 % o más por unidad de uso que la compra anterior, de cualquier proveedor |
+| Desactivado en uso | Insumos desactivados que siguen en recetas |
+| Más caro con un proveedor | Insumos activos con 25 % o más por unidad de uso entre dos proveedores: de cada uno, su mejor precio (lo último pagado por forma o, si no hay, la referencia), sin los de más de 60 días ni lo desactivado |
+| Pedido sin recibir | Pedidos sin anular armados hace 5 días o más |
+
+Santiago pidió los umbrales más altos que los propuestos (2026-11-26). Son constantes de
+`casosDeMateriaPrima`. Los arman `casosDeMateriaPrima` (reglas) y `avisosDeMateriaPrima`
+(textos) con lo que lee `lecturasDeMateriaPrima`, con la sesión y por tandas de 1.000, sin
+funciones nuevas en la base. De las compras lee las de los últimos dos años.
+
 Los avisos de descuentos y editadas los cuenta `ventasParaAvisar`: «hoy» va de las 03:00 UTC de
 hoy a las de mañana, el día en Argentina. Los del pedido 104 los leen `lecturasDeVentas`
 (`avisosNuevosDeVentas`) y los arman `preciosBajados` y `fueraDeLoNormal`. El precio del menú sale
@@ -189,7 +212,7 @@ nuevo. El número de Ventas del menú lateral suma estos dos avisos.
 - `useDescartados`: los guarda en `localStorage` (`manteca.avisosDescartados.v2`) y avisa al menú
   lateral con un evento. Si el navegador no deja guardar, el aviso vuelve al recargar.
 - `gruposDeAvisos`: la ventana agrupada por sección, en el orden Caja, Gastos, Ventas de hoy,
-  Usuarios, Costos y Otros.
+  Usuarios, Costos, Materia prima, Proveedores y Otros.
 - Componentes: `Avisos`, `FilaDeAviso` (el tacho con su pregunta), `VerTodosLosAvisos` y
   `VentanaDeAvisos` (las pastillas por sección y «Eliminar todos por hoy»).
 

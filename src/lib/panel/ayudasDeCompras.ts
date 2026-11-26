@@ -48,6 +48,7 @@ export const AYUDAS_DE_COMPRAS: Partial<Record<ClaveDeAyuda, Ayuda>> = {
           'De dónde sale dice Compra del 12/11, en verde, si viene de la última compra; Precio de referencia, en gris, si todavía no se compró; o Sin precio, en rojo: ese insumo no tiene costo y Costos lo avisa en los productos que lo usan.',
           'Buscar por nombre filtra la lista mientras escribís. En Todos los proveedores elegí uno para ver solo lo que le comprás.',
           'Ver desactivados muestra los que ya no usás, y Ver activos vuelve.',
+          'El aviso de Inicio de insumos sin precio abre la lista en Sin precio en recetas: solo los que usás en una receta y no tienen precio. Con Quitar volvés a verlos todos.',
         ],
       },
       {
