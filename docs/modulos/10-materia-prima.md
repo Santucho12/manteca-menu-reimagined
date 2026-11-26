@@ -26,28 +26,36 @@ Solo Admin. Caja no entra, y nada de esto llega al menú público.
 | Unidad de uso | Gramos, mililitros o unidades: en qué se mide en una receta |
 | Observaciones | Texto libre, opcional |
 
-### Cómo se compra (una por proveedor y presentación)
+### Cómo se compra (formas de compra)
 
-Un mismo insumo se compra de distintas formas y a distintos proveedores: la bolsa de 25 kg a
-uno y la de 50 kg a otro, o los huevos por maple o por cajón.
+Un mismo insumo llega de distintas formas: la bolsa de 25 kg o la de 50 kg, los huevos por
+maple o por cajón. Desde el pedido 114 la forma de compra es del insumo, sin proveedor ni
+precio, y se cargan varias de una vez, con un aviso si hay una casi igual.
 
 | Dato | Detalle |
 |---|---|
-| Proveedor | Opcional: uno de Proveedores |
 | Cómo se compra | Texto, por ejemplo "Bolsa de 25 kg" |
-| Contenido | Cuánto trae, en la unidad de uso del insumo: 25.000 g |
-| Precio de referencia | Lo que sale, en pesos, cargado a mano. Sirve hasta que haya una compra |
+| Cuánto trae | En la unidad de uso del insumo: 25.000 g. Debajo, la equivalencia: «Son 25 kg» |
+
+### Quién la vende y a cuánto (pedido 114)
+
+Se carga en la ficha de cada proveedor, en «Qué le comprás» (ver `03-proveedores.md`): una forma
+de compra puede venderla más de un proveedor, cada uno con su precio de referencia (opcional), y
+un proveedor vende varias. El precio de referencia vale hasta la primera compra a ese
+proveedor; desde ahí se ve el de la última compra, y la referencia queda guardada por si se
+anula.
 
 Los productos de reventa (una botella de agua) son un insumo más, en unidades: su receta
 lleva una unidad de ese insumo.
 
 ## Lo que cuesta un insumo hoy
 
-1. Si tiene alguna compra recibida y no anulada, el precio por unidad de uso de **la más
-   reciente**, de cualquier proveedor: si la harina se compró por última vez a $32.000 la
-   bolsa de 25 kg, cuesta $1,28 el gramo.
-2. Si no tiene compras, el precio de referencia de la forma de compra que se cambió por
-   última vez.
+1. Si tiene alguna compra recibida y no anulada (la mercadería cargada con lo que vino, en
+   Gastos, pedido 118), el precio por unidad de uso de **la más reciente**, de cualquier
+   proveedor y forma de compra: si la harina se compró por última vez a $32.000 la bolsa de
+   25 kg, cuesta $1,28 el gramo. Cuenta aunque esa forma de compra se haya quitado después.
+2. Si no tiene compras, el precio de referencia que se cambió por última vez, entre las formas
+   de compra activas y los proveedores activos que las venden.
 3. Si no tiene ninguna de las dos, no tiene costo, y las recetas que lo usan lo dicen.
 
 No se guarda: se calcula cada vez. Si se anula la última compra, vuelve solo el precio de la
@@ -58,17 +66,38 @@ anterior.
 ### Materia prima (`/admin/materia-prima`)
 
 - Lista con nombre, unidad de uso, costo hoy (por kilo, litro o unidad, que se lee mejor que
-  por gramo), de dónde sale ("Compra del 12/11" o "Precio de referencia") y en cuántas
-  recetas está.
-- Buscar por nombre; los desactivados, solo si se pide.
-- Alta, edición, desactivación y reactivación.
+  por gramo), de dónde sale ("Compra del 12/11" en verde, "Precio de referencia" en gris o
+  "Sin precio" en rojo) y en cuántas recetas está.
+- Buscar por nombre filtra mientras se escribe. «Todos los proveedores» muestra solo lo que se
+  le compra hoy a uno, en cualquier presentación (pedido 117). Los desactivados, solo si se
+  pide.
+
+### Nuevo insumo, en dos pasos (pedido 113)
+
+1. El insumo: nombre, en qué se mide en las recetas y observaciones. «Cargar y seguir».
+2. Cómo se compra: varias formas de compra de una vez. Un aviso recomienda cargarlas ya, porque
+   sin forma de compra no tiene precio, y «Saltar por ahora» lleva a su ficha.
+
+Arriba de los dos pasos, un indicador con el paso hecho tildado.
 
 ### Ficha de un insumo
 
-- Sus formas de compra, con el proveedor, el precio de referencia y el último precio pagado
-  a cada uno: así se compara a quién conviene comprarle.
-- Las últimas compras que lo trajeron. Cada una lleva a su gasto (pedido 118).
-- Los productos cuya receta lo usa.
+- Arriba, el costo hoy, cuántas formas de compra activas tiene y en cuántas recetas está.
+- «Cómo se compra»: cada forma de compra con cada proveedor que la vende y su precio («De la
+  compra del 12/11» en verde, o el de referencia en gris). Sin ningún proveedor dice «Ningún
+  proveedor: sumalo desde Proveedores». «Agregar» suma formas; tocar una la cambia o la
+  desactiva. Así se compara a quién conviene comprarle.
+- Las últimas compras que lo trajeron: de quién, cuántas y a cuánto cada una. Cada una lleva a
+  su gasto (pedido 118).
+- Los productos cuya receta lo usa: la del producto o la receta propia de una presentación.
+- Cada lista muestra hasta 3; con más, «Ver todas (N)» las abre y «Ver menos» las cierra.
+- Desactivar y reactivar el insumo.
+
+### Editar (pedido 115)
+
+El nombre, en qué se mide y las observaciones, y debajo el bloque «Cómo se compra»: sumar
+formas (al guardar vuelve a Editar), abrir una o quitarla con el tacho. Quitar la desactiva, no
+la borra: las compras que la usaron quedan como estaban, y «Volver a usar» la trae de nuevo.
 
 ## Reglas
 

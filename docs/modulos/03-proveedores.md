@@ -20,7 +20,7 @@ Solo Admin. Caja no entra a este módulo.
 | Nombre | Obligatorio |
 | Teléfono | El de WhatsApp. Opcional |
 | Ubicación | Texto libre. Opcional |
-| Qué le comprás | Texto libre, por ejemplo "harina y levadura". Opcional |
+| Qué le comprás | Desde el pedido 116, lo que se le compra de Materia prima (ver la ficha). El texto libre de antes queda, sin escribirse más, y se muestra en la lista si no tiene nada sumado |
 | Observaciones | Texto libre. Acá van también el alias, el CBU o el CUIT |
 
 ## Pantallas
@@ -28,7 +28,9 @@ Solo Admin. Caja no entra a este módulo.
 ### Proveedores (`/admin/proveedores`)
 
 - Lista con nombre, qué se le compra, teléfono, lo pagado en el mes y lo por pagar (pedido 86).
-- Se puede buscar por nombre. La lista está paginada.
+  Qué se le compra son los insumos que tiene sumados (pedido 116).
+- Buscar por nombre filtra mientras se escribe. «Toda la materia prima» filtra a quiénes se les
+  compra un insumo, en cualquier presentación (pedido 117). La lista está paginada.
 - Cada fila tiene el botón de WhatsApp, que abre el chat con ese proveedor. No arma ningún
   pedido. Si el proveedor no tiene teléfono, el botón no aparece.
 - Los desactivados no se ven, salvo que se pida verlos.
@@ -44,8 +46,22 @@ Solo Admin. Caja no entra a este módulo.
   recibir», el más viejo primero, con «Mandar por WhatsApp» (el chat con el pedido escrito; sin
   teléfono no aparece), «Recibir» (abre Cargar con lo que vino, en Gastos, con lo pedido, para
   corregir lo que llegó de verdad) y «Anular pedido».
-- Lo que se le compró está en los gastos: la mercadería cargada con lo que vino dice «Con
-  detalle».
+- «Lo pagado este año» son sus gastos: la mercadería cargada con lo que vino dice «Con
+  detalle» (pedido 118).
+- **Qué le comprás** (pedidos 114 y 116): cada insumo de Materia prima en la forma de compra que
+  le vende, con su precio. «Agregar» suma varios de una vez; tocar uno abre su precio de
+  referencia, que se cambia, y «Desactivar» lo deja como «Ya no se le compra»: no se ofrece al
+  cargarle una compra ni al armarle un pedido, y lo comprado queda como estaba.
+- El **precio de referencia** es lo que cobra hoy, si se sabe, y con eso ya se calcula el costo
+  de las recetas. Vale hasta la primera compra a ese proveedor; desde ahí se ve lo que se le
+  pagó («De la compra del 12/11»), y la referencia queda guardada por si se anula esa compra.
+
+### Nuevo proveedor y Editar
+
+- Al cargarlo se puede elegir qué le comprás, de lo que hay en Materia prima, con su precio de
+  referencia si se sabe; «Agregar otra» suma más. Es opcional. Si sumarlo falla, el proveedor
+  queda cargado y se avisa (pedido 116).
+- Editar muestra debajo su bloque «Qué le comprás».
 
 ## Reglas
 
@@ -70,8 +86,6 @@ Cada alta, cambio, desactivación y reactivación, con el valor anterior y el nu
 
 ## Fuera de alcance
 
-- Materias primas que vende cada proveedor y sus precios.
-- Comparar precios entre proveedores.
 - Cuenta corriente, saldos y vencimientos.
 - Campos propios para CUIT, alias o CBU.
 
@@ -79,14 +93,14 @@ Cada alta, cambio, desactivación y reactivación, con el valor anterior y el nu
 
 | Propuesta | Acá | Por qué |
 |---|---|---|
-| Materias primas y precio por proveedor | Un texto libre "qué le comprás" | Materia prima es de la segunda fase |
+| Materias primas y precio por proveedor | «Qué le comprás» en la ficha, con su precio de referencia | Pedidos 114 y 116, con Materia prima por excepción de Santiago |
 | Orden de compra por WhatsApp | «Armar pedido» en la ficha, que se manda por WhatsApp y se recibe desde ahí | Pedidos 96 y 118 |
 
 ## Decisiones tomadas
 
 | Tema | Decisión |
 |---|---|
-| Qué se le compra | Campo de texto libre |
+| Qué se le compra | Lo de Materia prima, con su precio (pedidos 114 y 116); antes, un texto libre |
 | WhatsApp | Botón que abre el chat |
 | Ficha | Contacto y gastos pagados, con total del mes y del año |
 | Datos para pagarle | En Observaciones |
