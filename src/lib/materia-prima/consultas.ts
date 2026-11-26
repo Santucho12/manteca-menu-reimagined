@@ -1,4 +1,5 @@
 import { escapado, patronDe } from '../proveedores/consultas';
+import { idsSinPrecioEnRecetas } from '../inicio/lecturasDeMateriaPrima';
 import type { Cliente } from '../supabase/cliente';
 import { POR_PAGINA, cantidadDePaginas } from '../usuarios/presentacion';
 import type { OrigenDelCosto, UnidadDeUso } from './costo';
@@ -10,6 +11,8 @@ export type FiltrosDeInsumos = {
   pagina: number;
   /** Solo lo que se le compra a este proveedor (Santiago, 2026-11-24). */
   proveedor: string | null;
+  /** Solo los que se usan en recetas y no tienen precio: el aviso de Inicio (pedido 120). */
+  sinPrecio?: boolean;
 };
 export type CostoDeInsumo = {
   costo_por_unidad: number | null;
@@ -73,6 +76,14 @@ async function insumosDelProveedor(cliente: Cliente, proveedor: string | null): 
   return [...new Set(data.map((u) => u.formas_de_compra.insumo_id))];
 }
 
+/** Los ids a los que se limita la lista por proveedor y por precio; null si no se limita. */
+async function idsDeLaLista(cliente: Cliente, filtros: FiltrosDeInsumos): Promise<Ids> {
+  const delProveedor = await insumosDelProveedor(cliente, filtros.proveedor);
+  if (!filtros.sinPrecio) return delProveedor;
+  const sinPrecio = await idsSinPrecioEnRecetas(cliente);
+  return delProveedor ? sinPrecio.filter((id) => delProveedor.includes(id)) : sinPrecio;
+}
+
 /** El costo de hoy de estos insumos, que calcula la base, por id. */
 async function costosDe(cliente: Cliente, ids: string[]): Promise<Map<string, CostoDeInsumo>> {
   if (ids.length === 0) return new Map();
@@ -116,7 +127,7 @@ export async function listarInsumos(
   cliente: Cliente,
   filtros: FiltrosDeInsumos,
 ): Promise<ListaDeInsumos> {
-  const ids = await insumosDelProveedor(cliente, filtros.proveedor);
+  const ids = await idsDeLaLista(cliente, filtros);
   const total = await contar(cliente, filtros, ids);
   const pagina = Math.min(filtros.pagina, cantidadDePaginas(total));
   const desde = (pagina - 1) * POR_PAGINA;

@@ -49,7 +49,9 @@ const idDe = (texto: string | undefined) => (texto && UUID.test(texto) ? texto :
 
 /** Los filtros de la lista, leidos de la URL: asi se pueden compartir y volver atras. */
 export function filtrosDeInsumos(parametros: ParametrosDeInsumos): FiltrosDeInsumos {
+  const sinPrecio = unValor(parametros.sin_precio) === '1';
   return {
+    ...(sinPrecio ? { sinPrecio } : {}),
     busqueda: busquedaDe(unValor(parametros.q)),
     desactivados: unValor(parametros.desactivados) === '1',
     pagina: numeroDePagina(unValor(parametros.pagina)),
@@ -57,8 +59,10 @@ export function filtrosDeInsumos(parametros: ParametrosDeInsumos): FiltrosDeInsu
   };
 }
 
-export function enlaceDeInsumos({ busqueda, desactivados, pagina, proveedor }: FiltrosDeInsumos) {
+export function enlaceDeInsumos(filtros: FiltrosDeInsumos) {
+  const { busqueda, desactivados, pagina, proveedor, sinPrecio } = filtros;
   const parametros = new URLSearchParams();
+  if (sinPrecio) parametros.set('sin_precio', '1');
   if (busqueda) parametros.set('q', busqueda);
   if (desactivados) parametros.set('desactivados', '1');
   if (proveedor) parametros.set('proveedor', proveedor);
@@ -67,19 +71,27 @@ export function enlaceDeInsumos({ busqueda, desactivados, pagina, proveedor }: F
   return texto ? `/admin/materia-prima?${texto}` : '/admin/materia-prima';
 }
 
+const SIN_COINCIDENCIAS = {
+  titulo: 'No se encontraron insumos',
+  texto: 'No hay registros que coincidan con tu búsqueda.',
+};
+const NINGUN_PRECIO_FALTA = {
+  titulo: 'No falta ningún precio',
+  texto: 'Todos los insumos que usás en recetas tienen precio.',
+};
+const SIN_DESACTIVADOS = {
+  titulo: 'No hay insumos desactivados',
+  texto: 'Los que desactives van a aparecer acá.',
+};
+const SIN_INSUMOS = {
+  titulo: 'Todavía no hay insumos',
+  texto: 'Cargá el primero con Nuevo insumo.',
+};
+
 /** Que dice la lista vacia, segun por que esta vacia. */
-export function vacioDeInsumos({ busqueda, desactivados, proveedor }: FiltrosDeInsumos) {
-  if (busqueda || proveedor) {
-    return {
-      titulo: 'No se encontraron insumos',
-      texto: 'No hay registros que coincidan con tu búsqueda.',
-    };
-  }
-  if (desactivados) {
-    return {
-      titulo: 'No hay insumos desactivados',
-      texto: 'Los que desactives van a aparecer acá.',
-    };
-  }
-  return { titulo: 'Todavía no hay insumos', texto: 'Cargá el primero con Nuevo insumo.' };
+export function vacioDeInsumos(filtros: FiltrosDeInsumos) {
+  const { busqueda, desactivados, proveedor, sinPrecio } = filtros;
+  if (busqueda || proveedor) return SIN_COINCIDENCIAS;
+  if (sinPrecio) return NINGUN_PRECIO_FALTA;
+  return desactivados ? SIN_DESACTIVADOS : SIN_INSUMOS;
 }

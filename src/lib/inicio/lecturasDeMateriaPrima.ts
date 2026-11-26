@@ -2,11 +2,12 @@ import { diaEnArgentina } from '../fechas';
 import { todas } from '../reportes/consultas';
 import { sumarDias } from '../reportes/periodos';
 import type { Cliente } from '../supabase/cliente';
-import type {
-  CompraDeInsumo,
-  DatosDeMateriaPrima,
-  PedidoPendiente,
-  UnionDeInsumo,
+import {
+  insumosSinPrecio,
+  type CompraDeInsumo,
+  type DatosDeMateriaPrima,
+  type PedidoPendiente,
+  type UnionDeInsumo,
 } from './casosDeMateriaPrima';
 
 // Lo que Inicio lee para avisar de Materia prima (pedido 120). Todo con la sesion: la RLS deja
@@ -145,6 +146,12 @@ async function pedidos(cliente: Cliente): Promise<PedidoPendiente[]> {
     proveedor: p.proveedores?.nombre ?? '',
     dia: instante(p.fecha_creacion),
   }));
+}
+
+/** Los ids de los insumos sin precio que se usan en recetas: el filtro de Materia prima. */
+export async function idsSinPrecioEnRecetas(cliente: Cliente): Promise<string[]> {
+  const [i, u, s] = await Promise.all([insumos(cliente), usos(cliente), sinCosto(cliente)]);
+  return insumosSinPrecio({ insumos: i, usos: u, sinCosto: s }).map((insumo) => insumo.id);
 }
 
 /** Todo a la vez: cada viaje a la base suma tiempo. */

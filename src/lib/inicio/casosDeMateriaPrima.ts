@@ -67,10 +67,13 @@ function masCaro(caro: PorUnidad, barato: PorUnidad, minimo: number): number | n
   return a * 100 >= b * (100 + minimo) ? Math.round(((a - b) * 100) / b) : null;
 }
 
-const recetasDe = (datos: DatosDeMateriaPrima, insumoId: string) =>
+const recetasDe = (datos: Pick<DatosDeMateriaPrima, 'usos'>, insumoId: string) =>
   new Set(datos.usos.filter((u) => u.insumoId === insumoId).map((u) => u.recetaId)).size;
 
-function sinPrecio(datos: DatosDeMateriaPrima) {
+/** Los activos que estan en alguna receta y no tienen costo. */
+export function insumosSinPrecio(
+  datos: Pick<DatosDeMateriaPrima, 'insumos' | 'usos' | 'sinCosto'>,
+) {
   const sinCosto = new Set(datos.sinCosto);
   return datos.insumos.filter((i) => i.activo && sinCosto.has(i.id) && recetasDe(datos, i.id) > 0);
 }
@@ -156,7 +159,7 @@ const atrasados = (pedidos: PedidoPendiente[], hoy: string): Atrasado[] =>
 /** Todo lo que hay para avisar de Materia prima, a partir de lo leido. */
 export function casosDeMateriaPrima(datos: DatosDeMateriaPrima, hoy: string): CasosDeMateriaPrima {
   return {
-    sinPrecio: sinPrecio(datos),
+    sinPrecio: insumosSinPrecio(datos),
     subas: subas(datos, hoy),
     desactivados: desactivados(datos),
     diferencias: diferencias(datos, hoy),

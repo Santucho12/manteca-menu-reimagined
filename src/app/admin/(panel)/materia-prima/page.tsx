@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Archive, Package, Plus } from 'lucide-react';
+import { Archive, Package, Plus, X } from 'lucide-react';
 import { BotonEnlace } from '@/components/bento/Botones';
 import { Buscador } from '@/components/bento/Buscador';
 import { Escena } from '@/components/bento/Escena';
@@ -32,9 +32,12 @@ function Barra({ filtros, proveedores }: PropsDeLaBarra) {
   const conservados: Record<string, string> = {};
   if (filtros.desactivados) conservados.desactivados = '1';
   if (filtros.proveedor) conservados.proveedor = filtros.proveedor;
+  if (filtros.sinPrecio) conservados.sin_precio = '1';
   const ocultos: Record<string, string> = filtros.busqueda ? { q: filtros.busqueda } : {};
   if (filtros.desactivados) ocultos.desactivados = '1';
-  const otros = enlaceDeInsumos({ ...filtros, desactivados: !filtros.desactivados, pagina: 1 });
+  if (filtros.sinPrecio) ocultos.sin_precio = '1';
+  const todos = { ...filtros, sinPrecio: false, pagina: 1 };
+  const otros = enlaceDeInsumos({ ...todos, desactivados: !filtros.desactivados });
   return (
     <div className="flex flex-wrap items-center gap-2 px-6 pb-4 md:px-7">
       <Buscador
@@ -54,11 +57,21 @@ function Barra({ filtros, proveedores }: PropsDeLaBarra) {
           ]}
         />
       </Filtros>
+      {filtros.sinPrecio ? (
+        <BotonEnlace href={enlaceDeInsumos(todos)} tamano="chico" icono={X}>
+          Quitar «Sin precio en recetas»
+        </BotonEnlace>
+      ) : null}
       <BotonEnlace href={otros} tamano="chico" icono={Archive}>
         {filtros.desactivados ? 'Ver activos' : 'Ver desactivados'}
       </BotonEnlace>
     </div>
   );
+}
+
+function tituloDeLaLista({ desactivados, sinPrecio }: FiltrosDeInsumos) {
+  if (sinPrecio) return 'Sin precio en recetas';
+  return desactivados ? 'Desactivados' : 'Insumos';
 }
 
 export default async function MateriaPrima({
@@ -85,7 +98,7 @@ export default async function MateriaPrima({
     >
       <Bloque
         lleno
-        titulo={filtros.desactivados ? 'Desactivados' : 'Insumos'}
+        titulo={tituloDeLaLista(filtros)}
         nota="Tocá uno para ver cómo se compra y en qué recetas está."
         icono={Package}
         tono="naranja"
