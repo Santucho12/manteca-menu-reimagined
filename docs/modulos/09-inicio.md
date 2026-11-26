@@ -40,6 +40,7 @@ donde se resuelve.
 | Insumos desactivados que siguen en recetas (pedido 120) | El insumo, o los desactivados |
 | El mismo insumo 25 % o más caro con un proveedor que con otro (pedido 120) | El insumo, o Materia prima |
 | Pedidos de 5 días o más sin recibir (pedido 120) | El proveedor, o Proveedores si son de varios |
+| Los seis avisos de Menú (pedido 121), detallados más abajo | El producto o la categoría, en Menú o en Costos |
 
 El aviso de Fudo («las ventas no se sincronizan») se sacó con el pedido 89: las ventas se cargan
 al cobrar.
@@ -47,7 +48,7 @@ al cobrar.
 - **La lista** (Santiago, 2026-11-21): renglones sin cajas, con el ícono de su sección en rojo; toda
   la fila es el enlace. En la tarjeta entran 5 avisos.
 - **Ver todos** abre una ventana con la lista entera, agrupada por sección (Caja, Gastos, Ventas de
-  hoy, Usuarios, Costos, Materia prima y Proveedores), con el detalle de cada aviso, su botón y una pastilla por sección para
+  hoy, Usuarios, Costos, Menú, Materia prima y Proveedores), con el detalle de cada aviso, su botón y una pastilla por sección para
   filtrar.
 - **El tacho** elimina un aviso por hoy, después de preguntar en la misma fila. En la ventana,
   «Eliminar todos por hoy» los saca a todos. Vale solo en ese equipo y hasta el día siguiente:
@@ -180,6 +181,25 @@ Construido el 2026-10-12 (pedido 33). Diseño en `docs/superpowers/specs/2026-10
 | Precios bajados a mano | Renglones de las ventas de hoy sin anular, con el precio cambiado a mano y más bajo que el que tiene hoy el menú para ese producto en esa forma; los cambiados para arriba (Pedidos Ya) no cuentan, y lo que ya no está en el menú no se compara (pedido 104) | La venta si es una sola; si no, `/admin/ventas` |
 | Ventas fuera de lo normal | Ventas de hoy sin anular de 5 veces o más el ticket promedio de los 30 días anteriores (`reporte_ventas_por_dia`, el cálculo de Reportes); con menos de 20 ventas en esos días no avisa (pedido 104) | La venta si es una sola; si no, `/admin/ventas` |
 
+### Avisos de Menú (pedido 121)
+
+Uno por tipo; con un solo caso lo nombra. Cada uno suma sus casos en el menú lateral de la
+sección donde se resuelve.
+
+| Aviso | Cuenta | Suma en |
+|---|---|---|
+| Sin receta | Productos activos con alguna forma sin receta, como el filtro «Sin receta» de Costos | Costos |
+| Más vendido que deja poco | De los 5 que más plata dejaron en el mes, los que en alguna forma dejan menos que el margen objetivo. No repite los que ya tienen una forma debajo del mínimo, que tienen su aviso | Costos |
+| Forma sin medida | Formas de venta que se venden (tienen precio), con receta y sin decir cuánto traen. Una por forma | Menú |
+| Sin precio | Productos de la carta (visibles, en categoría visible) sin **ningún** precio. No por forma: un café puede no venir en tamaño grande | Menú |
+| Precio mal tipeado | Precios 4 veces o más por encima o por debajo de la mediana de su forma en la categoría, con al menos 4 precios. Con 2,5 veces avisaba la Baguette, que está bien | Menú |
+| Categoría vacía | Categorías visibles sin ningún producto visible | Menú |
+
+Los arman `casosDeMenu` (reglas, con los números como constantes) y `avisosDeMenu` (textos),
+con lo que lee `lecturasDeMenu`: el cálculo de Costos, los más vendidos de Reportes y lo visible
+de la carta, con la sesión del admin y sin funciones nuevas en la base. Inicio y el menú lateral
+comparten `casosDelCatalogo`.
+
 ### Avisos de Materia prima (pedido 120)
 
 Uno por tipo; con un solo caso lo nombra. Van al final de la lista. Suman en el menú lateral, en
@@ -214,7 +234,7 @@ nuevo. El número de Ventas del menú lateral suma estos dos avisos.
 - `useDescartados`: los guarda en `localStorage` (`manteca.avisosDescartados.v2`) y avisa al menú
   lateral con un evento. Si el navegador no deja guardar, el aviso vuelve al recargar.
 - `gruposDeAvisos`: la ventana agrupada por sección, en el orden Caja, Gastos, Ventas de hoy,
-  Usuarios, Costos, Materia prima, Proveedores y Otros.
+  Usuarios, Costos, Menú, Materia prima, Proveedores y Otros.
 - Componentes: `Avisos`, `FilaDeAviso` (el tacho con su pregunta), `VerTodosLosAvisos` y
   `VentanaDeAvisos` (las pastillas por sección y «Eliminar todos por hoy»).
 
