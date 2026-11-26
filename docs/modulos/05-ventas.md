@@ -290,3 +290,12 @@ La lógica y las acciones no cambiaron.
 - **Tipos de venta:** `ListaOrdenable`, `AccionesDeCanal` y `FormularioDeCanal`.
 - **Pruebas:** los tests que miraban el frente anterior se borraron con él. Faltan los del frente
   nuevo y reescribir el e2e.
+
+## Ideas de avisos (pedido 126)
+
+Ofrecidas el 2026-11-26, sin elegir todavía:
+
+1. Ventas anuladas hoy: cuántas y por cuánto, con quién las anuló.
+2. Ayer no se cargó ninguna venta, si en los mismos días de las 4 semanas anteriores sí había.
+3. Un mismo producto cobrado con precio a mano 3 veces o más en la semana (quizás conviene una promo en el menú).
+4. Una persona con 5 descuentos o más en 7 días.
