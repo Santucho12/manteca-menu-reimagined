@@ -3,6 +3,8 @@ import { formatearPesos } from '../plata';
 import { textoDePendientes } from '../usuarios/presentacion';
 import { avisosDeMateriaPrima } from './avisosDeMateriaPrima';
 import type { CasosDeMateriaPrima } from './casosDeMateriaPrima';
+import { avisosDeMenu } from './avisosDeMenu';
+import type { CasosDeMenu } from './casosDeMenu';
 import { avisoDeFueraDeLoNormal, type FueraDeLoNormal } from './fueraDeLoNormal';
 import type { PagosParaAvisar } from './pagos';
 import { avisoDePreciosBajados, type PrecioBajado } from './preciosBajados';
@@ -21,6 +23,7 @@ export type DatosDeAvisos = {
   /** Los productos con alguna presentacion debajo del margen minimo (Costos). */
   debajoDelMinimo?: number;
   materiaPrima?: CasosDeMateriaPrima;
+  menu?: CasosDeMenu;
   /** Sale de Próximos pagos de Gastos, que Inicio lee aparte de los avisos. */
   pagos?: PagosParaAvisar;
   /** Ventas de hoy con 30 % o más de descuento, y las editadas hoy (pedido 102). */
@@ -213,5 +216,6 @@ export function avisosDeInicio(datos: DatosDeAvisos): Aviso[] {
     ...avisoDePreciosBajados(datos.preciosBajados),
     ...avisoDeFueraDeLoNormal(datos.fueraDeLoNormal),
     ...avisosDeMateriaPrima(datos.materiaPrima),
+    ...avisosDeMenu(datos.menu),
   ];
 }

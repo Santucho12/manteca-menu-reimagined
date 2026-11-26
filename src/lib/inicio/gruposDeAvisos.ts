@@ -10,6 +10,7 @@ const TITULOS: [string, string][] = [
   ['ventas', 'Ventas de hoy'],
   ['usuarios', 'Usuarios'],
   ['costos', 'Costos'],
+  ['menu', 'Menú'],
   ['materia-prima', 'Materia prima'],
   ['proveedores', 'Proveedores'],
   ['otro', 'Otros'],

@@ -12,6 +12,7 @@ const SECCIONES = [
   'ventas',
   'usuarios',
   'costos',
+  'menu',
   'materia-prima',
   'proveedores',
 ];

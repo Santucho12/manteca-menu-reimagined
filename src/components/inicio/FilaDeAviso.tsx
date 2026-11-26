@@ -10,6 +10,7 @@ import {
   TriangleAlert,
   Truck,
   Users,
+  UtensilsCrossed,
   type LucideIcon,
 } from 'lucide-react';
 import Link from 'next/link';
@@ -24,6 +25,7 @@ const ICONOS: Record<string, LucideIcon> = {
   ventas: ShoppingBag,
   usuarios: Users,
   costos: Calculator,
+  menu: UtensilsCrossed,
   'materia-prima': Package,
   proveedores: Truck,
 };
