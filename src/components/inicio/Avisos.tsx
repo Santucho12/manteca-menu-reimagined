@@ -28,7 +28,10 @@ export function Avisos({ avisos }: { avisos: Aviso[] }) {
           {quedan.length}
         </span>
       </h2>
-      <ul className="flex-1 min-h-0 flex flex-col gap-2 px-3 py-2">
+      <ul
+        data-lenis-prevent
+        className="flex-1 min-h-0 flex flex-col gap-2 overflow-y-auto px-3 py-2"
+      >
         {visibles.map((aviso) => (
           <FilaDeAviso key={aviso.texto} aviso={aviso} descartar={descartar} />
         ))}
