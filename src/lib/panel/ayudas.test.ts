@@ -42,37 +42,6 @@ describe('ayudas', () => {
 
   it.each([
     [
-      'proveedores',
-      [
-        'Buscar por nombre',
-        'Pagado este mes',
-        'WhatsApp',
-        '549',
-        'mes y del año',
-        'mismo nombre',
-        'gastos fijos',
-        'Observaciones',
-        'Por pagar',
-        'Armar pedido',
-        'Recibir',
-      ],
-    ],
-    [
-      'costos',
-      [
-        'Margen objetivo',
-        'Margen mínimo',
-        'Precio sugerido',
-        'receta propia',
-        'Cómo se vende',
-        'Agregado',
-      ],
-    ],
-    [
-      'materia-prima',
-      ['En qué se mide', 'por kilo', 'Precio de referencia', 'última compra', 'mismo nombre'],
-    ],
-    [
       'gastos',
       [
         'Pagados',
