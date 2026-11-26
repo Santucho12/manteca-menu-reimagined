@@ -266,6 +266,7 @@ export type Database = {
         Row: {
           activo: boolean
           de_sistema: boolean
+          es_mercaderia: boolean
           fecha_actualizacion: string
           fecha_creacion: string
           id: string
@@ -276,6 +277,7 @@ export type Database = {
         Insert: {
           activo?: boolean
           de_sistema?: boolean
+          es_mercaderia?: boolean
           fecha_actualizacion?: string
           fecha_creacion?: string
           id?: string
@@ -286,6 +288,7 @@ export type Database = {
         Update: {
           activo?: boolean
           de_sistema?: boolean
+          es_mercaderia?: boolean
           fecha_actualizacion?: string
           fecha_creacion?: string
           id?: string
@@ -2445,7 +2448,14 @@ export type Database = {
         }[]
       }
       compras_anular: {
-        Args: { la_compra: string; motivo: string }
+        Args: { la_compra: string; motivo: string; solo_el_detalle?: boolean }
+        Returns: undefined
+      }
+      compras_anular_lo_suyo: {
+        Args: {
+          c: Database["public"]["Tables"]["compras"]["Row"]
+          el_motivo: string
+        }
         Returns: undefined
       }
       compras_cargar_renglones: {
@@ -2466,6 +2476,7 @@ export type Database = {
         Args: { la_compra: string; pago: Json }
         Returns: undefined
       }
+      compras_mercaderia: { Args: { el_local: string }; Returns: string }
       compras_pedir: { Args: { datos: Json }; Returns: string }
       compras_recibir: { Args: { datos: Json }; Returns: string }
       compras_ya_cargada: {

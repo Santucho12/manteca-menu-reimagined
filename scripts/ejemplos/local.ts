@@ -15,14 +15,16 @@ export async function asegurarLocal(secreto: Cliente, nombre: string): Promise<s
 }
 
 const CANALES = ['Cheaf', 'Venta a comercios', 'Otro'];
+// La Mercadería lleva la marca de la de las compras (pedido 118): se reconoce por ella, no por el nombre.
 const CATEGORIAS_DE_GASTO = [
-  { nombre: 'Mercadería', pide_proveedor: true, de_sistema: false },
+  { nombre: 'Mercadería', pide_proveedor: true, de_sistema: false, es_mercaderia: true },
   ...['Alquiler', 'Servicios', 'Sueldos', 'Impuestos', 'Mantenimiento', 'Otros'].map((nombre) => ({
     nombre,
     pide_proveedor: false,
     de_sistema: false,
+    es_mercaderia: false,
   })),
-  { nombre: 'Sin clasificar', pide_proveedor: false, de_sistema: true },
+  { nombre: 'Sin clasificar', pide_proveedor: false, de_sistema: true, es_mercaderia: false },
 ];
 
 async function faltantes(
