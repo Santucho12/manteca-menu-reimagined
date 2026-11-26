@@ -150,6 +150,7 @@ export const AYUDAS_DEL_NEGOCIO: Partial<Record<ClaveDeAyuda, Ayuda>> = {
         puntos: [
           'Cada categoría tiene nombre, subtítulo, foto, ícono y su lugar en la carta. La foto es de la categoría: los productos no tienen foto propia.',
           'En Cómo se vende ponés las formas en que se vende lo de adentro: Docena, Media docena, Unidad, Mediano, Grande.',
+          'Cada forma dice cuánto es: en Se vende por elegís unidades (Docena = 12) o gramos (Por cuarto = 250), o la dejás sin medida si se vende entera, como un café. Es el único lugar donde se carga: Vender la usa para la docena variada y la balanza, y Costos la toma de acá. Si falta, Inicio avisa.',
           'Con Mismo precio para todos los productos, el precio lo pone la categoría y lo toman todos sus productos que no tengan uno propio. Es el caso de Facturas.',
           'Una categoría nueva se crea oculta: mostrala cuando tenga productos.',
         ],
@@ -186,6 +187,12 @@ export const AYUDAS_DEL_NEGOCIO: Partial<Record<ClaveDeAyuda, Ayuda>> = {
           'Los precios van en pesos enteros.',
           'Son los mismos con los que se cobra en Vender: un cambio vale desde la próxima venta.',
           'Cada cambio de precio queda en la Auditoría, con el anterior y el nuevo.',
+        ],
+      },
+      {
+        titulo: 'Lo que Inicio avisa',
+        puntos: [
+          'Inicio avisa del Menú: formas de venta sin medida, productos sin receta, de los 5 más vendidos del mes los que dejan poco margen, productos de la carta sin precio, precios que parecen mal tipeados y categorías visibles sin productos. Cada uno suma en Menú o en Costos, según dónde se resuelve, en el menú de la izquierda.',
         ],
       },
     ],
