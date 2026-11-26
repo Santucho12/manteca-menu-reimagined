@@ -143,7 +143,7 @@ export function FormularioDeGasto({ inicial, id, categorias, proveedores, ...res
   const cargarIgual = handleSubmit((datos) =>
     guardado.enviar({ ...listos(datos), cargarIgual: true }),
   );
-  const mercaderia = avisoDeMercaderia(categorias, categoriaId);
+  const mercaderia = avisoDeMercaderia(categorias, categoriaId, { nuevo: !id });
   return (
     <form
       onSubmit={handleSubmit((datos) => guardado.enviar(listos(datos)))}

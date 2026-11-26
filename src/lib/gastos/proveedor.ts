@@ -33,11 +33,15 @@ export function enlaceACargarConLoQueVino({
   return `/admin/gastos/mercaderia${consulta ? `?${consulta}` : ''}`;
 }
 
-/** El aviso de la Mercaderia, reconocida por su marca y no por el nombre; en otra categoria, nada. */
+/**
+ * El aviso de la Mercaderia, reconocida por su marca y no por el nombre; en otra categoria, nada.
+ * Solo al cargar uno nuevo: a un gasto que ya existe se le agrega lo que vino desde su ficha.
+ */
 export function avisoDeMercaderia(
   categorias: { id: string; es_mercaderia: boolean }[],
   categoriaId: string,
+  { nuevo }: { nuevo: boolean } = { nuevo: true },
 ): string | null {
   const elegida = categorias.find((c) => c.id === categoriaId);
-  return elegida?.es_mercaderia ? AVISO_DE_MERCADERIA : null;
+  return nuevo && elegida?.es_mercaderia ? AVISO_DE_MERCADERIA : null;
 }
