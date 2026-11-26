@@ -1,6 +1,5 @@
 import type { Cliente } from '../supabase/cliente';
 import { sePuedeDetallar } from './detallable';
-import type { FiltrosDeCompras } from './pantalla';
 
 export {
   formasParaComprar,
@@ -86,39 +85,6 @@ function filaDe(c: CompraDeLaBase): FilaDeCompra {
   };
 }
 
-type Filtrable<T> = { eq(columna: string, valor: unknown): T; or(filtros: string): T };
-
-// Un pedido sin recibir no tiene fecha: se ve siempre, arriba, hasta que llega.
-const delPeriodo = (desde: string, hasta: string) =>
-  `fecha.is.null,and(fecha.gte.${desde},fecha.lte.${hasta})`;
-
-function filtrar<T extends Filtrable<T>>(consulta: T, filtros: FiltrosDeCompras): T {
-  const { estado, proveedor, desde, hasta } = filtros;
-  const enElPeriodo = consulta.or(delPeriodo(desde, hasta));
-  const delProveedor = proveedor && UUID.test(proveedor);
-  const porProveedor = delProveedor ? enElPeriodo.eq('proveedor_id', proveedor) : enElPeriodo;
-  if (estado === 'anulada') return porProveedor.eq('anulado', true);
-  if (estado === 'todas') return porProveedor;
-  return porProveedor.eq('anulado', false).eq('estado', estado);
-}
-
-/** Las compras del local, con los pedidos sin recibir arriba. Solo las lee el admin activo. */
-export async function listarCompras(
-  cliente: Cliente,
-  filtros: FiltrosDeCompras,
-): Promise<FilaDeCompra[]> {
-  const consulta = cliente.from('compras').select(COLUMNAS_DE_LISTA);
-  // Lo vigente primero (y ahi, los pedidos por recibir); lo anulado al final.
-  const { data, error } = await filtrar(consulta, filtros)
-    .order('anulado')
-    .order('estado')
-    .order('fecha', { ascending: false, nullsFirst: true })
-    .order('fecha_creacion', { ascending: false })
-    .limit(100);
-  if (error) throw new Error(`No pudimos leer las compras: ${error.message}`);
-  return (data as unknown as CompraDeLaBase[]).map(filaDe);
-}
-
 export const renglonDe = (r: DetalleDeLaBase): RenglonDeLaCompra => ({
   formaId: r.forma_de_compra_id,
   insumo: r.formas_de_compra?.insumos?.nombre ?? '',
@@ -152,17 +118,6 @@ export async function compraPorId(cliente: Cliente, id: string): Promise<Compra 
     .maybeSingle();
   if (error) throw new Error(`No pudimos leer la compra: ${error.message}`);
   return data ? compraDe(data as unknown as CompraEnteraDeLaBase) : null;
-}
-
-/** Las ultimas compras de un proveedor, para su ficha. */
-export async function comprasDelProveedor(cliente: Cliente, proveedorId: string) {
-  const siempre = { desde: '2000-01-01', hasta: '2999-12-31' };
-  const todas = await listarCompras(cliente, {
-    estado: 'todas',
-    proveedor: proveedorId,
-    ...siempre,
-  });
-  return todas.slice(0, 10);
 }
 
 export type GastoParaCompra = {

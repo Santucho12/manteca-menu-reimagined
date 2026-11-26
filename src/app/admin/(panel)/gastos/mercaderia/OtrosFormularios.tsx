@@ -19,13 +19,18 @@ import { Renglones } from './Renglones';
 import { useCargarCompra } from './useCargarCompra';
 
 type Opcion = { valor: string; texto: string };
-type PropsDelPedido = { proveedores: Opcion[]; formas: FormaParaComprar[] };
+type PropsDelPedido = {
+  proveedores: Opcion[];
+  formas: FormaParaComprar[];
+  /** El proveedor de la ficha desde donde se arma (pedido 118). */
+  proveedorId: string;
+};
 
 /** Lo que se le pide al proveedor; después se manda por WhatsApp desde el pedido. */
-export function FormularioDePedido({ proveedores, formas }: PropsDelPedido) {
+export function FormularioDePedido({ proveedores, formas, proveedorId: elegido }: PropsDelPedido) {
   const formulario = useForm<DatosDePedido>({
     resolver: zodResolver(esquemaPedido),
-    defaultValues: { proveedorId: '', renglones: [] },
+    defaultValues: { proveedorId: elegido, renglones: [] },
   });
   const carga = useCargarCompra(pedirCompraDesdeElPanel);
   const [proveedorId, renglones] = useWatch({
@@ -70,7 +75,7 @@ export function FormularioDePedido({ proveedores, formas }: PropsDelPedido) {
         mensaje={carga.mensaje}
         enviando={carga.enviando}
         texto="Guardar pedido"
-        cancelar="/admin/compras"
+        cancelar={`/admin/proveedores/${elegido}`}
       />
     </form>
   );
@@ -82,7 +87,7 @@ type PropsDesdeGasto = {
   formas: FormaParaComprar[];
 };
 
-/** Una compra pagada con la caja: los renglones del gasto que ya salió del cierre. */
+/** Lo que vino en un gasto de Mercadería que ya existe: a mano, de la caja o el pago de algo por pagar. */
 export function FormularioDesdeGasto({ gasto, proveedores, formas }: PropsDesdeGasto) {
   const formulario = useForm<DatosDesdeGasto>({
     resolver: zodResolver(esquemaDesdeGasto),
@@ -124,13 +129,13 @@ export function FormularioDesdeGasto({ gasto, proveedores, formas }: PropsDesdeG
         icono={Receipt}
         tono="naranja"
         vista={
-          <VistaPrevia icono={Receipt} titulo="Pagado con la caja" nota={gasto.resumen}>
+          <VistaPrevia icono={Receipt} titulo="El gasto" nota={gasto.resumen}>
             <p>Si los artículos no llegan al monto, la diferencia va a otros cargos.</p>
           </VistaPrevia>
         }
         mensaje={carga.mensaje}
         enviando={carga.enviando}
-        texto="Es una compra"
+        texto="Guardar lo que vino"
         cancelar="/admin/gastos"
       />
     </form>

@@ -12,19 +12,11 @@ const VUELVE = 'Si lo anulás, vuelve a Próximos pagos.';
 
 export type FijoDelGasto = { id: string; nombre: string } | null;
 
-/** De dónde salió el gasto: una compra, un cierre de caja, un fijo o algo que estaba por pagar. */
+/** De dónde salió el gasto: un cierre de caja, un fijo o algo que estaba por pagar. Lo que vino va aparte. */
 export function Avisos({ gasto, fijo }: { gasto: Gasto; fijo: FijoDelGasto }) {
   const vuelve = gasto.por_pagar_id !== null;
   return (
     <>
-      {gasto.compra_id ? (
-        <Aviso icono={Info}>
-          Este gasto es de una compra.{' '}
-          <Link href={`/admin/compras/${gasto.compra_id}`} className={ENLACE}>
-            Ver la compra
-          </Link>
-        </Aviso>
-      ) : null}
       {gasto.cierre_id ? (
         <Aviso tono="naranja" icono={Info}>
           Salió de un cierre de caja. Podés cambiarle la categoría o sumarle el proveedor. El monto

@@ -8,14 +8,17 @@ import { formasParaComprar } from '@/lib/compras/formas';
 import { inicialDeLaCompra } from '@/lib/compras/pantalla';
 import { diaEnArgentina } from '@/lib/fechas';
 import { proveedoresParaElegir } from '@/lib/materia-prima/consultas';
-import { FormularioDeCompra } from '../FormularioDeCompra';
+import { FormularioDeCompra } from './FormularioDeCompra';
 
-export const metadata: Metadata = { title: 'Cargar compra' };
+export const metadata: Metadata = { title: 'Cargar con lo que vino' };
 
-type Parametros = { searchParams: Promise<{ pedido?: string }> };
+type Parametros = {
+  searchParams: Promise<{ pedido?: string; proveedor?: string; fecha?: string }>;
+};
 
-export default async function CargarCompra({ searchParams }: Parametros) {
-  const { pedido: pedidoId = '' } = await searchParams;
+/** La mercadería con lo que vino (pedido 118): de Cargar gasto, o al recibir un pedido. */
+export default async function CargarConLoQueVino({ searchParams }: Parametros) {
+  const { pedido: pedidoId = '', proveedor, fecha } = await searchParams;
   const hoy = diaEnArgentina(new Date());
   const { datos } = await exigirPaginaYLeer('admin', (c) =>
     Promise.all([proveedoresParaElegir(c, null), formasParaComprar(c), compraPorId(c, pedidoId)]),
@@ -29,14 +32,14 @@ export default async function CargarCompra({ searchParams }: Parametros) {
   ];
   return (
     <Escena
-      titulo={pedido ? `Recibir el pedido de ${pedido.proveedor}` : 'Cargar compra'}
-      subtitulo="Cargá lo que llegó de verdad y a qué precio, con impuestos."
+      titulo={pedido ? `Recibir el pedido de ${pedido.proveedor}` : 'Cargar con lo que vino'}
+      subtitulo="Lo que llegó de verdad y a qué precio, con impuestos: actualiza lo que cuesta cada insumo."
       icono={PackageCheck}
-      arriba={<Volver href="/admin/compras">Compras</Volver>}
-      ayuda="compras"
+      arriba={<Volver href="/admin/gastos">Gastos</Volver>}
+      ayuda="gastos"
     >
       <FormularioDeCompra
-        inicial={inicialDeLaCompra(hoy, pedido, formas)}
+        inicial={inicialDeLaCompra(hoy, pedido, formas, { proveedorId: proveedor, fecha })}
         proveedores={opciones}
         formas={formas}
         hoy={hoy}

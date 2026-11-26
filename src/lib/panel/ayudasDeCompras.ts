@@ -1,43 +1,7 @@
 import type { Ayuda, ClaveDeAyuda } from './ayudasDeLaBase';
 
-/** Las ayudas de lo que entra y lo que cuesta: Compras, Costos y Materia prima. */
+/** Las ayudas de lo que cuesta: Costos y Materia prima. Las compras se cuentan en Gastos (pedido 118). */
 export const AYUDAS_DE_COMPRAS: Partial<Record<ClaveDeAyuda, Ayuda>> = {
-  compras: {
-    titulo: 'Cómo funciona Compras',
-    introduccion:
-      'Acá cargás la mercadería que entra, con lo que llegó y a qué precio. Cada compra genera su gasto de Mercadería y actualiza lo que cuesta cada insumo.',
-    temas: [
-      {
-        titulo: 'Cargar compra',
-        puntos: [
-          'Elegí el proveedor, el día que llegó y, por cada artículo, qué llegó, cuánto y a qué precio la unidad, con impuestos.',
-          'Otros cargos (flete, percepciones, redondeos) suman al total pero no al costo de los insumos.',
-          'Si ya la pagaste, elegí con qué y cuándo; si no, queda por pagar con su vencimiento, en Próximos pagos de Gastos.',
-          'Un artículo a $0 es una bonificación: no cambia el precio del insumo.',
-        ],
-      },
-      {
-        titulo: 'Armar pedido',
-        puntos: [
-          'Elegí el proveedor y lo que le pedís. Mandar por WhatsApp abre su chat con el pedido escrito.',
-          'Cuando llega, entrá al pedido y tocá Recibir: cargás lo que vino de verdad. Lo que no llegó no queda pendiente.',
-        ],
-      },
-      {
-        titulo: 'Pagada con la caja',
-        puntos: [
-          'Lo que Caja pagó con la caja llega a Gastos para clasificar. Ahí, Es una compra carga sus artículos sin crear otro gasto.',
-        ],
-      },
-      {
-        titulo: 'Anular',
-        puntos: [
-          'Una compra no se edita: se puede anular, con motivo, y cargar de nuevo. Al anularla se anula su gasto y los insumos vuelven al precio de la compra anterior.',
-          'Si lo por pagar ya se pagó, primero se anula el pago, en Gastos. Una compra pagada con la caja vuelve a quedar para clasificar.',
-        ],
-      },
-    ],
-  },
   costos: {
     titulo: 'Cómo funciona Costos',
     introduccion:

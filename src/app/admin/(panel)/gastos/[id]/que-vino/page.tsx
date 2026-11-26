@@ -9,33 +9,30 @@ import { formasParaComprar } from '@/lib/compras/formas';
 import { fechaParaMostrar } from '@/lib/gastos/pantalla';
 import { proveedoresParaElegir } from '@/lib/materia-prima/consultas';
 import { formatearPesos } from '@/lib/plata';
-import { FormularioDesdeGasto } from '../../OtrosFormularios';
+import { FormularioDesdeGasto } from '../../mercaderia/OtrosFormularios';
 
-export const metadata: Metadata = { title: 'Es una compra' };
+export const metadata: Metadata = { title: 'Agregar qué vino' };
 
-export default async function EsUnaCompra({ params }: { params: Promise<{ gasto: string }> }) {
-  const { gasto: gastoId } = await params;
+/** Lo que vino en un gasto de Mercadería que ya existe, sin crear otro gasto (pedido 118). */
+export default async function AgregarQueVino({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   const { datos } = await exigirPaginaYLeer('admin', (c) =>
-    Promise.all([
-      gastoParaCompra(c, gastoId),
-      proveedoresParaElegir(c, null),
-      formasParaComprar(c),
-    ]),
+    Promise.all([gastoParaCompra(c, id), proveedoresParaElegir(c, null), formasParaComprar(c)]),
   );
   const [gasto, proveedores, formas] = datos;
   if (!gasto) notFound();
-  const resumen = `${gasto.descripcion ?? 'Gasto de la caja'} · ${fechaParaMostrar(gasto.fecha)} · ${formatearPesos(gasto.montoCentavos)}`;
+  const resumen = `${gasto.descripcion ?? 'Mercadería'} · ${fechaParaMostrar(gasto.fecha)} · ${formatearPesos(gasto.montoCentavos)}`;
   const opciones = [
     { valor: '', texto: 'Elegí el proveedor' },
     ...proveedores.map((p) => ({ valor: p.id, texto: p.nombre })),
   ];
   return (
     <Escena
-      titulo="Es una compra"
-      subtitulo="Cargá lo que se compró con la caja, sin crear otro gasto."
+      titulo="Agregar qué vino"
+      subtitulo="Lo que llegó en este gasto: el monto no cambia y cada insumo toma su precio."
       icono={Receipt}
-      arriba={<Volver href="/admin/gastos">Gastos</Volver>}
-      ayuda="compras"
+      arriba={<Volver href={`/admin/gastos/${gasto.id}`}>El gasto</Volver>}
+      ayuda="gastos"
     >
       <FormularioDesdeGasto
         gasto={{ id: gasto.id, resumen }}

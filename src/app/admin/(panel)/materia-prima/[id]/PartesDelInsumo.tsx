@@ -5,6 +5,7 @@ import { FilasPlegables } from '@/components/bento/FilasPlegables';
 import { Bloque } from '@/components/bento/Grilla';
 import { Chip } from '@/components/bento/Pildoras';
 import type { CompraDelInsumo } from '@/lib/compras/delInsumo';
+import { enlaceDeLaCompra } from '@/lib/compras/destino';
 import type { UltimoPagado } from '@/lib/compras/formas';
 import { fechaParaMostrar } from '@/lib/gastos/pantalla';
 import { rutaDeLaForma, rutaParaSumarFormas } from '@/lib/materia-prima/alta';
@@ -109,7 +110,7 @@ export function ComprasDelInsumo({ compras }: { compras: CompraDelInsumo[] }) {
           {compras.map((c) => (
             <Fila
               key={`${c.compraId}-${c.comoSeCompra}`}
-              href={`/admin/compras/${c.compraId}`}
+              href={enlaceDeLaCompra(c.compraId)}
               ficha={<Ficha arriba={fechaParaMostrar(c.fecha).slice(0, 5)} tono="bien" />}
               titulo={c.proveedor}
               detalle={`${contenidoParaEditar(c.cantidad)} × ${c.comoSeCompra}`}

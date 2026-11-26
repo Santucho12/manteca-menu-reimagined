@@ -50,6 +50,8 @@ const TIPOS = [
   { valor: '', texto: 'Todos los gastos' },
   { valor: 'fijos', texto: 'Solo los fijos' },
   { valor: 'caja', texto: 'Solo los de caja' },
+  // Las compras se ven acá (pedido 118).
+  { valor: 'mercaderia', texto: 'Solo la mercadería' },
 ];
 
 /** El tipo y la categoría, en píldoras: cada cambio vuelve a pedir la lista. */

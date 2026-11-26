@@ -6,6 +6,8 @@ import { Escena } from '@/components/bento/Escena';
 import { Volver } from '@/components/bento/Pildoras';
 import { CargadoPor } from '@/components/panel/CargadoPor';
 import { exigirPaginaYLeer } from '@/lib/acceso/servidor';
+import { gastoParaCompra } from '@/lib/compras/consultas';
+import { detalleDelGasto } from '@/lib/compras/detalle';
 import { diaEnArgentina } from '@/lib/fechas';
 import {
   gastoPorId,
@@ -19,7 +21,9 @@ import { datosDeGastoParaEditar } from '@/lib/gastos/esquemas';
 import { fechaParaMostrar } from '@/lib/gastos/pantalla';
 import type { Cliente } from '@/lib/supabase/cliente';
 import { anularGastoDesdeElPanel } from '../acciones';
+import { anularCompraDesdeElPanel } from '../mercaderia/acciones';
 import { FormularioDeGasto } from '../FormularioDeGasto';
+import { LoQueVino } from './LoQueVino';
 import { Avisos, GastoAnulado, type FijoDelGasto } from './PartesDelGasto';
 
 export const metadata: Metadata = { title: 'Gasto' };
@@ -38,12 +42,17 @@ async function fijoDelGasto(
 }
 
 const leer = (id: string) => (cliente: Cliente) =>
-  Promise.all([gastoPorId(cliente, id), opcionesDeGasto(cliente)]);
+  Promise.all([
+    gastoPorId(cliente, id),
+    opcionesDeGasto(cliente),
+    detalleDelGasto(cliente, id),
+    gastoParaCompra(cliente, id),
+  ]);
 
 export default async function FichaDeGasto({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { cliente, datos: leidos } = await exigirPaginaYLeer('admin', leer(id));
-  const [gasto, opciones] = leidos;
+  const [gasto, opciones, detalle, detallable] = leidos;
   if (!gasto) notFound();
   const fijo = await fijoDelGasto(cliente, gasto, opciones.categorias);
   const datos = datosDeGastoParaEditar(gasto);
@@ -73,9 +82,9 @@ export default async function FichaDeGasto({ params }: { params: Promise<{ id: s
       acciones={
         anulable ? (
           <Anular
-            id={gasto.id}
-            anular={anularGastoDesdeElPanel}
-            titulo="Anular el gasto"
+            id={detalle ? detalle.compraId : gasto.id}
+            anular={detalle ? anularCompraDesdeElPanel : anularGastoDesdeElPanel}
+            titulo={detalle ? 'Anular el gasto y lo que vino' : 'Anular el gasto'}
             aviso="Gasto anulado"
           />
         ) : null
@@ -83,6 +92,7 @@ export default async function FichaDeGasto({ params }: { params: Promise<{ id: s
       ayuda="gastos"
     >
       <Avisos gasto={gasto} fijo={fijo} />
+      <LoQueVino gastoId={gasto.id} detalle={detalle} detallable={detallable !== null} />
       {gasto.anulado ? (
         <GastoAnulado gasto={gasto} pie={pie} {...opciones} />
       ) : (

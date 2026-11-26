@@ -11,7 +11,6 @@ export type ClaveDeAyuda =
   | 'proveedores'
   | 'materia-prima'
   | 'costos'
-  | 'compras'
   | 'gastos'
   | 'fijos'
   | 'vender'
@@ -92,6 +91,7 @@ export const AYUDAS_DE_LA_BASE: Partial<Record<ClaveDeAyuda, Ayuda>> = {
         puntos: [
           'Tiene sus datos de contacto, el total pagado en el mes y del año, y los gastos del año, del más nuevo al más viejo.',
           'Los totales no cuentan los gastos anulados. Un proveedor sin gastos muestra los totales en cero.',
+          'Armar pedido arma lo que le pedís y lo deja en Pedidos sin recibir, con Mandar por WhatsApp. Cuando llega, Recibir abre la carga con lo pedido, para corregir lo que vino de verdad.',
           'Cargado por dice quién lo dio de alta y cuándo.',
         ],
       },
@@ -140,6 +140,15 @@ export const AYUDAS_DE_LA_BASE: Partial<Record<ClaveDeAyuda, Ayuda>> = {
         puntos: [
           'Acá quedan los gastos de la caja que llegaron sin categoría, de cualquier mes: los que anota Caja en el momento o en su cierre llevan la categoría que eligió. Elegile una ahí mismo y tocá Listo.',
           'Cuentan en el balance desde que llegan. A un gasto De caja no se le cambia el monto, la fecha ni el medio de pago, porque cambiaría la caja: se corrige desde la caja o editando su cierre.',
+        ],
+      },
+      {
+        titulo: 'La mercadería',
+        puntos: [
+          'Las compras de mercadería son gastos de Mercadería: Solo la mercadería en el tipo de gasto las muestra. Las que dicen Con detalle traen lo que vino.',
+          'Cargar con lo que vino carga lo que llegó, cuánto y a qué precio, con impuestos: cada insumo toma ese precio. Otros cargos (flete, percepciones) suman al total pero no al costo de los insumos.',
+          'Agregar qué vino, en la ficha de un gasto de Mercadería, le suma lo que llegó sin cambiar el monto: vale para el que cargaste a mano y para el que pagó la caja.',
+          'Sacar lo que vino deja el gasto y cada insumo vuelve al precio anterior: así se corrige un detalle. Anular el gasto anula también lo que vino y, si se pagó después, el pago.',
         ],
       },
       {

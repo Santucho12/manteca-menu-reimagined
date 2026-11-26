@@ -25,7 +25,6 @@ export type EnlaceDelPanel = {
     | 'ventas'
     | 'proveedores'
     | 'materia-prima'
-    | 'compras'
     | 'costos'
     | 'gastos'
     | 'caja'
@@ -71,7 +70,6 @@ const ENLACES: Record<'caja' | 'admin', EnlaceDelPanel[]> = {
     // Segunda fase: por ahora la navegación solo avisa "Próximamente" (src/lib/acceso/proximamente.ts).
     { clave: 'costos', href: '/admin/costos', texto: 'Costos', grupo: 'Plata' },
     { clave: 'reportes', href: '/admin/reportes', texto: 'Reportes', grupo: 'Plata' },
-    { clave: 'compras', href: '/admin/compras', texto: 'Compras', grupo: 'Mercadería' },
     { clave: 'proveedores', href: '/admin/proveedores', texto: 'Proveedores', grupo: 'Mercadería' },
     {
       clave: 'materia-prima',

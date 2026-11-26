@@ -221,7 +221,7 @@ export function FormularioDeCompra({ inicial, proveedores, formas, hoy }: Props)
         mensaje={carga.mensaje}
         enviando={carga.enviando}
         texto={inicial.compraId ? 'Recibir el pedido' : 'Cargar compra'}
-        cancelar="/admin/compras"
+        cancelar="/admin/gastos"
       />
     </form>
   );

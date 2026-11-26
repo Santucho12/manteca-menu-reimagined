@@ -1,4 +1,5 @@
 import type { Cliente } from '../supabase/cliente';
+import type { CompraParaIr } from './destino';
 import { compraPorId, renglonDe, type DetalleDeLaBase, type RenglonDeLaCompra } from './consultas';
 
 /** Lo que vino en un gasto de Mercadería (pedido 118). */
@@ -52,6 +53,37 @@ export async function detalleDelGasto(
     otrosCargosCentavos: compra.otrosCargosCentavos,
     totalCentavos: compra.total_centavos,
     renglones: compra.renglonesDeLaCompra,
+  };
+}
+
+type CompraParaIrDeLaBase = {
+  gasto_id: string | null;
+  por_pagar_id: string | null;
+  proveedor_id: string;
+  por_pagar: { pagos: { id: string; anulado: boolean }[] } | null;
+};
+
+const COLUMNAS_PARA_IR =
+  'gasto_id, por_pagar_id, proveedor_id, ' +
+  'por_pagar:gastos_por_pagar!compras_por_pagar_id_fkey(pagos:gastos(id, anulado))';
+
+/** Lo que dice adónde se ve una compra (`destinoDeLaCompra`). Un id que no es id: nada. */
+export async function compraParaIr(cliente: Cliente, id: string): Promise<CompraParaIr | null> {
+  if (!UUID.test(id)) return null;
+  const { data, error } = await cliente
+    .from('compras')
+    .select(COLUMNAS_PARA_IR)
+    .eq('id', id)
+    .maybeSingle();
+  if (error) throw new Error(`No pudimos leer la compra: ${error.message}`);
+  const compra = data as unknown as CompraParaIrDeLaBase | null;
+  if (!compra) return null;
+  const pago = compra.por_pagar?.pagos.find((p) => !p.anulado);
+  return {
+    gastoId: compra.gasto_id,
+    pagoId: pago?.id ?? null,
+    porPagarId: compra.por_pagar_id,
+    proveedorId: compra.proveedor_id,
   };
 }
 

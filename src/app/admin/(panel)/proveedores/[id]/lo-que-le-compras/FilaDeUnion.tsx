@@ -51,8 +51,8 @@ export function FilaDeUnion({ indice, opciones, registro, errores, quitar }: Pro
 
 /** Qué es el precio de referencia: sin esto no se entiende para qué se carga (Santiago, 2026-11-24). */
 export const QueEsElPrecioDeReferencia = () => (
-  <p className="flex gap-2 rounded-2xl bg-sky-50 px-4 py-3 text-[13px] leading-relaxed text-sky-900">
-    <Info size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-sky-600" />
+  <p className="flex gap-2 rounded-2xl bg-blue-50 px-4 py-3 text-[13px] leading-relaxed text-blue-900">
+    <Info size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-blue-600" />
     <span>
       <strong className="font-semibold">El precio de referencia</strong> es lo que te cobra hoy por
       esa presentación, si lo sabés. Con eso ya se calcula el costo de las recetas que usan el

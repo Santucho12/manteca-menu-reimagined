@@ -1,10 +1,10 @@
 'use client';
 
-import { Check, ShoppingBasket } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { Boton, BotonEnlace } from '@/components/bento/Botones';
+import { Boton } from '@/components/bento/Botones';
 import { ErrorDeEnvio, Lista } from '@/components/bento/Campos';
 import { diaDeLaSemana } from '@/lib/caja/diaDeLaSemana';
 import type {
@@ -70,9 +70,6 @@ export function FilaParaClasificar({ gasto, categorias, proveedores }: Props) {
         <span aria-hidden="true" className="hidden lg:block" />
       )}
       <div className="flex flex-wrap gap-2">
-        <BotonEnlace href={`/admin/compras/desde-gasto/${gasto.id}`} icono={ShoppingBasket}>
-          Es una compra
-        </BotonEnlace>
         <Boton
           estilo="principal"
           icono={Check}

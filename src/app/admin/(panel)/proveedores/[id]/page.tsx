@@ -2,11 +2,11 @@ import type { Metadata } from 'next';
 import {
   CalendarRange,
   CheckCircle2,
+  ClipboardList,
   Contact,
   Hourglass,
   MessageCircle,
   Pencil,
-  ShoppingCart,
   Truck,
   TriangleAlert,
   Wallet,
@@ -19,7 +19,8 @@ import { Bloque, Grilla } from '@/components/bento/Grilla';
 import { Aviso, Chip, Dato, Datos, Volver } from '@/components/bento/Pildoras';
 import { exigirPaginaYLeer } from '@/lib/acceso/servidor';
 import { altaDe } from '@/lib/auditoria/consultas';
-import { comprasDelProveedor, ultimosPrecios } from '@/lib/compras/consultas';
+import { ultimosPrecios } from '@/lib/compras/consultas';
+import { pedidosDelProveedor } from '@/lib/compras/detalle';
 import { loQueLeCompras } from '@/lib/proveedores/uniones';
 import { diaEnArgentina } from '@/lib/fechas';
 import { listarGastos, type FilaDeGasto } from '@/lib/gastos/consultas';
@@ -36,8 +37,8 @@ import { telefonoParaMostrar, urlDeWhatsApp } from '@/lib/proveedores/telefono';
 import type { Cliente } from '@/lib/supabase/cliente';
 import { TablaDePagados } from '../../gastos/Pagados';
 import { EstadoDelProveedor } from '../EstadoDelProveedor';
-import { ComprasDelProveedor } from './ComprasDelProveedor';
 import { LoQueLeCompras } from './LoQueLeCompras';
+import { PedidosSinRecibir } from './PedidosSinRecibir';
 
 export const metadata: Metadata = { title: 'Proveedor' };
 
@@ -45,14 +46,14 @@ export const metadata: Metadata = { title: 'Proveedor' };
 async function leer(cliente: Cliente, id: string, hoy: string) {
   const anio = hoy.slice(0, 4);
   const delAnio = { desde: `${anio}-01-01`, hasta: `${anio}-12-31`, proveedorId: id, pagina: 1 };
-  const [proveedor, recurrentes, deudas, totales, gastos, compras, uniones, precios, alta] =
+  const [proveedor, recurrentes, deudas, totales, gastos, pedidos, uniones, precios, alta] =
     await Promise.all([
       proveedorPorId(cliente, id),
       recurrentesActivosDelProveedor(cliente, id),
       porPagarPorProveedor(cliente),
       totalesDelProveedor(cliente, id, hoy),
       listarGastos(cliente, delAnio),
-      comprasDelProveedor(cliente, id),
+      pedidosDelProveedor(cliente, id),
       loQueLeCompras(cliente, id),
       ultimosPrecios(cliente),
       altaDe(cliente, 'proveedores', id),
@@ -63,7 +64,7 @@ async function leer(cliente: Cliente, id: string, hoy: string) {
     porPagar: deudas.get(id) ?? 0,
     totales,
     gastos,
-    compras,
+    pedidos,
     uniones,
     precios,
     alta,
@@ -132,6 +133,9 @@ function Acciones({ proveedor }: { proveedor: Proveedor }) {
           <MessageCircle size={17} aria-hidden="true" /> WhatsApp
         </a>
       ) : null}
+      <BotonEnlace href={`/admin/proveedores/${proveedor.id}/pedido`} icono={ClipboardList}>
+        Armar pedido
+      </BotonEnlace>
       <BotonEnlace href={`/admin/proveedores/${proveedor.id}/editar`} icono={Pencil}>
         Editar
       </BotonEnlace>
@@ -143,7 +147,7 @@ export default async function FichaDelProveedor({ params }: { params: Promise<{ 
   const { id } = await params;
   const hoy = diaEnArgentina(new Date());
   const { datos } = await exigirPaginaYLeer('admin', (c) => leer(c, id, hoy));
-  const { proveedor, recurrentes, porPagar, totales, gastos, compras, uniones, precios, alta } =
+  const { proveedor, recurrentes, porPagar, totales, gastos, pedidos, uniones, precios, alta } =
     datos;
   if (!proveedor) notFound();
   const avisoDeuda = proveedor.activo ? textoDePorPagar(porPagar) : null;
@@ -195,18 +199,10 @@ export default async function FichaDelProveedor({ params }: { params: Promise<{ 
             icono={Hourglass}
             tono={porPagar > 0 ? 'naranja' : 'apagado'}
           />
-          {/* Qué le comprás, después sus compras, y lo pagado abajo (Santiago, 2026-11-24). */}
+          {/* Qué le comprás y lo que le pediste; lo que le compraste está en Lo pagado (pedido 118). */}
           <div className="space-y-4 md:col-span-6 xl:col-span-8">
             <LoQueLeCompras proveedorId={proveedor.id} uniones={uniones} precios={precios} />
-            <Bloque
-              lleno
-              titulo="Compras"
-              nota="Sus últimas compras. Tocá una para verla."
-              icono={ShoppingCart}
-              tono="naranja"
-            >
-              <ComprasDelProveedor compras={compras} />
-            </Bloque>
+            <PedidosSinRecibir pedidos={pedidos} telefono={proveedor.telefono} />
           </div>
           <Contacto proveedor={proveedor} alta={alta} />
           <LoPagado gastos={gastos} />

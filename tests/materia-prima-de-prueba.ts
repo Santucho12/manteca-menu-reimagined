@@ -96,18 +96,22 @@ export async function sembrarFormaDeCompra(semilla: SemillaDeForma): Promise<str
     .select('id')
     .single();
   if (error) throw new Error(`No pude sembrar la forma de compra: ${error.message}`);
+  await unirYDesactivar(data.id, semilla);
+  return data.id;
+}
+
+// A una forma desactivada no se le une nadie: se la desactiva despues de unirla.
+async function unirYDesactivar(formaId: string, semilla: SemillaDeForma) {
   const precio = semilla.precioCentavos === undefined ? 3_200_000 : semilla.precioCentavos;
   const proveedor =
     semilla.proveedorId ?? (precio === null ? null : await proveedorDeReferencia(semilla.localId));
-  if (proveedor) await unirProveedor(data.id, semilla.localId, proveedor, precio);
-  // A una forma desactivada no se le une nadie: se la desactiva despues de unirla.
+  if (proveedor) await unirProveedor(formaId, semilla.localId, proveedor, precio);
   if (semilla.activo === false) {
     await clienteSecretoDePruebas()
       .from('formas_de_compra')
       .update({ activo: false })
-      .eq('id', data.id);
+      .eq('id', formaId);
   }
-  return data.id;
 }
 
 /** Una fila de una tabla de Materia prima, leida sin RLS. */

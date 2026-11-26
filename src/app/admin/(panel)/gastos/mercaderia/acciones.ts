@@ -37,12 +37,17 @@ export async function compraDesdeGastoDesdeElPanel(datos: unknown) {
   );
 }
 
-export async function anularCompraDesdeElPanel(datos: unknown) {
-  return ejecutarAccion(
-    'admin',
-    esquemaAnularCompra,
-    datos,
-    ({ cliente }, { id, motivo, soloElDetalle }) =>
-      anularCompra(cliente, id, motivo, soloElDetalle),
+const anularLaCompra = (datos: unknown, soloElDetalle: boolean) =>
+  ejecutarAccion('admin', esquemaAnularCompra, datos, ({ cliente }, { id, motivo }) =>
+    anularCompra(cliente, id, motivo, soloElDetalle),
   );
+
+/** «Sacar lo que vino»: la compra se anula y el gasto queda, como Mercadería sin detalle. */
+export async function sacarLoQueVinoDesdeElPanel(datos: unknown) {
+  return anularLaCompra(datos, true);
+}
+
+/** Anular un gasto con lo que vino, o un pedido sin recibir: se anula todo junto. */
+export async function anularCompraDesdeElPanel(datos: unknown) {
+  return anularLaCompra(datos, false);
 }

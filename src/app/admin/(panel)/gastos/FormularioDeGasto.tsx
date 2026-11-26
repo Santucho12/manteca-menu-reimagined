@@ -1,14 +1,13 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { CircleAlert, Receipt } from 'lucide-react';
+import { Receipt } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { Controller, useForm, useWatch, type Control, type FieldErrors } from 'react-hook-form';
 import { toast } from 'sonner';
 import { FechaConAtajos, Opciones } from '@/components/bento/Formulario';
 import { Bloque, CLASES_DE_GRILLA } from '@/components/bento/Grilla';
-import { Aviso } from '@/components/bento/Pildoras';
 import { conValorInicial } from '@/lib/formularios/valorInicial';
 import { atajosDeLaFecha, etiquetaDeLaFecha, hastaDeLaFecha } from '@/lib/gastos/carga';
 import type { Opcion, OpcionDeCategoria } from '@/lib/gastos/consultas';
@@ -20,6 +19,7 @@ import { useGuardar } from '@/lib/gastos/useGuardar';
 import { cargarGastoDesdeElPanel, editarGastoDesdeElPanel } from './acciones';
 import { CamposDelGasto, type PropsDeCampos } from './CamposDelGasto';
 import { ResumenDeLaCarga } from './ResumenDeLaCarga';
+import { AvisoDeMercaderia } from './AvisoDeMercaderia';
 
 const REPETICION = [{ valor: 'no', texto: 'No' }, ...opcionesDeFrecuencia()];
 const PAGADO = [
@@ -175,11 +175,7 @@ export function FormularioDeGasto({ inicial, id, categorias, proveedores, ...res
             deCaja={deCaja}
             medioOpcional={quedaPorPagar({ seRepite, yaPagado })}
           />
-          {mercaderia ? (
-            <Aviso tono="naranja" icono={CircleAlert}>
-              {mercaderia}
-            </Aviso>
-          ) : null}
+          {mercaderia ? <AvisoDeMercaderia control={control} texto={mercaderia} /> : null}
         </div>
       </Bloque>
       <ResumenDeLaCarga
