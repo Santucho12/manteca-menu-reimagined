@@ -99,7 +99,7 @@ describe('avisos de materia prima', () => {
     expect(uno({ atrasados: delMismo }).enlace).toBe('/admin/proveedores/a');
     const deDos = [pedido('a', 'Molino A', 5), pedido('b', 'Molino B', 5)];
     expect(uno({ atrasados: deDos })).toMatchObject({
-      texto: '2 pedidos llevan 5 días o más sin recibir.',
+      texto: '2 pedidos llevan 1 semana o más sin recibir.',
       enlace: '/admin/proveedores',
       detalle: 'Molino A (5 días) · Molino B (5 días).',
     });

@@ -162,8 +162,8 @@ describe('mas caro con un proveedor', () => {
 describe('pedidos sin recibir', () => {
   const pedido = (dia: string) => ({ proveedorId: 'a', proveedor: 'Molino A', dia });
 
-  it('desde 5 dias, con cuantos lleva, el mas viejo primero', () => {
-    const pedidos = [pedido('2026-11-21'), pedido('2026-11-22'), pedido('2026-11-20')];
-    expect(casos({ pedidos }).atrasados.map((p) => p.dias)).toEqual([6, 5]);
+  it('desde 7 dias, con cuantos lleva, el mas viejo primero', () => {
+    const pedidos = [pedido('2026-11-19'), pedido('2026-11-20'), pedido('2026-11-18')];
+    expect(casos({ pedidos }).atrasados.map((p) => p.dias)).toEqual([8, 7]);
   });
 });

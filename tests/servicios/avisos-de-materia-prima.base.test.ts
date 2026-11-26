@@ -100,10 +100,10 @@ describe('leerMateriaPrima', () => {
         porcentaje: 50,
       }),
     );
-    // El pedido se armo hoy: se mira desde dentro de 5 dias, cuando ya esta atrasado.
-    const despues = casosDeMateriaPrima(datos, sumarDias(HOY, 5));
+    // El pedido se armo hoy: se mira desde dentro de una semana, cuando ya esta atrasado.
+    const despues = casosDeMateriaPrima(datos, sumarDias(HOY, 7));
     expect(despues.atrasados).toContainEqual(
-      expect.objectContaining({ proveedorId: s.barato.id, dias: 5 }),
+      expect.objectContaining({ proveedorId: s.barato.id, dias: 7 }),
     );
   });
 
@@ -137,7 +137,7 @@ describe('datosDelMarco', () => {
     const s = await sembrarCasos();
     await clienteSecretoDePruebas()
       .from('compras')
-      .update({ fecha_creacion: new Date(Date.now() - 7 * 86_400_000).toISOString() })
+      .update({ fecha_creacion: new Date(Date.now() - 8 * 86_400_000).toISOString() })
       .eq('proveedor_id', s.barato.id)
       .eq('estado', 'pedida');
     const cliente = await clienteComo('admin');
