@@ -5,6 +5,8 @@ import { avisosDeMateriaPrima } from './avisosDeMateriaPrima';
 import type { CasosDeMateriaPrima } from './casosDeMateriaPrima';
 import { avisosDeMenu } from './avisosDeMenu';
 import type { CasosDeMenu } from './casosDeMenu';
+import { avisosDeProveedores } from './avisosDeProveedores';
+import type { CasosDeProveedores } from './casosDeProveedores';
 import { avisoDeFueraDeLoNormal, type FueraDeLoNormal } from './fueraDeLoNormal';
 import type { PagosParaAvisar } from './pagos';
 import { avisoDePreciosBajados, type PrecioBajado } from './preciosBajados';
@@ -24,6 +26,7 @@ export type DatosDeAvisos = {
   debajoDelMinimo?: number;
   materiaPrima?: CasosDeMateriaPrima;
   menu?: CasosDeMenu;
+  proveedores?: CasosDeProveedores;
   /** Sale de Próximos pagos de Gastos, que Inicio lee aparte de los avisos. */
   pagos?: PagosParaAvisar;
   /** Ventas de hoy con 30 % o más de descuento, y las editadas hoy (pedido 102). */
@@ -217,5 +220,6 @@ export function avisosDeInicio(datos: DatosDeAvisos): Aviso[] {
     ...avisoDeFueraDeLoNormal(datos.fueraDeLoNormal),
     ...avisosDeMateriaPrima(datos.materiaPrima),
     ...avisosDeMenu(datos.menu),
+    ...avisosDeProveedores(datos.proveedores),
   ];
 }

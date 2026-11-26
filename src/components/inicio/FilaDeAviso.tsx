@@ -17,7 +17,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import type { Aviso } from '@/lib/inicio/avisos';
 import { cn } from '@/lib/utils';
-import { colorDelAviso } from '@/lib/inicio/colorDelAviso';
+import { seccionDelAviso } from '@/lib/inicio/colorDelAviso';
 
 const ICONOS: Record<string, LucideIcon> = {
   caja: CircleDollarSign,
@@ -31,9 +31,8 @@ const ICONOS: Record<string, LucideIcon> = {
 };
 
 // El ícono de la sección del aviso, sin cuadrado: en rojo suave, para que no pese (Santiago, 2026-11-21).
-function IconoDelAviso({ enlace, grande }: { enlace: string; grande: boolean }) {
-  const color = colorDelAviso(enlace);
-  const Icono = ICONOS[color.nombre] ?? TriangleAlert;
+function IconoDelAviso({ aviso, grande }: { aviso: Aviso; grande: boolean }) {
+  const Icono = ICONOS[seccionDelAviso(aviso)] ?? TriangleAlert;
   if (!grande) return <Icono size={16} aria-hidden="true" className="shrink-0 text-rose-500" />;
   return (
     <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-rose-50 text-rose-600">
@@ -94,7 +93,7 @@ export function FilaDeAviso({ aviso, descartar, conDetalle = false }: Props) {
             'gap-4 rounded-2xl border border-slate-200 bg-white py-3.5 pl-4 pr-14 text-base font-bold shadow-xs hover:border-slate-300 hover:shadow-md',
         )}
       >
-        <IconoDelAviso enlace={aviso.enlace} grande={conDetalle} />
+        <IconoDelAviso aviso={aviso} grande={conDetalle} />
         <span className="min-w-0 flex-1">
           {aviso.texto}
           {conDetalle && aviso.detalle ? (

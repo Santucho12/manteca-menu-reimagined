@@ -78,6 +78,8 @@ function deDiferencias(casos: Diferencia[]): Aviso[] {
   return [{ texto, enlace: LISTA, detalle, accion: 'Ver insumos' }];
 }
 
+const enSemanas = (dias: number) => (dias === 7 ? '1 semana' : `${dias} días`);
+
 const enDias = (p: Atrasado) => `${p.proveedor} (${p.dias} días)`;
 
 function dePedidos(casos: Atrasado[]): Aviso[] {
@@ -88,7 +90,7 @@ function dePedidos(casos: Atrasado[]): Aviso[] {
   const uno = casos.length === 1;
   const texto = uno
     ? `El pedido a ${primero.proveedor} lleva ${primero.dias} días sin recibir.`
-    : `${casos.length} pedidos llevan ${DIAS_DE_PEDIDO} días o más sin recibir.`;
+    : `${casos.length} pedidos llevan ${enSemanas(DIAS_DE_PEDIDO)} o más sin recibir.`;
   const detalle = uno
     ? 'Si ya llegó, tocá Recibir; si no va a llegar, anulalo.'
     : `${algunos(casos.map(enDias))}.`;

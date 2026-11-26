@@ -5,7 +5,7 @@ export const SUBA_FUERTE = 20;
 export const DIAS_DE_SUBA = 7;
 export const DIFERENCIA_ENTRE_PROVEEDORES = 25;
 export const DIAS_DE_PRECIO_VIGENTE = 60;
-export const DIAS_DE_PEDIDO = 5;
+export const DIAS_DE_PEDIDO = 7;
 
 export type InsumoAvisable = { id: string; nombre: string; activo: boolean };
 export type CompraDeInsumo = {

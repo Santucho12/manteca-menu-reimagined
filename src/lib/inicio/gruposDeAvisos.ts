@@ -1,5 +1,5 @@
 import type { Aviso } from './avisos';
-import { colorDelAviso } from './colorDelAviso';
+import { seccionDelAviso } from './colorDelAviso';
 
 export type GrupoDeAvisos = { clave: string; titulo: string; avisos: Aviso[] };
 
@@ -21,6 +21,6 @@ export function gruposDeAvisos(avisos: Aviso[]): GrupoDeAvisos[] {
   return TITULOS.map(([clave, titulo]) => ({
     clave,
     titulo,
-    avisos: avisos.filter((a) => colorDelAviso(a.enlace).nombre === clave),
+    avisos: avisos.filter((a) => seccionDelAviso(a) === clave),
   })).filter((grupo) => grupo.avisos.length > 0);
 }
