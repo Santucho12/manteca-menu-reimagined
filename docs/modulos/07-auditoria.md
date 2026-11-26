@@ -118,3 +118,12 @@ se construyó el 2026-10-09 (pedido 29); el detalle está en
   `datoDelRegistro`, `nombreDelDato` y `enlaceDe` (`src/lib/auditoria/textos.ts`) la tratan
   aparte. Pruebas: `tests/servicios/excel-en-el-sistema.base.test.ts`, los puros de
   `src/lib/auditoria` y `e2e/auditoria.spec.ts`.
+
+## Ideas de avisos (pedido 126)
+
+Ofrecidas el 2026-11-26 en la revisión del módulo, sin elegir todavía:
+
+1. Un cierre editado por el admin después de cargado (últimos 7 días).
+2. Un cambio de rol, una desactivación o un reseteo de contraseña hoy.
+3. Un cambio de la tolerancia o de las horas de cierre de caja.
+4. Un cambio de precio del menú de 30 % o más.

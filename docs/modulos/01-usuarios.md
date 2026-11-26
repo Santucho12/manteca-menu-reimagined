@@ -202,3 +202,12 @@ Construido en el pedido 22. El detalle está en
 
 Las tres migraciones están aplicadas en la base real desde el 2026-10-08, con el OK de
 Santiago. La primera cuenta que se registre ahí queda como admin.
+
+## Ideas de avisos (pedido 126)
+
+Ofrecidas el 2026-11-26 en la revisión del módulo, sin elegir todavía:
+
+1. Un solo administrador activo (la ayuda recomienda dos).
+2. Una cuenta de Caja activa que no vendió ni cerró en 30 días.
+3. Una contraseña temporal sin cambiar hace 2 días o más.
+4. Una persona esperando rol hace más de 3 días.

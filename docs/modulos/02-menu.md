@@ -202,3 +202,12 @@ Construido el 2026-10-08 (pedido 25). El detalle está en
 
 La página anterior tenía un botón de WhatsApp sin usar y con un número de relleno: no se
 trajo. Se suma cuando Santiago pase el número.
+
+## Ideas de avisos (pedido 126)
+
+Ofrecidas el 2026-11-26 en la revisión del módulo, sin elegir todavía:
+
+1. Un producto de la carta sin ventas en 30 días (candidato a sacar).
+2. Una categoría visible sin foto.
+3. Dos productos con el mismo nombre en la misma categoría.
+4. Un precio que no se tocó en 90 días mientras el costo subió 10 % o más.

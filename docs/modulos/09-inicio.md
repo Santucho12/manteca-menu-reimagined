@@ -288,3 +288,12 @@ nuevo. El número de Ventas del menú lateral suma estos dos avisos.
   lo revisado ni lo anulado; ayer con y sin cierre; los datos del mes).
 - En vivo: `e2e/inicio-admin.spec.ts` (el aviso y su enlace, los números, los más vendidos y
   las capturas) y `e2e/acceso.spec.ts` (Caja y el invitado siguen igual).
+
+## Ideas de avisos (pedido 126)
+
+Ofrecidas el 2026-11-26 en la revisión del módulo, sin elegir todavía:
+
+1. Un mes con los gastos pagados por encima de lo vendido, desde el día 10.
+2. Las ventas de la semana 30 % por debajo de la anterior.
+3. Un tipo de venta (Pedidos Ya, Cheaf) que cayó 40 % contra la semana anterior.
+4. Un gasto de 4 veces o más lo habitual de su categoría (los de proveedores ya tienen el suyo).

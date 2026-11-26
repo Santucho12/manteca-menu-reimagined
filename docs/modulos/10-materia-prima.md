@@ -138,3 +138,12 @@ otras recetas).
 - La lista muestra en cuántas recetas está cada insumo y la ficha, el último precio pagado de
   cada forma de compra, las últimas compras que lo trajeron y las recetas que lo usan
   (`src/lib/materia-prima/usos.ts`, `src/lib/compras/delInsumo.ts`).
+
+## Ideas de avisos (pedido 126)
+
+Ofrecidas el 2026-11-26 en la revisión del módulo, sin elegir todavía:
+
+1. Un insumo activo sin proveedor en «Quién la vende».
+2. Un insumo usado en recetas sin compras en 60 días (precio viejo).
+3. Un insumo sin recetas ni compras en 90 días (candidato a desactivar).
+4. Dos insumos con nombres casi iguales (posible duplicado).

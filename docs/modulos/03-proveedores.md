@@ -136,3 +136,12 @@ Construido el 2026-10-08 (pedido 26). El detalle está en
 Con el módulo de Gastos (pedido 27) se sumaron lo pagado en el mes en la lista, los gastos
 del año y los totales del mes y del año en la ficha, y el aviso cuando tiene gastos
 recurrentes activos: si se lo desactiva, esos recurrentes se siguen cargando.
+
+## Ideas de avisos (pedido 126)
+
+Ofrecidas el 2026-11-26 en la revisión del módulo, sin elegir todavía:
+
+1. Un proveedor activo sin compras en 90 días (candidato a desactivar).
+2. Un proveedor con pedido pendiente y sin teléfono para avisarle.
+3. Un proveedor al que va el 70 % o más de lo pagado en el mes.
+4. Lo pagado a un proveedor este mes, 30 % o más que el mes pasado.

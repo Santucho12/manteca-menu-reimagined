@@ -175,3 +175,12 @@ Stock, producción, preparaciones dentro de otras recetas y el centro de avisos.
   vendido por peso y la categoría mixta), `tests/rls/costos.base.test.ts` (el agregado solo lo
   escribe el admin), `tests/servicios/costos.base.test.ts`, los puros de `src/lib/costos` y de
   las dos pantallas, y `e2e/costos.spec.ts` puesto al día.
+
+## Ideas de avisos (pedido 126)
+
+Ofrecidas el 2026-11-26 en la revisión del módulo, sin elegir todavía:
+
+1. El costo de un producto subió 10 % o más en 30 días.
+2. Un producto entre los 5 más vendidos sin receta (hoy se mezcla con los demás sin receta).
+3. La ganancia promedio bajó 5 puntos o más contra el mes anterior.
+4. Un insumo de una receta con precio de más de 60 días.
