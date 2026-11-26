@@ -73,6 +73,12 @@ Solo Admin. Caja no entra a este módulo.
   queda cargado y se avisa (pedido 116).
 - Editar muestra debajo su bloque «Qué le comprás».
 
+## Avisos en Inicio (pedido 125)
+
+Pedido sin recibir hace 1 semana o más, posible pago repetido, deuda vencida, pedido que llegó
+incompleto, pago fuera de lo normal y mercadería sin lo que vino. Sus reglas están en
+`09-inicio.md`.
+
 ## Reglas
 
 1. Un proveedor no se borra: se desactiva y conserva sus gastos.

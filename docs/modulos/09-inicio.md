@@ -29,7 +29,7 @@ donde se resuelve.
 | Ayer no se cargó el cierre | Control de cierres |
 | Personas que esperan un rol | Usuarios |
 | Gastos sin clasificar | Gastos |
-| Pagos vencidos o que vencen esta semana | Gastos (Próximos pagos) |
+| Pagos vencidos o que vencen esta semana, sin la deuda vencida con un proveedor (pedido 125) | Gastos (Próximos pagos) |
 | Productos debajo del margen mínimo (pedido 87) | Costos |
 | Descuentos de hoy de 30 % o más (pedido 102) | Ventas |
 | Ventas de hoy editadas después de cobrarlas (pedido 102) | Ventas |
@@ -39,7 +39,8 @@ donde se resuelve.
 | Insumo que subió 20 % o más en su última compra (pedido 120) | El insumo, o Materia prima |
 | Insumos desactivados que siguen en recetas (pedido 120) | El insumo, o los desactivados |
 | El mismo insumo 25 % o más caro con un proveedor que con otro (pedido 120) | El insumo, o Materia prima |
-| Pedidos de 5 días o más sin recibir (pedido 120) | El proveedor, o Proveedores si son de varios |
+| Pedidos de 1 semana o más sin recibir (pedido 120; 7 días desde el 125) | El proveedor, o Proveedores si son de varios |
+| Los cinco avisos de Proveedores (pedido 125), detallados más abajo | El gasto, la ficha del proveedor o lo que vino |
 | Los seis avisos de Menú (pedido 121), detallados más abajo | El producto o la categoría, en Menú o en Costos |
 
 El aviso de Fudo («las ventas no se sincronizan») se sacó con el pedido 89: las ventas se cargan
@@ -181,6 +182,26 @@ Construido el 2026-10-12 (pedido 33). Diseño en `docs/superpowers/specs/2026-10
 | Precios bajados a mano | Renglones de las ventas de hoy sin anular, con el precio cambiado a mano y más bajo que el que tiene hoy el menú para ese producto en esa forma; los cambiados para arriba (Pedidos Ya) no cuentan, y lo que ya no está en el menú no se compara (pedido 104) | La venta si es una sola; si no, `/admin/ventas` |
 | Ventas fuera de lo normal | Ventas de hoy sin anular de 5 veces o más el ticket promedio de los 30 días anteriores (`reporte_ventas_por_dia`, el cálculo de Reportes); con menos de 20 ventas en esos días no avisa (pedido 104) | La venta si es una sola; si no, `/admin/ventas` |
 
+### Avisos de Proveedores (pedido 125)
+
+Uno por tipo; con un solo caso lo nombra. Todos van en el grupo Proveedores de «Ver todos» y
+suman en Proveedores en el menú lateral, aunque lleven a Gastos: el grupo y el ícono salen de la
+sección del aviso (`seccionDelAviso`).
+
+| Aviso | Cuenta |
+|---|---|
+| ¿Cargado dos veces? | Dos gastos sin anular y no fijos, del mismo proveedor y monto, el mismo día o con 1 de diferencia; el más nuevo, de los últimos 7 días |
+| Deuda vencida | Lo anotado a un proveedor, vencido y sin un pago vigente: uno por proveedor |
+| Llegó de menos | Pedidos recibidos en los últimos 7 días con algún artículo que llegó menos de lo pedido (o no llegó) |
+| Pago fuera de lo normal | Gastos no fijos de los últimos 7 días de 4 veces o más la mediana de lo pagado a ese proveedor en los 90 días anteriores, con al menos 4 pagos |
+| Compras sin detalle | Gastos de Mercadería de los últimos 30 días sin lo que vino, de proveedores activos con algo activo en «Qué le comprás» (sin eso no se puede cargar) |
+
+La deuda vencida con un proveedor sale solo acá: `pagosDelInicio` la saca del aviso de pagos de
+Gastos (`sinVencidosDeProveedores`). Próximos pagos, en la pantalla de Gastos, no cambia. Los
+arman `casosDeProveedores` (reglas, con los números como constantes) y `avisosDeProveedores`
+(textos) con lo que lee `lecturasDeProveedores`. El pedido sin recibir, que sale de Materia
+prima, avisa desde 7 días.
+
 ### Avisos de Menú (pedido 121)
 
 Uno por tipo; con un solo caso lo nombra. Cada uno suma sus casos en el menú lateral de la
@@ -213,7 +234,7 @@ barra lo calcula con lo mismo que Inicio (`numerosDeMateriaPrima`). «En recetas
 | Suba | Insumos activos cuya última compra es de hoy o de los 6 días anteriores y sale 20 % o más por unidad de uso que la compra anterior, de cualquier proveedor |
 | Desactivado en uso | Insumos desactivados que siguen en recetas |
 | Más caro con un proveedor | Insumos activos con 25 % o más entre dos proveedores **en envases del mismo tamaño** (lo que trae la forma de compra): de cada uno, su mejor precio de ese tamaño (lo último pagado o, si no hay, la referencia), sin los de más de 60 días ni lo desactivado. Con varios tamaños vale la mayor diferencia. No compara tamaños distintos porque el grande casi siempre sale menos por kilo y el aviso quedaba para siempre (Santiago, 2026-11-26) |
-| Pedido sin recibir | Pedidos sin anular armados hace 5 días o más |
+| Pedido sin recibir | Pedidos sin anular armados hace 7 días o más |
 
 Santiago pidió los umbrales más altos que los propuestos (2026-11-26). Son constantes de
 `casosDeMateriaPrima`. Los arman `casosDeMateriaPrima` (reglas) y `avisosDeMateriaPrima`
