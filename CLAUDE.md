@@ -281,6 +281,7 @@ Están en `.claude/skills/` y se usan dentro del flujo de superpowers.
 | `endpoint-staff` | Al escribir o revisar código de servidor que lee o escribe datos |
 | `pre-finish` | Al terminar cualquier cambio de código, antes de decir que está hecho |
 | `verificacion-funcional` | Para revisar a fondo un módulo ya hecho; detecta y no arregla |
+| `revisar-modulo` | Cuando Santiago elige un módulo para revisarlo y completarlo: si está completo, sus «Cómo funciona», sus avisos de Inicio y cuatro avisos nuevos. Pedirla es su OK para completar lo ya decidido |
 | `estetica-panel` | Al construir, cambiar o revisar cualquier pantalla o estilo del panel (`/admin`) |
 | `estetica-sistema` | Al construir o rediseñar una pantalla del panel que no sea Inicio, Ingresar, Crear cuenta ni Cambiar contraseña: la estética de tarjetas de Ventas e Inicio |
 
