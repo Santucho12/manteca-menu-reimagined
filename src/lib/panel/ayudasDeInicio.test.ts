@@ -14,7 +14,13 @@ describe('la ayuda de los avisos de Materia prima', () => {
       '25 % o más',
       'envases del mismo tamaño',
       '60 días',
-      '5 días o más sin recibir',
+      '1 semana o más sin recibir',
+      'cargado dos veces',
+      'le debés',
+      'llegaron incompletos',
+      '4 veces o más lo habitual',
+      'sin cargar lo que vino',
+      'no se avisa dos veces',
       'Materia prima y Proveedores',
     ]) {
       expect(textoDe('inicio')).toContain(parte);

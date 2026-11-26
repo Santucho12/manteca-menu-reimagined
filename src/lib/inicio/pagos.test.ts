@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pagosParaAvisar } from './pagos';
+import { pagosParaAvisar, sinVencidosDeProveedores } from './pagos';
 
 const HOY = '2026-11-14';
 const pago = (clave: string, fecha: string) => ({ clave, fecha });
@@ -36,5 +36,23 @@ describe('pagosParaAvisar', () => {
 
   it('sin pagos no hay nada que avisar', () => {
     expect(pagosParaAvisar([], HOY)).toEqual({ vencidos: 0, estaSemana: 0, unico: null });
+  });
+});
+
+// La deuda vencida con un proveedor la avisa Proveedores (pedido 125): aca no se repite.
+describe('sinVencidosDeProveedores', () => {
+  const pendiente = (id: string, vencimiento: string, proveedor: string | null) => ({
+    id,
+    vencimiento,
+    proveedor,
+  });
+
+  it('saca lo vencido que es de un proveedor y deja el resto', () => {
+    const pendientes = [
+      pendiente('deuda', '2026-11-13', 'Molino'),
+      pendiente('luz', '2026-11-13', null),
+      pendiente('hoy', '2026-11-14', 'Molino'),
+    ];
+    expect(sinVencidosDeProveedores(pendientes, HOY).map((p) => p.id)).toEqual(['luz', 'hoy']);
   });
 });
