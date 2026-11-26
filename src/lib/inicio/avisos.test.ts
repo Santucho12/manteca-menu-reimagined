@@ -24,6 +24,8 @@ describe('avisosDeInicio', () => {
         enlace: '/admin/costos?filtro=debajo',
         detalle: 'Revisá su precio o su receta en Costos.',
         accion: 'Ver costos',
+        seccion: 'costos',
+        cantidad: 3,
       },
     ]);
     expect(textosDe({ debajoDelMinimo: 1 })).toEqual(['1 producto está debajo del margen mínimo.']);

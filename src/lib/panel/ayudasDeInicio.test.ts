@@ -20,6 +20,11 @@ describe('la ayuda de los avisos de Materia prima', () => {
     }
   });
 
+  it('dice que suman en el menu de la izquierda, contando cada caso', () => {
+    expect(textoDe('inicio')).not.toContain('No suman números');
+    expect(textoDe('inicio')).toContain('Costos, Materia prima y Proveedores muestran en el menú');
+  });
+
   it('Materia prima cuenta el filtro Sin precio en recetas', () => {
     expect(textoDe('materia-prima')).toContain('Sin precio en recetas');
   });

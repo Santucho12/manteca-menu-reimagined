@@ -1,10 +1,12 @@
 import { afterAll, describe, expect, it } from 'vitest';
+import { datosDelMarco } from '../../src/lib/acceso/servidor';
 import { diaEnArgentina } from '../../src/lib/fechas';
 import { casosDeMateriaPrima } from '../../src/lib/inicio/casosDeMateriaPrima';
 import { datosDelInicio } from '../../src/lib/inicio/consultas';
 import { leerMateriaPrima } from '../../src/lib/inicio/lecturasDeMateriaPrima';
 import { listarInsumos } from '../../src/lib/materia-prima/consultas';
 import { sumarDias } from '../../src/lib/reportes/periodos';
+import { perfilPropio } from '../../src/lib/usuarios/consultas';
 import type { Json } from '../../src/lib/supabase/tipos';
 import { clienteSecretoDePruebas } from '../clientes';
 import { SiembraDeCompras, unaClave } from '../compras-de-prueba';
@@ -18,7 +20,7 @@ const costos = new SiembraDeCostos();
 afterAll(async () => {
   await costos.borrar();
   await compras.borrar();
-});
+}, 120_000);
 
 const HOY = diaEnArgentina(new Date());
 
@@ -127,6 +129,23 @@ describe('Materia prima con Sin precio en recetas', () => {
     expect(ids).toContain(s.sinPrecio);
     expect(ids).not.toContain(s.harina);
     expect(lista.total).toBe(ids.length);
+  });
+});
+
+describe('datosDelMarco', () => {
+  it('la barra lateral le muestra al admin los numeros de Materia prima y Proveedores', async () => {
+    const s = await sembrarCasos();
+    await clienteSecretoDePruebas()
+      .from('compras')
+      .update({ fecha_creacion: new Date(Date.now() - 7 * 86_400_000).toISOString() })
+      .eq('proveedor_id', s.barato.id)
+      .eq('estado', 'pedida');
+    const cliente = await clienteComo('admin');
+    const perfil = (await perfilPropio(cliente))!;
+    const { enlaces } = await datosDelMarco({ cliente, perfil, estado: 'admin' });
+    const numeroDe = (clave: string) => enlaces.find((e) => e.clave === clave)?.insignia;
+    expect(numeroDe('materia-prima')).toBeGreaterThanOrEqual(3);
+    expect(numeroDe('proveedores')).toBeGreaterThanOrEqual(1);
   });
 });
 

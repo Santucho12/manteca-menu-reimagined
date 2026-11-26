@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { avisosDeInicio } from './avisos';
-import { avisosDeMateriaPrima } from './avisosDeMateriaPrima';
+import { avisosDeMateriaPrima, numerosDeMateriaPrima } from './avisosDeMateriaPrima';
 import type { CasosDeMateriaPrima } from './casosDeMateriaPrima';
 import { gruposDeAvisos } from './gruposDeAvisos';
 
@@ -105,11 +105,38 @@ describe('avisos de materia prima', () => {
     });
   });
 
-  it('no suman numeros en la barra lateral', () => {
+  it('cada uno suma sus casos al numero de su seccion en la barra lateral', () => {
+    const diferencia = { id: 'h', nombre: 'Harina', caro: 'A', barato: 'B', porcentaje: 30 };
     const todos = avisosDeMateriaPrima(
-      casos({ sinPrecio: [harina], atrasados: [pedido('a', 'Molino A', 5)] }),
+      casos({
+        sinPrecio: [harina],
+        diferencias: [diferencia, { ...diferencia, id: 'x' }, { ...diferencia, id: 'y' }],
+        atrasados: [pedido('a', 'Molino A', 6), pedido('b', 'Molino B', 5)],
+      }),
     );
-    expect(todos.map((a) => a.seccion)).toEqual([undefined, undefined]);
+    expect(todos.map((a) => [a.seccion, a.cantidad])).toEqual([
+      ['materia-prima', 1],
+      ['materia-prima', 3],
+      ['proveedores', 2],
+    ]);
+  });
+
+  it('numerosDeMateriaPrima suma lo de cada seccion', () => {
+    const lo = casos({ sinPrecio: [harina], atrasados: [pedido('a', 'Molino A', 6)] });
+    expect(numerosDeMateriaPrima(lo)).toEqual({ 'materia-prima': 1, proveedores: 1 });
+    expect(numerosDeMateriaPrima(casos({}))).toEqual({ 'materia-prima': 0, proveedores: 0 });
+  });
+
+  it('el de Costos suma los productos debajo del margen', () => {
+    const vacio = { cantidad: 0, desde: null };
+    const [aviso] = avisosDeInicio({
+      conDiferencia: vacio,
+      ayerSinCierre: null,
+      pendientes: 0,
+      sinClasificar: { ...vacio, categoriaId: null },
+      debajoDelMinimo: 2,
+    });
+    expect(aviso).toMatchObject({ seccion: 'costos', cantidad: 2 });
   });
 
   it('en Inicio van al final, en sus grupos', () => {
