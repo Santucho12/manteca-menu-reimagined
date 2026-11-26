@@ -33,6 +33,12 @@ export const AYUDAS_DE_COMPRAS: Partial<Record<ClaveDeAyuda, Ayuda>> = {
           'Agregado: un monto fijo que se suma a una forma, como la caja de la docena. Cambiarlo cambia el costo de todos los productos de esa categoría.',
         ],
       },
+      {
+        titulo: 'Lo que Inicio avisa',
+        puntos: [
+          'Inicio avisa los productos debajo del margen mínimo, los productos sin receta y, entre los 5 más vendidos del mes, los que dejan menos que el margen objetivo. Los tres suman en Costos, en el menú de la izquierda, y cada uno lleva a la lista ya filtrada.',
+        ],
+      },
     ],
   },
   'materia-prima': {
