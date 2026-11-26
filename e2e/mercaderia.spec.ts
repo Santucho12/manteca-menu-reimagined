@@ -73,6 +73,28 @@ test('arma un pedido desde el proveedor y lo recibe', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Lo que vino', exact: true })).toBeVisible();
 });
 
+// Pedido 124: se ve el total estimado, el pedido se cambia, y desactivado no se recibe.
+test('cambia un pedido, y con el proveedor desactivado solo deja anularlo', async ({ page }) => {
+  const proveedor = await siembra.proveedor();
+  await siembra.forma(proveedor.id);
+  await page.goto(`/admin/proveedores/${proveedor.id}/pedido`);
+  await esperarHidratacion(page.getByRole('button', { name: 'Agregar artículo' }));
+  await page.getByRole('button', { name: 'Agregar artículo' }).click();
+  await page.getByLabel('Qué pedís', { exact: true }).selectOption({ index: 1 });
+  await page.getByLabel('Cantidad', { exact: true }).fill('3');
+  await expect(page.getByText('Total estimado: $96.000,00')).toBeVisible();
+  await page.getByRole('button', { name: 'Guardar pedido' }).click();
+  await page.getByRole('link', { name: 'Cambiar' }).click();
+  await esperarHidratacion(page.getByLabel('Cantidad', { exact: true }));
+  await page.getByLabel('Cantidad', { exact: true }).fill('5');
+  await page.getByRole('button', { name: 'Guardar cambios' }).click();
+  await expect(page.getByText(/^5 × /)).toBeVisible();
+  await page.getByRole('button', { name: 'Desactivar' }).click();
+  await expect(page.getByRole('link', { name: 'Recibir' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Armar pedido' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Anular pedido' })).toBeVisible();
+});
+
 test('guarda capturas de Gastos con la mercaderia y del formulario', async ({ page }, info) => {
   await page.goto('/admin/gastos?tipo=mercaderia');
   await page.evaluate(() => document.fonts.ready);

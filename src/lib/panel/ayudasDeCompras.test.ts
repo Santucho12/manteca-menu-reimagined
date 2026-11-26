@@ -28,6 +28,12 @@ describe('las ayudas de Proveedores, Costos y Materia prima', () => {
         'Ya no se le compra',
         'Lo pagado este año',
         'Con detalle',
+        'Lo que le debés',
+        'Total estimado',
+        'Cambiar',
+        'Copiar',
+        'Desactivado no se le puede pedir',
+        'de a 25',
       ],
     ],
     [
