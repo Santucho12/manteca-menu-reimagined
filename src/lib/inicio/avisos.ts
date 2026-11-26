@@ -161,6 +161,8 @@ function deCostos(cantidad = 0): Aviso[] {
       enlace: '/admin/costos?filtro=debajo',
       detalle,
       accion: 'Ver costos',
+      seccion: 'costos',
+      cantidad,
     },
   ];
 }

@@ -182,8 +182,10 @@ Construido el 2026-10-12 (pedido 33). Diseño en `docs/superpowers/specs/2026-10
 
 ### Avisos de Materia prima (pedido 120)
 
-Uno por tipo; con un solo caso lo nombra. Van al final de la lista y no suman números en el menú
-lateral. «En recetas» es una receta activa de un producto activo.
+Uno por tipo; con un solo caso lo nombra. Van al final de la lista. Suman en el menú lateral, en
+Materia prima o en Proveedores, cuántos **casos** tienen (un aviso de 3 insumos suma 3), y el de
+Costos suma sus productos (Santiago, 2026-11-26: «todos estos se deben ver en la sidebar»). La
+barra lo calcula con lo mismo que Inicio (`numerosDeMateriaPrima`). «En recetas» es una receta activa de un producto activo.
 
 | Aviso | Cuenta |
 |---|---|

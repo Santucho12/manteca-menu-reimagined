@@ -26,8 +26,9 @@ Uno por tipo en «Para atender». Con un solo caso lo nombra y lleva a él.
 - Entre proveedores: de cada uno, su mejor precio actual (el de su última compra de cada forma o,
   si no hay, el de referencia), solo con uniones, formas y proveedores activos. Se descartan los
   precios de más de 60 días (la fecha de la compra o la del último cambio de la referencia).
-- Van al final de la lista, en rojo, en los grupos «Materia prima» y «Proveedores», sin sumar
-  números en la barra lateral.
+- Van al final de la lista, en rojo, en los grupos «Materia prima» y «Proveedores».
+- Barra lateral: el diseño decía que no sumaban. Santiago lo cambió al verlos («todos estos se
+  deben ver en la sidebar»): Materia prima, Proveedores y también Costos suman sus casos.
 - Solo el admin (Inicio ya es solo suyo). Se lee con su sesión y RLS, sin migración, por tandas
   de 1.000 filas.
 - El tacho los elimina por ese día, como a todos. El de proveedores puede volver cada día.

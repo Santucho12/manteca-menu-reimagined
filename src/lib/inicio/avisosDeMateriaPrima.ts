@@ -11,6 +11,8 @@ import {
   type Suba,
 } from './casosDeMateriaPrima';
 
+type SeccionDeAviso = 'materia-prima' | 'proveedores';
+
 const LISTA = '/admin/materia-prima';
 const fichaDe = (id: string) => `${LISTA}/${id}`;
 const MOSTRADOS = 2;
@@ -93,17 +95,28 @@ function dePedidos(casos: Atrasado[]): Aviso[] {
   return [{ texto, enlace, detalle, accion: uno ? 'Ver el pedido' : 'Ver pedidos' }];
 }
 
-/**
- * Los avisos de Materia prima (pedido 120): uno por tipo, para que entren en la tarjeta. No suman
- * numeros en la barra lateral porque algunos pueden durar semanas.
- */
+/** El aviso suma sus casos al numero de su seccion en la barra lateral, como los de Gastos. */
+const sumando = (seccion: SeccionDeAviso, casos: unknown[], avisos: Aviso[]): Aviso[] =>
+  avisos.map((aviso) => ({ ...aviso, seccion, cantidad: casos.length }));
+
+/** Los avisos de Materia prima (pedido 120): uno por tipo, para que entren en la tarjeta. */
 export function avisosDeMateriaPrima(casos?: CasosDeMateriaPrima): Aviso[] {
   if (!casos) return [];
+  const { sinPrecio, subas, desactivados, diferencias, atrasados } = casos;
   return [
-    ...deSinPrecio(casos.sinPrecio),
-    ...deSubas(casos.subas),
-    ...deDesactivados(casos.desactivados),
-    ...deDiferencias(casos.diferencias),
-    ...dePedidos(casos.atrasados),
+    ...sumando('materia-prima', sinPrecio, deSinPrecio(sinPrecio)),
+    ...sumando('materia-prima', subas, deSubas(subas)),
+    ...sumando('materia-prima', desactivados, deDesactivados(desactivados)),
+    ...sumando('materia-prima', diferencias, deDiferencias(diferencias)),
+    ...sumando('proveedores', atrasados, dePedidos(atrasados)),
   ];
+}
+
+/** Cuanto le suma Materia prima a cada seccion de la barra lateral: lo mismo que sus avisos. */
+export function numerosDeMateriaPrima(casos: CasosDeMateriaPrima): Record<SeccionDeAviso, number> {
+  const numeros = { 'materia-prima': 0, proveedores: 0 };
+  for (const { seccion, cantidad } of avisosDeMateriaPrima(casos)) {
+    numeros[seccion as SeccionDeAviso] += cantidad ?? 0;
+  }
+  return numeros;
 }

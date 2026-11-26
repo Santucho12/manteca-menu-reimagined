@@ -15,7 +15,13 @@ import {
   type PerfilDeAcceso,
 } from './estados';
 import { diaEnArgentina } from '../fechas';
-import { cierresConDiferencia, gastosSinClasificar } from '../inicio/consultas';
+import { cuantosDebajoDelMinimo } from '../costos/consultas';
+import { numerosDeMateriaPrima } from '../inicio/avisosDeMateriaPrima';
+import {
+  cierresConDiferencia,
+  gastosSinClasificar,
+  materiaPrimaParaAvisar,
+} from '../inicio/consultas';
 import { avisosNuevosDeVentas } from '../inicio/lecturasDeVentas';
 import { ventasParaAvisar } from '../inicio/ventasParaAvisar';
 import { enlacesDelMarco, type EnlaceDelMarco, type PendientesDelMarco } from './marco';
@@ -103,23 +109,45 @@ export async function datosDelMarco({ cliente, perfil, estado }: Acceso): Promis
   return { nombre: perfil.nombre, enlaces: enlacesDelMarco(estado, pendientes) };
 }
 
-const SIN_PENDIENTES: PendientesDelMarco = { usuarios: 0, caja: 0, gastos: 0, ventas: 0 };
+const SIN_PENDIENTES: PendientesDelMarco = {
+  usuarios: 0,
+  caja: 0,
+  gastos: 0,
+  ventas: 0,
+  costos: 0,
+  'materia-prima': 0,
+  proveedores: 0,
+};
+
+// Lo mismo que suman los avisos de Ventas de hoy (pedido 104).
+async function ventasPendientes(cliente: Cliente, hoy: string): Promise<number> {
+  const [ventas, nuevos] = await Promise.all([
+    ventasParaAvisar(cliente, hoy),
+    avisosNuevosDeVentas(cliente, hoy),
+  ]);
+  const { preciosBajados, fueraDeLoNormal } = nuevos;
+  const deHoy = ventas.descuentosGrandes + ventas.editadasHoy;
+  return deHoy + preciosBajados.length + fueraDeLoNormal.ventas.length;
+}
+
+// Lo de Costos, Materia prima y Proveedores (pedido 120).
+async function pendientesDeMercaderia(cliente: Cliente, hoy: string) {
+  const [costos, casos] = await Promise.all([
+    cuantosDebajoDelMinimo(cliente),
+    materiaPrimaParaAvisar(cliente, hoy),
+  ]);
+  return { costos, ...numerosDeMateriaPrima(casos) };
+}
 
 // Los mismos casos que los avisos de Inicio, para que la sidebar y el Inicio digan lo mismo.
 async function pendientesDelAdmin(cliente: Cliente): Promise<PendientesDelMarco> {
   const hoy = diaEnArgentina(new Date());
-  const [usuarios, caja, gastos, ventas, nuevos] = await Promise.all([
+  const [usuarios, caja, gastos, ventas, mercaderia] = await Promise.all([
     pendientesActuales(cliente),
     cierresConDiferencia(cliente, hoy),
     gastosSinClasificar(cliente),
-    ventasParaAvisar(cliente, hoy),
-    avisosNuevosDeVentas(cliente, hoy),
+    ventasPendientes(cliente, hoy),
+    pendientesDeMercaderia(cliente, hoy),
   ]);
-  // Lo mismo que suman los avisos de Ventas de hoy (pedido 104).
-  const venta =
-    ventas.descuentosGrandes +
-    ventas.editadasHoy +
-    nuevos.preciosBajados.length +
-    nuevos.fueraDeLoNormal.ventas.length;
-  return { usuarios, caja: caja.cantidad, gastos: gastos.cantidad, ventas: venta };
+  return { usuarios, caja: caja.cantidad, gastos: gastos.cantidad, ventas, ...mercaderia };
 }

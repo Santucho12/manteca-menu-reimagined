@@ -164,7 +164,7 @@ export async function pagosDelInicio(cliente: Cliente, hoy: string): Promise<Pag
   return { ...aviso, detalle: detalleDePagos(dentro, hoy) };
 }
 
-const materiaPrimaParaAvisar = async (cliente: Cliente, hoy: string) =>
+export const materiaPrimaParaAvisar = async (cliente: Cliente, hoy: string) =>
   casosDeMateriaPrima(await leerMateriaPrima(cliente, hoy), hoy);
 
 // Todo sale a la vez: cada viaje a la base cuesta unos 300 ms y en serie se suman.
