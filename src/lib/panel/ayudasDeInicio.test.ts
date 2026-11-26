@@ -1,0 +1,26 @@
+import { describe, expect, it } from 'vitest';
+import { AYUDAS } from './ayudas';
+
+const textoDe = (clave: 'inicio' | 'materia-prima') =>
+  AYUDAS[clave].temas.flatMap((t) => [t.titulo, ...t.puntos]).join(' ');
+
+// Pedido 120: los avisos de Materia prima, con sus numeros, en la ayuda de Inicio.
+describe('la ayuda de los avisos de Materia prima', () => {
+  it('Inicio cuenta los cinco, con sus numeros y sus grupos', () => {
+    for (const parte of [
+      'sin precio',
+      'subió 20 % o más',
+      'desactivados que siguen en recetas',
+      '25 % o más',
+      '60 días',
+      '5 días o más sin recibir',
+      'Materia prima y Proveedores',
+    ]) {
+      expect(textoDe('inicio')).toContain(parte);
+    }
+  });
+
+  it('Materia prima cuenta el filtro Sin precio en recetas', () => {
+    expect(textoDe('materia-prima')).toContain('Sin precio en recetas');
+  });
+});

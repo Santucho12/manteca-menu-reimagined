@@ -46,11 +46,33 @@ export class SiembraDeCostos {
     return insumo;
   }
 
+  /** La receta de un producto nuevo con este insumo, que despues se desactiva (pedido 120). */
+  async desactivadoEnReceta(insumoId: string) {
+    const { categoria, producto } = await this.menu();
+    await sembrarReceta(categoria.localId, producto.id, insumoId);
+    const secreto = clienteSecretoDePruebas();
+    const { error } = await secreto.from('insumos').update({ activo: false }).eq('id', insumoId);
+    if (error) throw new Error(`No pude desactivar el insumo: ${error.message}`);
+  }
+
   async borrar() {
     await borrarCostosDe(this.categorias);
     await borrarMenuDePrueba(this.categorias);
     await borrarInsumos(this.insumos);
   }
+}
+
+async function sembrarReceta(localId: string, productoId: string, insumoId: string) {
+  const secreto = clienteSecretoDePruebas();
+  const { data, error } = await secreto
+    .from('recetas')
+    .insert({ local_id: localId, producto_id: productoId, rinde: 1, desperdicio_porcentaje: 0 })
+    .select('id')
+    .single();
+  if (error) throw new Error(`No pude sembrar la receta: ${error.message}`);
+  const renglon = { local_id: localId, receta_id: data.id, insumo_id: insumoId, cantidad: 1 };
+  const puesto = await secreto.from('renglones_de_receta').insert(renglon);
+  if (puesto.error) throw new Error(`No pude sembrar el renglon: ${puesto.error.message}`);
 }
 
 type Medida = { unidades: number } | { gramos: number };
