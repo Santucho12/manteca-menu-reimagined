@@ -42,6 +42,13 @@ describe('la mercaderia en Gastos', () => {
     expect(leer('gastos/ParaClasificar.tsx')).not.toContain('desde-gasto');
   });
 
+  // El diseño del 118 la pedía y no se veía en ningún lado.
+  it('Pagados marca la mercaderia con detalle, tambien en lo pagado del proveedor', () => {
+    const pagados = leer('gastos/Pagados.tsx');
+    expect(pagados).toContain('marcaDeDetalle(');
+    expect(pagados.match(/<ConDetalle/g)?.length).toBeGreaterThanOrEqual(2);
+  });
+
   it('la ficha del proveedor arma el pedido y lista los que no se recibieron', () => {
     const ficha = leer('proveedores/[id]/page.tsx');
     expect(ficha).toContain('Armar pedido');

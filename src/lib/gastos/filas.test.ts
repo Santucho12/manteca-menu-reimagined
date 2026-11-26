@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   detalleDelGasto,
   fechaCorta,
+  marcaDeDetalle,
   marcasDelGasto,
   nombreDelGasto,
   tonoDeLaMarca,
@@ -54,6 +55,15 @@ describe('marcasDelGasto', () => {
   it('el que trae lo que vino dice «Con detalle»', () => {
     const conDetalle = { frecuencia: null, cierre_id: null, anulado: false, conDetalle: true };
     expect(marcasDelGasto(conDetalle)).toEqual(['Con detalle']);
+  });
+});
+
+describe('marcaDeDetalle', () => {
+  // Pedido 118: la mercaderia cargada con lo que vino se distingue en Gastos y en el proveedor.
+  it('dice «Con detalle» si trae lo que vino y no esta anulado', () => {
+    expect(marcaDeDetalle({ conDetalle: true, anulado: false })).toBe('Con detalle');
+    expect(marcaDeDetalle({ conDetalle: false, anulado: false })).toBeNull();
+    expect(marcaDeDetalle({ conDetalle: true, anulado: true })).toBeNull();
   });
 });
 
