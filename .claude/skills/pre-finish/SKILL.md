@@ -88,7 +88,7 @@ Si tocaste alguna de estas áreas, verificá que se siga cumpliendo lo que dice
 | **Ventas en el mostrador** | El precio y el total los calcula el servidor con el menú. Un doble toque no duplica la venta. Suman a la caja esperada del día |
 | **Ventas a mano** | Suman a los reportes, y a la caja esperada solo si se cobraron en la caja del local |
 | **Cierres de caja** | Lo esperado sale de las ventas del día o turno y se calcula en el servidor. El cierre queda a nombre de quien lo cargó |
-| **Gastos y compras** | En la primera fase la compra de mercadería se carga como gasto, con su proveedor. Cuando exista el módulo Compras, deja de ser un gasto. Nunca se cuenta dos veces |
+| **Gastos y compras** | La compra de mercadería es un gasto de Mercadería, con su proveedor y, si se cargó con lo que vino, con su detalle (pedido 118). Deja de ser un gasto recién cuando exista Stock. Nunca se cuenta dos veces |
 | **Costos y precios** | Un cambio de costo de insumo recalcula todos los productos que lo usan. El precio del menú es el mismo con el que se calcula la ganancia |
 | **Stock** | Se lleva en unidad de uso; la conversión desde la unidad de compra es exacta. El stock negativo genera aviso, no se esconde |
 | **Menú web** | Lo oculto no se publica. Nunca se exponen costos ni márgenes al público |

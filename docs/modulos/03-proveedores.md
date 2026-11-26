@@ -40,6 +40,12 @@ Solo Admin. Caja no entra a este módulo.
 - El total pagado en el mes y en el año, y lo por pagar: lo anotado a ese proveedor, sin anular
   y sin un pago vigente (pedido 86).
 - Acciones: editar, desactivar y reactivar.
+- **Armar pedido** (pedido 118): lo que se le pide, de lo que se le compra. Queda en «Pedidos sin
+  recibir», el más viejo primero, con «Mandar por WhatsApp» (el chat con el pedido escrito; sin
+  teléfono no aparece), «Recibir» (abre Cargar con lo que vino, en Gastos, con lo pedido, para
+  corregir lo que llegó de verdad) y «Anular pedido».
+- Lo que se le compró está en los gastos: la mercadería cargada con lo que vino dice «Con
+  detalle».
 
 ## Reglas
 
@@ -66,7 +72,6 @@ Cada alta, cambio, desactivación y reactivación, con el valor anterior y el nu
 
 - Materias primas que vende cada proveedor y sus precios.
 - Comparar precios entre proveedores.
-- Órdenes de compra y pedidos armados por WhatsApp.
 - Cuenta corriente, saldos y vencimientos.
 - Campos propios para CUIT, alias o CBU.
 
@@ -75,7 +80,7 @@ Cada alta, cambio, desactivación y reactivación, con el valor anterior y el nu
 | Propuesta | Acá | Por qué |
 |---|---|---|
 | Materias primas y precio por proveedor | Un texto libre "qué le comprás" | Materia prima es de la segunda fase |
-| Orden de compra por WhatsApp | Un botón que abre el chat | Compras es de la segunda fase |
+| Orden de compra por WhatsApp | «Armar pedido» en la ficha, que se manda por WhatsApp y se recibe desde ahí | Pedidos 96 y 118 |
 
 ## Decisiones tomadas
 

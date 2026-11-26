@@ -7,6 +7,14 @@ adelantado". Lo que sigue lo definió Claude con su OK ("lo que creas mejor").
 Este archivo tiene dos partes. La definición funcional dice qué hace el módulo. La parte
 técnica está en `docs/superpowers/specs/2026-11-19-costos-y-compras-design.md`.
 
+**Desde el pedido 118 (Santiago, 2026-11-25) Compras no es una sección del panel.** Una compra
+de mercadería es un gasto de Mercadería, y lo que vino (los artículos y otros cargos) es una
+parte opcional de ese gasto: se carga con «Cargar con lo que vino», desde Cargar gasto, o se le
+agrega después con «Agregar qué vino». Los pedidos se arman desde la ficha del proveedor. En
+pantalla se dice «lo que vino» y «artículos»; la base sigue diciendo compras y renglones. El
+diseño está en `docs/superpowers/specs/2026-11-25-mercaderia-en-gastos-design.md`, y cómo se ve
+desde Gastos, en `04-gastos.md`.
+
 ## Para qué
 
 Registrar la mercadería que entra con lo que realmente llegó y a qué precio, para que los
@@ -65,41 +73,59 @@ Ese gasto cuenta en el resultado, pero no cambia ningún precio, y el formulario
 
 ## Pagada con la caja
 
-Caja no carga compras: anota en su cierre lo que pagó, y eso llega a Gastos como "Sin
-clasificar". Ahí el admin elige **"Es una compra"** y carga los renglones. La compra queda
-unida a ese gasto, sin generar otro: el monto y el medio son los del cierre. Si los renglones
-no llegan al monto, la diferencia va a otros cargos; si lo pasan, no se puede guardar.
+Caja no carga lo que vino: anota en el turno o en su cierre lo que pagó, con su categoría. Si
+es Mercadería, el admin le agrega lo que vino desde la ficha del gasto, con **«Agregar qué
+vino»** (pedido 118). El detalle queda unido a ese gasto, sin generar otro: el monto y el medio
+son los de la caja. Si los artículos no llegan al monto, la diferencia va a otros cargos; si lo
+pasan, no se puede guardar. Lo viejo que quedó «Sin clasificar» se clasifica primero; ya no
+existe «Es una compra».
 
 ## Pantallas
 
-### Compras (`/admin/compras`)
+Desde el pedido 118 no hay lista ni ficha de compras: la lista es Gastos con «Solo la
+mercadería», y lo que vino se ve en la ficha de su gasto.
 
-- Lista del mes con fecha, proveedor, cantidad de renglones, total, estado (Pedida,
-  Recibida, Anulada) y pago (Pagada o Por pagar, con el vencimiento).
-- Filtro por proveedor y estado. Los pedidos sin recibir, arriba.
-- Botones "Cargar compra" (recibida) y "Armar pedido".
+### Cargar con lo que vino (`/admin/gastos/mercaderia`)
 
-### Compra
+Proveedor, día que llegó, factura, los artículos (qué llegó, cantidad y precio de cada una, con
+impuestos), otros cargos y el pago: ya pagada o queda por pagar. Se abre desde el aviso de
+Cargar gasto al elegir Mercadería, con el proveedor y la fecha ya puestos, o con «Recibir» de un
+pedido, con lo pedido.
 
-El detalle con sus renglones, el gasto o el por pagar que generó y las acciones: recibir (un
-pedido), mandar por WhatsApp (un pedido), anular.
+### Agregar qué vino (`/admin/gastos/[id]/que-vino`)
+
+El mismo detalle sobre un gasto de Mercadería que ya existe, sin cambiar su monto.
+
+### La ficha del gasto
+
+Muestra lo que vino, con «Sacar lo que vino»; si no tiene, «Agregar qué vino».
+
+### Armar pedido (`/admin/proveedores/[id]/pedido`)
+
+Lo que se le pide a ese proveedor. Queda en su ficha, en «Pedidos sin recibir», con «Mandar por
+WhatsApp», «Recibir» y «Anular pedido».
 
 ### En otras pantallas
 
-- **Proveedores:** la ficha suma sus compras y lo que se le compra (sus formas de compra).
-- **Materia prima:** la ficha del insumo muestra el último precio pagado a cada proveedor.
-- **Gastos:** "Es una compra" en Para clasificar, y el gasto de una compra lleva a ella.
+- **Proveedores:** la ficha suma «Armar pedido», los pedidos sin recibir y lo que se le compra
+  (sus formas de compra, pedido 114).
+- **Materia prima:** la ficha del insumo muestra el último precio pagado a cada proveedor, y
+  sus últimas compras llevan a su gasto.
+- **Gastos:** «Solo la mercadería» en el tipo de gasto, con «Con detalle» en la que tiene lo
+  que vino. Un enlace viejo a una compra (`/admin/gastos/compra/[id]`) lleva a su gasto o, si
+  es un pedido, a su proveedor.
 
 ## Reglas
 
 1. Nada se borra: una compra se anula, con motivo.
-2. Anular una compra recibida anula su gasto o su por pagar, y los insumos vuelven al precio
-   de la compra anterior. Si ya se pagó un por pagar, primero se anula el pago, en Gastos.
-3. Anular una compra que vino de un gasto de caja no anula ese gasto, porque la plata salió
-   de la caja: vuelve a Para clasificar.
+2. Anular el gasto anula lo que vino, lo por pagar y, si ya se pagó, el pago, con un solo
+   motivo; los insumos vuelven al precio de la compra anterior (pedido 118).
+3. «Sacar lo que vino» anula solo el detalle: el gasto queda como Mercadería sin detalle. Un
+   gasto de la caja se anula desde la caja: acá solo se le saca lo que vino, y ya no vuelve a
+   Para clasificar (pedido 118).
 4. Un pedido sin recibir se anula sin tocar nada más.
-5. Una compra recibida no se edita: se anula y se carga de nuevo. Así el precio de los
-   insumos nunca cambia por debajo.
+5. Lo que vino no se edita: se saca y se carga de nuevo. A un gasto con detalle no se le cambia
+   el monto. Así el precio de los insumos nunca cambia por debajo.
 6. El precio unitario de cada renglón es mayor que cero, salvo una bonificación (un renglón a
    $0, que no cambia el precio del insumo).
 7. La misma carga mandada dos veces no la duplica.
@@ -127,3 +153,20 @@ adjuntar la foto de la factura, y el costo de lo vendido calculado con stock.
   `nueva`, `pedido`, `[id]`, `desde-gasto/[gasto]`). Suma a Gastos el enlace "Es una compra"
   y el aviso de la Mercadería a mano; a Proveedores, sus compras; a Materia prima, el último
   precio pagado de cada forma de compra.
+
+## Parte técnica (pedido 118)
+
+- Base: `supabase/migrations/20261125120000_mercaderia_en_gastos.sql`. La marca
+  `categorias_de_gasto.es_mercaderia` (una por local, no se desactiva: `PG213`) y
+  `compras_mercaderia(local)` reconocen la Mercadería sin depender del nombre.
+  `compras_desde_gasto` acepta cualquier gasto de Mercadería (o «Sin clasificar», lo viejo) sin
+  detalle y sin anular: cargado a mano, de la caja o el pago de algo por pagar (`PU312` si no se
+  puede). `compras_anular(la_compra, motivo, solo_el_detalle)`: con `solo_el_detalle` desata la
+  compra de su gasto o su por pagar; sin él anula también el gasto, lo por pagar y el pago, salvo
+  el gasto de la caja (`PC306`).
+- Servidor en `src/lib/compras/`: `detalleDelGasto`, `pedidosDelProveedor`, `compraParaIr` y
+  `destinoDeLaCompra`. Se borraron la lista de compras y sus filtros (`listarCompras`,
+  `comprasDelProveedor`, `tablero.ts`).
+- Pantallas: `src/app/admin/(panel)/gastos/mercaderia/` (el formulario con detalle y sus
+  acciones), `gastos/[id]/que-vino`, `gastos/compra/[id]` (lleva a donde se ve la compra) y
+  `proveedores/[id]/pedido`. Se borró `src/app/admin/(panel)/compras/` y su lugar en la barra.

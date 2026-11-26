@@ -9,8 +9,8 @@ técnica está en `docs/superpowers/specs/2026-11-19-costos-y-compras-design.md`
 
 ## Para qué
 
-Tener la lista de insumos con lo que cuestan hoy, para que Costos calcule cada producto y
-Compras actualice los precios al recibir la mercadería.
+Tener la lista de insumos con lo que cuestan hoy, para que Costos calcule cada producto y la
+mercadería cargada con lo que vino, en Gastos (pedido 118), actualice los precios.
 
 ## Quién lo usa
 
@@ -67,7 +67,7 @@ anterior.
 
 - Sus formas de compra, con el proveedor, el precio de referencia y el último precio pagado
   a cada uno: así se compara a quién conviene comprarle.
-- Las últimas compras que lo trajeron.
+- Las últimas compras que lo trajeron. Cada una lleva a su gasto (pedido 118).
 - Los productos cuya receta lo usa.
 
 ## Reglas

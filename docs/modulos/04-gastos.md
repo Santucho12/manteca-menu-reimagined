@@ -67,6 +67,32 @@ días, se anota con "¿Ya lo pagaste? Todavía no". Queda con su vencimiento, en
 - Lo vencido queda arriba, en rosa.
 - Se paga entero: no hay pagos parciales.
 
+## La mercadería (pedido 118, 2026-11-25)
+
+La compra de mercadería es un gasto de Mercadería. **Lo que vino** (qué llegó, cuánto y a qué
+precio, con impuestos, más otros cargos como el flete) es una parte opcional de ese gasto, y
+actualiza lo que cuesta cada insumo. Compras dejó de ser una sección: su definición, con lo que
+cambió, está en `12-compras.md`.
+
+- La categoría de la mercadería se reconoce por una marca, no por el nombre: se puede
+  renombrar, pero no desactivar.
+- **Cargar con lo que vino:** al elegir Mercadería en Cargar gasto, el aviso ofrece cargarla
+  con lo que vino (`/admin/gastos/mercaderia`), con el proveedor y la fecha ya puestos. Queda
+  pagada o por pagar. El aviso no sale en la ficha de un gasto que ya existe: su enlace cargaría
+  otro y la compra se contaría dos veces.
+- **Agregar qué vino:** la ficha de un gasto de Mercadería sin detalle y sin anular (cargado a
+  mano, de la caja o el pago de algo por pagar) se lo suma después, sin cambiar el monto: lo que
+  los artículos no llegan a sumar va a otros cargos, y si lo pasan, no se guarda.
+- **Sacar lo que vino:** con motivo, deja el gasto como Mercadería sin detalle y cada insumo
+  vuelve al precio anterior. Así se corrige un detalle: se saca y se carga de nuevo.
+- **Anular** el gasto anula lo que vino y, si era algo por pagar que ya se pagó, también el pago.
+  El gasto de la caja se sigue anulando desde la caja; acá se le puede sacar lo que vino.
+- A un gasto con detalle no se le cambia el monto: sale de los artículos y los otros cargos.
+- En la lista, «Solo la mercadería» en el tipo de gasto; la que tiene detalle dice «Con detalle».
+- «Para clasificar» queda para lo viejo, sin «Es una compra»: se elige la categoría y, si es
+  Mercadería, el detalle se agrega desde el gasto.
+- Solo el admin. Caja anota sus gastos como siempre y nunca ve ni carga un detalle.
+
 ## Pantallas (pedido 58, 2026-10-27)
 
 ### Gastos (`/admin/gastos`)
@@ -162,13 +188,13 @@ Editar, "Próximo pago" con el calendario, pausar y reactivar, y los últimos se
 - Pagos parciales, saldos pendientes y editar lo por pagar (se corrige al pagarlo).
 - Recurrentes semanales o con otra frecuencia.
 - Que Caja cargue o vea gastos.
-- El módulo Compras: recepción, stock y costo de los insumos.
+- Stock: la mercadería cuenta el día que se paga, no a medida que se vende.
 
 ## Dónde se aparta de la propuesta
 
 | Propuesta | Acá | Por qué |
 |---|---|---|
-| Las compras de materia prima no son gastos | Se cargan como gasto, en Mercadería | Sin el módulo Compras no quedarían registradas |
+| Las compras de materia prima no son gastos | Son un gasto de Mercadería, con lo que vino si se quiere | Sin Stock, el costo entra el día que se paga (Santiago, 2026-11-25, pedido 118) |
 | Recurrentes mensuales | Mensuales, bimestrales y anuales | Decisión de Santiago |
 | Pagos y vencimientos en el flujo de fondos | Lo por pagar con su vencimiento, sin pagos parciales | Decisión de Santiago (2026-10-28, pedido 65) |
 

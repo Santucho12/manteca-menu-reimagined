@@ -58,7 +58,10 @@ es de la segunda fase. Sin ese módulo, la harina y la manteca no quedarían reg
 
 En esta fase la compra de mercadería se carga como un gasto, en su propia categoría y con su
 proveedor. Así el resultado del mes es real, y Proveedores muestra cuánto se le pagó a cada
-uno. Cuando exista Compras, esos gastos pasan a ese módulo.
+uno. Desde el pedido 118 (Santiago, 2026-11-25), lo que vino (qué llegó, cuánto y a qué precio)
+es una parte opcional de ese gasto, que actualiza lo que cuesta cada insumo: Compras no es una
+sección aparte. La compra deja de ser un gasto recién cuando exista Stock, porque ahí el costo
+entra con lo que se vende.
 
 Falta reflejarlo en `PROPUESTA.md`, con el texto que defina Santiago.
 
