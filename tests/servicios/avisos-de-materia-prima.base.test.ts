@@ -1,0 +1,132 @@
+import { afterAll, describe, expect, it } from 'vitest';
+import { diaEnArgentina } from '../../src/lib/fechas';
+import { casosDeMateriaPrima } from '../../src/lib/inicio/casosDeMateriaPrima';
+import { datosDelInicio } from '../../src/lib/inicio/consultas';
+import { leerMateriaPrima } from '../../src/lib/inicio/lecturasDeMateriaPrima';
+import { sumarDias } from '../../src/lib/reportes/periodos';
+import type { Json } from '../../src/lib/supabase/tipos';
+import { clienteSecretoDePruebas } from '../clientes';
+import { SiembraDeCompras, unaClave } from '../compras-de-prueba';
+import { SiembraDeCostos } from '../costos-de-prueba';
+import { unirProveedor } from '../materia-prima-de-prueba';
+import { clienteComo } from '../sesiones';
+
+// Pedido 120: lo que Inicio lee de la base para avisar de Materia prima, con RLS.
+const compras = new SiembraDeCompras();
+const costos = new SiembraDeCostos();
+afterAll(async () => {
+  await costos.borrar();
+  await compras.borrar();
+});
+
+const HOY = diaEnArgentina(new Date());
+
+async function comoAdmin(
+  funcion: 'compras_recibir' | 'compras_pedir' | 'recetas_guardar',
+  datos: object,
+) {
+  const admin = await clienteComo('admin');
+  const { error } = await admin.rpc(funcion, { datos: datos as Json });
+  if (error) throw new Error(`${funcion}: ${error.message}`);
+}
+
+const comprar = (proveedorId: string, formaId: string, fecha: string, precio: number) =>
+  comoAdmin('compras_recibir', {
+    proveedor_id: proveedorId,
+    fecha,
+    renglones: [{ forma_de_compra_id: formaId, cantidad: 1, precio_unitario_centavos: precio }],
+    pago: { tipo: 'pagada', medio: 'transferencia', fecha },
+    clave: unaClave(),
+  });
+
+async function enUnaReceta(insumos: string[]) {
+  const { producto } = await costos.menu();
+  await comoAdmin('recetas_guardar', {
+    producto_id: producto.id,
+    rinde: 1,
+    desperdicio_porcentaje: 0,
+    renglones: insumos.map((insumo_id) => ({ insumo_id, cantidad: 1 })),
+  });
+}
+
+/** Un insumo con dos compras que suben, otro proveedor mas caro y un pedido sin recibir. */
+async function sembrarCasos() {
+  const barato = await compras.proveedor();
+  const caro = await compras.proveedor();
+  const harina = await compras.forma(barato.id);
+  await comprar(barato.id, harina.id, sumarDias(HOY, -10), 2_000_000);
+  await comprar(barato.id, harina.id, HOY, 3_000_000);
+  const localId = await localDe(harina.insumoId);
+  await unirProveedor(harina.id, localId, caro.id, 4_500_000);
+  const sinPrecio = await costos.insumo(null);
+  const apagado = await costos.insumo(1_000);
+  await enUnaReceta([sinPrecio.id, apagado.id]);
+  await clienteSecretoDePruebas().from('insumos').update({ activo: false }).eq('id', apagado.id);
+  await comoAdmin('compras_pedir', {
+    proveedor_id: barato.id,
+    renglones: [{ forma_de_compra_id: harina.id, cantidad: 1 }],
+    clave: unaClave(),
+  });
+  return { barato, caro, harina: harina.insumoId, sinPrecio: sinPrecio.id, apagado: apagado.id };
+}
+
+async function localDe(insumoId: string) {
+  const { data } = await clienteSecretoDePruebas()
+    .from('insumos')
+    .select('local_id')
+    .eq('id', insumoId)
+    .single();
+  return data!.local_id;
+}
+
+describe('leerMateriaPrima', () => {
+  it('con lo leido salen los cinco avisos de lo sembrado', async () => {
+    const s = await sembrarCasos();
+    const datos = await leerMateriaPrima(await clienteComo('admin'), HOY);
+    const casos = casosDeMateriaPrima(datos, HOY);
+    expect(casos.sinPrecio.map((i) => i.id)).toContain(s.sinPrecio);
+    expect(casos.desactivados).toContainEqual(
+      expect.objectContaining({ id: s.apagado, recetas: 1 }),
+    );
+    expect(casos.subas).toContainEqual(expect.objectContaining({ id: s.harina, porcentaje: 50 }));
+    expect(casos.diferencias).toContainEqual(
+      expect.objectContaining({
+        id: s.harina,
+        caro: s.caro.nombre,
+        barato: s.barato.nombre,
+        porcentaje: 50,
+      }),
+    );
+    // El pedido se armo hoy: se mira desde dentro de 5 dias, cuando ya esta atrasado.
+    const despues = casosDeMateriaPrima(datos, sumarDias(HOY, 5));
+    expect(despues.atrasados).toContainEqual(
+      expect.objectContaining({ proveedorId: s.barato.id, dias: 5 }),
+    );
+  });
+
+  it('caja no lee nada', async () => {
+    const datos = await leerMateriaPrima(await clienteComo('caja'), HOY);
+    expect(datos).toEqual({
+      insumos: [],
+      usos: [],
+      sinCosto: [],
+      compras: [],
+      uniones: [],
+      pedidos: [],
+    });
+  });
+});
+
+describe('datosDelInicio', () => {
+  it('trae los avisos de Materia prima en Para atender', async () => {
+    await sembrarCasos();
+    const { avisos } = await datosDelInicio(await clienteComo('admin'), HOY);
+    expect(avisos.map((a) => a.texto)).toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(/desactivad/),
+        expect.stringMatching(/no tienen? precio/),
+        expect.stringMatching(/de diferencia|% más con/),
+      ]),
+    );
+  });
+});
