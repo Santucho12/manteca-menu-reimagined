@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { borrarCierres, sembrarCierre } from './cierres-de-prueba';
 import { clienteSecretoDePruebas } from './clientes';
+import { idDeCuentaDePrueba } from './consultas-de-prueba';
+import { idDeCategoria, pagarComoAdmin, sembrarGasto, sembrarPorPagar } from './gastos-de-prueba';
 import { idDelLocalPrincipal } from './locales';
 import { borrarInsumos, sembrarFormaDeCompra, sembrarInsumo } from './materia-prima-de-prueba';
 import { borrarProveedores, sembrarProveedor } from './proveedores-de-prueba';
@@ -16,6 +18,7 @@ export class SiembraDeCompras {
   insumos: string[] = [];
   proveedores: string[] = [];
   gastos: string[] = [];
+  porPagar: string[] = [];
   cierres: string[] = [];
 
   async proveedor(semilla: Parameters<typeof sembrarProveedor>[0] = {}) {
@@ -40,32 +43,82 @@ export class SiembraDeCompras {
     await borrarComprasDe(this.proveedores);
     const secreto = clienteSecretoDePruebas();
     await secreto.from('gastos').delete().in('id', this.gastos);
-    await secreto.from('auditoria').delete().in('registro_id', this.gastos);
+    await secreto.from('gastos_por_pagar').delete().in('id', this.porPagar);
+    await secreto
+      .from('auditoria')
+      .delete()
+      .in('registro_id', [...this.gastos, ...this.porPagar]);
     await borrarCierres(this.cierres);
     await borrarInsumos(this.insumos);
     await borrarProveedores(this.proveedores);
   }
 
-  /** Un gasto de caja "Sin clasificar", como el que deja un cierre, de este monto. */
-  async gastoDeCaja(montoCentavos: number, fecha: string) {
+  /**
+   * Un gasto de caja de un cierre, de este monto: "Sin clasificar", como los de antes del pedido
+   * 105, o de la categoria que eligio la caja.
+   */
+  async gastoDeCaja(montoCentavos: number, fecha: string, categoriaId?: string) {
     const local = await idDelLocalPrincipal(clienteSecretoDePruebas());
     const cierre = await sembrarCierre();
     this.cierres.push(cierre.id);
     const sinClasificar = await sinClasificarDe(local);
+    const categoria = categoriaId ?? sinClasificar;
     const { data, error } = await clienteSecretoDePruebas()
       .from('gastos')
-      .insert(filaDeCaja(local, cierre.id, sinClasificar, montoCentavos, fecha))
+      .insert(filaDeCaja(local, cierre.id, categoria, montoCentavos, fecha))
       .select('id')
       .single();
     if (error) throw new Error(`No pude sembrar el gasto de caja: ${error.message}`);
     this.gastos.push(data.id);
     return { id: data.id, sinClasificar };
   }
+
+  /** Un gasto de Mercaderia cargado a mano, pagado por transferencia. */
+  async gastoDeMercaderia(proveedorId: string, montoCentavos: number, fecha: string) {
+    const { id } = await sembrarGasto({
+      categoria: 'Mercadería',
+      proveedorId,
+      montoCentavos,
+      fecha,
+    });
+    this.gastos.push(id);
+    return id;
+  }
+
+  /** Un gasto de Mercaderia que la caja anoto en el turno y que todavia no tiene cierre. */
+  async gastoAnotado(montoCentavos: number, fecha: string) {
+    const secreto = clienteSecretoDePruebas();
+    const { data, error } = await secreto
+      .from('gastos')
+      .insert({
+        ...filaDeCaja(await idDelLocalPrincipal(secreto), null, '', montoCentavos, fecha),
+        categoria_id: await idDeCategoria('Mercadería'),
+        turno: 1,
+        anotado_en_el_turno: true,
+        creado_por: await idDeCuentaDePrueba('caja'),
+      })
+      .select('id')
+      .single();
+    if (error) throw new Error(`No pude sembrar el gasto anotado: ${error.message}`);
+    this.gastos.push(data.id);
+    return data.id;
+  }
+
+  /** Algo de Mercaderia por pagar que el admin ya pago. */
+  async pagoDePorPagar(proveedorId: string, montoCentavos: number, fecha: string) {
+    const categoriaId = await idDeCategoria('Mercadería');
+    const { id: porPagarId } = await sembrarPorPagar({ categoriaId, proveedorId, montoCentavos });
+    this.porPagar.push(porPagarId);
+    const { data, error } = await pagarComoAdmin(porPagarId, { fecha, montoCentavos, categoriaId });
+    if (error) throw new Error(`No pude pagar lo por pagar: ${error.message}`);
+    this.gastos.push(data.id);
+    return { gastoId: data.id, porPagarId };
+  }
 }
 
 function filaDeCaja(
   local: string,
-  cierre: string,
+  cierre: string | null,
   categoria: string,
   monto: number,
   fecha: string,

@@ -47,6 +47,20 @@ describe('sembrarEjemplos', () => {
     expect(caja).toEqual({ rol: 'caja', activo: true, local_id: resumen.localId });
   });
 
+  // La Mercaderia se reconoce por su marca y no por el nombre (pedido 118).
+  it('marca su Mercadería, la de las compras', async () => {
+    const secreto = clienteSecretoDePruebas();
+    // Un local nuevo: uno que ya estaba tiene la marca que le puso la migración.
+    await borrarLocalDeEjemplo(secreto, opciones());
+    const resumen = await sembrarEjemplos(secreto, opciones());
+    const { data } = await secreto
+      .from('categorias_de_gasto')
+      .select('nombre')
+      .eq('local_id', resumen.localId)
+      .eq('es_mercaderia', true);
+    expect(data).toEqual([{ nombre: 'Mercadería' }]);
+  });
+
   it('le deja la tolerancia de caja de arranque, que el control de cierres necesita', async () => {
     const secreto = clienteSecretoDePruebas();
     const resumen = await sembrarEjemplos(secreto, opciones());

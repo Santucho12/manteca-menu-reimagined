@@ -3,6 +3,7 @@ import { diaEnArgentina } from '../../src/lib/fechas';
 import type { Json } from '../../src/lib/supabase/tipos';
 import { clienteSecretoDePruebas } from '../clientes';
 import { SiembraDeCompras, unaClave, type RenglonDeCompra } from '../compras-de-prueba';
+import { idDeCategoria } from '../gastos-de-prueba';
 import { clienteComo } from '../sesiones';
 
 const siembra = new SiembraDeCompras();
@@ -202,10 +203,11 @@ describe('anular', () => {
 });
 
 describe('una compra pagada con la caja', () => {
-  it('se arma sobre el gasto sin clasificar y al anularla el gasto vuelve a Sin clasificar', async () => {
+  // Desde el pedido 118, sacarle el detalle deja el gasto en Mercaderia: ya no vuelve a Sin clasificar.
+  it('se arma sobre el gasto sin clasificar y, al sacarle el detalle, el gasto queda en Mercaderia', async () => {
     const proveedor = await siembra.proveedor();
     const forma = await siembra.forma(proveedor.id);
-    const { id: gastoId, sinClasificar } = await siembra.gastoDeCaja(5_000, HOY);
+    const { id: gastoId } = await siembra.gastoDeCaja(5_000, HOY);
     const gasto = { id: gastoId };
     const admin = await clienteComo('admin');
     const datos = {
@@ -224,9 +226,13 @@ describe('una compra pagada con la caja', () => {
       proveedor_id: proveedor.id,
       compra_id: id,
     });
-    await admin.rpc('compras_anular', { la_compra: id!, motivo: 'No era harina' });
+    await admin.rpc('compras_anular', {
+      la_compra: id!,
+      motivo: 'No era harina',
+      solo_el_detalle: true,
+    });
     expect(await leer('gastos', gasto!.id)).toMatchObject({
-      categoria_id: sinClasificar,
+      categoria_id: await idDeCategoria('Mercadería'),
       anulado: false,
       compra_id: null,
     });

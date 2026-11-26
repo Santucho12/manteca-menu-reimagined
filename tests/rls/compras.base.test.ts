@@ -73,9 +73,34 @@ describe('RLS de compras', () => {
       renglones: [{ forma_de_compra_id: formaId, cantidad: 1 }],
     };
     expect((await cliente.rpc('compras_pedir', { datos: pedido })).error).not.toBeNull();
-    expect(
-      (await cliente.rpc('compras_anular', { la_compra: compraId, motivo: 'x' })).error,
-    ).not.toBeNull();
+    for (const solo_el_detalle of [false, true]) {
+      const anular = { la_compra: compraId, motivo: 'x', solo_el_detalle };
+      expect((await cliente.rpc('compras_anular', anular)).error).not.toBeNull();
+    }
+    const { data } = await (
+      await clienteComo('admin')
+    )
+      .from('compras')
+      .select('anulado')
+      .eq('id', compraId)
+      .single();
+    expect(data?.anulado).toBe(false);
+  });
+
+  it('el visitante no anula ni saca el detalle', async () => {
+    const anular = { la_compra: compraId, motivo: 'x', solo_el_detalle: true };
+    expect((await crearClienteSinSesion().rpc('compras_anular', anular)).error?.code).toBe('42501');
+  });
+
+  // Cual es la Mercaderia la decide la base (pedido 118): nadie la cambia desde la app.
+  it('la marca de la Mercaderia no se escribe desde la app', async () => {
+    const { error } = await (
+      await clienteComo('admin')
+    )
+      .from('categorias_de_gasto')
+      .update({ es_mercaderia: false })
+      .eq('nombre', 'Mercadería');
+    expect(error?.code).toBe('42501');
   });
 
   it('nadie escribe las tablas directo', async () => {
