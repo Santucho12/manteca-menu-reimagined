@@ -6,7 +6,15 @@ export type ColorDelAviso = { nombre: string; fondo: string; texto: string; bord
 
 // Escritas enteras para que Tailwind las encuentre.
 const ROJO = { fondo: 'bg-rose-50', texto: 'text-rose-600', borde: 'border-rose-200' };
-const SECCIONES = ['caja', 'gastos', 'ventas', 'usuarios', 'costos'];
+const SECCIONES = [
+  'caja',
+  'gastos',
+  'ventas',
+  'usuarios',
+  'costos',
+  'materia-prima',
+  'proveedores',
+];
 
 export function colorDelAviso(enlace: string): ColorDelAviso {
   const seccion = enlace.split('?')[0]!.split('/')[2] ?? '';

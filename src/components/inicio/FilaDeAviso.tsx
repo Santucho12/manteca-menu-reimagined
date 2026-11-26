@@ -3,10 +3,12 @@
 import {
   Calculator,
   CircleDollarSign,
+  Package,
   Receipt,
   ShoppingBag,
   Trash2,
   TriangleAlert,
+  Truck,
   Users,
   type LucideIcon,
 } from 'lucide-react';
@@ -22,6 +24,8 @@ const ICONOS: Record<string, LucideIcon> = {
   ventas: ShoppingBag,
   usuarios: Users,
   costos: Calculator,
+  'materia-prima': Package,
+  proveedores: Truck,
 };
 
 // El ícono de la sección del aviso, sin cuadrado: en rojo suave, para que no pese (Santiago, 2026-11-21).
