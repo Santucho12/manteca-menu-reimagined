@@ -32,6 +32,11 @@ export function detalleDelGasto(
     .join(' · ');
 }
 
+/** La mercaderia cargada con lo que vino (pedido 118); anulada, ya no trae nada que ver. */
+export function marcaDeDetalle(gasto: { conDetalle?: boolean; anulado: boolean }): string | null {
+  return gasto.conDetalle && !gasto.anulado ? 'Con detalle' : null;
+}
+
 export function marcasDelGasto(gasto: {
   frecuencia: Frecuencia | null;
   cierre_id: string | null;

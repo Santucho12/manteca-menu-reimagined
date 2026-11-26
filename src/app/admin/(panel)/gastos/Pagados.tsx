@@ -1,4 +1,4 @@
-import { Banknote, ChevronLeft, ChevronRight, Repeat } from 'lucide-react';
+import { Banknote, ChevronLeft, ChevronRight, PackageCheck, Repeat } from 'lucide-react';
 import Link from 'next/link';
 import { Ficha, Fila, Monto } from '@/components/bento/Filas';
 import { Filtros, PildoraDeSeleccion } from '@/components/bento/Filtros';
@@ -7,7 +7,7 @@ import { Tabla, type Columna } from '@/components/bento/Tabla';
 import { diaDeLaSemana } from '@/lib/caja/diaDeLaSemana';
 import type { FilaDeGasto, OpcionDeCategoria } from '@/lib/gastos/consultas';
 import { esDeCaja, marcaDeCaja } from '@/lib/gastos/deCaja';
-import { detalleDelGasto, fechaCorta, nombreDelGasto } from '@/lib/gastos/filas';
+import { detalleDelGasto, fechaCorta, marcaDeDetalle, nombreDelGasto } from '@/lib/gastos/filas';
 import { esElMesDeHoy, mesAnterior, mesSiguiente, nombreDelMes } from '@/lib/gastos/meses';
 import {
   enlaceDeGastos,
@@ -109,6 +109,16 @@ function Origen({ g }: { g: FilaDeGasto }) {
   return <span className="text-slate-500">Suelto</span>;
 }
 
+// En la lista y en lo pagado del proveedor, que no lleva la columna Origen (pedido 118).
+function ConDetalle({ g }: { g: FilaDeGasto }) {
+  const marca = marcaDeDetalle(g);
+  return marca ? (
+    <Chip tono="violeta" icono={PackageCheck}>
+      {marca}
+    </Chip>
+  ) : null;
+}
+
 const Fecha = ({ fecha }: { fecha: string }) => (
   <span className="leading-tight">
     <span className="block tabular-nums">{fechaParaMostrar(fecha)}</span>
@@ -125,7 +135,15 @@ const COLUMNAS: Columna<FilaDeGasto>[] = [
     ancho: 'minmax(0,1.4fr)',
     celda: (g) => g.descripcion ?? <span className="text-slate-400">Sin descripción</span>,
   },
-  { titulo: 'Categoría', celda: (g) => g.categoria },
+  {
+    titulo: 'Categoría',
+    celda: (g) => (
+      <span className="inline-flex flex-col items-center gap-1">
+        {g.categoria}
+        <ConDetalle g={g} />
+      </span>
+    ),
+  },
   { titulo: 'Proveedor', celda: (g) => g.proveedor ?? NADA },
   {
     titulo: 'Medio',
@@ -158,6 +176,9 @@ const COLUMNAS: Columna<FilaDeGasto>[] = [
 
 function TarjetaDeGasto({ g, sinOrigen }: { g: FilaDeGasto; sinOrigen?: boolean }) {
   const { dia, mes } = fechaCorta(g.fecha);
+  const conOrigen = !sinOrigen && Boolean(g.frecuencia || esDeCaja(g));
+  // Sin nada que marcar no van chips: la fila queda como estaba.
+  const conChips = conOrigen || marcaDeDetalle(g) !== null;
   return (
     <Fila
       href={`/admin/gastos/${g.id}`}
@@ -165,7 +186,14 @@ function TarjetaDeGasto({ g, sinOrigen }: { g: FilaDeGasto; sinOrigen?: boolean 
       ficha={<Ficha arriba={dia} abajo={mes} tono={g.anulado ? 'apagado' : 'violeta'} />}
       titulo={nombreDelGasto(g)}
       detalle={detalleDelGasto(g)}
-      chips={!sinOrigen && (g.frecuencia || esDeCaja(g)) ? <Origen g={g} /> : undefined}
+      chips={
+        conChips ? (
+          <>
+            {conOrigen ? <Origen g={g} /> : null}
+            <ConDetalle g={g} />
+          </>
+        ) : undefined
+      }
       derecha={<Monto valor={formatearPesos(g.monto_centavos)} tachado={g.anulado} />}
     />
   );
