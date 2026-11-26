@@ -120,10 +120,28 @@ describe('mas caro con un proveedor', () => {
     expect(casos({ uniones, compras }).diferencias).toEqual([{ ...caro, porcentaje: 30 }]);
   });
 
-  it('de cada proveedor toma su mejor forma', () => {
-    const grande = deB({ formaId: 'bolsa50', contenido: 50_000, referenciaCentavos: 6_000_000 });
-    const uniones = [union({}), deB({ referenciaCentavos: 4_000_000 }), grande];
+  // Santiago, 2026-11-26: la bolsa de 25 kg siempre sale menos por kilo que el paquete de 1 kg,
+  // y el aviso quedaba para siempre sin decir nada.
+  it('no compara envases de distinto tamaño', () => {
+    const paquete = deB({ formaId: 'paquete', contenido: 1_000, referenciaCentavos: 200_000 });
+    expect(casos({ uniones: [union({}), paquete] }).diferencias).toEqual([]);
+  });
+
+  it('del mismo tamaño, de cada proveedor toma su mejor precio', () => {
+    const cara = deB({ formaId: 'otraMarca', referenciaCentavos: 9_000_000 });
+    const uniones = [union({}), cara, deB({ referenciaCentavos: 3_100_000 })];
     expect(casos({ uniones }).diferencias).toEqual([]);
+  });
+
+  it('con varios tamaños, avisa el de mayor diferencia', () => {
+    const grandes = { formaId: 'bolsa50', contenido: 50_000 };
+    const uniones = [
+      union({}),
+      deB({ referenciaCentavos: 3_900_000 }),
+      union({ ...grandes, referenciaCentavos: 5_000_000 }),
+      deB({ ...grandes, referenciaCentavos: 7_500_000 }),
+    ];
+    expect(casos({ uniones }).diferencias).toEqual([{ ...caro, porcentaje: 50 }]);
   });
 
   it('descarta los precios de mas de 60 dias', () => {

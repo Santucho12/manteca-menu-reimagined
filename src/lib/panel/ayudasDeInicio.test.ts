@@ -12,6 +12,7 @@ describe('la ayuda de los avisos de Materia prima', () => {
       'subió 20 % o más',
       'desactivados que siguen en recetas',
       '25 % o más',
+      'envases del mismo tamaño',
       '60 días',
       '5 días o más sin recibir',
       'Materia prima y Proveedores',
