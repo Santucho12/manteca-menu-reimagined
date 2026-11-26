@@ -87,4 +87,11 @@ describe('esquemaAnularCompra', () => {
     expect(esquemaAnularCompra.safeParse({ id: CLAVE, motivo: ' ' }).success).toBe(false);
     expect(esquemaAnularCompra.safeParse({ id: CLAVE, motivo: 'Vino mal' }).success).toBe(true);
   });
+
+  // Pedido 118: sacar lo que vino deja el gasto; si no se dice, se anula todo.
+  it('anula todo salvo que se pida sacar solo el detalle', () => {
+    expect(esquemaAnularCompra.parse({ id: CLAVE, motivo: 'Vino mal' }).soloElDetalle).toBe(false);
+    const soloElDetalle = { id: CLAVE, motivo: 'Vino mal', soloElDetalle: true };
+    expect(esquemaAnularCompra.parse(soloElDetalle).soloElDetalle).toBe(true);
+  });
 });

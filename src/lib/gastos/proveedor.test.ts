@@ -25,14 +25,15 @@ describe('muestraProveedor', () => {
 });
 
 describe('avisoDeMercaderia', () => {
+  // La Mercaderia se reconoce por su marca, aunque la hayan renombrado (pedido 118).
   const categorias = [
-    { id: 'merca', nombre: 'Mercadería' },
-    { id: 'luz', nombre: 'Servicios' },
+    { id: 'merca', nombre: 'Insumos', es_mercaderia: true },
+    { id: 'luz', nombre: 'Servicios', es_mercaderia: false },
   ];
 
-  it('en Mercaderia avisa que una compra con detalle va en Compras', () => {
+  it('en la Mercaderia, aunque se llame de otra forma, ofrece cargarla con lo que vino', () => {
     expect(avisoDeMercaderia(categorias, 'merca')).toBe(
-      'Cargada acá cuenta en el resultado, pero no cambia el precio de ningún insumo. Si querés que lo actualice, cargala en Compras.',
+      'Así cuenta en el resultado, pero no cambia el precio de ningún insumo. Para que lo cambie, cargala con lo que vino.',
     );
   });
 

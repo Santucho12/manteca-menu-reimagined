@@ -41,6 +41,11 @@ describe('filtrosDeGastos', () => {
     });
   });
 
+  // Pedido 118: las compras se ven en Gastos, con «Solo la mercadería».
+  it('lee el tipo mercaderia', () => {
+    expect(filtrosDeGastos({ tipo: 'mercaderia' }, HOY).tipo).toBe('mercaderia');
+  });
+
   it('ignora un tipo inventado o un id que no es id', () => {
     const filtros = filtrosDeGastos({ tipo: 'todos', categoria: 'hola' }, HOY);
     expect([filtros.tipo, filtros.categoriaId]).toEqual([null, null]);

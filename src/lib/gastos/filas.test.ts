@@ -49,6 +49,12 @@ describe('marcasDelGasto', () => {
     ).toEqual(['De caja · Mediodía 21/11']);
     expect(marcasDelGasto({ frecuencia: null, cierre_id: null, anulado: false })).toEqual([]);
   });
+
+  // Pedido 118: la mercaderia con lo que vino se distingue en la lista.
+  it('el que trae lo que vino dice «Con detalle»', () => {
+    const conDetalle = { frecuencia: null, cierre_id: null, anulado: false, conDetalle: true };
+    expect(marcasDelGasto(conDetalle)).toEqual(['Con detalle']);
+  });
 });
 
 describe('fechaCorta', () => {
