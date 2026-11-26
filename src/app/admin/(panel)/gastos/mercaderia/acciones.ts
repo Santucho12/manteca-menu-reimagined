@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { ejecutarAccion } from '@/lib/acceso/servidor';
 import {
   anularCompra,
+  cambiarPedido,
   compraDesdeGasto,
   pedirCompra,
   recibirCompra,
@@ -27,6 +28,14 @@ export async function recibirCompraDesdeElPanel(datos: unknown) {
 export async function pedirCompraDesdeElPanel(datos: unknown) {
   return ejecutarAccion('admin', esquemaPedido.extend(conClave), datos, ({ cliente }, pedido) =>
     pedirCompra(cliente, pedido, pedido.clave),
+  );
+}
+
+/** Cambiar un pedido sin recibir (pedido 124). */
+export async function cambiarPedidoDesdeElPanel(datos: unknown) {
+  const esquema = esquemaPedido.extend({ ...conClave, pedidoId: z.uuid() });
+  return ejecutarAccion('admin', esquema, datos, ({ cliente }, { pedidoId, clave, ...pedido }) =>
+    cambiarPedido(cliente, pedidoId, pedido, clave),
   );
 }
 

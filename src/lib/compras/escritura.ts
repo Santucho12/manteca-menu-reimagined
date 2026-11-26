@@ -70,3 +70,14 @@ export async function anularCompra(
   });
   return error ? fallo(mensajeDe(error)) : exito(undefined);
 }
+
+/** Anula el pedido anterior y crea el nuevo en un solo paso; la clave evita duplicarlo. */
+export async function cambiarPedido(
+  cliente: Cliente,
+  pedidoId: string,
+  datos: DatosDePedido,
+  clave: string,
+) {
+  const datosDeLaBase = { ...pedidoParaLaBase(datos, clave), pedido_id: pedidoId } as Json;
+  return resultadoDe(await cliente.rpc('compras_cambiar_pedido', { datos: datosDeLaBase }));
+}

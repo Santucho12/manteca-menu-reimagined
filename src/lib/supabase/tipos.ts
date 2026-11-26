@@ -2458,6 +2458,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      compras_cambiar_pedido: { Args: { datos: Json }; Returns: string }
       compras_cargar_renglones: {
         Args: { el_local: string; la_compra: string; renglones: Json }
         Returns: undefined
