@@ -30,6 +30,8 @@ const POR_CODIGO: Record<string, string> = {
   PV307: MENSAJES_DE_VENTAS.deFudo,
   PV309: MENSAJES_DE_VENTAS.canalConVentas,
   PV312: MENSAJES_DE_VENTAS.canalDelSistema,
+  // Local no se controla: lo frena una restriccion de la tabla.
+  '23514': MENSAJES_DE_VENTAS.canalDelSistema,
   '23505': MENSAJES_DE_VENTAS.canalRepetido,
 };
 
@@ -92,6 +94,17 @@ export async function editarCanal(cliente: Cliente, id: string, { nombre }: { no
 export async function ordenarCanales(cliente: Cliente, ids: string[]): Promise<Resultado> {
   const { error } = await cliente.rpc('ventas_ordenar_canales', { los_ids: ids });
   return error ? fallo(mensajeDe(error)) : exito(undefined);
+}
+
+/** Si el cierre pide, o no, lo facturado de ese tipo de venta. No toca los cierres ya guardados. */
+export async function cambiarControlDeCanal(cliente: Cliente, id: string, seControla: boolean) {
+  return alCambiar(
+    await cliente
+      .from('canales_de_venta')
+      .update({ se_controla_en_el_cierre: seControla })
+      .eq('id', id)
+      .select('id'),
+  );
 }
 
 /** Borra un canal que nunca se uso; uno con ventas se desactiva (lo dice la base). */

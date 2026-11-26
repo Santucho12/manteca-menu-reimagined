@@ -118,7 +118,8 @@ export const AYUDAS_DEL_NEGOCIO: Partial<Record<ClaveDeAyuda, Ayuda>> = {
         titulo: 'Qué tenés que saber',
         puntos: [
           'Local es el tipo del mostrador: viene elegido en Vender y no se renombra, no se apaga ni se borra.',
-          'Todos los tipos, salvo Local, se controlan en el cierre de caja: quien cierra escribe cuánto facturó cada uno según su propio sistema, y el cierre lo compara con lo cargado en Vender.',
+          'Con el interruptor Se controla en el cierre elegís qué tipos pide el cierre de caja: quien cierra escribe cuánto facturó cada uno según su propio sistema, y el cierre lo compara con lo cargado en Vender. Prendelo solo en los que tienen un sistema donde mirar el total, como Pedidos Ya. Un tipo nuevo arranca con el control prendido, y Local no se controla.',
+          'Si apagás un tipo, el cierre deja de pedirlo y de compararlo; los cierres ya guardados conservan lo que se anotó, y al editarlos ya no se pide.',
           'Cada tipo tiene su color, en Vender y en Ventas; Otro va en gris.',
         ],
       },

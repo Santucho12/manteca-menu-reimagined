@@ -257,14 +257,27 @@ export async function opcionesParaVender(cliente: Cliente): Promise<OpcionDeVent
   return opcionesDeVenta(await leerPanel(cliente));
 }
 
-export async function canalesDeVenta(
-  cliente: Cliente,
-): Promise<{ id: string; nombre: string; activo: boolean }[]> {
+export type CanalDeVenta = {
+  id: string;
+  nombre: string;
+  activo: boolean;
+  deSistema: boolean;
+  /** El cierre de caja pide lo facturado de este tipo. */
+  seControla: boolean;
+};
+
+export async function canalesDeVenta(cliente: Cliente): Promise<CanalDeVenta[]> {
   const respuesta = await cliente
     .from('canales_de_venta')
-    .select('id, nombre, activo')
+    .select('id, nombre, activo, de_sistema, se_controla_en_el_cierre')
     // El orden lo arma el admin arrastrando (pedido 102).
     .order('orden')
     .order('nombre');
-  return comprobar(respuesta, 'los tipos de venta');
+  return comprobar(respuesta, 'los tipos de venta').map((c) => ({
+    id: c.id,
+    nombre: c.nombre,
+    activo: c.activo,
+    deSistema: c.de_sistema,
+    seControla: c.se_controla_en_el_cierre,
+  }));
 }

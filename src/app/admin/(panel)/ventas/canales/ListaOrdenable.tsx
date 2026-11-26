@@ -14,7 +14,13 @@ import { moverEnLista } from '@/lib/ventas/orden';
 import { ordenarCanalesDesdeElPanel } from '../acciones';
 import { AccionesDeCanal } from './AccionesDeCanal';
 
-type Canal = { id: string; nombre: string; activo: boolean };
+type Canal = {
+  id: string;
+  nombre: string;
+  activo: boolean;
+  deSistema: boolean;
+  seControla: boolean;
+};
 type PropsDeFila = {
   canal: Canal;
   nombres: string[];
@@ -60,7 +66,13 @@ function Fila({ canal, nombres, mover, soltar }: PropsDeFila) {
         </Link>
         {canal.activo ? null : <Chip>Apagado</Chip>}
       </div>
-      <AccionesDeCanal id={canal.id} nombre={canal.nombre} activo={canal.activo} />
+      <AccionesDeCanal
+        id={canal.id}
+        nombre={canal.nombre}
+        activo={canal.activo}
+        deSistema={canal.deSistema}
+        seControla={canal.seControla}
+      />
     </Reorder.Item>
   );
 }

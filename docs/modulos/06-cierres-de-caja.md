@@ -30,7 +30,7 @@ pago está la diferencia.
 | Ingresos | Plata que se metió en la caja durante el turno, como el cambio. Monto y de dónde vino (pedido 105) |
 | Gastos pagados con la caja | Monto, qué se pagó y la categoría (pedido 105) |
 | Queda en la caja | Con cuánto efectivo se deja la caja para el turno siguiente. No puede ser más que el efectivo contado |
-| Tipos de venta que se controlan | Por cada tipo de venta que no es Local (PedidosYa, Mayorista o el que sea; no hay pantalla para dejar de controlar uno): cuánto facturó según su propio sistema y, si se quiere, cuántas ventas fueron (pedido 99) |
+| Tipos de venta que se controlan | Por cada tipo de venta que el admin dejó con «Se controla en el cierre» en Tipos de venta (PedidosYa, Mayorista o el que sea; nace prendido y Local no se controla, pedido 126): cuánto facturó según su propio sistema y, si se quiere, cuántas ventas fueron (pedido 99) |
 | Comentario | Opcional, hasta 500 caracteres. Se escribe antes de guardar |
 
 ## Cómo se calcula

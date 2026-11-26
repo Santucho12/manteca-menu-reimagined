@@ -9,14 +9,46 @@ import { ErrorDeEnvio } from '@/components/bento/Campos';
 import { Interruptor } from '@/components/bento/Interruptor';
 import { Ventana } from '@/components/bento/Ventana';
 import { useAccionDelMenu } from '@/lib/menu/useAccionDelMenu';
-import { borrarCanalDesdeElPanel, cambiarEstadoDeCanalDesdeElPanel } from '../acciones';
+import {
+  borrarCanalDesdeElPanel,
+  cambiarControlDeCanalDesdeElPanel,
+  cambiarEstadoDeCanalDesdeElPanel,
+} from '../acciones';
 
 const REDONDO = 'grid size-9 place-items-center rounded-full transition-colors disabled:opacity-40';
 
-type Props = { id: string; nombre: string; activo: boolean };
+type Props = {
+  id: string;
+  nombre: string;
+  activo: boolean;
+  deSistema: boolean;
+  seControla: boolean;
+};
+
+/** Pide, o no, lo facturado de este tipo al cerrar la caja. No toca los cierres ya guardados. */
+function ControlDelCierre(props: { id: string; nombre: string; seControla: boolean }) {
+  const { id, nombre, seControla } = props;
+  const router = useRouter();
+  const { enviando, hacer } = useAccionDelMenu();
+  const controlar = async () => {
+    if (await hacer(() => cambiarControlDeCanalDesdeElPanel({ id, seControla: !seControla })))
+      router.refresh();
+  };
+  return (
+    <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-500">
+      Se controla
+      <Interruptor
+        prendido={seControla}
+        cambiar={controlar}
+        etiqueta={`Tipo de venta ${nombre}: se controla en el cierre`}
+        deshabilitado={enviando}
+      />
+    </span>
+  );
+}
 
 /** Prender o apagar, editar y borrar un tipo de venta. Apagarlo no toca las ventas que ya lo usan. */
-export function AccionesDeCanal({ id, nombre, activo }: Props) {
+export function AccionesDeCanal({ id, nombre, activo, deSistema, seControla }: Props) {
   const router = useRouter();
   const { mensaje, enviando, hacer } = useAccionDelMenu();
   const [borrando, setBorrando] = useState(false);
@@ -31,6 +63,7 @@ export function AccionesDeCanal({ id, nombre, activo }: Props) {
   };
   return (
     <div className="flex items-center gap-1.5">
+      {deSistema ? null : <ControlDelCierre id={id} nombre={nombre} seControla={seControla} />}
       <Interruptor
         prendido={activo}
         cambiar={alternar}

@@ -128,6 +128,11 @@ de venta, el medio y el descuento, con motivo (pedido 102).
 Se suman, se ordenan arrastrando (es el orden de los botones de Vender; pedido 102), se prenden o
 apagan, se renombran y se borran si nunca se usaron. Local no se renombra, no se apaga ni se borra.
 
+Cada tipo, menos Local, tiene el interruptor «Se controla en el cierre» (pedido 126, Santiago
+2026-11-26: deja sin efecto lo del 2026-11-19, cuando todos se controlaban y nadie lo cambiaba). Un tipo
+nuevo nace prendido. Apagarlo hace que el cierre deje de pedir lo facturado de ese tipo y de
+compararlo; los cierres ya guardados conservan lo anotado, y al editarlos ya no se pide.
+
 ## Reglas
 
 1. "El día" de una venta es el día calendario en Argentina en que se cobró.

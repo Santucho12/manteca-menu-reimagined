@@ -5,6 +5,7 @@ import { ejecutarAccion } from '@/lib/acceso/servidor';
 import {
   anularVenta,
   borrarCanal,
+  cambiarControlDeCanal,
   cambiarEstadoDeCanal,
   crearCanal,
   editarCanal,
@@ -56,5 +57,12 @@ export async function cambiarEstadoDeCanalDesdeElPanel(datos: unknown) {
   const esquema = conId.extend({ activo: z.boolean() });
   return ejecutarAccion('admin', esquema, datos, ({ cliente }, { id, activo }) =>
     cambiarEstadoDeCanal(cliente, id, activo),
+  );
+}
+
+export async function cambiarControlDeCanalDesdeElPanel(datos: unknown) {
+  const esquema = conId.extend({ seControla: z.boolean() });
+  return ejecutarAccion('admin', esquema, datos, ({ cliente }, { id, seControla }) =>
+    cambiarControlDeCanal(cliente, id, seControla),
   );
 }
