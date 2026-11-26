@@ -7,6 +7,7 @@ const NADA = {
   gastos: 0,
   ventas: 0,
   costos: 0,
+  menu: 0,
   'materia-prima': 0,
   proveedores: 0,
 };

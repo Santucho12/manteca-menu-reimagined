@@ -30,3 +30,21 @@ describe('la ayuda de los avisos de Materia prima', () => {
     expect(textoDe('materia-prima')).toContain('Sin precio en recetas');
   });
 });
+
+// Pedido 121: los seis avisos de Menu, con sus numeros y a que seccion suman.
+describe('la ayuda de los avisos de Menu', () => {
+  it('Inicio cuenta los seis, con sus numeros', () => {
+    for (const parte of [
+      'no dice cuánto trae',
+      'sin receta',
+      '5 más vendidos',
+      'margen objetivo',
+      'sin ningún precio',
+      '4 veces',
+      'sin productos para mostrar',
+      'Menú o en Costos',
+    ]) {
+      expect(textoDe('inicio')).toContain(parte);
+    }
+  });
+});
