@@ -16,9 +16,9 @@ const HOY = diaEnArgentina(new Date());
 
 async function cargarArticulo(page: Page, cantidad: string, precio: string) {
   await page.getByRole('button', { name: 'Agregar artículo' }).click();
-  await page.getByLabel('Qué llegó 1').selectOption({ index: 1 });
-  await page.getByLabel('Cantidad 1').fill(cantidad);
-  await page.getByLabel('Precio 1').fill(precio);
+  await page.getByLabel('Qué llegó', { exact: true }).selectOption({ index: 1 });
+  await page.getByLabel('Cantidad', { exact: true }).fill(cantidad);
+  await page.getByLabel('Precio de cada una').fill(precio);
 }
 
 test('carga mercaderia con lo que vino: queda su gasto y el insumo toma el precio', async ({
@@ -29,9 +29,9 @@ test('carga mercaderia con lo que vino: queda su gasto y el insumo toma el preci
   await page.goto(`/admin/gastos/mercaderia?proveedor=${proveedor.id}&fecha=${HOY}`);
   await esperarHidratacion(page.getByLabel('Proveedor'));
   await cargarArticulo(page, '2', '30.000');
-  await expect(page.getByText('Total: $60.000,00')).toBeVisible();
-  await page.getByRole('button', { name: 'Guardar' }).click();
-  await expect(page.getByRole('heading', { name: 'Lo que vino' })).toBeVisible();
+  await expect(page.getByText('$60.000,00', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Cargar compra' }).click();
+  await expect(page.getByRole('heading', { name: 'Lo que vino', exact: true })).toBeVisible();
   await page.goto(`/admin/materia-prima/${forma.insumoId}`);
   await expect(page.getByText('$1.200,00 el kg')).toBeVisible();
 });
@@ -46,7 +46,7 @@ test('a un gasto de la caja le agrega lo que vino y despues se lo saca', async (
   await page.getByLabel('Proveedor').selectOption({ label: proveedor.nombre });
   await cargarArticulo(page, '1', '40');
   await page.getByRole('button', { name: 'Guardar' }).click();
-  await expect(page.getByRole('heading', { name: 'Lo que vino' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Lo que vino', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Sacar lo que vino' }).click();
   await page.getByLabel('Motivo').fill('No era esto');
   await page.getByRole('button', { name: 'Confirmar' }).click();
@@ -60,17 +60,17 @@ test('arma un pedido desde el proveedor y lo recibe', async ({ page }) => {
   await page.getByRole('link', { name: 'Armar pedido' }).click();
   await esperarHidratacion(page.getByRole('button', { name: 'Agregar artículo' }));
   await page.getByRole('button', { name: 'Agregar artículo' }).click();
-  await page.getByLabel('Qué llegó 1').selectOption({ index: 1 });
-  await page.getByLabel('Cantidad 1').fill('3');
+  await page.getByLabel('Qué pedís', { exact: true }).selectOption({ index: 1 });
+  await page.getByLabel('Cantidad', { exact: true }).fill('3');
   await page.getByRole('button', { name: 'Guardar pedido' }).click();
   await expect(page.getByRole('link', { name: 'Mandar por WhatsApp' })).toHaveAttribute(
     'href',
     /wa\.me\/5491123456789\?text=/,
   );
   await page.getByRole('link', { name: 'Recibir' }).click();
-  await expect(page.getByLabel('Cantidad 1')).toHaveValue('3');
-  await page.getByRole('button', { name: 'Guardar' }).click();
-  await expect(page.getByRole('heading', { name: 'Lo que vino' })).toBeVisible();
+  await expect(page.getByLabel('Cantidad', { exact: true })).toHaveValue('3');
+  await page.getByRole('button', { name: 'Recibir el pedido' }).click();
+  await expect(page.getByRole('heading', { name: 'Lo que vino', exact: true })).toBeVisible();
 });
 
 test('guarda capturas de Gastos con la mercaderia y del formulario', async ({ page }, info) => {

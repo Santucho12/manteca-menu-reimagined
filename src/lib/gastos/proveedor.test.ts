@@ -52,4 +52,11 @@ describe('avisoDeMercaderia', () => {
     expect(avisoDeMercaderia(categorias, 'luz')).toBeNull();
     expect(avisoDeMercaderia(categorias, '')).toBeNull();
   });
+
+  // Su enlace carga un gasto nuevo: en la ficha de uno que ya existe lo contaria dos veces.
+  // Ahi se le agrega lo que vino, desde su bloque.
+  it('en la ficha de un gasto que ya existe no avisa', () => {
+    expect(avisoDeMercaderia(categorias, 'merca', { nuevo: false })).toBeNull();
+    expect(avisoDeMercaderia(categorias, 'merca', { nuevo: true })).not.toBeNull();
+  });
 });
