@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import {
   CalendarRange,
-  CheckCircle2,
   ClipboardList,
   Contact,
   Hourglass,
@@ -16,43 +15,60 @@ import { BotonEnlace } from '@/components/bento/Botones';
 import { Cifra } from '@/components/bento/Cifra';
 import { Escena } from '@/components/bento/Escena';
 import { Bloque, Grilla } from '@/components/bento/Grilla';
-import { Aviso, Chip, Dato, Datos, Volver } from '@/components/bento/Pildoras';
+import { Aviso, Dato, Datos, Volver } from '@/components/bento/Pildoras';
 import { exigirPaginaYLeer } from '@/lib/acceso/servidor';
 import { altaDe } from '@/lib/auditoria/consultas';
 import { ultimosPrecios } from '@/lib/compras/consultas';
 import { pedidosDelProveedor } from '@/lib/compras/detalle';
 import { loQueLeCompras } from '@/lib/proveedores/uniones';
 import { diaEnArgentina } from '@/lib/fechas';
-import { listarGastos, type FilaDeGasto } from '@/lib/gastos/consultas';
+import { listarGastos } from '@/lib/gastos/consultas';
+import { pagosPendientes } from '@/lib/gastos/pagos';
 import { nombreDelMes } from '@/lib/gastos/meses';
 import {
+  cuantosPagadosDelAnio,
+  idsPorPagarDelProveedor,
   porPagarPorProveedor,
   recurrentesActivosDelProveedor,
   totalesDelProveedor,
 } from '@/lib/gastos/proveedores';
 import { formatearPesos } from '@/lib/plata';
 import { proveedorPorId, type Proveedor } from '@/lib/proveedores/consultas';
+import { deudasDelProveedor, textoDePedidosPendientes } from '@/lib/proveedores/ficha';
 import { textoDePorPagar } from '@/lib/proveedores/pantalla';
+import { numeroDePagina, unValor } from '@/lib/usuarios/presentacion';
 import { telefonoParaMostrar, urlDeWhatsApp } from '@/lib/proveedores/telefono';
 import type { Cliente } from '@/lib/supabase/cliente';
-import { TablaDePagados } from '../../gastos/Pagados';
 import { EstadoDelProveedor } from '../EstadoDelProveedor';
+import { LoPagado } from './LoPagado';
 import { LoQueLeCompras } from './LoQueLeCompras';
+import { LoQueLeDebes } from './LoQueLeDebes';
 import { PedidosSinRecibir } from './PedidosSinRecibir';
 
 export const metadata: Metadata = { title: 'Proveedor' };
 
 // Todo en una tanda: cada viaje a la base suma tiempo.
-async function leer(cliente: Cliente, id: string, hoy: string) {
+// Lo del bloque de plata: lo pagado de a paginas y lo que se le debe (pedido 124).
+async function leerLaPlata(cliente: Cliente, id: string, hoy: string, pagina: number) {
   const anio = hoy.slice(0, 4);
-  const delAnio = { desde: `${anio}-01-01`, hasta: `${anio}-12-31`, proveedorId: id, pagina: 1 };
-  const [proveedor, recurrentes, deudas, totales, gastos, pedidos, uniones, precios, alta] =
+  const delAnio = { desde: `${anio}-01-01`, hasta: `${anio}-12-31`, proveedorId: id, pagina };
+  const [gastos, cuantos, pendientes, suyas] = await Promise.all([
+    listarGastos(cliente, delAnio),
+    cuantosPagadosDelAnio(cliente, id, hoy),
+    pagosPendientes(cliente),
+    idsPorPagarDelProveedor(cliente, id),
+  ]);
+  return { gastos, cuantos, deudas: deudasDelProveedor(pendientes, suyas, hoy) };
+}
+
+async function leer(cliente: Cliente, id: string, hoy: string, pagina: number) {
+  const [proveedor, recurrentes, porProveedor, totales, plata, pedidos, uniones, precios, alta] =
     await Promise.all([
       proveedorPorId(cliente, id),
       recurrentesActivosDelProveedor(cliente, id),
       porPagarPorProveedor(cliente),
       totalesDelProveedor(cliente, id, hoy),
-      listarGastos(cliente, delAnio),
+      leerLaPlata(cliente, id, hoy, pagina),
       pedidosDelProveedor(cliente, id),
       loQueLeCompras(cliente, id),
       ultimosPrecios(cliente),
@@ -61,9 +77,9 @@ async function leer(cliente: Cliente, id: string, hoy: string) {
   return {
     proveedor,
     recurrentes,
-    porPagar: deudas.get(id) ?? 0,
+    porPagar: porProveedor.get(id) ?? 0,
     totales,
-    gastos,
+    plata,
     pedidos,
     uniones,
     precios,
@@ -104,22 +120,6 @@ function Contacto({
   );
 }
 
-type Pagados = { filas: FilaDeGasto[]; total: number };
-
-/** Lo que se le pagó este año, sin la columna Origen: acá no dice nada. */
-const LoPagado = ({ gastos }: { gastos: Pagados }) => (
-  <Bloque
-    lleno
-    titulo="Lo pagado este año"
-    nota="Tocá uno para verlo en Gastos."
-    icono={CheckCircle2}
-    tono="bien"
-    accion={<Chip tono="bien">{gastos.total}</Chip>}
-  >
-    <TablaDePagados sinOrigen filas={gastos.filas} vacio="Todavía no se le pagó nada este año." />
-  </Bloque>
-);
-
 function Acciones({ proveedor }: { proveedor: Proveedor }) {
   return (
     <>
@@ -133,9 +133,11 @@ function Acciones({ proveedor }: { proveedor: Proveedor }) {
           <MessageCircle size={17} aria-hidden="true" /> WhatsApp
         </a>
       ) : null}
-      <BotonEnlace href={`/admin/proveedores/${proveedor.id}/pedido`} icono={ClipboardList}>
-        Armar pedido
-      </BotonEnlace>
+      {proveedor.activo ? (
+        <BotonEnlace href={`/admin/proveedores/${proveedor.id}/pedido`} icono={ClipboardList}>
+          Armar pedido
+        </BotonEnlace>
+      ) : null}
       <BotonEnlace href={`/admin/proveedores/${proveedor.id}/editar`} icono={Pencil}>
         Editar
       </BotonEnlace>
@@ -143,15 +145,48 @@ function Acciones({ proveedor }: { proveedor: Proveedor }) {
   );
 }
 
-export default async function FichaDelProveedor({ params }: { params: Promise<{ id: string }> }) {
+type PropsDeAvisos = { recurrentes: number; porPagar: number; pedidos: number };
+
+/** Lo que conviene saber antes de desactivarlo. */
+function AvisosAntesDeDesactivar({ recurrentes, porPagar, pedidos }: PropsDeAvisos) {
+  const fijos = recurrentes === 1 ? '1 gasto fijo activo' : `${recurrentes} gastos fijos activos`;
+  const deuda = textoDePorPagar(porPagar);
+  const sinRecibir = textoDePedidosPendientes(pedidos);
+  return (
+    <>
+      {recurrentes > 0 ? (
+        <Aviso tono="naranja" icono={TriangleAlert}>
+          Tiene {fijos}. Si lo desactivás, se siguen cargando: pausalos desde Gastos fijos si ya no
+          le pagás.
+        </Aviso>
+      ) : null}
+      {deuda ? (
+        <Aviso tono="naranja" icono={Hourglass}>
+          {deuda}
+        </Aviso>
+      ) : null}
+      {sinRecibir ? (
+        <Aviso tono="naranja" icono={ClipboardList}>
+          {sinRecibir}
+        </Aviso>
+      ) : null}
+    </>
+  );
+}
+
+type PropsDeLaFicha = {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ pagina?: string }>;
+};
+
+export default async function FichaDelProveedor({ params, searchParams }: PropsDeLaFicha) {
   const { id } = await params;
+  const pagina = numeroDePagina(unValor((await searchParams).pagina));
   const hoy = diaEnArgentina(new Date());
-  const { datos } = await exigirPaginaYLeer('admin', (c) => leer(c, id, hoy));
-  const { proveedor, recurrentes, porPagar, totales, gastos, pedidos, uniones, precios, alta } =
+  const { datos } = await exigirPaginaYLeer('admin', (c) => leer(c, id, hoy, pagina));
+  const { proveedor, recurrentes, porPagar, totales, plata, pedidos, uniones, precios, alta } =
     datos;
   if (!proveedor) notFound();
-  const avisoDeuda = proveedor.activo ? textoDePorPagar(porPagar) : null;
-  const fijos = recurrentes === 1 ? '1 gasto fijo activo' : `${recurrentes} gastos fijos activos`;
   return (
     <Escena
       titulo={proveedor.nombre}
@@ -166,16 +201,12 @@ export default async function FichaDelProveedor({ params }: { params: Promise<{ 
       ayuda="proveedores"
     >
       <div className="space-y-4">
-        {proveedor.activo && recurrentes > 0 ? (
-          <Aviso tono="naranja" icono={TriangleAlert}>
-            Tiene {fijos}. Si lo desactivás, se siguen cargando: pausalos desde Gastos fijos si ya
-            no le pagás.
-          </Aviso>
-        ) : null}
-        {avisoDeuda ? (
-          <Aviso tono="naranja" icono={Hourglass}>
-            {avisoDeuda}
-          </Aviso>
+        {proveedor.activo ? (
+          <AvisosAntesDeDesactivar
+            recurrentes={recurrentes}
+            porPagar={porPagar}
+            pedidos={pedidos.length}
+          />
         ) : null}
         <Grilla>
           <Cifra
@@ -201,11 +232,22 @@ export default async function FichaDelProveedor({ params }: { params: Promise<{ 
           />
           {/* Qué le comprás y lo que le pediste; lo que le compraste está en Lo pagado (pedido 118). */}
           <div className="space-y-4 md:col-span-6 xl:col-span-8">
-            <LoQueLeCompras proveedorId={proveedor.id} uniones={uniones} precios={precios} />
-            <PedidosSinRecibir pedidos={pedidos} telefono={proveedor.telefono} />
+            <LoQueLeDebes deudas={plata.deudas} />
+            <LoQueLeCompras
+              proveedorId={proveedor.id}
+              uniones={uniones}
+              precios={precios}
+              puedeSumar={proveedor.activo}
+            />
+            <PedidosSinRecibir
+              pedidos={pedidos}
+              proveedorId={proveedor.id}
+              telefono={proveedor.telefono}
+              puedeRecibir={proveedor.activo}
+            />
           </div>
           <Contacto proveedor={proveedor} alta={alta} />
-          <LoPagado gastos={gastos} />
+          <LoPagado proveedorId={proveedor.id} gastos={plata.gastos} cuantos={plata.cuantos} />
         </Grilla>
       </div>
     </Escena>

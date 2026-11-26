@@ -76,3 +76,30 @@ export async function porPagarPorProveedor(cliente: Cliente): Promise<Map<string
   if (error) throw new Error(`No pudimos sumar lo por pagar: ${error.message}`);
   return sumarPorProveedor(data);
 }
+
+/** Cuantos gastos se le pagaron en el año de hoy: lo anulado no cuenta (pedido 124). */
+export async function cuantosPagadosDelAnio(cliente: Cliente, proveedorId: string, hoy: string) {
+  const { desde, hasta } = anioDe(hoy);
+  const { count, error } = await cliente
+    .from('gastos')
+    .select('id', { count: 'exact', head: true })
+    .eq('proveedor_id', proveedorId)
+    .eq('anulado', false)
+    .gte('fecha', desde)
+    .lte('fecha', hasta);
+  if (error) throw new Error(`No pudimos contar lo pagado: ${error.message}`);
+  return count ?? 0;
+}
+
+/** Los ids de lo anotado a este proveedor, sin anular y sin un pago vigente. */
+export async function idsPorPagarDelProveedor(cliente: Cliente, proveedorId: string) {
+  const { data, error } = await cliente
+    .from('gastos_por_pagar')
+    .select('id, gastos!left(id)')
+    .eq('proveedor_id', proveedorId)
+    .eq('anulado', false)
+    .eq('gastos.anulado', false)
+    .is('gastos', null);
+  if (error) throw new Error(`No pudimos leer lo que se le debe: ${error.message}`);
+  return new Set(data.map((fila) => fila.id));
+}

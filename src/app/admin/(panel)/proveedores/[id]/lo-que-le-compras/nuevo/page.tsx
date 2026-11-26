@@ -1,6 +1,6 @@
 import { Package, Plus } from 'lucide-react';
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { BotonEnlace } from '@/components/bento/Botones';
 import { Escena } from '@/components/bento/Escena';
 import { Aviso, Volver } from '@/components/bento/Pildoras';
@@ -31,6 +31,8 @@ export default async function NuevasUniones({ params }: { params: Promise<{ id: 
   );
   const [proveedor, formas] = datos;
   if (!proveedor) notFound();
+  // Desactivado, la base no deja sumarle nada (pedido 124).
+  if (!proveedor.activo) redirect(`/admin/proveedores/${proveedor.id}`);
   return (
     <Escena
       titulo={`Qué le comprás a ${proveedor.nombre}`}

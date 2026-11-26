@@ -34,7 +34,12 @@ export default async function EditarProveedor({ params }: { params: Promise<{ id
         <FormularioDeProveedor inicial={datosParaEditar(proveedor)} id={proveedor.id} />
         <Grilla>
           <div className="md:col-span-6 xl:col-span-8">
-            <LoQueLeCompras proveedorId={proveedor.id} uniones={uniones} precios={precios} />
+            <LoQueLeCompras
+              proveedorId={proveedor.id}
+              uniones={uniones}
+              precios={precios}
+              puedeSumar={proveedor.activo}
+            />
           </div>
         </Grilla>
       </div>

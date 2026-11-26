@@ -50,7 +50,12 @@ function FilaDeUnion({
  * Lo que se le compra a este proveedor, cada cosa con su precio: el de la última compra o, si
  * todavía no se le compró, el de referencia (Santiago, 2026-11-24, pedido 114).
  */
-export function LoQueLeCompras({ proveedorId, uniones, precios }: Props) {
+export function LoQueLeCompras({
+  proveedorId,
+  uniones,
+  precios,
+  puedeSumar,
+}: Props & { puedeSumar: boolean }) {
   return (
     <Bloque
       lleno
@@ -59,18 +64,22 @@ export function LoQueLeCompras({ proveedorId, uniones, precios }: Props) {
       icono={Package}
       tono="naranja"
       accion={
-        <BotonEnlace
-          href={`/admin/proveedores/${proveedorId}/lo-que-le-compras/nuevo`}
-          icono={Plus}
-          tamano="chico"
-        >
-          Agregar
-        </BotonEnlace>
+        puedeSumar ? (
+          <BotonEnlace
+            href={`/admin/proveedores/${proveedorId}/lo-que-le-compras/nuevo`}
+            icono={Plus}
+            tamano="chico"
+          >
+            Agregar
+          </BotonEnlace>
+        ) : undefined
       }
     >
       {uniones.length === 0 ? (
         <p className="mx-6 mb-4 rounded-[20px] bg-slate-50 px-5 py-8 text-center text-sm text-slate-500 md:mx-7">
-          Todavía no le sumaste nada. Tocá Agregar y elegí qué le comprás y a cuánto.
+          {puedeSumar
+            ? 'Todavía no le sumaste nada. Tocá Agregar y elegí qué le comprás y a cuánto.'
+            : 'No le sumaste nada.'}
         </p>
       ) : (
         <FilasPlegables etiqueta="Qué le comprás">

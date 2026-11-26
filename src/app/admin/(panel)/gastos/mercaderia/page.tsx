@@ -1,5 +1,6 @@
 import { PackageCheck } from 'lucide-react';
 import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
 import { Escena } from '@/components/bento/Escena';
 import { Volver } from '@/components/bento/Pildoras';
 import { exigirPaginaYLeer } from '@/lib/acceso/servidor';
@@ -26,6 +27,10 @@ export default async function CargarConLoQueVino({ searchParams }: Parametros) {
   const [proveedores, formas, compra] = datos;
   // Con ?pedido= se recibe ese pedido: viene cargado con lo que se pidió.
   const pedido = compra && compra.estado === 'pedida' && !compra.anulado ? compra : null;
+  // El de un proveedor desactivado no se puede recibir: en su ficha dice por qué (pedido 124).
+  if (pedido && !proveedores.some((p) => p.id === pedido.proveedorId)) {
+    redirect(`/admin/proveedores/${pedido.proveedorId}`);
+  }
   const opciones = [
     { valor: '', texto: 'Elegí el proveedor' },
     ...proveedores.map((p) => ({ valor: p.id, texto: p.nombre })),

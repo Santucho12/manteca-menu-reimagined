@@ -48,6 +48,8 @@ type PropsDeFila = {
   derecha?: ReactNode;
   /** Botones propios de la fila: quedan por encima del enlace. */
   acciones?: ReactNode;
+  /** Varios botones: van debajo del texto, para no dejarlo sin lugar (pedido 124). */
+  accionesAbajo?: ReactNode;
   apagada?: boolean;
 };
 
@@ -60,6 +62,7 @@ export function Fila({
   chips,
   derecha,
   acciones,
+  accionesAbajo,
   apagada,
 }: PropsDeFila) {
   return (
@@ -85,6 +88,11 @@ export function Fila({
         </p>
         {detalle ? <p className="truncate text-[13px] text-slate-500">{detalle}</p> : null}
         {chips ? <div className="flex flex-wrap gap-1.5 pt-0.5">{chips}</div> : null}
+        {accionesAbajo ? (
+          <div className="relative z-10 flex flex-wrap items-center gap-2 pt-2">
+            {accionesAbajo}
+          </div>
+        ) : null}
       </div>
       {derecha ? <div className="shrink-0 text-right">{derecha}</div> : null}
       {acciones ? (
