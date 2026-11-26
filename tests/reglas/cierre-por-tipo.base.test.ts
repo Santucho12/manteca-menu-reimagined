@@ -243,7 +243,7 @@ describe('los tipos para vender', () => {
   });
 });
 
-describe('todos los tipos se controlan, salvo Local (Santiago, 2026-11-19)', () => {
+describe('los tipos nacen controlados, salvo Local (Santiago, 2026-11-19; el admin los apaga desde 2026-11-26)', () => {
   it('un tipo nuevo nace controlado', async () => {
     const nuevo = await sembrarCanal();
     canales.push(nuevo.id);
@@ -272,15 +272,17 @@ describe('todos los tipos se controlan, salvo Local (Santiago, 2026-11-19)', () 
     for (const tipo of data ?? []) expect(tipo.se_controla_en_el_cierre).toBe(!tipo.de_sistema);
   });
 
-  it('el admin no lo apaga', async () => {
+  // Desde el 2026-11-26 (pedido 126) el admin elige cuáles se controlan; Caja no.
+  it('el admin lo apaga y Caja no', async () => {
     const nuevo = await sembrarCanal();
     canales.push(nuevo.id);
-    const { error } = await (
-      await clienteComo('admin')
-    )
-      .from('canales_de_venta')
-      .update({ se_controla_en_el_cierre: false })
-      .eq('id', nuevo.id);
-    expect(error?.code).toBe('42501');
+    const apagar = async (rol: 'admin' | 'caja') =>
+      (await clienteComo(rol))
+        .from('canales_de_venta')
+        .update({ se_controla_en_el_cierre: false })
+        .eq('id', nuevo.id)
+        .select('id');
+    expect((await apagar('caja')).data ?? []).toHaveLength(0);
+    expect((await apagar('admin')).data).toHaveLength(1);
   });
 });
