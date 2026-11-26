@@ -63,7 +63,9 @@ test('en Ajustes cambia los margenes y el agregado; la medida viene del Menu', a
   await expect(page.getByText('Guardamos los márgenes.')).toBeVisible();
   const docena = page.getByRole('form', { name: `${categoria.nombre} · Docena` });
   await expect(docena.getByText('12 unidades')).toBeVisible();
-  const alMenu = docena.getByRole('link', { name: `Cambiar ${categoria.nombre} · Docena en el Menú` });
+  const alMenu = docena.getByRole('link', {
+    name: `Cambiar ${categoria.nombre} · Docena en el Menú`,
+  });
   await expect(alMenu).toHaveAttribute('href', `/admin/menu/categorias/${categoria.id}`);
   await docena.getByLabel('Agregado').fill('500');
   await docena.getByRole('button', { name: 'Guardar' }).click();
