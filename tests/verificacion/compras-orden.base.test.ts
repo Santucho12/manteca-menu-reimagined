@@ -1,16 +1,16 @@
 // Verificacion funcional, Compras, hallazgo #8: ver docs/verificacion-panel.md.
-// Arriba van los pedidos por recibir; un pedido anulado no se cuela entre ellos.
+// Desde el pedido 118 los pedidos sin recibir estan en la ficha del proveedor: el mas viejo
+// primero, y uno anulado no se cuela entre ellos.
 import { afterAll, describe, expect, it } from 'vitest';
-import { listarCompras } from '../../src/lib/compras/consultas';
-import { diaEnArgentina } from '../../src/lib/fechas';
+import { pedidosDelProveedor } from '../../src/lib/compras/detalle';
 import { SiembraDeCompras, unaClave } from '../compras-de-prueba';
 import { clienteComo } from '../sesiones';
 
 const siembra = new SiembraDeCompras();
 afterAll(() => siembra.borrar());
 
-describe('verificacion · compras · orden de la lista', () => {
-  it('#8 · los pedidos por recibir van primero y el anulado al final', async () => {
+describe('verificacion · compras · orden de los pedidos', () => {
+  it('#8 · los pedidos por recibir van del mas viejo al mas nuevo, sin el anulado', async () => {
     const proveedor = await siembra.proveedor();
     const forma = await siembra.forma(proveedor.id);
     const admin = await clienteComo('admin');
@@ -24,13 +24,11 @@ describe('verificacion · compras · orden de la lista', () => {
           },
         })
       ).data!;
-    // El anulado es el mas nuevo: por fecha de carga quedaria primero.
-    const vigente = await pedir();
+    const primero = await pedir();
     const anulado = await pedir();
+    const ultimo = await pedir();
     await admin.rpc('compras_anular', { la_compra: anulado, motivo: 'No va' });
-    const hoy = diaEnArgentina(new Date());
-    const filtros = { estado: 'todas' as const, proveedor: proveedor.id, desde: hoy, hasta: hoy };
-    const ids = (await listarCompras(admin, filtros)).map((c) => c.id);
-    expect(ids).toEqual([vigente, anulado]);
+    const ids = (await pedidosDelProveedor(admin, proveedor.id)).map((p) => p.id);
+    expect(ids).toEqual([primero, ultimo]);
   });
 });

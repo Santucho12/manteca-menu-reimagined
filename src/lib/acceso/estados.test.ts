@@ -106,7 +106,6 @@ describe('enlacesDelPanel', () => {
       'Gastos',
       'Costos',
       'Reportes',
-      'Compras',
       'Proveedores',
       'Materia prima',
       'Menú',
@@ -121,7 +120,6 @@ describe('enlacesDelPanel', () => {
       'Plata',
       'Plata',
       'Plata',
-      'Mercadería',
       'Mercadería',
       'Mercadería',
       'Ajustes',
@@ -140,6 +138,8 @@ describe('enlacesDelPanel', () => {
       '/admin/caja/mis-cierres',
       '/admin/cuenta',
     ]);
+    // Compras dejo de ser una seccion: se ve en Gastos y en el proveedor (pedido 118).
+    expect(enlacesDelPanel('admin').map((enlace) => enlace.clave)).not.toContain('compras');
     expect(enlacesDelPanel('admin').find((enlace) => enlace.clave === 'caja')?.href).toBe(
       '/admin/caja/control',
     );

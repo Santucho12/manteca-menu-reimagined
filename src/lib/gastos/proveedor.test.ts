@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { avisoDeMercaderia, muestraProveedor } from './proveedor';
+import { avisoDeMercaderia, enlaceACargarConLoQueVino, muestraProveedor } from './proveedor';
 
 const categorias = [
   { id: 'merca', nombre: 'Mercadería', activo: true, pide_proveedor: true },
@@ -20,6 +20,17 @@ describe('muestraProveedor', () => {
     );
     expect(muestraProveedor(categorias, 'luz', { categoriaId: 'merca', proveedorId: 'p' })).toBe(
       false,
+    );
+  });
+});
+
+describe('enlaceACargarConLoQueVino', () => {
+  it('lleva el proveedor y la fecha que ya se eligieron', () => {
+    expect(enlaceACargarConLoQueVino({ proveedorId: 'p1', fecha: '2026-11-20' })).toBe(
+      '/admin/gastos/mercaderia?proveedor=p1&fecha=2026-11-20',
+    );
+    expect(enlaceACargarConLoQueVino({ proveedorId: '', fecha: '' })).toBe(
+      '/admin/gastos/mercaderia',
     );
   });
 });

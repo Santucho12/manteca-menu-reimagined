@@ -53,11 +53,9 @@ describe('ayudas', () => {
         'gastos fijos',
         'Observaciones',
         'Por pagar',
+        'Armar pedido',
+        'Recibir',
       ],
-    ],
-    [
-      'compras',
-      ['Cargar compra', 'Armar pedido', 'WhatsApp', 'Es una compra', 'Otros cargos', 'anular'],
     ],
     [
       'costos',
@@ -102,6 +100,11 @@ describe('ayudas', () => {
         '12.345,50',
         'Cargar igual',
         'fuera de la caja',
+        'Solo la mercadería',
+        'Cargar con lo que vino',
+        'Agregar qué vino',
+        'Sacar lo que vino',
+        'Otros cargos',
       ],
     ],
     [
@@ -276,7 +279,6 @@ describe('ayudas', () => {
       'cuenta',
       'proveedores',
       'materia-prima',
-      'compras',
       'costos',
       'gastos',
       'fijos',

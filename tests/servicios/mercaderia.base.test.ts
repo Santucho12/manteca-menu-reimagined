@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import { gastoParaCompra } from '../../src/lib/compras/consultas';
-import { detalleDelGasto, pedidosDelProveedor } from '../../src/lib/compras/detalle';
+import { compraParaIr, detalleDelGasto, pedidosDelProveedor } from '../../src/lib/compras/detalle';
 import { anularCompra, compraDesdeGasto, pedirCompra } from '../../src/lib/compras/escritura';
 import { listarGastos } from '../../src/lib/gastos/consultas';
 import { diaEnArgentina } from '../../src/lib/fechas';
@@ -90,6 +90,23 @@ describe('anularCompra', () => {
       ok: false,
       mensaje: 'Un gasto de la caja se anula desde Caja. Acá podés sacarle lo que vino.',
     });
+  });
+});
+
+describe('compraParaIr', () => {
+  it('dice adonde se ve cada compra: su gasto, o el proveedor si es un pedido', async () => {
+    const { gasto, compra, proveedor, forma } = await gastoConDetalle();
+    expect(await compraParaIr(await admin(), compra)).toMatchObject({ gastoId: gasto });
+    const pedido = { proveedorId: proveedor.id, renglones: [{ formaId: forma.id, cantidad: '1' }] };
+    const pedida = await pedirCompra(await admin(), pedido, unaClave());
+    if (!pedida.ok) throw new Error(pedida.mensaje);
+    expect(await compraParaIr(await admin(), pedida.datos.id)).toEqual({
+      gastoId: null,
+      pagoId: null,
+      porPagarId: null,
+      proveedorId: proveedor.id,
+    });
+    expect(await compraParaIr(await admin(), 'no-es-un-id')).toBeNull();
   });
 });
 
