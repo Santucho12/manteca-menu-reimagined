@@ -24,3 +24,11 @@ export function pagosParaAvisar(
     unico: primero && resto.length === 0 ? primero.clave : null,
   };
 }
+
+/** La deuda vencida con un proveedor la avisa Proveedores (pedido 125): aca no se repite. */
+export const sinVencidosDeProveedores = <
+  T extends { vencimiento: string; proveedor: string | null },
+>(
+  pendientes: T[],
+  hoy: string,
+) => pendientes.filter((p) => p.proveedor === null || p.vencimiento >= hoy);

@@ -22,7 +22,9 @@ import {
 import { avisosDeCaja } from './avisosDeCaja';
 import { avisosDeInicio, type ConFecha, type DatosDeAvisos } from './avisos';
 import { masVendidos, mesEnCurso, ultimosDoceMeses } from './meses';
-import { pagosParaAvisar, type PagosParaAvisar } from './pagos';
+import { pagosParaAvisar, sinVencidosDeProveedores, type PagosParaAvisar } from './pagos';
+import { casosDeProveedores } from './casosDeProveedores';
+import { leerProveedoresParaAvisar } from './lecturasDeProveedores';
 import { semanaContraSemana, rangoDeSemanas } from './semana';
 import { avisosNuevosDeVentas } from './lecturasDeVentas';
 import { casosDeMateriaPrima } from './casosDeMateriaPrima';
@@ -160,20 +162,23 @@ export async function pagosDelInicio(cliente: Cliente, hoy: string): Promise<Pag
     pagosPendientes(cliente),
     vencimientosTomados(cliente, hoy),
   ]);
-  const items = itemsPorPagar(pendientes, proximosPagos(recurrentes, hoy, tomados));
+  const aca = sinVencidosDeProveedores(pendientes, hoy);
+  const items = itemsPorPagar(aca, proximosPagos(recurrentes, hoy, tomados));
   const aviso = pagosParaAvisar(items, hoy);
   const dentro = items.filter((pago) => pago.fecha <= sumarDias(hoy, 6));
   return { ...aviso, detalle: detalleDePagos(dentro, hoy) };
 }
 
-/** Lo que avisan Costos, Materia prima y el Menu: lo usan Inicio y la barra lateral. */
+/** Lo que avisan Costos, Materia prima, el Menu y Proveedores: lo usan Inicio y la barra. */
 export async function casosDelCatalogo(cliente: Cliente, hoy: string) {
-  const [debajoDelMinimo, materiaPrima, menu] = await Promise.all([
+  const [debajoDelMinimo, materiaPrima, menu, proveedores] = await Promise.all([
     cuantosDebajoDelMinimo(cliente),
     leerMateriaPrima(cliente, hoy),
     leerMenuParaAvisar(cliente, hoy),
+    leerProveedoresParaAvisar(cliente, hoy),
   ]);
   return {
+    proveedores: casosDeProveedores(proveedores, hoy),
     debajoDelMinimo,
     materiaPrima: casosDeMateriaPrima(materiaPrima, hoy),
     menu: casosDeMenu(menu),

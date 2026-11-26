@@ -17,6 +17,7 @@ import {
 import { diaEnArgentina } from '../fechas';
 import { numerosDeMateriaPrima } from '../inicio/avisosDeMateriaPrima';
 import { numerosDeMenu } from '../inicio/avisosDeMenu';
+import { numeroDeProveedores } from '../inicio/avisosDeProveedores';
 import { cierresConDiferencia, gastosSinClasificar, casosDelCatalogo } from '../inicio/consultas';
 import { avisosNuevosDeVentas } from '../inicio/lecturasDeVentas';
 import { ventasParaAvisar } from '../inicio/ventasParaAvisar';
@@ -127,12 +128,18 @@ async function ventasPendientes(cliente: Cliente, hoy: string): Promise<number> 
   return deHoy + preciosBajados.length + fueraDeLoNormal.ventas.length;
 }
 
-// Lo de Costos, Materia prima, Proveedores y Menu (pedidos 120 y 121).
+// Lo de Costos, Materia prima, Proveedores y Menu (pedidos 120, 121 y 125).
 async function pendientesDelCatalogo(cliente: Cliente, hoy: string) {
-  const { debajoDelMinimo, materiaPrima, menu } = await casosDelCatalogo(cliente, hoy);
-  const delMenu = numerosDeMenu(menu);
-  const costos = debajoDelMinimo + delMenu.costos;
-  return { costos, menu: delMenu.menu, ...numerosDeMateriaPrima(materiaPrima) };
+  const casos = await casosDelCatalogo(cliente, hoy);
+  const delMenu = numerosDeMenu(casos.menu);
+  const deMateria = numerosDeMateriaPrima(casos.materiaPrima);
+  return {
+    costos: casos.debajoDelMinimo + delMenu.costos,
+    menu: delMenu.menu,
+    'materia-prima': deMateria['materia-prima'],
+    // Los pedidos atrasados vienen con Materia prima; lo demas es de Proveedores.
+    proveedores: deMateria.proveedores + numeroDeProveedores(casos.proveedores),
+  };
 }
 
 // Los mismos casos que los avisos de Inicio, para que la sidebar y el Inicio digan lo mismo.
