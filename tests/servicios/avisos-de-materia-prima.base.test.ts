@@ -3,6 +3,7 @@ import { diaEnArgentina } from '../../src/lib/fechas';
 import { casosDeMateriaPrima } from '../../src/lib/inicio/casosDeMateriaPrima';
 import { datosDelInicio } from '../../src/lib/inicio/consultas';
 import { leerMateriaPrima } from '../../src/lib/inicio/lecturasDeMateriaPrima';
+import { listarInsumos } from '../../src/lib/materia-prima/consultas';
 import { sumarDias } from '../../src/lib/reportes/periodos';
 import type { Json } from '../../src/lib/supabase/tipos';
 import { clienteSecretoDePruebas } from '../clientes';
@@ -114,6 +115,18 @@ describe('leerMateriaPrima', () => {
       uniones: [],
       pedidos: [],
     });
+  });
+});
+
+describe('Materia prima con Sin precio en recetas', () => {
+  it('muestra el que se usa sin precio y no los demas', async () => {
+    const s = await sembrarCasos();
+    const filtros = { busqueda: null, desactivados: false, pagina: 1, proveedor: null };
+    const lista = await listarInsumos(await clienteComo('admin'), { ...filtros, sinPrecio: true });
+    const ids = lista.filas.map((f) => f.id);
+    expect(ids).toContain(s.sinPrecio);
+    expect(ids).not.toContain(s.harina);
+    expect(lista.total).toBe(ids.length);
   });
 });
 

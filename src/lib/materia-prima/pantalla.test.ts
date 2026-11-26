@@ -50,6 +50,21 @@ describe('enlaceDeInsumos', () => {
   });
 });
 
+// A donde lleva el aviso de Inicio de los insumos sin precio (pedido 120).
+describe('el filtro Sin precio en recetas', () => {
+  const nada = { busqueda: null, desactivados: false, pagina: 1, proveedor: null };
+
+  it('se lee de la URL y se conserva en el enlace', () => {
+    expect(filtrosDeInsumos({ sin_precio: '1' }).sinPrecio).toBe(true);
+    expect(filtrosDeInsumos({ sin_precio: 'si' }).sinPrecio).toBeUndefined();
+    expect(enlaceDeInsumos({ ...nada, sinPrecio: true })).toBe('/admin/materia-prima?sin_precio=1');
+  });
+
+  it('con la lista vacia dice que no falta ningun precio', () => {
+    expect(vacioDeInsumos({ ...nada, sinPrecio: true }).titulo).toBe('No falta ningún precio');
+  });
+});
+
 describe('unidades de uso', () => {
   it('se nombran como en la pantalla', () => {
     expect(textoDeUnidad('g')).toBe('Gramos');
