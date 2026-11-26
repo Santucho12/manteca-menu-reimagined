@@ -25,6 +25,8 @@ import { masVendidos, mesEnCurso, ultimosDoceMeses } from './meses';
 import { pagosParaAvisar, type PagosParaAvisar } from './pagos';
 import { semanaContraSemana, rangoDeSemanas } from './semana';
 import { avisosNuevosDeVentas } from './lecturasDeVentas';
+import { casosDeMateriaPrima } from './casosDeMateriaPrima';
+import { leerMateriaPrima } from './lecturasDeMateriaPrima';
 import { ventasParaAvisar } from './ventasParaAvisar';
 
 type Respuesta = {
@@ -162,6 +164,9 @@ export async function pagosDelInicio(cliente: Cliente, hoy: string): Promise<Pag
   return { ...aviso, detalle: detalleDePagos(dentro, hoy) };
 }
 
+const materiaPrimaParaAvisar = async (cliente: Cliente, hoy: string) =>
+  casosDeMateriaPrima(await leerMateriaPrima(cliente, hoy), hoy);
+
 // Todo sale a la vez: cada viaje a la base cuesta unos 300 ms y en serie se suman.
 function leerElInicio(cliente: Cliente, hoy: string) {
   const mes = mesEnCurso(hoy);
@@ -174,15 +179,16 @@ function leerElInicio(cliente: Cliente, hoy: string) {
     ventasPorDia(cliente, rangoDeSemanas(hoy)),
     pagosDelInicio(cliente, hoy),
     cuantosDebajoDelMinimo(cliente),
+    materiaPrimaParaAvisar(cliente, hoy),
   ]);
 }
 
 /** Todo lo de Inicio, con el mismo calculo que Reportes. */
 export async function datosDelInicio(cliente: Cliente, hoy: string) {
-  const [avisos, actual, anterior, anio, productos, dias, pagos, debajoDelMinimo] =
+  const [avisos, actual, anterior, anio, productos, dias, pagos, debajoDelMinimo, materiaPrima] =
     await leerElInicio(cliente, hoy);
   return {
-    avisos: avisosDeInicio({ ...avisos, pagos, debajoDelMinimo }),
+    avisos: avisosDeInicio({ ...avisos, pagos, debajoDelMinimo, materiaPrima }),
     actual,
     anterior,
     meses: resultadoPorMes(anio.ventas, anio.gastos),

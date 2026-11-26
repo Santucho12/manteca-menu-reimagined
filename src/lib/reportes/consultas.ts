@@ -21,7 +21,7 @@ const POR_TANDA = 1000;
  * de a tandas hasta que una venga incompleta. Cada consulta ordena de forma unica, para que
  * las tandas no se pisen.
  */
-async function todas<T>(pedir: (desde: number, hasta: number) => PromiseLike<Respuesta>) {
+export async function todas<T>(pedir: (desde: number, hasta: number) => PromiseLike<Respuesta>) {
   const filas: T[] = [];
   for (let desde = 0; ; desde += POR_TANDA) {
     const tanda = leido<T>(await pedir(desde, desde + POR_TANDA - 1));
