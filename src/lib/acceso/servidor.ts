@@ -15,13 +15,9 @@ import {
   type PerfilDeAcceso,
 } from './estados';
 import { diaEnArgentina } from '../fechas';
-import { cuantosDebajoDelMinimo } from '../costos/consultas';
 import { numerosDeMateriaPrima } from '../inicio/avisosDeMateriaPrima';
-import {
-  cierresConDiferencia,
-  gastosSinClasificar,
-  materiaPrimaParaAvisar,
-} from '../inicio/consultas';
+import { numerosDeMenu } from '../inicio/avisosDeMenu';
+import { cierresConDiferencia, gastosSinClasificar, casosDelCatalogo } from '../inicio/consultas';
 import { avisosNuevosDeVentas } from '../inicio/lecturasDeVentas';
 import { ventasParaAvisar } from '../inicio/ventasParaAvisar';
 import { enlacesDelMarco, type EnlaceDelMarco, type PendientesDelMarco } from './marco';
@@ -115,6 +111,7 @@ const SIN_PENDIENTES: PendientesDelMarco = {
   gastos: 0,
   ventas: 0,
   costos: 0,
+  menu: 0,
   'materia-prima': 0,
   proveedores: 0,
 };
@@ -130,24 +127,23 @@ async function ventasPendientes(cliente: Cliente, hoy: string): Promise<number> 
   return deHoy + preciosBajados.length + fueraDeLoNormal.ventas.length;
 }
 
-// Lo de Costos, Materia prima y Proveedores (pedido 120).
-async function pendientesDeMercaderia(cliente: Cliente, hoy: string) {
-  const [costos, casos] = await Promise.all([
-    cuantosDebajoDelMinimo(cliente),
-    materiaPrimaParaAvisar(cliente, hoy),
-  ]);
-  return { costos, ...numerosDeMateriaPrima(casos) };
+// Lo de Costos, Materia prima, Proveedores y Menu (pedidos 120 y 121).
+async function pendientesDelCatalogo(cliente: Cliente, hoy: string) {
+  const { debajoDelMinimo, materiaPrima, menu } = await casosDelCatalogo(cliente, hoy);
+  const delMenu = numerosDeMenu(menu);
+  const costos = debajoDelMinimo + delMenu.costos;
+  return { costos, menu: delMenu.menu, ...numerosDeMateriaPrima(materiaPrima) };
 }
 
 // Los mismos casos que los avisos de Inicio, para que la sidebar y el Inicio digan lo mismo.
 async function pendientesDelAdmin(cliente: Cliente): Promise<PendientesDelMarco> {
   const hoy = diaEnArgentina(new Date());
-  const [usuarios, caja, gastos, ventas, mercaderia] = await Promise.all([
+  const [usuarios, caja, gastos, ventas, catalogo] = await Promise.all([
     pendientesActuales(cliente),
     cierresConDiferencia(cliente, hoy),
     gastosSinClasificar(cliente),
     ventasPendientes(cliente, hoy),
-    pendientesDeMercaderia(cliente, hoy),
+    pendientesDelCatalogo(cliente, hoy),
   ]);
-  return { usuarios, caja: caja.cantidad, gastos: gastos.cantidad, ventas, ...mercaderia };
+  return { usuarios, caja: caja.cantidad, gastos: gastos.cantidad, ventas, ...catalogo };
 }

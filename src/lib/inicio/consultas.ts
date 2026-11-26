@@ -27,6 +27,8 @@ import { semanaContraSemana, rangoDeSemanas } from './semana';
 import { avisosNuevosDeVentas } from './lecturasDeVentas';
 import { casosDeMateriaPrima } from './casosDeMateriaPrima';
 import { leerMateriaPrima } from './lecturasDeMateriaPrima';
+import { casosDeMenu } from './casosDeMenu';
+import { leerMenuParaAvisar } from './lecturasDeMenu';
 import { ventasParaAvisar } from './ventasParaAvisar';
 
 type Respuesta = {
@@ -164,8 +166,19 @@ export async function pagosDelInicio(cliente: Cliente, hoy: string): Promise<Pag
   return { ...aviso, detalle: detalleDePagos(dentro, hoy) };
 }
 
-export const materiaPrimaParaAvisar = async (cliente: Cliente, hoy: string) =>
-  casosDeMateriaPrima(await leerMateriaPrima(cliente, hoy), hoy);
+/** Lo que avisan Costos, Materia prima y el Menu: lo usan Inicio y la barra lateral. */
+export async function casosDelCatalogo(cliente: Cliente, hoy: string) {
+  const [debajoDelMinimo, materiaPrima, menu] = await Promise.all([
+    cuantosDebajoDelMinimo(cliente),
+    leerMateriaPrima(cliente, hoy),
+    leerMenuParaAvisar(cliente, hoy),
+  ]);
+  return {
+    debajoDelMinimo,
+    materiaPrima: casosDeMateriaPrima(materiaPrima, hoy),
+    menu: casosDeMenu(menu),
+  };
+}
 
 // Todo sale a la vez: cada viaje a la base cuesta unos 300 ms y en serie se suman.
 function leerElInicio(cliente: Cliente, hoy: string) {
@@ -178,17 +191,18 @@ function leerElInicio(cliente: Cliente, hoy: string) {
     ventasPorProducto(cliente, mes),
     ventasPorDia(cliente, rangoDeSemanas(hoy)),
     pagosDelInicio(cliente, hoy),
-    cuantosDebajoDelMinimo(cliente),
-    materiaPrimaParaAvisar(cliente, hoy),
+    casosDelCatalogo(cliente, hoy),
   ]);
 }
 
 /** Todo lo de Inicio, con el mismo calculo que Reportes. */
 export async function datosDelInicio(cliente: Cliente, hoy: string) {
-  const [avisos, actual, anterior, anio, productos, dias, pagos, debajoDelMinimo, materiaPrima] =
-    await leerElInicio(cliente, hoy);
+  const [avisos, actual, anterior, anio, productos, dias, pagos, catalogo] = await leerElInicio(
+    cliente,
+    hoy,
+  );
   return {
-    avisos: avisosDeInicio({ ...avisos, pagos, debajoDelMinimo, materiaPrima }),
+    avisos: avisosDeInicio({ ...avisos, pagos, ...catalogo }),
     actual,
     anterior,
     meses: resultadoPorMes(anio.ventas, anio.gastos),

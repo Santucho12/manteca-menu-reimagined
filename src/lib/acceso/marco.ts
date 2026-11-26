@@ -8,6 +8,7 @@ export type PendientesDelMarco = {
   gastos: number;
   ventas: number;
   costos: number;
+  menu: number;
   'materia-prima': number;
   proveedores: number;
 };
