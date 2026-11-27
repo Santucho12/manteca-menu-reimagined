@@ -74,7 +74,7 @@ export const AYUDAS_DE_CONTROL: Partial<Record<ClaveDeAyuda, Ayuda>> = {
         puntos: [
           'Cada cuenta es una tarjeta con su inicial, su nombre, su email, su estado y, si es la tuya, la etiqueta Vos.',
           'Cada rol y cada estado tiene su color, así se distinguen de un vistazo. El rol tiñe la inicial y la píldora Rol: violeta Admin, turquesa Caja y amarillo Pendiente. La etiqueta del estado: naranja Pendiente, verde Activa, gris Desactivada y rojo Rechazada.',
-          'Los estados son Pendiente (invitado que espera un rol), Activa, Desactivada y Rechazada (un invitado al que se le sacó el acceso antes de darle un rol).',
+          'Los estados son Pendiente (invitado que espera un rol), Activa y Desactivada. Rechazada queda solo en cuentas viejas: desde la pantalla ya no se puede rechazar a nadie, y a quien no le das un rol queda Pendiente sin ver nada.',
           'Los que esperan un rol van primero, y el menú de la izquierda muestra cuántos son. La cantidad de resultados se ve arriba a la derecha de Las cuentas.',
           'En Buscar por nombre o email la lista se filtra mientras escribís. El estado filtra Todos, Esperando rol, Activos o Desactivados. La lista se pagina de a 25, con las flechas del pie, y si nada coincide aparece Sin cuentas.',
         ],
@@ -96,7 +96,6 @@ export const AYUDAS_DE_CONTROL: Partial<Record<ClaveDeAyuda, Ayuda>> = {
           'Sobre tu propia cuenta solo corregís los datos, desde los tres puntos: no te cambiás el rol ni te desactivás. Si necesitás otra contraseña, la cambiás desde Mi cuenta.',
           'Tiene que quedar al menos un administrador activo: el sistema rechaza cualquier cambio que deje cero. Conviene tener dos, por si uno se olvida la contraseña.',
           'Nada se borra: una cuenta desactivada conserva todo lo que cargó, y sigue a su nombre en las ventas, los cierres y la Auditoría.',
-          'Un invitado rechazado no puede volver a registrarse con el mismo email.',
         ],
       },
       {
@@ -155,7 +154,7 @@ export const AYUDAS_DE_CONTROL: Partial<Record<ClaveDeAyuda, Ayuda>> = {
         puntos: [
           'La auditoría no se puede editar ni borrar, ni siquiera un admin, y no vence.',
           'Si una persona se desactiva o cambia de nombre, sus movimientos siguen a su nombre.',
-          'Cada gasto, proveedor y producto muestra en su ficha Cargado por: quién lo cargó y cuándo. La historia completa está acá.',
+          'Cada gasto, venta, proveedor, insumo y producto muestra en su ficha Cargado por: quién lo cargó y cuándo. La historia completa está acá.',
           'Una venta editada deja anotado cómo estaba y cómo quedó, con el motivo; su historial también se ve en el detalle de la venta.',
         ],
       },

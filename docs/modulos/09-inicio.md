@@ -93,7 +93,7 @@ pedido 85).
 
 ### 6. Gastos por categoría
 
-Una torta con las 5 categorías que más pesan en el mes y el resto junto en "Otras", con el
+Una torta de hasta 5 porciones (con más de 5 categorías, las 4 que más pesan en el mes y el resto junto en "Otras"), con el
 porcentaje de cada una.
 
 ## Reglas

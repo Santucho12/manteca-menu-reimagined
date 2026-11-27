@@ -5,10 +5,15 @@ import { Chip } from '@/components/bento/Pildoras';
 import { Tabla, type Columna } from '@/components/bento/Tabla';
 import type { CambioDePrecio } from '@/lib/menu/aumento';
 import { cantidadDeResultados } from '@/lib/panel/lista';
+import { diferenciaDeAumento } from '@/lib/menu/diferenciaDeAumento';
 import { formatearPesosEnteros } from '@/lib/plata';
 
 const queEs = (c: CambioDePrecio) => c.producto ?? `${c.categoria} · precio para todos`;
-const sube = (c: CambioDePrecio) => formatearPesosEnteros(c.nuevoCentavos - c.montoCentavos);
+
+function Diferencia({ c }: { c: CambioDePrecio }) {
+  const { texto, tono } = diferenciaDeAumento(c);
+  return <Chip tono={tono}>{texto}</Chip>;
+}
 
 const COLUMNAS: Columna<CambioDePrecio>[] = [
   {
@@ -33,7 +38,7 @@ const COLUMNAS: Columna<CambioDePrecio>[] = [
       </span>
     ),
   },
-  { titulo: 'Diferencia', celda: (c) => <Chip tono="bien">+{sube(c)}</Chip> },
+  { titulo: 'Diferencia', celda: (c) => <Diferencia c={c} /> },
 ];
 
 /** Cada precio que toca el aumento: cuánto está y cuánto queda. */

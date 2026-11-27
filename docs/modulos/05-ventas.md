@@ -112,7 +112,7 @@ Vender de arriba de Ventas, porque su barra lateral tiene que entrar entera en u
 ### Una venta (`/admin/ventas/[id]`)
 
 - Lo que llevó (producto, cantidad, precio y subtotal), el total y los datos: con qué se cobró (y
-  cuánto con cada medio, si fueron dos), el tipo de venta, si pasó por la caja y quién la cargó.
+  cuánto con cada medio, si fueron dos), el tipo de venta, el comentario y quién la cargó.
 - El descuento con su motivo, el precio cambiado a mano y la docena variada como precio por
   cantidad.
 - Editar (el admin siempre y Caja en sus 30 minutos) y Anular (solo el admin). Una anulada lo dice

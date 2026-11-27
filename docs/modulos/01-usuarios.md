@@ -79,11 +79,13 @@ Acciones sobre una cuenta:
 | Acción | Qué hace |
 |---|---|
 | Asignar o cambiar el rol | Ofrece Caja y Admin |
-| Rechazar a un invitado | Lo desactiva. No puede entrar ni volver a registrarse con ese email |
 | Desactivar | La persona pierde el acceso en el momento, aunque tenga la sesión abierta |
 | Reactivar | Vuelve a entrar con el rol que tenía |
 | Resetear la contraseña | El sistema genera una temporal y se la muestra al admin una sola vez |
 | Corregir nombre o email | Solo el admin. El email no puede repetirse |
+
+No hay «Rechazar»: el botón se sacó por pedido de Santiago (pedido 70). A quien no se le da un rol
+queda pendiente y no ve nada. El estado Rechazada queda solo en cuentas viejas.
 
 ### En todas las pantallas del sistema
 

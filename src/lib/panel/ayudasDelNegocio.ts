@@ -11,7 +11,7 @@ export const AYUDAS_DEL_NEGOCIO: Partial<Record<ClaveDeAyuda, Ayuda>> = {
         titulo: 'Los productos',
         puntos: [
           'Tocá una categoría para ver sus productos, o buscá uno por su nombre.',
-          'Cada producto muestra sus formas de venta con su precio (Docena, Media docena, Unidad, Grande): tocá la que lleva el cliente, y tocá de nuevo para sumar otra. Lo que ya está en la cuenta se pinta de violeta.',
+          'Cada producto muestra sus formas de venta con su precio (Docena, Media docena, Unidad, Grande): tocá la que lleva el cliente, y tocá de nuevo para sumar otra. Lo que ya está en la cuenta toma el color de su categoría y un número dice cuántas llevás.',
           'Lo que va por peso abre la balanza: viene el peso de la forma, lo cambiás con − y + de a 50 g, escribiéndolo o con un atajo (100, 250, 500 g o 1 kg), y el precio sale de la cuenta. Para cambiarlo después, tocá el peso en la cuenta.',
         ],
       },
@@ -19,7 +19,7 @@ export const AYUDAS_DEL_NEGOCIO: Partial<Record<ClaveDeAyuda, Ayuda>> = {
         titulo: 'La cuenta',
         puntos: [
           'Cada renglón lleva su cantidad y su subtotal: con − y + cambiás la cantidad y con el tacho lo sacás.',
-          'Cada producto va con el precio del menú. Si hace falta otro (una promo, el precio de Pedidos Ya), tocá Cambiar precio en su renglón y escribí el precio nuevo y el motivo: la venta queda marcada con precio a mano.',
+          'Cada producto va con el precio del menú. Si hace falta otro (una promo, el precio de Pedidos Ya), tocá Cambiar precio en su renglón, escribí el precio nuevo y tocá Usar. Con Volver al del menú lo deshacés. Al cobrar se pide el Motivo del precio cambiado, y la venta queda marcada con precio a mano.',
           'Docena variada: las facturas sueltas se juntan solas. Cada 12 se cobra la docena y, si sobran 6 o más, la media docena, aunque sean distintas, siempre que así le salga menos al cliente. Esas facturas dicen «por cantidad», y abajo se ve cómo se cobran y cuánto ahorra el cliente.',
           'Abajo de todo, el total y Cobrar.',
         ],
@@ -58,13 +58,15 @@ export const AYUDAS_DEL_NEGOCIO: Partial<Record<ClaveDeAyuda, Ayuda>> = {
           'Arranca en el día de hoy. Con Semana (los últimos 7 días) o Mes (del 1 a hoy) cambiás el período de un toque; prendiendo Personalizado elegís desde y hasta en el calendario.',
           'Filtrá también por medio de pago, tipo de venta, empleado (quién la cobró) y estado (cerradas o anuladas). La lista y las tarjetas se actualizan solas.',
           'Cada fila dice la fecha y la hora, el tipo de venta (Local, Pedidos Ya…), quién la cobró, el medio, el descuento si tuvo, el estado y el total. Si se editó, al lado del estado dice Editada.',
+          'Entre las ventas, una raya dice a qué turno pertenecen las de abajo: Cierre del Mediodía o de la Noche, que se toca para abrir ese cierre, o sin cerrar todavía.',
+          'Con descuento, al lado del total queda tachado lo que sumaba antes. Una anulada va con todo tachado.',
           'Van de a 25 por página. Tocá cualquier parte de la fila para abrir la venta.',
         ],
       },
       {
         titulo: 'El detalle de una venta',
         puntos: [
-          'Lo que llevó, en una tabla: producto, cantidad, precio y subtotal. Al lado, el total y los datos: con qué se cobró (y cuánto con cada medio, si fueron dos), el tipo de venta, si pasó por la caja y quién la cargó.',
+          'Lo que llevó, en una tabla: producto, cantidad, precio y subtotal. Al lado, el total y los datos: con qué se cobró (y cuánto con cada medio, si fueron dos), el tipo de venta, el comentario si lo tiene y quién la cargó. Si se editó, cuándo, el motivo y su historial.',
           'Si tuvo descuento, se ve cuál fue, el motivo y cuánto se restó. Un producto con el precio cambiado a mano lo dice debajo de su nombre.',
           'Las facturas cobradas como docena variada dicen por cantidad, y se ve lo cobrado y cuánto se ahorró.',
           'Si fue anulada, arriba lo dice en rojo con el motivo: ya no cuenta en los totales.',
@@ -83,7 +85,7 @@ export const AYUDAS_DEL_NEGOCIO: Partial<Record<ClaveDeAyuda, Ayuda>> = {
       {
         titulo: 'Editar y anular',
         puntos: [
-          'Abrí la venta y tocá Editar: se abre el mostrador con la venta cargada. Cambiá productos, cantidades o precios y tocá Revisar y guardar; ahí cambiás el tipo de venta, el medio o el descuento, escribís el motivo y tocás Guardar cambios. Se cobra con los precios del menú de hoy, salvo los cambiados a mano.',
+          'Abrí la venta y tocá Editar: se abre el mostrador con la venta cargada. Cambiá productos, cantidades o precios y tocá Revisar y guardar; ahí cambiás el tipo de venta, el medio o el descuento, escribís el motivo y tocás Guardar cambios. Se cobra con los precios del menú de hoy, salvo los cambiados a mano. Si un producto de la venta ya no está en el menú, no se carga y la pantalla lo avisa: si guardás, sale de la venta.',
           'La venta queda marcada como Editada, y Auditoría guarda cómo estaba antes, cómo quedó, quién la cambió y el motivo.',
           'Caja ve en Ventas solo las de los últimos 30 minutos, sin filtros ni totales, y puede editarlas en ese tiempo. Después, solo el admin.',
           'Cada venta cuenta en la caja del turno en que se cobró. Si ese turno ya tenía el cierre cargado, el cierre vuelve a calcular lo que debería haber y puede quedar con diferencia.',
@@ -151,7 +153,7 @@ export const AYUDAS_DEL_NEGOCIO: Partial<Record<ClaveDeAyuda, Ayuda>> = {
         puntos: [
           'Cada categoría tiene nombre, subtítulo, foto, ícono y su lugar en la carta. La foto es de la categoría: los productos no tienen foto propia.',
           'En Cómo se vende ponés las formas en que se vende lo de adentro: Docena, Media docena, Unidad, Mediano, Grande.',
-          'Cada forma dice cuánto es: en Se vende por elegís unidades (Docena = 12) o gramos (Por cuarto = 250), o la dejás sin medida si se vende entera, como un café. Es el único lugar donde se carga: Vender la usa para la docena variada y la balanza, y Costos la toma de acá. Si falta, Inicio avisa.',
+          'Cada forma dice cuánto es: en ¿Cómo se cuenta? elegís Por unidades (Docena = 12), Por peso, en gramos (Por cuarto = 250), o No se cuenta si se vende entera, como un café. Es el único lugar donde se carga: Vender la usa para la docena variada y la balanza, y Costos la toma de acá. Si falta, Inicio avisa.',
           'Con Mismo precio para todos los productos, el precio lo pone la categoría y lo toman todos sus productos que no tengan uno propio. Es el caso de Facturas.',
           'Una categoría nueva se crea oculta: mostrala cuando tenga productos.',
         ],
@@ -210,7 +212,8 @@ export const AYUDAS_DEL_NEGOCIO: Partial<Record<ClaveDeAyuda, Ayuda>> = {
           'Escribí el porcentaje. Para bajar precios, usá uno negativo (por ejemplo -10).',
           'Elegí el redondeo, al más cercano: $10, $50, $100 o $500. Viene marcado $100.',
           'Tocá Ver cambios: aparece la tabla con el precio actual y el nuevo de cada uno, y todavía no se cambió nada.',
-          'Revisá la tabla y recién ahí tocá Aplicar aumento.',
+          'La columna Diferencia dice cuánto cambia cada precio: con + y en verde si sube, con - y en azul si baja.',
+          'Revisá la tabla y recién ahí tocá Aplicar aumento. Si tocás el alcance, el porcentaje o el redondeo, la tabla se borra y hay que volver a Ver cambios.',
         ],
       },
       {

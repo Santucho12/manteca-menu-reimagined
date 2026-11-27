@@ -10,6 +10,7 @@ export const AYUDAS_DE_COMPRAS: Partial<Record<ClaveDeAyuda, Ayuda>> = {
       {
         titulo: 'La lista',
         puntos: [
+          'Arriba, tres números: Ganancia promedio (de lo que cobrás, lo que te queda después del costo), cuántos productos están Debajo del mínimo y cuántos quedaron Sin costo.',
           'Cada producto muestra, por presentación, el costo, el precio del menú, la ganancia en pesos y en porcentaje y el Precio sugerido.',
           'Por defecto va del que menos deja al que más. También se puede ordenar por nombre.',
           'Debajo del mínimo muestra los que dejan menos que el Margen mínimo; Sin receta, los que todavía no la tienen.',
@@ -19,10 +20,11 @@ export const AYUDAS_DE_COMPRAS: Partial<Record<ClaveDeAyuda, Ayuda>> = {
       {
         titulo: 'La receta',
         puntos: [
-          'Lleva los insumos con su cantidad, cuánto rinde y el desperdicio, que se suma al costo.',
+          'Lleva los insumos con su cantidad, cuánto rinde y el desperdicio, de 0 a 50 %, que se suma al costo. Con Buscar insumo encontrás uno por su nombre y con Agregar insumo sumás un renglón.',
+          'Al costado se ve lo que cuesta y deja hoy cada presentación: cambia al guardar la receta.',
           'Si la categoría se vende por peso, la receta rinde en gramos: el cuarto cuesta 250 gramos de la receta.',
           'Lo que cuesta cada insumo sale de Materia prima.',
-          'Una presentación que no es un múltiplo, como un café grande, puede tener su receta propia.',
+          'Una presentación que no es un múltiplo, como un café grande, puede tener su receta propia: en Por presentación tocala y guardá su receta. Con Usar la del producto vuelve a usar la general.',
         ],
       },
       {
@@ -88,6 +90,7 @@ export const AYUDAS_DE_COMPRAS: Partial<Record<ClaveDeAyuda, Ayuda>> = {
         titulo: 'La ficha',
         puntos: [
           'Arriba, el Costo hoy, cuántas formas de compra activas tiene y en cuántas recetas está.',
+          'En Datos están en qué se mide, si está activo, las observaciones y Cargado por: quién lo dio de alta y cuándo.',
           'Últimas compras: de quién, cuántas y a cuánto cada una. Tocá una para ver su gasto.',
           'Recetas que lo usan: cada producto, con su receta o con la receta propia de una presentación.',
           'Cada lista muestra hasta 3; con más, Ver todas las abre y Ver menos las cierra.',

@@ -61,14 +61,15 @@ export const AYUDAS_DE_LA_BASE: Partial<Record<ClaveDeAyuda, Ayuda>> = {
         puntos: [
           'Mes a mes: ventas, gastos y balance de cada mes. Arranca con 4 meses y se amplía a todo el año; el mes en curso va más claro y dice en curso.',
           'Esta semana vs la anterior es un acumulado: suma las ventas día a día, desde hoy y los 6 días anteriores, y las compara con los 7 días de antes. El título dice en pesos cuánto vas arriba o abajo. Pasando el mouse por cada etiqueta, se explica qué es.',
-          'Gastos por categoría, en una torta: las 5 categorías que más pesan, y el resto junto en Otras.',
+          'Gastos por categoría, en una torta de hasta 5 porciones: si hay más de 5 categorías, van las 4 mayores y el resto junto en Otras.',
           'Más vendidos: los 5 productos que más plata dejaron en el mes, cada uno con una barra que lo compara con el primero y medallas de oro, plata y bronce para los tres primeros.',
         ],
       },
       {
         titulo: 'Los botones de cada tarjeta',
         puntos: [
-          'Ver reportes, Ver gastos y Ver todo el año abren el detalle de cada gráfico.',
+          'Ver reportes abre las ventas en Reportes y Ver gastos, la pantalla de Gastos.',
+          'Ver todo el año amplía Mes a mes ahí mismo, y con Ver 4 meses vuelve a como estaba.',
           'Ver costos abre Costos, con lo que cuesta y deja cada producto.',
         ],
       },
