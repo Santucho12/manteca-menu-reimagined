@@ -7,7 +7,7 @@ const textoDe = () => AYUDAS_DEL_NEGOCIO.menu!.temas.flatMap((tema) => tema.punt
 describe('el «Cómo funciona» del Menú', () => {
   it('cuenta que cada forma de venta dice cuánto es y quién la usa', () => {
     const texto = textoDe();
-    expect(texto).toContain('Se vende por');
+    expect(texto).toContain('¿Cómo se cuenta?');
     expect(texto).toContain('unidades');
     expect(texto).toContain('gramos');
     expect(texto).toContain('Vender');
