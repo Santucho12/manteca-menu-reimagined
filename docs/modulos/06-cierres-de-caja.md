@@ -143,9 +143,11 @@ En «Para atender», sección Caja, sobre los cierres sin anular de los últimos
   anterior.
 - **Fondo distinto:** los que arrancaron con otro fondo del que quedó en el cierre anterior, lo que
   puede tapar un faltante. Suma al número de Caja del menú.
-- **Ayer sin cierre:** un turno de ayer con ventas y sin cierre. No suma al número de Caja.
+- **Ayer sin cierre:** un turno de ayer con ventas y sin cierre. Suma al número de Caja, uno por turno
+  (Santiago, 2026-11-26, pedido 126).
 
-El número de Caja del menú son los cierres con diferencia más los de fondo distinto.
+El número de Caja del menú son los cierres con diferencia, más los de fondo distinto, más los turnos
+de ayer sin cierre.
 
 ### Ideas de avisos (pedido 126)
 

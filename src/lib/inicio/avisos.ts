@@ -111,7 +111,8 @@ function deFondoDistinto(fondo?: ConFecha): Aviso[] {
 function deAyer(ayer: DatosDeAvisos['ayerSinCierre']): Aviso[] {
   const texto = ayer ? textoDeAyerSinCierre(ayer.turnos) : null;
   if (!ayer || !texto) return [];
-  return [{ texto, enlace: `/admin/caja/control?desde=${ayer.fecha}&hasta=${ayer.fecha}` }];
+  const enlace = `/admin/caja/control?desde=${ayer.fecha}&hasta=${ayer.fecha}`;
+  return [{ texto, enlace, seccion: 'caja', cantidad: ayer.turnos.length }];
 }
 
 const dePendientes = (n: number, detalle?: string): Aviso[] =>

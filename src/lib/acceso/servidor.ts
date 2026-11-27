@@ -20,7 +20,12 @@ import { numerosDeMenu } from '../inicio/avisosDeMenu';
 import { numeroDeProveedores } from '../inicio/avisosDeProveedores';
 import { avisosDeCaja } from '../inicio/avisosDeCaja';
 import { numeroDeCaja } from '../inicio/cierresParaAvisar';
-import { cierresConDiferencia, gastosSinClasificar, casosDelCatalogo } from '../inicio/consultas';
+import {
+  ayerSinCierre,
+  cierresConDiferencia,
+  gastosSinClasificar,
+  casosDelCatalogo,
+} from '../inicio/consultas';
 import { avisosNuevosDeVentas } from '../inicio/lecturasDeVentas';
 import { ventasParaAvisar } from '../inicio/ventasParaAvisar';
 import { enlacesDelMarco, type EnlaceDelMarco, type PendientesDelMarco } from './marco';
@@ -144,17 +149,25 @@ async function pendientesDelCatalogo(cliente: Cliente, hoy: string) {
   };
 }
 
+// Las tres cosas que Inicio avisa de la caja y suman en su numero.
+async function pendientesDeCaja(cliente: Cliente, hoy: string): Promise<number> {
+  const [diferencias, deCaja, ayer] = await Promise.all([
+    cierresConDiferencia(cliente, hoy),
+    avisosDeCaja(cliente, hoy),
+    ayerSinCierre(cliente, hoy),
+  ]);
+  return numeroDeCaja(diferencias, deCaja.datos.fondoDistinto, ayer);
+}
+
 // Los mismos casos que los avisos de Inicio, para que la sidebar y el Inicio digan lo mismo.
 async function pendientesDelAdmin(cliente: Cliente): Promise<PendientesDelMarco> {
   const hoy = diaEnArgentina(new Date());
-  const [usuarios, diferencias, deCaja, gastos, ventas, catalogo] = await Promise.all([
+  const [usuarios, caja, gastos, ventas, catalogo] = await Promise.all([
     pendientesActuales(cliente),
-    cierresConDiferencia(cliente, hoy),
-    avisosDeCaja(cliente, hoy),
+    pendientesDeCaja(cliente, hoy),
     gastosSinClasificar(cliente),
     ventasPendientes(cliente, hoy),
     pendientesDelCatalogo(cliente, hoy),
   ]);
-  const caja = numeroDeCaja(diferencias, deCaja.datos.fondoDistinto);
   return { usuarios, caja, gastos: gastos.cantidad, ventas, ...catalogo };
 }

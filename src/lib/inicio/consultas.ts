@@ -104,7 +104,7 @@ async function nombresDePendientes(cliente: Cliente): Promise<string[]> {
 }
 
 /** Los turnos de ayer con ventas en la caja y sin cierre (la base ya saca los dias sin abrir). */
-async function ayerSinCierre(
+export async function ayerSinCierre(
   cliente: Cliente,
   hoy: string,
 ): Promise<DatosDeAvisos['ayerSinCierre']> {

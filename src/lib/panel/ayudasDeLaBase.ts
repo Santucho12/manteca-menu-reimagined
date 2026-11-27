@@ -41,7 +41,7 @@ export const AYUDAS_DE_LA_BASE: Partial<Record<ClaveDeAyuda, Ayuda>> = {
           'En la tarjeta entran 5. Ver todos abre la lista entera, agrupada por sección (Caja, Gastos, Ventas de hoy, Usuarios, Costos, Menú, Materia prima y Proveedores), con el detalle de cada aviso y una pastilla por sección para filtrar.',
           'Con el tacho eliminás un aviso por hoy: antes te pregunta. Vale solo en este equipo y hasta mañana: si sigue sin resolverse, vuelve. También vuelve si cambia su número, por ejemplo de 3 a 4 gastos. En Ver todos podés eliminar todos juntos.',
           'Lo que eliminás por hoy también se descuenta del número de su sección en el menú de la izquierda.',
-          'Un cierre con diferencia se avisa mientras sea de la última semana; se va antes si lo corregís o lo anulás. Aparte avisa los cierres con una diferencia grande (el monto se elige en Ajustes de caja) y los que arrancaron con otro fondo del que quedó en el cierre anterior, que puede tapar un faltante. El número de Caja en el menú de la izquierda suma los cierres con diferencia y los de otro fondo.',
+          'Un cierre con diferencia se avisa mientras sea de la última semana; se va antes si lo corregís o lo anulás. Aparte avisa los cierres con una diferencia grande (el monto se elige en Ajustes de caja) y los que arrancaron con otro fondo del que quedó en el cierre anterior, que puede tapar un faltante. El número de Caja en el menú de la izquierda suma los cierres con diferencia, los de otro fondo y los turnos de ayer sin cierre.',
           'El aviso de ayer sin cierre sale cuando hubo ventas y falta el cierre de un turno. Un día con ventas no se puede marcar como No abrió: se resuelve cargando el cierre.',
         ],
       },
