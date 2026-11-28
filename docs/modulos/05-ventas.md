@@ -140,7 +140,9 @@ compararlo; los cierres ya guardados conservan lo anotado, y al editarlos ya no 
 3. Una venta se edita con motivo (excepción de Santiago a «una venta no se edita», pedido 102): el
    admin siempre y Caja durante 30 minutos. Queda marcada como Editada, con el motivo, quién y
    cuándo, y Auditoría guarda cómo estaba y cómo quedó. Se vuelve a calcular con los precios del
-   menú de hoy, salvo los cambiados a mano.
+   menú de hoy, salvo los cambiados a mano. El costo de cada renglón que sigue con el mismo
+   producto y la misma forma es el que guardó al cobrarse; lo que se suma o cambia de forma toma el
+   de hoy (pedido 147).
 4. Lo esperado de la caja suma lo cobrado en el mostrador. De las ventas viejas cargadas a mano,
    suman solo las que se marcaron como cobradas en la caja del local.
 5. Si cambian las ventas de un turno (se cobra, se edita o se anula una), el resultado de su cierre

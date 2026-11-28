@@ -47,9 +47,14 @@ Costo de una presentación:
 
 - con receta propia: el costo de esa receta, más el agregado;
 - por unidades: costo de una unidad × las unidades del Menú, más el agregado;
-- por peso: costo de un gramo × los gramos del Menú, más el agregado. Vale si la categoría no
-  tiene ninguna forma por unidad: si las mezcla, la receta del producto rinde en unidades y la
-  forma por peso necesita su receta propia, para no dar un costo falso;
+- por peso: costo de un gramo × los gramos del Menú, más el agregado. Vale si la receta del
+  producto rinde en gramos: si rinde en unidades, la forma por peso necesita su receta propia,
+  para no dar un costo falso;
+- la receta del producto **recuerda en qué rinde**: al guardarla, en gramos si el producto vende
+  solo por peso y en unidades si vende alguna forma por unidad (las formas que no vende no
+  cuentan). Si después se le suma una forma de la otra medida, esa forma pide su receta propia
+  y la tanda de 1.000 g no pasa a leerse como 1.000 unidades (pedido 147). Una receta guardada
+  cuando ninguna forma tenía medida sigue lo que el producto vende hoy;
 - sin medida en el Menú (el café Mediano y Grande) y sin receta propia: no hay costo.
 
 Se redondea al centavo una sola vez, al final.
@@ -126,7 +131,8 @@ si no hay ninguno.
   guarda el costo, pero no lo ve.
 - El costo de la pantalla no se guarda: se calcula cada vez con lo que cuestan hoy los
   insumos. El de lo vendido sí se guarda, en la venta.
-- Anular una venta no cambia su costo: deja de contar entero.
+- Anular una venta no cambia su costo: deja de contar entero. Editarla tampoco: cada renglón que
+  sigue con el mismo producto y la misma forma conserva el costo que guardó (pedido 147).
 
 ## Fuera de alcance
 
@@ -175,6 +181,24 @@ Stock, producción, preparaciones dentro de otras recetas y el centro de avisos.
   vendido por peso y la categoría mixta), `tests/rls/costos.base.test.ts` (el agregado solo lo
   escribe el admin), `tests/servicios/costos.base.test.ts`, los puros de `src/lib/costos` y de
   las dos pantallas, y `e2e/costos.spec.ts` puesto al día.
+
+## Verificación del 2026-11-28 (pedido 147)
+
+Con la skill `verificacion-funcional` (hallazgos 30 a 33 de `docs/verificacion-panel.md`).
+Migración `20261128200000_costos_lo_de_la_verificacion` (reversa en `supabase/reversas/`):
+
+- `recetas.rinde_en_gramos`: lo anota el disparador `anotar_rinde` cada vez que se guarda la
+  receta del producto, con `recetas_rinde_en_gramos(producto)` (verdadero si vende solo por peso,
+  falso si vende alguna forma por unidad, nulo si ninguna tiene medida; sin las formas
+  apagadas). `costos_de_productos_del_local` usa la receta del producto en las formas por unidad
+  solo si no rinde en gramos, y en las de peso solo si rinde en gramos; sin anotar, decide lo que
+  el producto vende hoy. Las recetas que ya estaban se anotaron con lo que vendía cada producto.
+- `formas_de_compra_reglas` frena el cambio de contenido de una forma con compras (`PI306`).
+- `ventas_editar` deja anotados los costos de la venta (`ventas_costos_anteriores`) y
+  `costo_al_vender` los usa para los renglones con el mismo producto y la misma forma.
+- Pruebas: `tests/reglas/rinde-de-la-receta.base.test.ts`,
+  `tests/reglas/contenido-con-compras.base.test.ts` y
+  `tests/reglas/editar-conserva-el-costo.base.test.ts`.
 
 ## Ideas de avisos (pedido 126)
 

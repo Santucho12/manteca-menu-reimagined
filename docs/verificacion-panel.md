@@ -14,7 +14,7 @@ módulos»), en orden de riesgo: primero donde se mueve plata.
 | Ventas — lista y carga a mano | ✅ verificado 2026-11-19 | 6 (cerró en la 6) | 6 |
 | Gastos | ✅ verificado 2026-11-19 | 6 (cerró en la 6) | 7 |
 | Compras | ✅ verificado 2026-11-19 | 6 (cerró en la 6) | 5, 7, 8 |
-| Costos | ⏳ segunda vuelta 2026-11-28: 6 lentes corridas, con tres 🟠 sin arreglar | 12 | 9, 30 a 33 |
+| Costos | ⏳ segunda vuelta 2026-11-28: 30 a 33 arreglados en el pedido 147; falta `npm run verificar` y el e2e | 12 | 9, 30 a 33 |
 | Materia prima | ✅ verificado 2026-11-19 | 6 (cerró en la 6) | 9 (de Costos) |
 | Inicio | ✅ verificado 2026-11-19 | 6 (cerró en la 6) | 10 |
 | Reportes | ⏳ reabierto 2026-11-26 (segunda vuelta): 6 lentes corridas y arreglado en el pedido 123; falta correr `e2e/verificacion-reportes.spec.ts` | 12 | 11 a 29 |
@@ -33,8 +33,8 @@ módulos»), en orden de riesgo: primero donde se mueve plata.
 | Qué ventas espera cada cierre | las de su día y su turno, cerradas, sin anular, por medio | `cierres_con_resultado` | — |
 | Qué turno toma un cierre | el de la fecha pedida en la dirección; uno anterior a hoy, la noche | `cierreACargar` | ver #4 |
 | Precio que se cobra | el del menú, leído en la base: propio del producto o el de la categoría | `ventas_renglones_del_mostrador`, Costos (`precioDe`) | — |
-| Qué formas mira una categoría mixta | **todas** las de la categoría, también las apagadas | `costos_de_productos_del_local` (`con_unidades`) | 🟠 #32 |
-| Qué formas mira una categoría mixta | **solo las que vende el producto** | `recetaPorTamano`, `rindeEnGramos` en la receta | 🟠 #32 |
+| Qué formas mira una categoría mixta | las que vende el producto, y la receta recuerda en qué rinde | `costos_de_productos_del_local` (pedido 147) | ✅ #32 |
+| Qué formas mira una categoría mixta | las que vende el producto | `recetaPorTamano`, `rindeEnGramos` en la receta | — |
 | Qué formas mira una categoría mixta | las de la categoría | avisos de recetas de Inicio (`lecturasDeRecetas`) | — |
 | Costo de un insumo | la última compra recibida y sin anular; sin compras, la referencia más nueva | `costo_de_insumos`, igual en Costos, la receta y lo vendido | — |
 
@@ -278,7 +278,7 @@ pantallas. Todo se arregló en el mismo pedido 123, con su test visto en rojo.
 Repro de los cuatro: `docs/verificacion/costos-2026-11-28.sql`, un bloque por hallazgo, cada
 uno en una transacción que termina en `rollback`.
 
-- [ ] **30 · 🟠 Corregir el contenido de una forma de compra cambia el costo de lo ya
+- [x] **30 · 🟠 Corregir el contenido de una forma de compra cambia el costo de lo ya
   comprado.** Si en Materia prima la «Bolsa de 25 kg» de harina pasa a decir 50 kg (porque
   ahora viene la grande), la última compra, que fue de bolsas de 25 kg, se lee como de 50: la
   harina pasa a costar la mitad. `costo_de_insumos` divide el precio de la compra por el
@@ -288,8 +288,11 @@ uno en una transacción que termina en `rollback`.
   de costo y la Baguette baja de $207,34 a $114,64. Las ventas que se hagan después guardan
   ese costo falso. Es bug, de Materia prima. Propuesta: no dejar cambiar el contenido de una
   forma que ya tiene compras (como `PI303` con la unidad) y que se cree una forma nueva, o
-  guardar el contenido en cada renglón de compra.
-- [ ] **31 · 🟠 Sumar una forma por unidad a una categoría que se vende por peso da un costo
+  guardar el contenido en cada renglón de compra. **Arreglado en el pedido 147:
+  `formas_de_compra_reglas` frena el cambio (`PI306`) y Materia prima dice «Esa forma ya tiene
+  compras: para otro tamaño, agregá una forma nueva.»
+  (`tests/reglas/contenido-con-compras.base.test.ts`).**
+- [x] **31 · 🟠 Sumar una forma por unidad a una categoría que se vende por peso da un costo
   falso.** La receta de Palmeritas rinde 1.600 g (Clásicos se vende Por cuarto). Al sumarle a
   la categoría una forma «Unidad», la base pasa a leer ese rinde como 1.600 **unidades**: la
   Unidad sale con costo $2,75, estado `ok` y una ganancia de casi 100 %, y cada venta guarda
@@ -298,8 +301,10 @@ uno en una transacción que termina en `rollback`.
   en una categoría mixta la receta rinde en unidades: el problema es el paso de una cosa a la
   otra, con recetas ya cargadas en gramos. Es bug. Propuestas, sin decidir: guardar en la
   receta en qué rinde (gramos o unidades) y no dar costo si no coincide con la categoría, o
-  avisar en Inicio las recetas en gramos de una categoría que se volvió mixta.
-- [ ] **32 · 🟠 En una categoría mixta, un producto que no vende la forma por unidad queda
+  avisar en Inicio las recetas en gramos de una categoría que se volvió mixta. **Arreglado en el
+  pedido 147 con la primera: `recetas.rinde_en_gramos` se anota al guardar. La Unidad queda sin
+  costo y el Por cuarto sigue en $747,59 (`tests/reglas/rinde-de-la-receta.base.test.ts`).**
+- [x] **32 · 🟠 En una categoría mixta, un producto que no vende la forma por unidad queda
   sin costo y sin dónde arreglarlo.** Mismo armado: la Chipa no vende la «Unidad» (forma
   apagada). Costos dice «Falta la medida en el Menú o una receta propia» en el Por cuarto,
   porque la base mira **todas** las formas de la categoría (`con_unidades`, sin las
@@ -308,14 +313,18 @@ uno en una transacción que termina en `rollback`.
   `rindeEnGramos` (`src/lib/costos/medida.ts`) da verdadero. Muestra una sola receta que
   «rinde en gramos» y ninguna receta propia para cargar. Es desacuerdo entre capas, sobre
   código de la otra sesión sin commitear (pedidos 132 y 139). Propuesta: que las dos capas
-  decidan con las mismas formas, o las de la categoría o las que vende el producto.
-- [ ] **33 · 🟡 Editar una venta vieja le pone el costo de hoy.** `ventas_editar` borra los
+  decidan con las mismas formas, o las de la categoría o las que vende el producto. **Arreglado
+  en el pedido 147: la base decide con las formas que vende el producto, como la página. La
+  Chipa vuelve a $1.688,14 el cuarto.**
+- [x] **33 · 🟡 Editar una venta vieja le pone el costo de hoy.** `ventas_editar` borra los
   renglones y los vuelve a cargar, y el disparador `costo_al_vender` les pone el costo del
   momento de la edición. Una venta del 1/10 a la que el admin le cambia solo el medio de pago
   pasa de $581,69 a $608,18 de costo. Contradice «la ganancia de octubre sale con la harina
   de octubre» (`docs/modulos/11-costos.md`). Hoy no hay ninguna venta editada, y Caja solo
   edita en los primeros 30 minutos: por eso es 🟡. Es de Ventas. Propuesta: en la edición,
   conservar el costo de los renglones que siguen con el mismo producto y la misma forma.
+  **Arreglado en el pedido 147 así: la venta del 1/10 queda en $581,69
+  (`tests/reglas/editar-conserva-el-costo.base.test.ts`).**
 
 | # | Lente | Qué ejercité | Hallazgos |
 |---|---|---|---|
@@ -477,8 +486,9 @@ costo»), sobre el estado de `mantecatest` con el trabajo sin commitear de la ot
 | 11 | Lógica por actor | cambiar la bolsa en Materia prima; sumar una Unidad a una categoría por peso; la última compra contra la referencia | 30, 31 |
 | 12 | Reversa y propagación | anular la última compra de harina (vuelve a la anterior: $0,72 a $0,716 el g, Baguette $207,34 a $206,31); editar una venta de octubre | 33 |
 
-Queda abierto: tres 🟠 sin arreglar. Cuando se arreglen, se corren de nuevo los bloques del
-`.sql` y la lente 12.
+Los cuatro se arreglaron en el pedido 147. Los bloques del `.sql`, corridos de nuevo, dan lo
+esperado: Chipa a $1.688,14, la Unidad de prueba sin costo, la venta del 1/10 en $581,69 y el
+cambio de contenido rechazado.
 
 ## Materia prima · pasadas
 

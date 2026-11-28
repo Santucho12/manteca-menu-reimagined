@@ -37,6 +37,10 @@ precio, y se cargan varias de una vez, con un aviso si hay una casi igual.
 | Cómo se compra | Texto, por ejemplo "Bolsa de 25 kg" |
 | Cuánto trae | En la unidad de uso del insumo: 25.000 g. Debajo, la equivalencia: «Son 25 kg» |
 
+Cuánto trae una forma que ya tiene compras no se cambia: lo comprado se lee con ese contenido, y
+cambiarlo cambiaría lo que costó (la bolsa de 25 kg pasada a 50 kg dejaba la harina a la mitad).
+Para otro tamaño se agrega una forma nueva; el nombre sí se cambia (pedido 147, `PI306`).
+
 ### Quién la vende y a cuánto (pedido 114)
 
 Se carga en la ficha de cada proveedor, en «Qué le comprás» (ver `03-proveedores.md`): una forma
