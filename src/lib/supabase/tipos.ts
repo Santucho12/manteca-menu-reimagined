@@ -2698,6 +2698,50 @@ export type Database = {
           monto_centavos: number
         }[]
       }
+      reporte_gastos_fijos: {
+        Args: { desde: string; hasta: string }
+        Returns: {
+          fijos_centavos: number
+          variables_centavos: number
+        }[]
+      }
+      reporte_gastos_por_proveedor: {
+        Args: { desde: string; hasta: string }
+        Returns: {
+          gastos: number
+          monto_centavos: number
+          proveedor: string
+          proveedor_id: string
+        }[]
+      }
+      reporte_lo_que_no_se_cobro: {
+        Args: { desde: string; hasta: string }
+        Returns: {
+          anulada: boolean
+          anulada_por: string
+          bajado_centavos: number
+          cerrada_en: string
+          descuento_centavos: number
+          editada: boolean
+          editada_por: string
+          fecha: string
+          motivo_anulacion: string
+          motivo_descuento: string
+          motivo_edicion: string
+          motivo_precio: string
+          persona: string
+          total_centavos: number
+          venta_id: string
+        }[]
+      }
+      reporte_productos_sin_ventas: {
+        Args: { desde: string; hasta: string }
+        Returns: {
+          categoria: string
+          producto: string
+          producto_id: string
+        }[]
+      }
       reporte_ventas_por_categoria: {
         Args: { desde: string; hasta: string }
         Returns: {
@@ -2712,6 +2756,37 @@ export type Database = {
         Returns: {
           dia: string
           monto_centavos: number
+          ventas: number
+        }[]
+      }
+      reporte_ventas_por_medio: {
+        Args: { desde: string; hasta: string }
+        Returns: {
+          medio: string
+          monto_centavos: number
+          ventas: number
+        }[]
+      }
+      reporte_ventas_por_momento: {
+        Args: { desde: string; hasta: string }
+        Returns: {
+          dia_semana: number
+          hora: number
+          monto_centavos: number
+          turno: number
+          ventas: number
+        }[]
+      }
+      reporte_ventas_por_persona: {
+        Args: { desde: string; hasta: string }
+        Returns: {
+          anuladas: number
+          anulado_centavos: number
+          descuento_centavos: number
+          editadas: number
+          monto_centavos: number
+          persona: string
+          persona_id: string
           ventas: number
         }[]
       }
