@@ -40,6 +40,11 @@ describe('meses del inicio', () => {
     expect(masVendidos([producto('a', 1)])).toHaveLength(1);
   });
 
+  it('las facturas surtidas no son un producto: tampoco entran', () => {
+    const elegidos = masVendidos([producto('surtidas-fac', 9999), producto('a', 1)]);
+    expect(elegidos.map((p) => p.clave)).toEqual(['a']);
+  });
+
   it('muestra la cantidad de cada presentacion', () => {
     const medialuna: ProductoDelReporte = {
       clave: 'm',

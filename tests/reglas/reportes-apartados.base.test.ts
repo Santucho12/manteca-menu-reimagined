@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { sembrarVentaCompleta, type VentaCompleta } from '../apartados-de-prueba';
+import { fecharProducto, sembrarVentaCompleta, type VentaCompleta } from '../apartados-de-prueba';
 import { idDeCuentaDePrueba } from '../consultas-de-prueba';
 import { sembrarCategoria, sembrarProducto } from '../menu-de-prueba';
 import { clienteComo } from '../sesiones';
@@ -84,6 +84,10 @@ beforeAll(async () => {
     sembrarProducto(categoria),
     sembrarProducto(categoria, { visible: false }),
   ]);
+  // Lo que no se vendió no lista lo creado después del período: estos ya existían en mayo de 2017.
+  await Promise.all(
+    [sinVender.id, soloCancelado.productoId].map((id) => fecharProducto(id, '2017-01-01')),
+  );
   for (const [clave, venta] of Object.entries(lasVentas())) {
     ids[clave] = await sembrarVentaCompleta(venta);
     ventas.push(ids[clave]);

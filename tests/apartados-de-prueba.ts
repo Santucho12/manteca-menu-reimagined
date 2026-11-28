@@ -6,8 +6,12 @@ import type { ParaVender } from './ventas-de-prueba';
 
 type Medio = 'efectivo' | 'credito' | 'debito' | 'qr' | 'transferencia' | 'fuera_de_caja';
 
+/**
+ * Un renglón de un producto, o de facturas surtidas: esas no tienen producto, solo la forma de
+ * venta de su categoría (pedido 103).
+ */
 type Renglon = {
-  producto: ParaVender;
+  producto: ParaVender | { surtida: { presentacionId: string; texto: string } };
   cantidad: number;
   precioCentavos: number;
   precioCambiado?: boolean;
@@ -85,18 +89,40 @@ async function ponerHijos(v: VentaCompleta, local: string, venta: string) {
   if (pagos.length) comprobar((await secreto.from('pagos_de_venta').insert(pagos)).error, 'pagos');
 }
 
+const queVende = (r: Renglon) =>
+  'surtida' in r.producto
+    ? {
+        producto_id: null,
+        presentacion_id: r.producto.surtida.presentacionId,
+        descripcion: r.producto.surtida.texto,
+        surtida: true,
+      }
+    : {
+        producto_id: r.producto.productoId,
+        presentacion_id: r.producto.presentacionId,
+        descripcion: r.producto.texto,
+        surtida: false,
+      };
+
 function renglonesDe(v: VentaCompleta, local: string, venta: string) {
   return v.renglones.map((r) => ({
     local_id: local,
     venta_id: venta,
-    producto_id: r.producto.productoId,
-    presentacion_id: r.producto.presentacionId,
-    descripcion: r.producto.texto,
+    ...queVende(r),
     cantidad: r.cantidad,
     precio_unitario_centavos: r.precioCentavos,
     subtotal_centavos: subtotalDe(r),
     precio_cambiado: r.precioCambiado ?? false,
   }));
+}
+
+/** Le pone al producto la fecha en que se creó: los reportes no listan lo que no existía. */
+export async function fecharProducto(id: string, fecha: string): Promise<void> {
+  const { error } = await clienteSecretoDePruebas()
+    .from('productos')
+    .update({ fecha_creacion: `${fecha}T12:00:00Z` })
+    .eq('id', id);
+  comprobar(error, 'la fecha del producto');
 }
 
 /** Escribe la venta sin la función de guardar: los reportes la leen como cualquier otra. */

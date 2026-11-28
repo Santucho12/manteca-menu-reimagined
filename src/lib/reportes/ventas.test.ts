@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  claveDeProducto,
   cuantas,
   categoriasDelReporte,
+  esProducto,
   parteDelTotal,
   productosDelReporte,
   puntosDeVentas,
@@ -79,6 +81,25 @@ describe('ventas del reporte', () => {
       'Chipa de Fudo',
       'Café de Fudo',
     ]);
+  });
+
+  it('las surtidas van en su propia fila, con su categoría, y no en «Sin vincular»', () => {
+    const productos = productosDelReporte([
+      { ...renglon(null, 'Facturas surtidas', 'Docena', 2, 40000), categoria_id: 'fac' },
+      renglon(null, 'Chipa de Fudo', '', 4, 8000),
+    ]);
+    expect(productos).toEqual([
+      {
+        clave: 'surtidas-fac',
+        nombre: 'Facturas surtidas',
+        montoCentavos: 40000,
+        presentaciones: [{ nombre: 'Docena', cantidad: 2, montoCentavos: 40000 }],
+      },
+      expect.objectContaining({ clave: 'sin-vincular', nombre: 'Sin vincular' }),
+    ]);
+    expect(claveDeProducto(null, 'fac')).toBe('surtidas-fac');
+    expect(esProducto('surtidas-fac')).toBe(false);
+    expect(esProducto('p1')).toBe(true);
   });
 
   it('nombra las categorias y deja la de sin vincular con su clave', () => {

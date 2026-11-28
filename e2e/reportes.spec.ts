@@ -9,8 +9,10 @@ import {
 } from '../tests/ventas-de-prueba';
 import { SESIONES } from './ayudas';
 import {
+  borrarJulio,
   borrarReportes,
   PERIODO_E2E,
+  sembrarJulio,
   sembrarReportes,
   type SiembraDeReportes,
 } from './reportes-de-prueba';
@@ -111,7 +113,9 @@ test.describe('en la computadora', () => {
     const a = fila(page, 'Por producto', nombreDe(siembra.a));
     await expect(a).toContainText('$4.125,00');
     await expect(a).toContainText('3 ×');
-    // El menú de la base tiene más de diez sin ventas en 2018: se abre el bloque entero.
+    // Nada de lo sembrado tiene receta: la ganancia no dice «ventas menos costo».
+    await expect(page.getByRole('main')).toContainText('Nada de lo vendido tiene costo cargado');
+    // La siembra deja once sin ventas en 2018: se abre el bloque entero.
     await page.goto(`/admin/reportes/productos?${DE_ABRIL}&abrir=sin-ventas`);
     await expect(page.getByRole('region', { name: 'Lo que no se vendió' })).toContainText(
       siembra.sinVender.nombre,
@@ -133,6 +137,38 @@ test.describe('en la computadora', () => {
     await verTodos.click();
     await expect(page).toHaveURL(/abrir=sin-ventas/);
     await expect(bloque.getByRole('link', { name: /Ver todos/ })).toHaveCount(0);
+  });
+
+  test('productos: las surtidas en su categoría y lo vendido sin el detalle de sus productos', async ({
+    page,
+  }) => {
+    const julio = await sembrarJulio();
+    try {
+      await page.goto('/admin/reportes/productos?desde=2018-07-01&hasta=2018-07-31');
+      // $1.000 sin productos, como una venta vieja del Excel de Fudo.
+      await expect(page.getByRole('main')).toContainText(
+        '$1.000,00 vendidos no tienen el detalle de sus productos',
+      );
+      await expect(fila(page, 'Por producto', `${julio.categoria.nombre} surtidas`)).toContainText(
+        '$1.000,00',
+      );
+      // Los once de abril también están sin ventas en julio: se abre el bloque entero.
+      await page.goto(
+        '/admin/reportes/productos?desde=2018-07-01&hasta=2018-07-31&abrir=sin-ventas',
+      );
+      const sinVender = page.getByRole('region', { name: 'Lo que no se vendió' });
+      await expect(
+        sinVender.getByRole('row').filter({ hasText: julio.hermano.nombre }),
+      ).toContainText('Su categoría vendió surtidas');
+      await page.getByRole('link', { name: 'Por categoría' }).click();
+      // $500 del producto y $1.000 de las surtidas, en la misma categoría.
+      await expect(fila(page, 'Por categoría', julio.categoria.nombre)).toContainText('$1.500,00');
+      await expect(page.getByRole('table', { name: 'Por categoría' })).not.toContainText(
+        'Sin vincular',
+      );
+    } finally {
+      await borrarJulio(julio);
+    }
   });
 
   test('gastos: el total, cada día, cada categoría y cada proveedor', async ({ page }) => {

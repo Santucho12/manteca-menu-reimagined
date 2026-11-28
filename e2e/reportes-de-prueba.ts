@@ -1,4 +1,8 @@
-import { sembrarVentaCompleta, type VentaCompleta } from '../tests/apartados-de-prueba';
+import {
+  fecharProducto,
+  sembrarVentaCompleta,
+  type VentaCompleta,
+} from '../tests/apartados-de-prueba';
 import { borrarCierres, sembrarCierre } from '../tests/cierres-de-prueba';
 import {
   borrarCategoriasConSusGastos,
@@ -9,9 +13,14 @@ import {
   sembrarPorPagar,
   sembrarRecurrente,
 } from '../tests/gastos-de-prueba';
-import { sembrarCategoria, sembrarProducto } from '../tests/menu-de-prueba';
+import { sembrarCategoria, sembrarProducto, type CategoriaSembrada } from '../tests/menu-de-prueba';
 import { borrarProveedores, sembrarProveedor } from '../tests/proveedores-de-prueba';
-import { borrarVentas, productoParaVender, type ParaVender } from '../tests/ventas-de-prueba';
+import {
+  borrarVentas,
+  productoParaVender,
+  sembrarVentaConPago,
+  type ParaVender,
+} from '../tests/ventas-de-prueba';
 
 /** Abril de 2018: un periodo que no siembra ningun otro test. */
 export const PERIODO_E2E = { desde: '2018-04-01', hasta: '2018-04-30' };
@@ -91,6 +100,17 @@ async function sembrarGastos(proveedorId: string) {
   return { categorias, fijo: fijo.id };
 }
 
+/**
+ * Once productos que ya estaban en la carta en 2018 y no se venden: lo que no se vendió no lista
+ * lo creado después del período, y con más de diez el bloque ofrece «Ver todos».
+ */
+async function sembrarCarta(menu: CategoriaSembrada) {
+  const productos: { id: string; nombre: string }[] = [];
+  for (let i = 0; i < 11; i++) productos.push(await sembrarProducto(menu));
+  await Promise.all(productos.map((p) => fecharProducto(p.id, '2018-01-01')));
+  return productos[0]!;
+}
+
 export async function sembrarReportes(): Promise<SiembraDeReportes> {
   const [a, b, proveedor, menu] = await Promise.all([
     productoParaVender(),
@@ -98,7 +118,7 @@ export async function sembrarReportes(): Promise<SiembraDeReportes> {
     sembrarProveedor(),
     sembrarCategoria(),
   ]);
-  const sinVender = await sembrarProducto(menu);
+  const sinVender = await sembrarCarta(menu);
   const [ventas, gastos, c1, c2] = await Promise.all([
     sembrarVentas(a, b),
     sembrarGastos(proveedor.id),
@@ -116,6 +136,46 @@ export async function sembrarReportes(): Promise<SiembraDeReportes> {
     cierres: [c1.id, c2.id],
   };
 }
+
+export type SiembraDeJulio = {
+  categoria: CategoriaSembrada;
+  hermano: { id: string; nombre: string };
+  ventas: string[];
+};
+
+/**
+ * Julio de 2018: una categoría con un producto vendido a $500, dos surtidas a $500 cada una
+ * ($1.000) y otro producto que no se vendió; y una venta de $1.000 sin productos, como las viejas
+ * del Excel de Fudo.
+ */
+export async function sembrarJulio(): Promise<SiembraDeJulio> {
+  const categoria = await sembrarCategoria();
+  const [vendido, hermano] = [await sembrarProducto(categoria), await sembrarProducto(categoria)];
+  await fecharProducto(hermano.id, '2018-01-01');
+  const forma = categoria.presentaciones[0]!;
+  const delProducto = {
+    productoId: vendido.id,
+    presentacionId: forma.id,
+    categoriaId: categoria.id,
+    texto: `${vendido.nombre} · ${forma.nombre}`,
+  };
+  const surtida = { surtida: { presentacionId: forma.id, texto: `${categoria.nombre} surtidas` } };
+  const ventas = [
+    await sembrarVentaCompleta({
+      fecha: '2018-07-05',
+      renglones: [{ producto: delProducto, cantidad: 1, precioCentavos: 50000 }],
+    }),
+    await sembrarVentaCompleta({
+      fecha: '2018-07-05',
+      renglones: [{ producto: surtida, cantidad: 2, precioCentavos: 50000 }],
+    }),
+    await sembrarVentaConPago({ fecha: '2018-07-06', medio: 'qr', centavos: 100000 }),
+  ];
+  return { categoria, hermano, ventas };
+}
+
+export const borrarJulio = (s: SiembraDeJulio) =>
+  borrarVentas(s.ventas, { categoriasDelMenu: [s.categoria.id] });
 
 export async function borrarReportes(s: SiembraDeReportes) {
   await borrarGastos({ recurrentes: [s.fijo] });
