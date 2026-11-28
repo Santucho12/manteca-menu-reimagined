@@ -105,7 +105,12 @@ export function LoQueNoSeCobro({ filas, ruta, periodos }: Props) {
             href={`/admin/ventas/${l.clave}`}
             ficha={null}
             titulo={`${l.fecha} · ${l.persona}`}
-            detalle={l.detalle.join(' · ')}
+            // Una línea por cosa, y que se lean enteras: el detalle de una fila se corta.
+            chips={l.detalle.map((d) => (
+              <span key={d} className="block w-full text-[13px] leading-snug text-slate-500">
+                {d}
+              </span>
+            ))}
           />
         )}
       />
