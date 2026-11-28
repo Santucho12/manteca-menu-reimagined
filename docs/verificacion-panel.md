@@ -17,7 +17,7 @@ módulos»), en orden de riesgo: primero donde se mueve plata.
 | Costos | ✅ verificado 2026-11-19 | 6 (cerró en la 6) | 9 |
 | Materia prima | ✅ verificado 2026-11-19 | 6 (cerró en la 6) | 9 (de Costos) |
 | Inicio | ✅ verificado 2026-11-19 | 6 (cerró en la 6) | 10 |
-| Reportes | ✅ verificado 2026-11-19 — **sin hallazgos** | 6 | — |
+| Reportes | ⏳ reabierto 2026-11-26 (segunda vuelta): 6 lentes corridas y arreglado en el pedido 123; falta correr `e2e/verificacion-reportes.spec.ts` | 12 | 11 a 29 |
 | Auditoría | ✅ verificado 2026-11-19 — **sin hallazgos** | 6 | — |
 | Proveedores | ✅ verificado 2026-11-19 — **sin hallazgos** | 6 | — |
 | Menú | ✅ verificado 2026-11-19 — **sin hallazgos** | 6 | — |
@@ -132,6 +132,152 @@ módulos»), en orden de riesgo: primero donde se mueve plata.
   sesión del Local de ejemplo.
 
   **Arreglado en parte el 2026-11-19: las dos pruebas siembran sus meses (`tests/historial-de-prueba.ts`); el mes a mes pasa. La de las tarjetas sigue en rojo por otra causa: el rediseño de estética sacó de las tarjetas la variación contra el mes anterior, y esa prueba la tiene que poner al día el rediseño.**
+### Reportes · segunda vuelta (2026-11-26)
+
+Pedido de Santiago: «revisá por completo el módulo de reportes, apartado por apartado».
+Se miró cada uno de los 9 reportes en computadora (1440 px) y en celular (390 px) con los
+datos del Local de ejemplo (un año de ventas, gastos y cierres), y los números contra SQL.
+
+- [x] **11 · 🟠 Comparar con un período de otro largo: los números y el gráfico hablan de
+  cosas distintas.** El ejemplo de Santiago: la semana del 20 al 26/11 contra el 05/08 al
+  26/10. La tarjeta compara $1.359.300 contra los 83 días ($125.420.800: «-98,9 %», «Antes:
+  5453»), pero la línea punteada dibuja solo los 7 primeros días de la comparación (del 05 al
+  11/08, $9.571.800). Al revés (83 días contra 7) el gráfico pasa a meses, la comparación
+  queda en un solo punto y no se ve, y da «+9126,9 %». Mismo problema en Gastos por período,
+  y en los porcentajes de Productos, Categorías, Tipos, Gastos y Balance.
+  Causa: `src/lib/reportes/agrupar.ts` (`serieSuperpuesta`) recorta la comparación al largo
+  del período y toma la escala solo del período (`escalaDe`); las tarjetas suman la
+  comparación entera; `src/lib/reportes/periodos.ts` (`elegida`) acepta cualquier largo.
+  repro: `src/lib/reportes/verificacion-reportes.test.ts` → `it.skip('#R1 · …')` (los dos,
+  rojo sin el skip: «expected 700000 to be 8300000» y «expected 1 to be greater than 1»).
+  **Criterio de Santiago**, sin decidir: (a) la comparación elegida tiene siempre el largo del
+  período (se elige solo desde cuándo); (b) se deja elegir cualquier largo, pero las tarjetas
+  comparan el promedio por día y el gráfico avisa que los largos no coinciden; (c) se deja
+  como está y se avisa arriba «Los períodos tienen largos distintos».
+  **Arreglado el 2026-11-26 (pedido 123): la comparación elegida tiene el largo del período y se elige solo desde cuándo (`elegida`, `ultimoDesdeDeLaComparacion`); `verificacion-reportes.test.ts` sin skip y en verde.**
+- [x] **12 · 🟠 En el celular, Ventas por producto y Ventas por tipo de venta muestran el id
+  en lugar del nombre.** Cada tarjeta dice «f9f9c178-fdda-47f7-…» donde tendría que decir
+  «Medialuna» o «Local».
+  Causa: `src/components/reportes/Tablas.tsx` (`TablaComparada`, la tarjeta):
+  `titulo={typeof f.nombre === 'string' ? f.nombre : f.clave}`; Productos y Tipos mandan el
+  nombre armado (con el detalle o la parte del total), no un texto.
+  repro: `e2e/verificacion-reportes.spec.ts` → `test.skip('#R2 · …')` (celular). Se vio con
+  Playwright a 390 px en el Local de ejemplo: las 36 filas de productos y las 3 de tipos con
+  su id. La prueba en vivo no se corrió (Santiago no pidió correr el e2e).
+  Bug · fix propuesto: que la fila traiga también el nombre como texto para la tarjeta.
+  **Arreglado el 2026-11-26 (pedido 123): `FilaComparada` lleva `texto` para la tarjeta; la prueba en vivo quedó sin skip (sin correr) y se vio a 390 px en el 3210.**
+- [x] **13 · 🟠 Caja con un período largo: el gráfico de diferencias crece sin límite.** Una
+  barra de 24 px por cierre: en un año (727 cierres) la pantalla mide 20.665 px y el gráfico
+  solo ocupa más de 17.000. En un mes ya son 41 barras, casi todas en cero, y una sola
+  diferencia grande aplasta el resto. Cada fecha sale dos veces (mediodía y noche) sin decir
+  cuál es cuál.
+  Causa: `src/app/admin/(panel)/reportes/caja/page.tsx` (`Diferencias`,
+  `limite={diferencias.length}`).
+  repro: abrir `/admin/reportes/caja?desde=2025-11-27&hasta=2026-11-26` con el Local de
+  ejemplo y medir `document.body.scrollHeight` (20.665).
+  Mejora · fix propuesto, a decidir: solo los cierres con diferencia, o una barra por día
+  (o por mes en un período largo), con el turno en la etiqueta.
+  **Arreglado el 2026-11-26 (pedido 123): solo los cierres con diferencia, con fecha y turno (`diferenciasDelGrafico`, con su test).**
+- [x] **14 · 🟡 Ganancia por producto: «Vendidos» suma docenas, medias docenas y unidades
+  como si fueran lo mismo.** Medialuna dice 243 vendidos: son 82 docenas, 78 medias docenas y
+  83 unidades (1535 medialunas). Causa: `ganancia_por_producto` hace `sum(r.cantidad)` sin
+  mirar la presentación.
+  repro: comparar la fila de Medialuna en `/admin/reportes/ganancia` con su detalle en
+  `/admin/reportes/productos` (noviembre, Local de ejemplo).
+  **Criterio**: (a) contar formas de venta y decirlo («243 ventas de Medialuna»); (b) pasar a
+  unidades con la medida del menú (pedido 112); (c) abrir la fila por forma de venta.
+  **Arreglado el 2026-11-26 (pedido 123): se sacó «Vendidos» de Ganancia; la nota manda a Ventas por producto, que lo abre por forma de venta.**
+- [x] **15 · 🟡 El punto de color de cada tarjeta no dice si subió o bajó.** «Ventas» lleva
+  punto verde con «-$10.584.900 (-27,7 %)», y «Gastos» punto rojo aunque bajen. La tabla sí
+  pinta verde o rojo según mejore o empeore (`ChipDeVariacion`).
+  Causa: `src/components/bento/Cifra.tsx` usa el color del tono de la tarjeta.
+  repro: `/admin/reportes/ventas` en noviembre, Local de ejemplo (captura).
+  Mejora · fix propuesto: el punto con el criterio de `ChipDeVariacion` (en gastos, al revés).
+  **Arreglado el 2026-11-26 (pedido 123): `tonoDeVariacion` (con test) pinta el punto en todas las tarjetas de los reportes.**
+- [x] **16 · 🟡 Caja: un día sin ventas y sin cierre no aparece.** En noviembre faltan el 22,
+  el 24, el 25 y el 26 (el 19 sí sale, porque se marcó «No abrió»). No se ve que nadie dijo
+  si abrió. Causa: `cierres_turnos_pendientes` saca los turnos pendientes solo de las ventas.
+  repro: `/admin/reportes/caja` en noviembre, Local de ejemplo.
+  **Criterio**: (a) está bien, sin ventas no hay nada que cerrar; (b) sale «Sin ventas ni
+  cierre» para que se marque «No abrió».
+  **Descartado el 2026-11-26: sin ventas no hay turno que cerrar; el día se marca «No abrió» desde Caja.**
+- [x] **17 · 🟡 Caja: «Diferencia sumada» por empleado compensa faltantes con sobrantes.**
+  Ejemplo Caja suma «Faltan $2.100» en noviembre: son $5.500 faltantes y $3.400 sobrantes.
+  Un empleado con faltantes y sobrantes grandes queda parejo.
+  Causa: `src/lib/reportes/caja.ts` (`resumenPorEmpleado`).
+  **Criterio**: (a) así; (b) faltantes y sobrantes por separado; (c) cuántos cierres con
+  diferencia.
+  **Arreglado el 2026-11-26 (pedido 123): columnas «Faltó» y «Sobró» (`resumenPorEmpleado`, con su test).**
+- [x] **18 · 🟡 Ventas por categoría: la columna «Ventas» suma 2047 y el período tiene 1202
+  ventas.** Una venta con una factura y un café cuenta en las dos categorías. El número está
+  bien, pero no se entiende. Causa: `reporte_ventas_por_categoria` cuenta ventas por categoría.
+  Mejora · fix propuesto: llamar a la columna «Ventas con esta categoría», o mostrar unidades.
+  **Arreglado el 2026-11-26 (pedido 123): la columna dice «Ventas que la incluyen».**
+- [x] **19 · 🟡 Una comparación que cae antes de que hubiera datos da porcentajes absurdos.**
+  El último año contra el anterior da «+5632,9 %» y «Antes: 409»: la comparación tiene datos
+  solo desde el 21/11/2025. Solo dice «Sin datos para comparar» si el otro período está vacío
+  del todo. Causa: `src/lib/reportes/comparacion.ts` (`variacion`) y las páginas, que pasan
+  `null` solo con cero filas.
+  **Criterio**: (a) así; (b) avisar «La comparación tiene datos desde el …».
+  **Descartado el 2026-11-26: el número es cierto; con la comparación del mismo largo, el caso queda solo para el primer año.**
+- [x] **20 · 🔵 «Día a día» cuando el gráfico va por mes.** Un período de más de 62 días
+  agrupa por mes, y el bloque sigue diciendo «Día a día». La tabla sí cambia a «Por mes».
+  Causa: `ventas/page.tsx` y `gastos-por-periodo/page.tsx`, título fijo.
+  **Arreglado el 2026-11-26 (pedido 123): `tituloDelGrafico` (con test).**
+- [x] **21 · 🔵 La tabla «Por día» se saltea los días sin ventas o sin gastos.** El gráfico
+  los dibuja en $0 y la tabla no los lista (en noviembre faltan el 19, el 22, el 24, el 25 y
+  el 26). Causa: `agrupar` y `paginaDe` usan solo los días con datos.
+  **Arreglado el 2026-11-26 (pedido 123): `completarPeriodo` (con test) llena hasta hoy los días o meses en cero; el ticket de un día sin ventas dice «—».**
+- [x] **22 · 🟡 (de Cierres) Un gasto de caja más grande que lo que hay en la caja da una
+  diferencia imposible.** El cierre de la noche del 21/11 del Local de ejemplo declara
+  $62.800 y dice «Sobran $2.475.000»: tiene un gasto de caja de $2.500.000 con $20.000 de
+  fondo, así que lo esperado queda negativo. Va al módulo Cierres de caja.
+  repro: SQL sobre `cierres_de_caja` y `gastos` (`cierre_id`) del 21/11, turno 2.
+  **Criterio**: (a) el cierre no acepta gastos de caja que dejen lo esperado en negativo;
+  (b) los acepta con aviso.
+  **Descartado el 2026-11-26: el cierre se cuenta a ciegas; frenar el gasto le diría al cajero cuánto tendría que haber. El admin lo ve en rojo en Caja.**
+
+### Reportes · tercera vuelta (2026-11-26)
+
+Pedido de Santiago: «hacelo de vuelta a ver si encontrás más cosas». Lentes nuevas: los
+controles (cambiar el período con una comparación elegida), la ventanita del gráfico, si las
+tablas explican el total, un período de una semana y uno de un año, y la ayuda contra las
+pantallas. Todo se arregló en el mismo pedido 123, con su test visto en rojo.
+
+- [x] **23 · 🟡 Las tablas comparadas no explicaban el cambio del total.** Una fila nueva decía
+  «—» y la que estaba y ya no, no salía: en Balance de la semana del 20/11, Mercadería
+  +$1.793.600, Impuestos -$1.138.000 y Otros «—» no daban los +$590.600 del total.
+  Causa: `compararFilas` (`src/lib/reportes/comparacion.ts`).
+  **Arreglado: la fila nueva compara contra cero y las que se fueron salen al final, en cero
+  (`aCero`), en Productos, Categorías, Tipos, Gastos y Balance; test en `comparacion.test.ts`.**
+- [x] **24 · 🟡 Tocar Hoy, Semana o Mes con una comparación elegida la dejaba en su fecha.** Con
+  la comparación desde el 01/10, «Semana» comparaba la semana del 20/11 con la del 01/10.
+  **Arreglado: los botones rápidos vuelven al período anterior (`Periodo.tsx` deja afuera
+  `cdesde`); visto en el 3210: compara con la semana del 13 al 19/11.**
+- [x] **25 · 🟡 La ventanita del gráfico no decía de qué día era la comparación.** Sobre el 13/11
+  mostraba «Comparación: $985.800» sin decir que era el 13/10.
+  **Arreglado: «Comparación (13/10)» (`nombreEnLaVentanita`, `etiquetaDeComparacion`, con test).**
+- [x] **26 · 🟡 Caja en un año: el gráfico seguía largo y las fechas sin año.** 6.865 px de alto,
+  y «27/11 Noche» podía ser de 2025 o de 2026.
+  **Arreglado: como mucho las 31 diferencias más grandes, en orden de fecha, y el año corto si
+  el período cruza de año (`diferenciasDelGrafico`, con test).**
+- [x] **27 · 🔵 Balance de una semana mostraba «Mes a mes» con una sola barra de «nov 2026»**, que
+  repetía las tarjetas con el nombre del mes entero.
+  **Arreglado: sale solo si el período toca más de un mes (`muestraMesAMes`, con test).**
+- [x] **28 · 🔵 «1 ventas».** En la tabla por día del celular, y «1 cierres» en Caja.
+  **Arreglado: `cuantas` (con test).**
+- [x] **29 · 🔵 La ayuda no decía que Ganancia y Caja no comparan**, ni lo nuevo del gráfico de
+  Caja, el color del punto y las filas en cero. **Arreglado en `ayudasDeControl.ts`.**
+
+| # | Lente | Qué ejercité | Hallazgos |
+|---|---|---|---|
+| 7 | Controles | comparación elegida y después Hoy, Semana y Mes; «Comparar con otro período» | 24 |
+| 8 | La ventanita | el gráfico con el mouse encima, por día y por mes | 25 |
+| 9 | Las tablas explican el total | Balance y Gastos de una semana contra la anterior | 23 |
+| 10 | Largos extremos | una semana y un año en Caja, Balance y Ventas; 62 días pagina en 2 | 26, 27 |
+| 11 | Textos | el celular de Ventas, Caja, Ganancia, Balance y Categorías; la ayuda contra las 9 pantallas | 28, 29 |
+| 12 | Auto-revisión | releí los arreglos de la segunda vuelta en pantalla: comparación del mismo largo, tarjetas del celular, punto de color, «Mes a mes», días en cero | — |
+
 ## Verificado y sano
 
 - **Vender en el mostrador:** venta idempotente por clave (el doble toque guarda una sola);
@@ -296,6 +442,22 @@ módulos»), en orden de riesgo: primero donde se mueve plata.
 | 4 | Criterios | «una venta» igual en todos los reportes, Inicio, Ventas y Cierres | — |
 | 5 | Lógica por actor | caja no ve reportes (`42501`) | — |
 | 6 | Reversa y propagación | la venta anulada sale de por día, por producto y ganancia (ver Vender) | — → **cierra** |
+
+### Reportes · segunda vuelta · pasadas (2026-11-26)
+
+| # | Lente | Qué ejercité | Hallazgos |
+|---|---|---|---|
+| 1 | Cadena | las 9 páginas, `periodos`, `comparacion`, `agrupar`, `consultas`, las funciones `reporte_*`, `ganancia_por_producto` y `cierres_turnos_pendientes` | 11, 16, 17 |
+| 2 | Ejecución | los 9 reportes con Playwright en computadora y celular (Local de ejemplo, cuenta `ejemplo.admin` pasada a admin un rato y devuelta a invitado); `verificacion-reportes.test.ts` en rojo sin el skip | 11, 12, 13 |
+| 3 | Números y bordes | noviembre contra SQL: ventas $27.630.800 y 1202, octubre $38.215.700 y 1666, gastos $29.688.400 contra $28.477.600: igual en Ventas, Productos, Categorías, Tipos, Ganancia y Balance. Bordes: `pagina=999` va a la última, fechas invertidas se ordenan, fechas inválidas vuelven al mes, un período futuro dice que no hay ventas, Hoy sin ventas lo dice, ningún reporte se desborda a 390 px | 14, 18, 19, 21 |
+| 4 | Criterios | «una venta» sigue igual en todos; «el largo de la comparación» y «cómo se suma una cantidad» son criterios nuevos (abajo) | 11, 14 |
+| 5 | Lógica por actor + auto-revisión | el admin que lee una tarjeta: el color del punto y el título del gráfico. Revisé el Ticket promedio del caso de Santiago: es un promedio, así que sí se puede comparar con otro largo (no es hallazgo) | 15, 20 |
+| 6 | Reversa y propagación | lo anulado no entra en ninguna función de reporte (filtros `not anulado` revisados); un gasto de caja anulado sale del cierre (ver Cierres) | 22 (de Cierres) |
+
+Registro de criterios, filas nuevas: «con qué largo se compara» lo resuelve
+`periodoAnterior` con el mismo largo, y la comparación elegida acepta cualquiera (#11).
+«Cuánto se vendió» de un producto se cuenta en formas de venta en Ganancia (#14) y por forma
+en Productos.
 
 ## Auditoría, Proveedores, Menú y Usuarios · pasadas
 

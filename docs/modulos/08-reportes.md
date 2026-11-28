@@ -32,11 +32,10 @@ Solo Admin.
 - Un filtro de fechas, con atajos: este mes, el mes pasado, los últimos 7 días.
 - Una tabla, un gráfico simple y el total.
 - Sin fechas elegidas, el reporte va del 1 del mes a hoy.
-- La comparación: por defecto, un período que empieza el día 1 se compara con los mismos días
-  del mes anterior (el 11 compara del 1 al 11 de cada mes; un mes entero, con el mes anterior
-  entero), igual que Inicio. Cualquier otro período, con el anterior del mismo largo. Se puede
-  elegir otro período a mano, por ejemplo dos meses.
-- Cada número comparado muestra su variación, en pesos y en porcentaje.
+- El período se elige con Hoy, Semana, Mes, 3 meses (desde el 1 de hace dos meses), Año (desde
+  el 1 de enero) o Personalizado. Reportes no compara contra otro período: para comparar, se mira
+  uno y después otro (Santiago, 2026-11-27, pedido 127). Donde abajo se hable de comparación,
+  vale esto.
 
 ## Reglas
 
