@@ -192,6 +192,19 @@ test.describe('en la computadora', () => {
   });
 });
 
+test('en el celular, lo que se dejó de cobrar se lee entero', async ({ page }, info) => {
+  test.skip(info.project.name !== 'celular', 'Es el ancho del celular');
+  await abrir(page, 'caja');
+  const bloque = page.getByRole('region', { name: 'Lo que se dejó de cobrar' });
+  await expect(bloque).toContainText('Precio bajado $500,00: Promo');
+  const cortados = await bloque.evaluate((b) =>
+    [...b.querySelectorAll<HTMLElement>('li *')]
+      .filter((e) => e.scrollWidth > e.clientWidth + 1)
+      .map((e) => e.textContent),
+  );
+  expect(cortados).toEqual([]);
+});
+
 test('balance: sin gastos cargados no lo calcula', async ({ page }) => {
   await page.goto('/admin/reportes/resultado?desde=2018-03-01&hasta=2018-03-31');
   await expect(
