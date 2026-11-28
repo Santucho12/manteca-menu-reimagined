@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Fila } from '@/components/bento/Filas';
+import { Chip } from '@/components/bento/Pildoras';
 import { Tabla, type Columna } from '@/components/bento/Tabla';
 import { fechaParaMostrar } from '@/lib/gastos/pantalla';
 import { formatearPesos } from '@/lib/plata';
@@ -14,6 +15,8 @@ export type FilaDeReparto = {
   nombre?: ReactNode;
   cantidad?: number;
   montoCentavos: number;
+  /** La parte del total, en por ciento: con ella la tabla suma la columna «Parte». */
+  parte?: number | null;
 };
 
 type PropsDeReparto = {
@@ -23,18 +26,22 @@ type PropsDeReparto = {
   filas: FilaDeReparto[];
 };
 
-/** Cada fila de un total repartido, con su monto. */
+const columnaDeCantidad = (titulo: string): Columna<FilaDeReparto> => ({
+  titulo,
+  celda: (f) => <span className="tabular-nums">{f.cantidad}</span>,
+});
+
+const COLUMNA_DE_PARTE: Columna<FilaDeReparto> = {
+  titulo: 'Parte',
+  celda: (f) => (f.parte === null || f.parte === undefined ? '—' : <Chip>{f.parte} %</Chip>),
+};
+
+/** Cada fila de un total repartido, con su monto y, si la trae, su parte del total. */
 export function TablaDeReparto({ etiqueta, titulo, tituloDeCantidad, filas }: PropsDeReparto) {
+  const conParte = filas.some((f) => f.parte !== undefined);
   const columnas: Columna<FilaDeReparto>[] = [
     { titulo, ancho: 'minmax(0,2fr)', celda: (f) => f.nombre ?? f.texto },
-    ...(tituloDeCantidad
-      ? [
-          {
-            titulo: tituloDeCantidad,
-            celda: (f: FilaDeReparto) => <span className="tabular-nums">{f.cantidad}</span>,
-          },
-        ]
-      : []),
+    ...(tituloDeCantidad ? [columnaDeCantidad(tituloDeCantidad)] : []),
     {
       titulo: 'Monto',
       celda: (f) => (
@@ -43,6 +50,7 @@ export function TablaDeReparto({ etiqueta, titulo, tituloDeCantidad, filas }: Pr
         </span>
       ),
     },
+    ...(conParte ? [COLUMNA_DE_PARTE] : []),
   ];
   return (
     <Tabla
@@ -51,7 +59,13 @@ export function TablaDeReparto({ etiqueta, titulo, tituloDeCantidad, filas }: Pr
       clave={(f) => f.clave}
       columnas={columnas}
       tarjeta={(f) => (
-        <Fila ficha={null} titulo={f.texto} detalle={formatearPesos(f.montoCentavos)} />
+        <Fila
+          ficha={null}
+          titulo={f.texto}
+          detalle={[formatearPesos(f.montoCentavos), f.parte == null ? null : `${f.parte} %`]
+            .filter(Boolean)
+            .join(' · ')}
+        />
       )}
     />
   );

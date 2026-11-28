@@ -1,17 +1,22 @@
-import { BarChart3, PieChart, Receipt, Scale, TrendingDown, TrendingUp } from 'lucide-react';
+import { BarChart3, Receipt, Scale, TrendingDown, TrendingUp } from 'lucide-react';
 import type { Metadata } from 'next';
 import { Cifra } from '@/components/bento/Cifra';
 import { Grilla } from '@/components/bento/Grilla';
 import { Aviso } from '@/components/bento/Pildoras';
 import { EscenaDeReporte, SinDatos } from '@/components/reportes/EscenaDeReporte';
+import { FijosYVariables } from '@/components/reportes/FijosYVariables';
 import { GraficoPorMes } from '@/components/reportes/GraficoPorMes';
 import { BloqueDeReporte } from '@/components/reportes/Partes';
-import { TablaDeReparto } from '@/components/reportes/Tablas';
 import { exigirPaginaYLeer } from '@/lib/acceso/servidor';
 import { diaEnArgentina } from '@/lib/fechas';
 import { formatearPesos } from '@/lib/plata';
-import { datosDelResultado } from '@/lib/reportes/consultas';
-import { periodosDelReporte, type ParametrosDeReporte } from '@/lib/reportes/periodos';
+import { datosDelResultado, gastosFijos } from '@/lib/reportes/consultas';
+import { fijosYVariables } from '@/lib/reportes/fijos';
+import {
+  enlaceDeReporte,
+  periodosDelReporte,
+  type ParametrosDeReporte,
+} from '@/lib/reportes/periodos';
 import {
   muestraMesAMes,
   resultadoPorMes,
@@ -22,10 +27,8 @@ export const metadata: Metadata = { title: 'Balance' };
 
 const RUTA = '/admin/reportes/resultado';
 
-type Props = { actual: ResultadoDelPeriodo };
-
 /** Ventas, gastos y lo que queda. */
-function Totales({ actual }: Props) {
+function Totales({ actual }: { actual: ResultadoDelPeriodo }) {
   const balance = actual.resultadoCentavos;
   return (
     <>
@@ -53,19 +56,6 @@ function Totales({ actual }: Props) {
   );
 }
 
-/** En qué se fue la plata, categoría por categoría. */
-function GastosPorCategoria({ actual }: Props) {
-  return (
-    <BloqueDeReporte titulo="Gastos por categoría" icono={PieChart} tono="mal">
-      <TablaDeReparto
-        etiqueta="Gastos por categoría"
-        titulo="Categoría"
-        filas={actual.categorias.map((c) => ({ ...c, texto: c.nombre }))}
-      />
-    </BloqueDeReporte>
-  );
-}
-
 export default async function ReporteDeBalance({
   searchParams,
 }: {
@@ -73,9 +63,11 @@ export default async function ReporteDeBalance({
 }) {
   const hoy = diaEnArgentina(new Date());
   const periodos = periodosDelReporte(await searchParams, hoy);
-  const { datos: actual } = await exigirPaginaYLeer('admin', (c) =>
-    datosDelResultado(c, periodos.actual),
+  const { datos } = await exigirPaginaYLeer('admin', (c) =>
+    Promise.all([datosDelResultado(c, periodos.actual), gastosFijos(c, periodos.actual)]),
   );
+  const [actual, fijos] = datos;
+  const gastos = enlaceDeReporte('/admin/reportes/gastos', { actual: periodos.actual });
   return (
     <EscenaDeReporte titulo="Balance" icono={Receipt} ruta={RUTA} periodos={periodos} hoy={hoy}>
       {actual.vacio ? (
@@ -104,7 +96,12 @@ export default async function ReporteDeBalance({
                 </div>
               </BloqueDeReporte>
             ) : null}
-            {actual.gastos.length ? <GastosPorCategoria actual={actual.resultado} /> : null}
+            {actual.gastos.length ? (
+              <FijosYVariables
+                datos={fijosYVariables(fijos, actual.resultado.ventasCentavos)}
+                gastos={gastos}
+              />
+            ) : null}
           </Grilla>
         </div>
       )}

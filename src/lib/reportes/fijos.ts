@@ -1,3 +1,4 @@
+import { formatearPesos } from '../plata';
 import { parteDelTotal } from './ventas';
 
 /** Lo que devuelve reporte_gastos_fijos. */
@@ -22,6 +23,20 @@ export function ventasParaCubrir(fijos: number, variables: number, ventas: numbe
   if (variables >= ventas) return { tipo: 'no_alcanza' };
   return { tipo: 'monto', centavos: multiplicarYDividir(fijos, ventas, ventas - variables) };
 }
+
+/** El número de lo que hay que vender, o por qué no hay. */
+export function textoParaCubrir(p: ParaCubrir): string {
+  if (p.tipo === 'monto') return formatearPesos(p.centavos);
+  return p.tipo === 'no_alcanza' ? 'No alcanza' : 'Sin calcular';
+}
+
+const NOTAS: Record<ParaCubrir['tipo'], string> = {
+  monto: 'Vendiendo esto, lo que queda después de los variables paga los fijos del período.',
+  no_alcanza: 'Con estos gastos variables, vender más no alcanza a cubrir los fijos.',
+  sin_calcular: 'Hace falta que haya ventas y gastos fijos pagados en el período.',
+};
+
+export const notaParaCubrir = (p: ParaCubrir) => NOTAS[p.tipo];
 
 /** Fijos, variables, la parte fija de los gastos y lo que hay que vender para cubrirlos. */
 export function fijosYVariables(leidos: FijosLeidos, ventasCentavos: number) {

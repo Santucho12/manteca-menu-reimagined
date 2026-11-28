@@ -5,20 +5,26 @@ export const AYUDAS_DE_CONTROL: Partial<Record<ClaveDeAyuda, Ayuda>> = {
   reportes: {
     titulo: 'Cómo funciona Reportes',
     introduccion:
-      'Para entender por qué un mes fue mejor o peor, en qué se fue la plata y dónde no cierra la caja. Inicio muestra cómo viene el mes; acá se busca el porqué.',
+      'Para entender cómo se vende, en qué se fue la plata, dónde no cierra la caja y cómo terminó el período. Inicio muestra cómo viene el mes; acá se busca el porqué.',
     temas: [
       {
-        titulo: 'Qué reportes hay',
+        titulo: 'Los seis apartados',
         puntos: [
-          'Ventas por período: cuánto se vendió cada día, cuántas ventas y el ticket promedio.',
-          'Ventas por producto: cuánto dejó cada producto y cuántos se vendieron de cada forma de venta.',
-          'Ganancia por producto: cuánto dejó cada producto después de lo que costó hacerlo, con el costo guardado en cada venta. Lo vendido sin costo se cuenta aparte.',
-          'Ventas por categoría: cuánto dejó cada categoría del menú.',
-          'Por producto, por categoría y en la ganancia se cuenta lo cobrado: el descuento de una venta se reparte entre sus productos según lo que sumó cada uno, así los totales dan igual que en Ventas por período.',
-          'Ventas por tipo de venta: cuánto entró por el mostrador (Local) y cuánto por encargos, comercios y los demás tipos, con la parte del total de cada uno.',
-          'Gastos por categoría y Gastos por período: en qué se fue la plata y cuánto se gastó cada día o cada mes.',
-          'Caja: los cierres de cada día, quién los cargó y los días sin cierre. El gráfico muestra solo los cierres con diferencia y, por empleado, cuánto faltó y cuánto sobró por separado.',
-          'Balance: ventas menos gastos, con los gastos abiertos por categoría.',
+          'Ventas: cuánto se vendió, cuántas ventas y el ticket promedio, día por día o por mes; qué día de la semana se vende más (con el promedio por día, porque un mes puede tener cinco sábados y cuatro martes), a qué hora y en qué turno.',
+          'Cobros: cuánto entró por cada medio de pago (efectivo, tarjetas, QR, transferencia y fuera de la caja) y por cada tipo de venta, con la parte del total. Una venta pagada con dos medios suma a cada uno lo suyo.',
+          'Productos: ventas, costo y ganancia de cada producto en una sola tabla; Por categoría la cambia a categorías. Abajo, Lo que no se vendió: lo visible en la carta, con precio, sin ninguna venta en el período.',
+          'Gastos: cuánto se gastó día por día o por mes, por categoría y por proveedor.',
+          'Caja y equipo: los cierres de cada día, quién los cargó y los turnos sin cierre; dónde no cierra, medio por medio y turno por turno; lo de cada persona (lo que cobró, lo que descontó, sus ventas anuladas, lo que editó y su caja) y Lo que se dejó de cobrar.',
+          'Balance: ventas menos gastos, mes a mes, y Fijos y variables: lo que pagaron los gastos fijos, lo demás, y cuánto hay que vender para cubrir los fijos.',
+        ],
+      },
+      {
+        titulo: 'Cómo se calcula',
+        puntos: [
+          'Por producto, por categoría y en la ganancia se cuenta lo cobrado: el descuento de una venta se reparte entre sus productos según lo que sumó cada uno, así los totales dan igual que en Ventas.',
+          'En la caja, un medio no compensa a otro: si falta efectivo y sobra tarjeta, el cierre tiene diferencia. Lo que queda dentro de la tolerancia cierra, pero cuenta en lo que faltó o sobró.',
+          'Lo que se dejó de cobrar suma los descuentos, los precios bajados a mano contra el precio que tiene hoy el menú (cobrar más caro, como Pedidos Ya, no cuenta), las ventas anuladas, y cuenta las editadas, cada una con quién y el motivo.',
+          'Lo que hay que vender para cubrir los fijos supone que los variables crecen con lo vendido: fijos dividido lo que queda de cada peso después de los variables.',
         ],
       },
       {
@@ -26,6 +32,7 @@ export const AYUDAS_DE_CONTROL: Partial<Record<ClaveDeAyuda, Ayuda>> = {
         puntos: [
           'Sin fechas elegidas, va del 1 del mes a hoy. Elegí Hoy, Semana o Mes, 3 meses (desde el 1 de hace dos meses) o Año (desde el 1 de enero), o prendé Personalizado para poner otras fechas.',
           'Hasta 62 días se ve día por día; un período más largo, por mes.',
+          'Las tablas de cada bloque muestran las primeras 10; Ver todos abre el bloque entero.',
         ],
       },
       {

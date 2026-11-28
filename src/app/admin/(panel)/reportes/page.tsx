@@ -1,13 +1,10 @@
 import {
   Banknote,
   BarChart3,
-  CalendarDays,
   ChevronRight,
-  Coins,
-  Layers,
+  CreditCard,
   PieChart,
   Receipt,
-  Store,
   TrendingUp,
   type LucideIcon,
 } from 'lucide-react';
@@ -25,13 +22,10 @@ export const metadata: Metadata = { title: 'Reportes' };
 // Cada reporte con su ícono y el color de lo que muestra: ventas en verde, gastos en rojo.
 const DE_CADA: Record<string, { icono: LucideIcon; tono: Tono }> = {
   '/admin/reportes/ventas': { icono: TrendingUp, tono: 'bien' },
+  '/admin/reportes/cobros': { icono: CreditCard, tono: 'violeta' },
   '/admin/reportes/productos': { icono: BarChart3, tono: 'bien' },
-  '/admin/reportes/ganancia': { icono: Coins, tono: 'bien' },
-  '/admin/reportes/categorias': { icono: Layers, tono: 'violeta' },
-  '/admin/reportes/tipos': { icono: Store, tono: 'naranja' },
   '/admin/reportes/gastos': { icono: PieChart, tono: 'mal' },
-  '/admin/reportes/gastos-por-periodo': { icono: CalendarDays, tono: 'mal' },
-  '/admin/reportes/caja': { icono: Banknote, tono: 'azul' },
+  '/admin/reportes/caja': { icono: Banknote, tono: 'naranja' },
   '/admin/reportes/resultado': { icono: Receipt, tono: 'azul' },
 };
 
@@ -40,7 +34,7 @@ export default async function Reportes() {
   return (
     <Escena
       titulo="Reportes"
-      subtitulo="Para entender por qué un mes fue mejor o peor, en qué se fue la plata y dónde no cierra la caja."
+      subtitulo="Para entender cómo se vende, en qué se fue la plata, dónde no cierra la caja y cómo terminó el período."
       icono={BarChart3}
       ayuda="reportes"
     >

@@ -1,43 +1,49 @@
-import { Banknote, BarChart3, Table2, Users } from 'lucide-react';
+import { Banknote, BarChart3, Table2 } from 'lucide-react';
 import type { Metadata } from 'next';
 import { Fila } from '@/components/bento/Filas';
 import { Grilla } from '@/components/bento/Grilla';
 import { Chip } from '@/components/bento/Pildoras';
 import { Tabla, type Columna } from '@/components/bento/Tabla';
+import { CajaPorTurno, CifrasDeCaja, PorPersona } from '@/components/reportes/CajaYEquipo';
 import { EscenaDeReporte, SinDatos } from '@/components/reportes/EscenaDeReporte';
 import { GraficoDeBarras } from '@/components/reportes/Graficos';
+import { LoQueNoSeCobro } from '@/components/reportes/NoCobrado';
 import { BloqueDeReporte, PaginasDeReporte } from '@/components/reportes/Partes';
 import { exigirPaginaYLeer } from '@/lib/acceso/servidor';
 import { turnosPendientes } from '@/lib/caja/consultasDeTurnos';
-import { textoDeDiferencia } from '@/lib/caja/pantalla';
 import { diasSinAbrir } from '@/lib/caja/sinAbrir';
 import { nombreDelTurno } from '@/lib/caja/turnos';
 import { diaEnArgentina } from '@/lib/fechas';
 import { fechaParaMostrar } from '@/lib/gastos/pantalla';
 import { formatearPesos } from '@/lib/plata';
 import {
+  cajaPorPersona,
   diferenciasDelGrafico,
   filasDeCaja,
   MAXIMO_DE_DIFERENCIAS,
-  resumenPorEmpleado,
+  textoDelCierre,
   type FilaDeCaja,
-  type ResumenDeEmpleado,
 } from '@/lib/reportes/caja';
 import { COLOR_DE_REPORTE } from '@/lib/reportes/coloresDeGraficos';
-import { cierresDelPeriodo } from '@/lib/reportes/consultas';
+import { cierresDelPeriodo, loQueNoSeCobro, ventasPorPersona } from '@/lib/reportes/consultas';
 import { paginaDe } from '@/lib/reportes/paginas';
-import { periodosDelReporte, type ParametrosDeReporte } from '@/lib/reportes/periodos';
-import { cuantas } from '@/lib/reportes/ventas';
+import {
+  periodosDelReporte,
+  type ParametrosDeReporte,
+  type Periodo,
+} from '@/lib/reportes/periodos';
+import { filasPorPersona } from '@/lib/reportes/personas';
+import type { Cliente } from '@/lib/supabase/cliente';
 
-export const metadata: Metadata = { title: 'Caja' };
+export const metadata: Metadata = { title: 'Caja y equipo' };
 
 const RUTA = '/admin/reportes/caja';
 
-// Cierra justo en verde; con diferencia en rojo; sin cierre o sin abrir, en gris.
+// Cierra en verde; con diferencia en rojo; sin cierre o sin abrir, en gris.
 function Diferencia({ fila }: { fila: FilaDeCaja }) {
   if (!fila.cierre) return <Chip>{fila.noAbrio ? 'No abrió' : 'Sin cierre'}</Chip>;
-  const d = fila.cierre.diferenciaCentavos;
-  return <Chip tono={d === 0 ? 'bien' : 'mal'}>{textoDeDiferencia(d)}</Chip>;
+  const c = fila.cierre;
+  return <Chip tono={c.estado === 'cierra' ? 'bien' : 'mal'}>{textoDelCierre(c)}</Chip>;
 }
 
 const COLUMNAS: Columna<FilaDeCaja>[] = [
@@ -56,36 +62,25 @@ const COLUMNAS: Columna<FilaDeCaja>[] = [
         '—'
       ),
   },
-  { titulo: 'Diferencia', ancho: 'minmax(0,1.3fr)', celda: (f) => <Diferencia fila={f} /> },
+  { titulo: 'Diferencia', ancho: 'minmax(0,2fr)', celda: (f) => <Diferencia fila={f} /> },
 ];
 
-/** Lo que faltó o sobró a una persona: en rojo si hay, en gris si no. */
-const Monto = ({ centavos }: { centavos: number }) =>
-  centavos ? <Chip tono="mal">{formatearPesos(centavos)}</Chip> : <Chip>—</Chip>;
-
-const COLUMNAS_DE_EMPLEADO: Columna<ResumenDeEmpleado>[] = [
-  { titulo: 'Persona', ancho: 'minmax(0,1.4fr)', celda: (r) => r.persona },
-  { titulo: 'Cierres', celda: (r) => <span className="tabular-nums">{r.cierres}</span> },
-  { titulo: 'Faltó', celda: (r) => <Monto centavos={r.faltanteCentavos} /> },
-  { titulo: 'Sobró', celda: (r) => <Monto centavos={r.sobranteCentavos} /> },
-];
-
-function Diferencias({ diferencias }: { diferencias: ReturnType<typeof diferenciasDelGrafico> }) {
+function DondeNoCierra({ diferencias }: { diferencias: ReturnType<typeof diferenciasDelGrafico> }) {
   return (
     <BloqueDeReporte
-      titulo="Diferencia de cada cierre"
-      nota={`Solo los cierres con diferencia; si son muchos, las ${MAXIMO_DE_DIFERENCIAS} más grandes. Negativo es faltante; positivo, sobrante.`}
+      titulo="Dónde no cierra"
+      nota={`Cada medio que pasa la tolerancia en cada cierre; si son muchos, los ${MAXIMO_DE_DIFERENCIAS} más grandes. Negativo es faltante; positivo, sobrante.`}
       icono={BarChart3}
-      tono="azul"
+      tono="mal"
     >
       {diferencias.length === 0 ? (
         <p className="mx-6 mb-4 rounded-[20px] bg-slate-50 px-5 py-8 text-center text-sm text-slate-500 md:mx-7">
-          Ningún cierre tiene diferencia: todos cerraron justo.
+          Todos los cierres cerraron, dentro de la tolerancia.
         </p>
       ) : (
         <GraficoDeBarras
           datos={diferencias}
-          etiqueta="Gráfico de la diferencia de cada cierre"
+          etiqueta="Gráfico de dónde no cierra"
           color={COLOR_DE_REPORTE.caja}
           limite={diferencias.length}
           altoDeBarra={24}
@@ -135,54 +130,45 @@ function CierresPorDia({
   );
 }
 
-function PorEmpleado({ cierres }: { cierres: Parameters<typeof resumenPorEmpleado>[0] }) {
-  return (
-    <BloqueDeReporte titulo="Por empleado" icono={Users} tono="violeta">
-      <Tabla
-        etiqueta="Por empleado"
-        filas={resumenPorEmpleado(cierres)}
-        clave={(r) => r.persona}
-        columnas={COLUMNAS_DE_EMPLEADO}
-        tarjeta={(r) => (
-          <Fila
-            ficha={null}
-            titulo={r.persona}
-            detalle={`${cuantas(r.cierres, 'cierre', 'cierres')} · faltó ${formatearPesos(r.faltanteCentavos)} · sobró ${formatearPesos(r.sobranteCentavos)}`}
-          />
-        )}
-      />
-    </BloqueDeReporte>
-  );
-}
+const leer = (c: Cliente, p: Periodo) =>
+  Promise.all([
+    cierresDelPeriodo(c, p),
+    turnosPendientes(c, p.desde, p.hasta),
+    diasSinAbrir(c, p.desde, p.hasta),
+    ventasPorPersona(c, p),
+    loQueNoSeCobro(c, p),
+  ]);
 
-export default async function ReporteDeCaja({
+export default async function ReporteDeCajaYEquipo({
   searchParams,
 }: {
   searchParams: Promise<ParametrosDeReporte>;
 }) {
   const hoy = diaEnArgentina(new Date());
   const periodos = periodosDelReporte(await searchParams, hoy);
-  const { desde, hasta } = periodos.actual;
-  const { datos } = await exigirPaginaYLeer('admin', (c) =>
-    Promise.all([
-      cierresDelPeriodo(c, periodos.actual),
-      turnosPendientes(c, desde, hasta),
-      diasSinAbrir(c, desde, hasta),
-    ]),
-  );
-  const [cierres, pendientes, sinAbrir] = datos;
+  const { datos } = await exigirPaginaYLeer('admin', (c) => leer(c, periodos.actual));
+  const [cierres, pendientes, sinAbrir, ventas, noCobrado] = datos;
   const filas = filasDeCaja(cierres, pendientes, sinAbrir);
-  const pagina = paginaDe(filas, periodos.pagina);
-  const diferencias = diferenciasDelGrafico(cierres, periodos.actual);
+  const personas = filasPorPersona(ventas, cajaPorPersona(cierres));
+  const vacio = filas.length === 0 && personas.length === 0 && noCobrado.length === 0;
   return (
-    <EscenaDeReporte titulo="Caja" icono={Banknote} ruta={RUTA} periodos={periodos} hoy={hoy}>
-      {filas.length === 0 ? (
-        <SinDatos>No hay cierres en este período.</SinDatos>
+    <EscenaDeReporte
+      titulo="Caja y equipo"
+      icono={Banknote}
+      ruta={RUTA}
+      periodos={periodos}
+      hoy={hoy}
+    >
+      {vacio ? (
+        <SinDatos>No hay cierres ni ventas en este período.</SinDatos>
       ) : (
         <Grilla>
-          <Diferencias diferencias={diferencias} />
-          <CierresPorDia pagina={pagina} periodos={periodos} />
-          <PorEmpleado cierres={cierres} />
+          <CifrasDeCaja cierres={cierres} />
+          <DondeNoCierra diferencias={diferenciasDelGrafico(cierres, periodos.actual)} />
+          <CierresPorDia pagina={paginaDe(filas, periodos.pagina)} periodos={periodos} />
+          <CajaPorTurno cierres={cierres} />
+          <PorPersona filas={personas} />
+          <LoQueNoSeCobro filas={noCobrado} ruta={RUTA} periodos={periodos} />
         </Grilla>
       )}
     </EscenaDeReporte>

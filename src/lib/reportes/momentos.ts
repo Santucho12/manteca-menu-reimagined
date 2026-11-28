@@ -69,6 +69,14 @@ export function porHora(filas: MomentoLeido[]) {
 /** Lo que se cargó con otra fecha que la del cobro: no tiene hora. */
 export const sinHora = (filas: MomentoLeido[]) => sumarDonde(filas, (f) => f.hora === null);
 
+/** La nota del gráfico por hora: cuántas ventas no tienen hora y por qué. */
+export function notaDeLaHora({ ventas }: { ventas: number }): string {
+  if (ventas === 0) return 'A qué hora se cobró cada venta.';
+  if (ventas === 1)
+    return '1 venta cargada otro día que el de su cobro no tiene hora y no está acá.';
+  return `${ventas} ventas cargadas otro día que el de su cobro no tienen hora y no están acá.`;
+}
+
 /** El Mediodía y la Noche, con su ticket y su parte del total. */
 export function porTurnoDeVentas(filas: MomentoLeido[]) {
   const total = sumarDonde(filas, () => true).montoCentavos;

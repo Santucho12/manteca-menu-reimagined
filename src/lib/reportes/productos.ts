@@ -52,6 +52,18 @@ export function productosConGanancia(
   }));
 }
 
+/** Las cifras de arriba de Productos: ventas, costo, ganancia y los renglones sin costo. */
+export function totalesDeProductos(productos: ProductoConGanancia[]) {
+  const sumar = (de: (p: ProductoConGanancia) => number) =>
+    productos.reduce((s, p) => s + de(p), 0);
+  return {
+    ventasCentavos: sumar((p) => p.ventasCentavos),
+    costoCentavos: sumar((p) => p.costoCentavos),
+    gananciaCentavos: sumar((p) => p.gananciaCentavos),
+    sinCosto: sumar((p) => p.sinCosto),
+  };
+}
+
 function costosPorCategoria(renglones: RenglonDeProducto[], ganancia: GananciaLeida[]) {
   const categoriaDe = new Map(
     renglones.map((r) => [r.producto_id ?? SIN_VINCULAR, r.categoria_id ?? SIN_VINCULAR]),
