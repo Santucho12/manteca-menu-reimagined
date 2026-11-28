@@ -2,17 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { REPORTES } from './lista';
 
 describe('lista de reportes', () => {
-  it('tiene los nueve reportes con su ruta', () => {
-    expect(REPORTES.map((r) => r.ruta)).toEqual([
-      '/admin/reportes/ventas',
-      '/admin/reportes/productos',
-      '/admin/reportes/ganancia',
-      '/admin/reportes/categorias',
-      '/admin/reportes/tipos',
-      '/admin/reportes/gastos',
-      '/admin/reportes/gastos-por-periodo',
-      '/admin/reportes/caja',
-      '/admin/reportes/resultado',
+  it('son seis apartados, cada uno con su ruta y lo que tiene', () => {
+    expect(REPORTES.map((r) => [r.ruta, r.titulo])).toEqual([
+      ['/admin/reportes/ventas', 'Ventas'],
+      ['/admin/reportes/cobros', 'Cobros'],
+      ['/admin/reportes/productos', 'Productos'],
+      ['/admin/reportes/gastos', 'Gastos'],
+      ['/admin/reportes/caja', 'Caja y equipo'],
+      ['/admin/reportes/resultado', 'Balance'],
     ]);
+    expect(REPORTES.every((r) => r.pregunta.length > 10)).toBe(true);
   });
 });

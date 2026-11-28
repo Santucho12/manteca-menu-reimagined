@@ -57,6 +57,7 @@ describe('periodos', () => {
     expect(periodosDelReporte({}, '2026-10-11')).toEqual({
       actual: { desde: '2026-10-01', hasta: '2026-10-11' },
       pagina: 1,
+      abrir: null,
     });
   });
 
@@ -65,7 +66,27 @@ describe('periodos', () => {
       { desde: '2026-10-20', hasta: '2026-10-10', cdesde: '2026-02-01', pagina: '3' },
       '2026-10-11',
     );
-    expect(leidos).toEqual({ actual: { desde: '2026-10-10', hasta: '2026-10-20' }, pagina: 3 });
+    expect(leidos).toEqual({
+      actual: { desde: '2026-10-10', hasta: '2026-10-20' },
+      pagina: 3,
+      abrir: null,
+    });
+  });
+
+  it('lee qué bloque se abrió entero, si es un nombre válido', () => {
+    expect(periodosDelReporte({ abrir: 'proveedores' }, '2026-10-11').abrir).toBe('proveedores');
+    expect(periodosDelReporte({ abrir: '<script>' }, '2026-10-11').abrir).toBeNull();
+  });
+
+  it('el enlace conserva lo que se pida además de las fechas', () => {
+    const ruta = '/admin/reportes/productos';
+    expect(
+      enlaceDeReporte(ruta, {
+        actual: OCTUBRE,
+        abrir: 'sin-ventas',
+        extra: { vista: 'categorias' },
+      }),
+    ).toBe(`${ruta}?desde=2026-10-01&hasta=2026-10-31&vista=categorias&abrir=sin-ventas`);
   });
 
   it('arma el enlace con las fechas, y la pagina solo si hace falta', () => {
