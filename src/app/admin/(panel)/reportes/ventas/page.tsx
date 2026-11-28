@@ -70,7 +70,7 @@ export default async function ReporteDeVentas({
             color={COLOR_DE_REPORTE.ventas}
             tono="bien"
           />
-          <PorDiaDeLaSemana filas={momentos} periodo={periodos.actual} hoy={hoy} />
+          <PorDiaDeLaSemana filas={momentos} diasConVentas={dias.map((d) => d.dia)} />
           <PorHora filas={momentos} />
           <PorTurno filas={momentos} />
           <TablaDelPeriodo

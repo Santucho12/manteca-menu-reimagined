@@ -10,7 +10,7 @@ export const AYUDAS_DE_CONTROL: Partial<Record<ClaveDeAyuda, Ayuda>> = {
       {
         titulo: 'Los seis apartados',
         puntos: [
-          'Ventas: cuánto se vendió, cuántas ventas y el ticket promedio, día por día o por mes; qué día de la semana se vende más (con el promedio por día, porque un mes puede tener cinco sábados y cuatro martes), a qué hora y en qué turno.',
+          'Ventas: cuánto se vendió, cuántas ventas y el ticket promedio, día por día o por mes; qué día de la semana se vende más (con el promedio por día que vendió, porque un mes puede tener cinco sábados y cuatro martes; los días sin ventas no lo bajan), a qué hora y en qué turno.',
           'Cobros: cuánto entró por cada medio de pago (efectivo, tarjetas, QR, transferencia y fuera de la caja) y por cada tipo de venta, con la parte del total. Una venta pagada con dos medios suma a cada uno lo suyo.',
           'Productos: ventas, costo y ganancia de cada producto en una sola tabla; Por categoría la cambia a categorías. Abajo, Lo que no se vendió: lo visible en la carta, con precio, sin ninguna venta en el período.',
           'Gastos: cuánto se gastó día por día o por mes, por categoría y por proveedor.',

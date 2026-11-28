@@ -11,7 +11,6 @@ import {
   sinHora,
   type MomentoLeido,
 } from '@/lib/reportes/momentos';
-import type { Periodo } from '@/lib/reportes/periodos';
 import { GraficoDeBarras } from './Graficos';
 import { BloqueDeReporte } from './Partes';
 import { TablaDeReparto } from './Tablas';
@@ -35,19 +34,17 @@ const COLUMNAS_DE_DIA: Columna<Dia>[] = [
 /** Cada día de la semana con su promedio: el total solo engaña si un mes tiene cinco sábados. */
 export function PorDiaDeLaSemana({
   filas,
-  periodo,
-  hoy,
+  diasConVentas,
 }: {
   filas: MomentoLeido[];
-  periodo: Periodo;
-  hoy: string;
+  diasConVentas: string[];
 }) {
-  const dias = porDiaDeLaSemana(filas, periodo, hoy);
+  const dias = porDiaDeLaSemana(filas, diasConVentas);
   const barras = dias.map((d) => ({ nombre: d.nombre, montoCentavos: d.promedioCentavos ?? 0 }));
   return (
     <BloqueDeReporte
       titulo="Por día de la semana"
-      nota="El promedio es lo vendido ese día de la semana dividido por cuántos hubo en el período."
+      nota="El promedio es lo vendido ese día de la semana dividido por cuántos de esos días hubo ventas."
       icono={CalendarRange}
       tono="bien"
       ancho="mitad"

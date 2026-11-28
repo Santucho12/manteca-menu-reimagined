@@ -1,6 +1,4 @@
 import { nombreDelTurno } from '../caja/turnos';
-import { clavesDe } from './agrupar';
-import type { Periodo } from './periodos';
 import { parteDelTotal, ticketPromedio } from './ventas';
 
 /** Lo que devuelve reporte_ventas_por_momento. */
@@ -20,12 +18,10 @@ export function diaDeLaSemana(dia: string): number {
   return domingoEsCero === 0 ? 7 : domingoEsCero;
 }
 
-/** Cuántas veces hubo cada día de la semana en el período, sin contar lo que todavía no llegó. */
-export function vecesDeCadaDia(periodo: Periodo, hoy: string): number[] {
+/** En cuántos días de cada día de la semana hubo ventas (los días, sin repetir). */
+export function vecesDeCadaDia(diasConVentas: string[]): number[] {
   const veces = [0, 0, 0, 0, 0, 0, 0];
-  for (const dia of clavesDe(periodo, 'dia')) {
-    if (dia <= hoy) veces[diaDeLaSemana(dia) - 1]! += 1;
-  }
+  for (const dia of new Set(diasConVentas)) veces[diaDeLaSemana(dia) - 1]! += 1;
   return veces;
 }
 
@@ -39,11 +35,13 @@ const sumarDonde = (filas: MomentoLeido[], donde: (f: MomentoLeido) => boolean) 
   );
 
 /**
- * Cada día de la semana con su total y su promedio por día: un mes puede tener cinco sábados y
- * cuatro martes, y el total solo engaña.
+ * Cada día de la semana con su total y su promedio por día que vendió: un mes puede tener cinco
+ * sábados y cuatro martes, y el total solo engaña. Se divide por los días con ventas, no por todos
+ * los del período: los que el local no abrió, o los de antes de que se cargara nada, lo hundían
+ * (con Año y cinco días vendidos, salía casi cincuenta veces más chico).
  */
-export function porDiaDeLaSemana(filas: MomentoLeido[], periodo: Periodo, hoy: string) {
-  const veces = vecesDeCadaDia(periodo, hoy);
+export function porDiaDeLaSemana(filas: MomentoLeido[], diasConVentas: string[]) {
+  const veces = vecesDeCadaDia(diasConVentas);
   return NOMBRES.map((nombre, i) => {
     const suma = sumarDonde(filas, (f) => f.dia_semana === i + 1);
     const n = veces[i]!;
