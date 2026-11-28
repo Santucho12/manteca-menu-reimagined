@@ -2000,6 +2000,7 @@ export type Database = {
           id: string
           local_id: string
           precio_cambiado: boolean
+          precio_menu_centavos: number | null
           precio_unitario_centavos: number
           presentacion_id: string | null
           producto_id: string | null
@@ -2016,6 +2017,7 @@ export type Database = {
           id?: string
           local_id: string
           precio_cambiado?: boolean
+          precio_menu_centavos?: number | null
           precio_unitario_centavos: number
           presentacion_id?: string | null
           producto_id?: string | null
@@ -2032,6 +2034,7 @@ export type Database = {
           id?: string
           local_id?: string
           precio_cambiado?: boolean
+          precio_menu_centavos?: number | null
           precio_unitario_centavos?: number
           presentacion_id?: string | null
           producto_id?: string | null

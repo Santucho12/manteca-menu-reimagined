@@ -74,7 +74,7 @@ export function LoQueNoSeCobro({ filas, ruta, periodos }: Props) {
   return (
     <BloqueDeReporte
       titulo="Lo que se dejó de cobrar"
-      nota="Los precios bajados se comparan con el precio que tiene hoy el menú."
+      nota="Los precios bajados se comparan con el precio que tenía el menú al cobrar."
       icono={HandCoins}
       tono="mal"
     >
