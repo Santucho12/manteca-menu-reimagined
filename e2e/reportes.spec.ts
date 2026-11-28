@@ -25,103 +25,194 @@ test.afterAll(async () => {
   await borrarReportes(siembra);
 });
 
+// Cada número sale de la siembra de reportes-de-prueba.ts, hecho a mano.
 const DE_ABRIL = `desde=${PERIODO_E2E.desde}&hasta=${PERIODO_E2E.hasta}`;
-const TITULOS = [
-  'Ventas por período',
-  'Ventas por producto',
-  'Ganancia por producto',
-  'Ventas por categoría',
-  'Ventas por tipo de venta',
-  'Gastos por categoría',
-  'Gastos por período',
-  'Caja',
-  'Balance',
-];
+const APARTADOS = ['Ventas', 'Cobros', 'Productos', 'Gastos', 'Caja y equipo', 'Balance'];
 const nombreDe = (producto: { texto: string }) => producto.texto.split(' · ')[0]!;
-const total = (page: Page, texto: string) =>
-  page.getByRole('definition').filter({ hasText: texto }).first();
+const fila = (page: Page, tabla: string, texto: string | RegExp) =>
+  page.getByRole('table', { name: tabla }).getByRole('row').filter({ hasText: texto });
+const abrir = (page: Page, apartado: string) =>
+  page.goto(`/admin/reportes/${apartado}?${DE_ABRIL}`);
 
-test('la lista lleva a cada reporte', async ({ page }) => {
-  await page.goto('/admin/reportes');
-  await expect(page.getByRole('heading', { level: 1, name: 'Reportes' })).toBeVisible();
-  const lista = page.getByRole('main').getByRole('list');
-  for (const titulo of TITULOS) {
-    await expect(lista.getByRole('link', { name: titulo, exact: true })).toBeVisible();
-  }
+test.describe('en la computadora', () => {
+  test.beforeEach(({}, info) => {
+    test.skip(info.project.name !== 'computadora', 'Las tablas son de la computadora');
+  });
+
+  test('la lista lleva a los seis apartados', async ({ page }) => {
+    await page.goto('/admin/reportes');
+    await expect(page.getByRole('heading', { level: 1, name: 'Reportes' })).toBeVisible();
+    const enlaces = page.getByRole('main').getByRole('link');
+    for (const titulo of APARTADOS) {
+      await expect(
+        enlaces.filter({ has: page.getByRole('heading', { name: titulo, exact: true }) }),
+      ).toHaveCount(1);
+    }
+    await enlaces.filter({ hasText: 'Cobros' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Cobros' })).toBeVisible();
+  });
+
+  test('ventas: el total, el ticket, el día, el día de la semana, la hora y el turno', async ({
+    page,
+  }) => {
+    await abrir(page, 'ventas');
+    const main = page.getByRole('main');
+    await expect(main).toContainText('$5.000,00');
+    await expect(main).toContainText('$2.500,00');
+    await expect(fila(page, 'Por día', /03\/04\/2018/)).toContainText('$5.000,00');
+    // Cuatro martes en abril: $5.000 / 4.
+    await expect(fila(page, 'Por día de la semana', 'Martes')).toContainText('$1.250,00');
+    await expect(fila(page, 'Por turno', 'Mediodía')).toContainText('70 %');
+    await expect(fila(page, 'Por turno', 'Noche')).toContainText('$1.500,00');
+    await expect(page.getByRole('figure', { name: 'Gráfico por hora' })).toBeVisible();
+    await expect(page.getByRole('figure', { name: 'Gráfico del período' })).toBeVisible();
+  });
+
+  test('cobros: cada medio de pago con su parte', async ({ page }) => {
+    await abrir(page, 'cobros');
+    await expect(fila(page, 'Por medio de pago', 'Efectivo')).toContainText('$3.500,00');
+    await expect(fila(page, 'Por medio de pago', 'Efectivo')).toContainText('70 %');
+    await expect(fila(page, 'Por medio de pago', 'Tarjeta de débito')).toContainText('30 %');
+  });
+
+  test('cobros: cada tipo de venta con sus ventas, su monto y su parte', async ({ page }) => {
+    const producto = await productoParaVender();
+    const [local, encargo] = await Promise.all([idDeCanal('Local'), idDeCanal('Cheaf')]);
+    const vender = (canalId: string, precioCentavos: number) =>
+      sembrarVentaConRenglones({
+        fecha: '2018-06-04',
+        canalId,
+        renglones: [{ producto, cantidad: 1, precioCentavos }],
+      });
+    const ventas = [
+      await vender(local, 100000),
+      await vender(local, 200000),
+      await vender(encargo, 100000),
+    ];
+    try {
+      await page.goto('/admin/reportes/cobros?desde=2018-06-01&hasta=2018-06-30');
+      const deLocal = fila(page, 'Por tipo de venta', 'Local');
+      await expect(deLocal).toContainText('$3.000,00');
+      await expect(deLocal).toContainText('75 %');
+      await expect(deLocal.getByRole('cell').nth(1)).toHaveText('2');
+      await expect(fila(page, 'Por tipo de venta', 'Cheaf')).toContainText('25 %');
+    } finally {
+      await borrarVentas(ventas, { categoriasDelMenu: [producto.categoriaId] });
+    }
+  });
+
+  test('productos: ventas y ganancia por producto, por categoría y lo que no se vendió', async ({
+    page,
+  }) => {
+    await abrir(page, 'productos');
+    // a: $3.000 del martes a las 10 y $1.500 de la noche menos su parte del descuento ($375).
+    const a = fila(page, 'Por producto', nombreDe(siembra.a));
+    await expect(a).toContainText('$4.125,00');
+    await expect(a).toContainText('3 ×');
+    await expect(page.getByRole('region', { name: 'Lo que no se vendió' })).toContainText(
+      siembra.sinVender.nombre,
+    );
+    await page.getByRole('link', { name: 'Por categoría' }).click();
+    await expect(page).toHaveURL(/vista=categorias/);
+    await expect(page.getByRole('table', { name: 'Por categoría' })).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(DE_ABRIL));
+  });
+
+  test('productos: lo que no se vendió muestra los primeros y se abre entero', async ({ page }) => {
+    await abrir(page, 'productos');
+    const bloque = page.getByRole('region', { name: 'Lo que no se vendió' });
+    const verTodos = bloque.getByRole('link', { name: /Ver todos \(\d+\)/ });
+    await expect(verTodos).toBeVisible();
+    await verTodos.click();
+    await expect(page).toHaveURL(/abrir=sin-ventas/);
+    await expect(bloque.getByRole('link', { name: /Ver todos/ })).toHaveCount(0);
+  });
+
+  test('gastos: el total, cada día, cada categoría y cada proveedor', async ({ page }) => {
+    await abrir(page, 'gastos');
+    await expect(page.getByRole('main')).toContainText('$2.000,00');
+    await expect(fila(page, 'Por día', /04\/04\/2018/)).toContainText('$700,00');
+    await expect(fila(page, 'Por categoría', siembra.categorias[0]!.nombre)).toContainText(
+      '$1.000,00',
+    );
+    const proveedor = fila(page, 'Por proveedor', siembra.proveedor.nombre);
+    await expect(proveedor).toContainText('$1.000,00');
+    await expect(proveedor).toContainText('50 %');
+    await expect(fila(page, 'Por proveedor', 'Sin proveedor')).toContainText('$1.000,00');
+  });
+
+  test('caja y equipo: cada cierre, cada persona y lo que se dejó de cobrar', async ({ page }) => {
+    await abrir(page, 'caja');
+    const cierre = fila(page, 'Cierres por día', /10\/04\/2018/);
+    await expect(cierre).toContainText('Prueba Caja');
+    await expect(cierre).toContainText('$20.000,00');
+    await expect(cierre).toContainText('Efectivo: sobran $10.000,00');
+    const caja = fila(page, 'Por persona', 'Prueba Caja');
+    await expect(caja).toContainText('$3.500,00');
+    await expect(caja).toContainText('$20.000,00');
+    await expect(fila(page, 'Por persona', 'Prueba Admin')).toContainText('$500,00');
+    const noCobrado = page.getByRole('region', { name: 'Lo que se dejó de cobrar' });
+    await expect(noCobrado).toContainText('Descuento de $500,00: Cliente frecuente');
+    await expect(noCobrado).toContainText('Precio bajado $500,00: Promo');
+    await expect(noCobrado).toContainText('Anulada por Prueba Admin: Cargada dos veces');
+  });
+
+  test('caja: el día sin cierre, y "No abrió" en un día que el admin marcó', async ({ page }) => {
+    // El día sin cierre tiene que haber vendido en la caja: sin ventas, el local no abrió.
+    const venta = await sembrarVentaConPago({ fecha: '2018-04-11', medio: 'qr', centavos: 1000 });
+    const dia = '2018-09-05';
+    await sembrarDiaSinAbrir({ fecha: dia });
+    try {
+      await page.goto('/admin/reportes/caja?desde=2018-04-10&hasta=2018-04-12');
+      await expect(fila(page, 'Cierres por día', /11\/04\/2018/)).toContainText('Sin cierre');
+      await page.goto(`/admin/reportes/caja?desde=${dia}&hasta=${dia}`);
+      await expect(fila(page, 'Cierres por día', /05\/09\/2018/)).toContainText('No abrió');
+    } finally {
+      await borrarVentas([venta]);
+      await borrarDiasSinAbrir([dia]);
+    }
+  });
+
+  test('balance: ventas menos gastos, y lo que hay que vender para cubrir los fijos', async ({
+    page,
+  }) => {
+    await abrir(page, 'resultado');
+    const main = page.getByRole('main');
+    await expect(main).toContainText('$5.000,00');
+    await expect(main).toContainText('$2.000,00');
+    await expect(main).toContainText('$3.000,00');
+    // $300 de fijos, $1.700 de variables y $5.000 de ventas: 300 × 5.000 / 3.300.
+    await expect(page.getByRole('region', { name: 'Fijos y variables' })).toContainText('$454,55');
+    await expect(page.getByText(/margen/i)).toHaveCount(0);
+  });
 });
 
-test('ventas por periodo: elige las fechas y ve el total y el ticket', async ({ page }) => {
-  await page.goto('/admin/reportes/ventas');
-  await page.getByLabel('Desde', { exact: true }).fill(PERIODO_E2E.desde);
-  await page.getByLabel('Hasta', { exact: true }).fill(PERIODO_E2E.hasta);
-  await expect(page).toHaveURL(new RegExp(DE_ABRIL));
-  await expect(total(page, '$5.000,00')).toBeVisible();
-  await expect(page.getByText(/compar/i)).toHaveCount(0);
-  await expect(total(page, '$2.500,00')).toBeVisible();
-  await expect(page.getByRole('row', { name: /03\/04\/2018/ })).toContainText('$5.000,00');
-  const grafico = page.getByRole('figure', { name: 'Gráfico del período' });
-  await expect(grafico.locator('.recharts-line')).toHaveCount(1);
+test('balance: sin gastos cargados no lo calcula', async ({ page }) => {
+  await page.goto('/admin/reportes/resultado?desde=2018-03-01&hasta=2018-03-31');
+  await expect(
+    page.getByText('Sin gastos cargados en el período: el balance no se calcula.'),
+  ).toBeVisible();
 });
 
-test('ventas por producto: monto por producto y cantidad por presentacion', async ({ page }) => {
-  await page.goto(`/admin/reportes/productos?${DE_ABRIL}`);
-  const fila = page.getByRole('row', { name: new RegExp(nombreDe(siembra.a)) });
-  await expect(fila).toContainText('$4.500,00');
-  await expect(fila).toContainText('3 ×');
-});
-
-test('ventas por categoria: monto y cantidad de ventas', async ({ page }) => {
-  await page.goto(`/admin/reportes/categorias?${DE_ABRIL}`);
-  const fila = page.getByRole('row').filter({ hasText: '$4.500,00' });
-  await expect(fila.getByRole('cell').nth(1)).toHaveText('2');
-});
-
-test('ventas por tipo: cada tipo con sus ventas, su monto y su parte del total', async ({
-  page,
-}) => {
-  const producto = await productoParaVender();
-  const [local, encargo] = await Promise.all([idDeCanal('Local'), idDeCanal('Cheaf')]);
-  const vender = (canalId: string, precioCentavos: number) =>
-    sembrarVentaConRenglones({
-      fecha: '2018-06-04',
-      canalId,
-      renglones: [{ producto, cantidad: 1, precioCentavos }],
-    });
-  const ventas = [
-    await vender(local, 100000),
-    await vender(local, 200000),
-    await vender(encargo, 100000),
-  ];
-  try {
-    await page.goto('/admin/reportes/tipos?desde=2018-06-01&hasta=2018-06-30');
-    const fila = page.getByRole('row').filter({ hasText: 'Local' });
-    await expect(fila).toContainText('$3.000,00');
-    await expect(fila).toContainText('75 %');
-    await expect(fila.getByRole('cell').nth(1)).toHaveText('2');
-    await expect(page.getByRole('row').filter({ hasText: 'Cheaf' })).toContainText('25 %');
-  } finally {
-    await borrarVentas(ventas, { categoriasDelMenu: [producto.categoriaId] });
-  }
-});
-
-test('un periodo sin ventas lo dice', async ({ page }) => {
+test('un período sin ventas lo dice', async ({ page }) => {
   await page.goto('/admin/reportes/ventas?desde=2017-01-01&hasta=2017-01-31');
   await expect(page.getByText('No hay ventas en este período.')).toBeVisible();
 });
 
-test('el periodo se cambia desde la pildora, sin atajos sueltos abajo', async ({ page }) => {
-  await page.goto('/admin/reportes/ventas');
-  await expect(page.getByRole('link', { name: 'Mes pasado' })).toHaveCount(0);
-  const semana = page
-    .getByRole('group', { name: 'Período' })
-    .getByRole('button', { name: 'Semana' });
-  await semana.click();
-  await expect(page).toHaveURL(/desde=\d{4}-\d{2}-\d{2}/);
-  await expect(semana).toHaveAttribute('aria-pressed', 'true');
+test('los reportes que se juntaron llevan a su apartado con el mismo período', async ({ page }) => {
+  for (const [vieja, nueva] of [
+    ['ganancia', /\/admin\/reportes\/productos\?desde=2018-04-01&hasta=2018-04-30$/],
+    ['categorias', /\/admin\/reportes\/productos\?.*vista=categorias/],
+    ['tipos', /\/admin\/reportes\/cobros\?desde=2018-04-01/],
+    ['gastos-por-periodo', /\/admin\/reportes\/gastos\?desde=2018-04-01/],
+  ] as const) {
+    await page.goto(`/admin/reportes/${vieja}?${DE_ABRIL}`);
+    await expect(page).toHaveURL(nueva);
+  }
 });
 
-test('ofrece 3 meses y año además de hoy, semana y mes', async ({ page }) => {
-  await page.goto('/admin/reportes/ventas');
+test('el período se cambia desde la píldora, con 3 meses y año', async ({ page }) => {
+  await page.goto('/admin/reportes/cobros');
   const grupo = page.getByRole('group', { name: 'Período' });
   await expect(grupo.getByRole('button')).toHaveText(['Hoy', 'Semana', 'Mes', '3 meses', 'Año']);
   const anio = grupo.getByRole('button', { name: 'Año' });
@@ -130,55 +221,12 @@ test('ofrece 3 meses y año además de hoy, semana y mes', async ({ page }) => {
   await expect(anio).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('gastos por categoria: cada categoria y el total', async ({ page }) => {
-  await page.goto(`/admin/reportes/gastos?${DE_ABRIL}`);
-  const categoria = siembra.categorias[0]!.nombre;
-  await expect(page.getByRole('row', { name: new RegExp(categoria) })).toContainText('$1.000,00');
-  await expect(total(page, '$1.700,00')).toBeVisible();
-});
-
-test('gastos por periodo: cada dia', async ({ page }) => {
-  await page.goto(`/admin/reportes/gastos-por-periodo?${DE_ABRIL}`);
-  await expect(page.getByRole('row', { name: /04\/04\/2018/ })).toContainText('$700,00');
-});
-
-test('resultado: ventas menos gastos', async ({ page }) => {
-  await page.goto(`/admin/reportes/resultado?${DE_ABRIL}`);
-  await expect(total(page, '$5.000,00')).toBeVisible();
-  await expect(total(page, '$1.700,00')).toBeVisible();
-  await expect(total(page, '$3.300,00')).toBeVisible();
-  await expect(page.getByText(/margen/i)).toHaveCount(0);
-});
-
-test('resultado: sin gastos cargados no lo calcula', async ({ page }) => {
-  await page.goto('/admin/reportes/resultado?desde=2018-03-01&hasta=2018-03-31');
-  await expect(page.getByText('Sin gastos cargados: el balance no se calcula.')).toBeVisible();
-});
-
-test('caja: cada cierre con su diferencia, el dia sin cierre y el resumen por empleado', async ({
-  page,
-}) => {
-  // El día sin cierre tiene que haber vendido en la caja: sin ventas, el local no abrió.
-  const venta = await sembrarVentaConPago({ fecha: '2018-04-11', medio: 'qr', centavos: 1000 });
-  await page.goto('/admin/reportes/caja?desde=2018-04-10&hasta=2018-04-12');
-  await expect(page.getByRole('row', { name: /11\/04\/2018/ })).toContainText('Sin cierre');
-  await borrarVentas([venta]);
-  const cierre = page.getByRole('row', { name: /10\/04\/2018/ });
-  await expect(cierre).toContainText('Prueba Caja');
-  await expect(cierre).toContainText('$20.000,00');
-  await expect(cierre).toContainText('Sobran');
-  const resumen = page.getByRole('table', { name: 'Por empleado' });
-  await expect(resumen.getByRole('row', { name: /Prueba Caja/ })).toContainText('2');
-});
-
-test('guarda capturas de los reportes', async ({ page }, info) => {
-  for (const ruta of ['ventas', 'productos', 'resultado', 'caja']) {
-    await page.goto(`/admin/reportes/${ruta}?${DE_ABRIL}`);
+test('guarda capturas de los seis apartados', async ({ page }, info) => {
+  for (const ruta of ['ventas', 'cobros', 'productos', 'gastos', 'caja', 'resultado']) {
+    await abrir(page, ruta);
     await page.evaluate(() => document.fonts.ready);
-    // El grafico se dibuja recien despues de cargar la pagina: la captura espera a que este.
-    const listo =
-      ruta === 'caja' ? page.getByRole('table').first() : page.locator('figure svg').first();
-    await expect(listo).toBeVisible();
+    // El gráfico se dibuja recién después de cargar la página: la captura espera a que esté.
+    await expect(page.locator('figure svg').first()).toBeVisible();
     await page.screenshot({
       path: `e2e/capturas/reportes-${ruta}-${info.project.name}.png`,
       fullPage: true,
@@ -187,23 +235,12 @@ test('guarda capturas de los reportes', async ({ page }, info) => {
 });
 
 for (const rol of ['caja', 'invitado'] as const) {
-  test.describe(`con la sesion de ${rol}`, () => {
+  test.describe(`con la sesión de ${rol}`, () => {
     test.use({ storageState: SESIONES[rol] });
 
     test('no entra a reportes', async ({ page }) => {
-      await page.goto('/admin/reportes');
+      await page.goto('/admin/reportes/cobros');
       await expect(page).toHaveURL(/\/admin$/);
     });
   });
 }
-
-test('caja dice "No abrió" en un dia que el admin marco', async ({ page }) => {
-  const dia = '2018-09-05';
-  await sembrarDiaSinAbrir({ fecha: dia });
-  try {
-    await page.goto(`/admin/reportes/caja?desde=${dia}&hasta=${dia}`);
-    await expect(page.getByRole('row', { name: /05\/09\/2018/ })).toContainText('No abrió');
-  } finally {
-    await borrarDiasSinAbrir([dia]);
-  }
-});
