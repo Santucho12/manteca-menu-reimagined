@@ -81,6 +81,10 @@ ventas, como hacían mientras entraban por el Excel de Fudo (pedido 84).
   categoría y, por producto, van en su fila («Facturas surtidas»). Hasta la revisión del
   2026-11-28 caían en «Sin vincular». Lo que no se vendió marca «Su categoría vendió surtidas».
 - Lo que no se vendió no lista un producto creado después del período.
+- Un precio bajado a mano se compara con el precio que tenía el menú al cobrar: cada renglón lo
+  guarda desde el 2026-11-28 (migración `20261128160000_precio_del_menu_al_cobrar`, un disparador
+  al guardar el renglón, también al editar la venta). Las ventas de antes, sin ese precio, se
+  comparan con el menú de hoy.
 - Una venta sin el detalle de sus productos (las viejas, cargadas sin productos) está en Ventas
   pero no en Productos: Productos avisa cuánto suma lo que le falta.
 - Si algo de lo vendido no tiene costo, la cifra de Ganancia dice sobre cuánto de lo vendido se
