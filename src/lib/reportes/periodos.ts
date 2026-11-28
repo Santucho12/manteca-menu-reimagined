@@ -3,7 +3,8 @@ import { esFechaValida } from '../gastos/vencimientos';
 import { numeroDePagina, unValor } from '../usuarios/presentacion';
 
 export type Periodo = { desde: string; hasta: string };
-export type PeriodosDelReporte = { actual: Periodo; pagina: number };
+/** El período, la página de la tabla principal y el bloque que se abrió entero, si hay. */
+export type PeriodosDelReporte = { actual: Periodo; pagina: number; abrir: string | null };
 export type ParametrosDeReporte = Record<string, string | string[] | undefined>;
 
 const UN_DIA = 86_400_000;
@@ -51,15 +52,32 @@ export function periodosDelReporte(
     fechaDe(unValor(parametros.desde)) ?? mesDe(hoy).desde,
     fechaDe(unValor(parametros.hasta)) ?? hoy,
   );
-  return { actual, pagina: numeroDePagina(unValor(parametros.pagina)) };
+  return {
+    actual,
+    pagina: numeroDePagina(unValor(parametros.pagina)),
+    abrir: bloqueDe(parametros),
+  };
 }
 
-export function enlaceDeReporte(
-  ruta: string,
-  periodos: { actual: Periodo; pagina?: number },
-): string {
-  const parametros = new URLSearchParams(periodos.actual);
-  if (periodos.pagina && periodos.pagina > 1) parametros.set('pagina', String(periodos.pagina));
+// El nombre de un bloque es corto y sin nada raro: lo demás no abre nada.
+const bloqueDe = (parametros: ParametrosDeReporte) => {
+  const valor = unValor(parametros.abrir);
+  return valor && /^[a-z-]{1,30}$/.test(valor) ? valor : null;
+};
+
+type Enlace = {
+  actual: Periodo;
+  pagina?: number;
+  abrir?: string | null;
+  /** Lo propio del apartado, como la vista de Productos. */
+  extra?: Record<string, string>;
+};
+
+export function enlaceDeReporte(ruta: string, enlace: Enlace): string {
+  const parametros = new URLSearchParams(enlace.actual);
+  for (const [clave, valor] of Object.entries(enlace.extra ?? {})) parametros.set(clave, valor);
+  if (enlace.pagina && enlace.pagina > 1) parametros.set('pagina', String(enlace.pagina));
+  if (enlace.abrir) parametros.set('abrir', enlace.abrir);
   return `${ruta}?${parametros.toString()}`;
 }
 
