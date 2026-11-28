@@ -14,7 +14,7 @@ módulos»), en orden de riesgo: primero donde se mueve plata.
 | Ventas — lista y carga a mano | ✅ verificado 2026-11-19 | 6 (cerró en la 6) | 6 |
 | Gastos | ✅ verificado 2026-11-19 | 6 (cerró en la 6) | 7 |
 | Compras | ✅ verificado 2026-11-19 | 6 (cerró en la 6) | 5, 7, 8 |
-| Costos | ✅ verificado 2026-11-19 | 6 (cerró en la 6) | 9 |
+| Costos | ⏳ segunda vuelta 2026-11-28: 6 lentes corridas, con tres 🟠 sin arreglar | 12 | 9, 30 a 33 |
 | Materia prima | ✅ verificado 2026-11-19 | 6 (cerró en la 6) | 9 (de Costos) |
 | Inicio | ✅ verificado 2026-11-19 | 6 (cerró en la 6) | 10 |
 | Reportes | ⏳ reabierto 2026-11-26 (segunda vuelta): 6 lentes corridas y arreglado en el pedido 123; falta correr `e2e/verificacion-reportes.spec.ts` | 12 | 11 a 29 |
@@ -33,6 +33,10 @@ módulos»), en orden de riesgo: primero donde se mueve plata.
 | Qué ventas espera cada cierre | las de su día y su turno, cerradas, sin anular, por medio | `cierres_con_resultado` | — |
 | Qué turno toma un cierre | el de la fecha pedida en la dirección; uno anterior a hoy, la noche | `cierreACargar` | ver #4 |
 | Precio que se cobra | el del menú, leído en la base: propio del producto o el de la categoría | `ventas_renglones_del_mostrador`, Costos (`precioDe`) | — |
+| Qué formas mira una categoría mixta | **todas** las de la categoría, también las apagadas | `costos_de_productos_del_local` (`con_unidades`) | 🟠 #32 |
+| Qué formas mira una categoría mixta | **solo las que vende el producto** | `recetaPorTamano`, `rindeEnGramos` en la receta | 🟠 #32 |
+| Qué formas mira una categoría mixta | las de la categoría | avisos de recetas de Inicio (`lecturasDeRecetas`) | — |
+| Costo de un insumo | la última compra recibida y sin anular; sin compras, la referencia más nueva | `costo_de_insumos`, igual en Costos, la receta y lo vendido | — |
 
 ## Hallazgos
 
@@ -269,6 +273,50 @@ pantallas. Todo se arregló en el mismo pedido 123, con su test visto en rojo.
 - [x] **29 · 🔵 La ayuda no decía que Ganancia y Caja no comparan**, ni lo nuevo del gráfico de
   Caja, el color del punto y las filas en cero. **Arreglado en `ayudasDeControl.ts`.**
 
+### Costos, segunda vuelta (2026-11-28)
+
+Repro de los cuatro: `docs/verificacion/costos-2026-11-28.sql`, un bloque por hallazgo, cada
+uno en una transacción que termina en `rollback`.
+
+- [ ] **30 · 🟠 Corregir el contenido de una forma de compra cambia el costo de lo ya
+  comprado.** Si en Materia prima la «Bolsa de 25 kg» de harina pasa a decir 50 kg (porque
+  ahora viene la grande), la última compra, que fue de bolsas de 25 kg, se lee como de 50: la
+  harina pasa a costar la mitad. `costo_de_insumos` divide el precio de la compra por el
+  `contenido` de hoy de `formas_de_compra`. `renglones_de_compra` no guarda el contenido, y
+  el admin puede cambiarlo (grant `update (contenido)`, sin traba en
+  `formas_de_compra_reglas`). Medido: Harina 000 de $0,72 a $0,36 el gramo, 6 formas cambian
+  de costo y la Baguette baja de $207,34 a $114,64. Las ventas que se hagan después guardan
+  ese costo falso. Es bug, de Materia prima. Propuesta: no dejar cambiar el contenido de una
+  forma que ya tiene compras (como `PI303` con la unidad) y que se cree una forma nueva, o
+  guardar el contenido en cada renglón de compra.
+- [ ] **31 · 🟠 Sumar una forma por unidad a una categoría que se vende por peso da un costo
+  falso.** La receta de Palmeritas rinde 1.600 g (Clásicos se vende Por cuarto). Al sumarle a
+  la categoría una forma «Unidad», la base pasa a leer ese rinde como 1.600 **unidades**: la
+  Unidad sale con costo $2,75, estado `ok` y una ganancia de casi 100 %, y cada venta guarda
+  ese costo. `costos_de_productos_del_local`: con alguna forma por unidad en la categoría,
+  `receta_costo` (el rinde) se toma como unidades sin mirar en qué se cargó. La doc dice que
+  en una categoría mixta la receta rinde en unidades: el problema es el paso de una cosa a la
+  otra, con recetas ya cargadas en gramos. Es bug. Propuestas, sin decidir: guardar en la
+  receta en qué rinde (gramos o unidades) y no dar costo si no coincide con la categoría, o
+  avisar en Inicio las recetas en gramos de una categoría que se volvió mixta.
+- [ ] **32 · 🟠 En una categoría mixta, un producto que no vende la forma por unidad queda
+  sin costo y sin dónde arreglarlo.** Mismo armado: la Chipa no vende la «Unidad» (forma
+  apagada). Costos dice «Falta la medida en el Menú o una receta propia» en el Por cuarto,
+  porque la base mira **todas** las formas de la categoría (`con_unidades`, sin las
+  apagadas). La página de la receta mira solo las que el producto vende:
+  `recetaPorTamano` (`src/lib/costos/resumenDeReceta.ts`) da falso y
+  `rindeEnGramos` (`src/lib/costos/medida.ts`) da verdadero. Muestra una sola receta que
+  «rinde en gramos» y ninguna receta propia para cargar. Es desacuerdo entre capas, sobre
+  código de la otra sesión sin commitear (pedidos 132 y 139). Propuesta: que las dos capas
+  decidan con las mismas formas, o las de la categoría o las que vende el producto.
+- [ ] **33 · 🟡 Editar una venta vieja le pone el costo de hoy.** `ventas_editar` borra los
+  renglones y los vuelve a cargar, y el disparador `costo_al_vender` les pone el costo del
+  momento de la edición. Una venta del 1/10 a la que el admin le cambia solo el medio de pago
+  pasa de $581,69 a $608,18 de costo. Contradice «la ganancia de octubre sale con la harina
+  de octubre» (`docs/modulos/11-costos.md`). Hoy no hay ninguna venta editada, y Caja solo
+  edita en los primeros 30 minutos: por eso es 🟡. Es de Ventas. Propuesta: en la edición,
+  conservar el costo de los renglones que siguen con el mismo producto y la misma forma.
+
 | # | Lente | Qué ejercité | Hallazgos |
 |---|---|---|---|
 | 7 | Controles | comparación elegida y después Hoy, Semana y Mes; «Comparar con otro período» | 24 |
@@ -314,6 +362,13 @@ pantallas. Todo se arregló en el mismo pedido 123, con su test visto en rojo.
   de corregir tres errores de la prueba (esperar la carga, la etiqueta exacta «Insumo 1» y
   elegir el insumo por su id); el costo con desperdicio, rinde, unidades y agregado; la
   receta propia; el precio del menú igual que el del mostrador.
+  Segunda vuelta (2026-11-28): los 54 costos del Local de ejemplo recalculados por fuera dan
+  lo mismo que la app; sugerido, porcentaje y «debajo» también. Anular una compra devuelve el
+  insumo al precio de la compra anterior y mueve el costo de los productos. Cada venta guarda
+  el costo de su momento: lo de meses anteriores no cambia con el precio de hoy. Caja recibe
+  0 insumos y 0 costos, y las funciones internas no se pueden llamar desde la app. Los
+  márgenes van de 1 a 95 % (el sugerido nunca divide por cero), y el disparador de la venta
+  tarda 15 ms por renglón.
 
 - **Materia prima:** 52 de base en verde (RLS, reglas, costo por referencia y por compra,
   servicio); 12 pruebas en vivo y `e2e/verificacion-insumo-en-recetas.spec.ts` (la columna
@@ -409,6 +464,21 @@ pantallas. Todo se arregló en el mismo pedido 123, con su test visto en rojo.
 | 4 | Criterios | precio del menú (propio o de la categoría) igual en Costos y en el mostrador; el costo de la venta sale de la misma función | — |
 | 5 | Lógica por actor | Ajustes avisa que cambiar una presentación cambia toda la categoría; el margen fuera de rango se explica | — |
 | 6 | Reversa y propagación | desactivar un insumo que está en una receta (rojo en la pantalla) | 9 → **cierra** |
+
+Segunda vuelta (2026-11-28, a pedido de Santiago: «analizá si realmente se calcula bien el
+costo»), sobre el estado de `mantecatest` con el trabajo sin commitear de la otra sesión:
+
+| # | Lente | Qué ejercité | Hallazgos |
+|---|---|---|---|
+| 7 | Cadena | `costo_de_insumos`, `costos_de_productos_del_local`, `costo_de_los_renglones`, `costo_al_vender`, `ventas_editar`, `compras_cargar_renglones`; grants y constraints de las 7 tablas | — |
+| 8 | Ejecución | los 68 puros de `src/lib/costos` y de las pantallas, en verde | — |
+| 9 | Números y bordes | los 54 costos del Local de ejemplo recalculados por fuera (compra o referencia, rinde, desperdicio, medida, agregado, receta propia): 54 de 54 iguales; sugerido, porcentaje y «debajo» de las 54 contra la cuenta exacta en SQL | — |
+| 10 | Criterios | qué formas mira una categoría mixta, en la base, la receta e Inicio | 32 |
+| 11 | Lógica por actor | cambiar la bolsa en Materia prima; sumar una Unidad a una categoría por peso; la última compra contra la referencia | 30, 31 |
+| 12 | Reversa y propagación | anular la última compra de harina (vuelve a la anterior: $0,72 a $0,716 el g, Baguette $207,34 a $206,31); editar una venta de octubre | 33 |
+
+Queda abierto: tres 🟠 sin arreglar. Cuando se arreglen, se corren de nuevo los bloques del
+`.sql` y la lente 12.
 
 ## Materia prima · pasadas
 
