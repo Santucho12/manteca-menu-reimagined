@@ -50,19 +50,17 @@ test('la lista lleva a cada reporte', async ({ page }) => {
   }
 });
 
-test('ventas por periodo: elige las fechas y ve el total, el ticket y la variacion', async ({
-  page,
-}) => {
+test('ventas por periodo: elige las fechas y ve el total y el ticket', async ({ page }) => {
   await page.goto('/admin/reportes/ventas');
   await page.getByLabel('Desde', { exact: true }).fill(PERIODO_E2E.desde);
   await page.getByLabel('Hasta', { exact: true }).fill(PERIODO_E2E.hasta);
   await expect(page).toHaveURL(new RegExp(DE_ABRIL));
   await expect(total(page, '$5.000,00')).toBeVisible();
-  await expect(page.getByText('+$2.500,00 (+100 %)')).toBeVisible();
+  await expect(page.getByText(/compar/i)).toHaveCount(0);
   await expect(total(page, '$2.500,00')).toBeVisible();
   await expect(page.getByRole('row', { name: /03\/04\/2018/ })).toContainText('$5.000,00');
   const grafico = page.getByRole('figure', { name: 'Gráfico del período' });
-  await expect(grafico.locator('.recharts-line')).toHaveCount(2);
+  await expect(grafico.locator('.recharts-line')).toHaveCount(1);
 });
 
 test('ventas por producto: monto por producto y cantidad por presentacion', async ({ page }) => {
@@ -111,11 +109,25 @@ test('un periodo sin ventas lo dice', async ({ page }) => {
   await expect(page.getByText('No hay ventas en este período.')).toBeVisible();
 });
 
-test('el atajo del mes pasado cambia el periodo', async ({ page }) => {
-  await page.goto(`/admin/reportes/ventas?${DE_ABRIL}`);
-  await page.getByRole('link', { name: 'Mes pasado' }).click();
-  await expect(page).toHaveURL(/desde=\d{4}-\d{2}-01/);
-  await expect(page).not.toHaveURL(new RegExp(DE_ABRIL));
+test('el periodo se cambia desde la pildora, sin atajos sueltos abajo', async ({ page }) => {
+  await page.goto('/admin/reportes/ventas');
+  await expect(page.getByRole('link', { name: 'Mes pasado' })).toHaveCount(0);
+  const semana = page
+    .getByRole('group', { name: 'Período' })
+    .getByRole('button', { name: 'Semana' });
+  await semana.click();
+  await expect(page).toHaveURL(/desde=\d{4}-\d{2}-\d{2}/);
+  await expect(semana).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('ofrece 3 meses y año además de hoy, semana y mes', async ({ page }) => {
+  await page.goto('/admin/reportes/ventas');
+  const grupo = page.getByRole('group', { name: 'Período' });
+  await expect(grupo.getByRole('button')).toHaveText(['Hoy', 'Semana', 'Mes', '3 meses', 'Año']);
+  const anio = grupo.getByRole('button', { name: 'Año' });
+  await anio.click();
+  await expect(page).toHaveURL(/desde=\d{4}-01-01/);
+  await expect(anio).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('gastos por categoria: cada categoria y el total', async ({ page }) => {
@@ -157,7 +169,6 @@ test('caja: cada cierre con su diferencia, el dia sin cierre y el resumen por em
   await expect(cierre).toContainText('Sobran');
   const resumen = page.getByRole('table', { name: 'Por empleado' });
   await expect(resumen.getByRole('row', { name: /Prueba Caja/ })).toContainText('2');
-  await expect(page.getByLabel('Comparar desde')).toHaveCount(0);
 });
 
 test('guarda capturas de los reportes', async ({ page }, info) => {

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { comparacionDelResultado, resultadoDelPeriodo, resultadoPorMes } from './resultado';
+import {
+  comparacionDelResultado,
+  muestraMesAMes,
+  resultadoDelPeriodo,
+  resultadoPorMes,
+} from './resultado';
 
 const ventas = [
   { dia: '2026-09-10', ventas: 1, monto_centavos: 500000 },
@@ -28,6 +33,13 @@ describe('resultado', () => {
       { mes: '2026-09', ventasCentavos: 500000, gastosCentavos: 0, resultadoCentavos: null },
       { mes: '2026-10', ventasCentavos: 300000, gastosCentavos: 100000, resultadoCentavos: 200000 },
     ]);
+  });
+});
+
+describe('muestraMesAMes', () => {
+  it('solo si el periodo toca mas de un mes: si no, repite las tarjetas', () => {
+    expect(muestraMesAMes({ desde: '2026-11-20', hasta: '2026-11-26' })).toBe(false);
+    expect(muestraMesAMes({ desde: '2026-10-20', hasta: '2026-11-26' })).toBe(true);
   });
 });
 

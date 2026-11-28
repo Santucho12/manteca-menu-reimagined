@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { COLOR_DE_COMPARACION, COLOR_DE_REPORTE } from './coloresDeGraficos';
+import { COLOR_DE_REPORTE } from './coloresDeGraficos';
 
 // Los gráficos usan varios colores, no solo el azul de marca (Santiago, 2026-11-19, pedido 101).
 const css = readFileSync('src/app/admin/panel.css', 'utf8');
@@ -19,7 +19,7 @@ describe('los colores de los gráficos de reportes', () => {
   });
 
   it('ninguno es el azul de marca y todos son de las familias del panel', () => {
-    for (const color of [...Object.values(COLOR_DE_REPORTE), COLOR_DE_COMPARACION]) {
+    for (const color of Object.values(COLOR_DE_REPORTE)) {
       expect(color).not.toBe('#1e40af');
       expect(css).toContain(`: ${color};`);
     }

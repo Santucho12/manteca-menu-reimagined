@@ -77,10 +77,7 @@ test('las acciones del menú se tocan sin errarle', async ({ page }) => {
   expect(await accion.evaluate((n) => (n as HTMLElement).offsetHeight)).toBeGreaterThanOrEqual(40);
 });
 
-test('los atajos de Reportes y la paginación se tocan sin errarle', async ({ page }) => {
-  await page.goto('/admin/reportes/ventas');
-  const atajo = page.getByRole('link', { name: 'Este mes' });
-  expect(await atajo.evaluate((n) => (n as HTMLElement).offsetHeight)).toBeGreaterThanOrEqual(40);
+test('la paginación se toca sin errarle', async ({ page }) => {
   // Dos páginas de ventas de un día propio: no depende de lo que tenga el mes en curso.
   const fecha = diaLibre();
   const ventas = await sembrarVentasParaPaginar(fecha);

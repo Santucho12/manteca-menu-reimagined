@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  cuantas,
   categoriasDelReporte,
   parteDelTotal,
   productosDelReporte,
@@ -28,6 +29,14 @@ const renglon = (
   presentacion,
   cantidad,
   monto_centavos,
+});
+
+describe('cuantas', () => {
+  it('dice una venta, no una ventas', () => {
+    expect(cuantas(1, 'venta', 'ventas')).toBe('1 venta');
+    expect(cuantas(0, 'venta', 'ventas')).toBe('0 ventas');
+    expect(cuantas(12, 'cierre', 'cierres')).toBe('12 cierres');
+  });
 });
 
 describe('ventas del reporte', () => {

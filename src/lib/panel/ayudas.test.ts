@@ -158,12 +158,8 @@ describe('ayudas', () => {
     [
       'reportes',
       [
-        'Este mes',
-        'Mes pasado',
-        'Últimos 7 días',
-        'mismos días del mes anterior',
-        'mismo largo',
-        'Comparar',
+        'Hoy, Semana o Mes',
+        'Personalizado',
         'Ventas por tipo de venta',
         'Ganancia por producto',
         'Balance',
@@ -206,6 +202,12 @@ describe('ayudas', () => {
     for (const parte of partes) expect(texto).toContain(parte);
   });
 
+  it('Reportes no compara contra otro período (pedido 127)', () => {
+    const { temas } = AYUDAS.reportes;
+    const texto = temas.flatMap((t) => [t.titulo, ...t.puntos]).join(' ');
+    expect(texto).not.toMatch(/compar/i);
+  });
+
   it('Inicio ya no ata el aviso de ayer a las ventas, y Caja no edita', () => {
     const inicio = AYUDAS.inicio.temas.flatMap((t) => t.puntos).join(' ');
     expect(inicio).not.toContain('no hubo ventas');
@@ -240,6 +242,8 @@ describe('ayudas', () => {
   it('Reportes no ofrece atajos que la pantalla no tiene', () => {
     const texto = AYUDAS.reportes.temas.flatMap((t) => t.puntos).join(' ');
     expect(texto).not.toContain('esta semana');
+    expect(texto).not.toContain('Mes pasado');
+    expect(texto).not.toContain('Últimos 7 días');
   });
 
   it('cada pantalla del panel tiene su ayuda', () => {
