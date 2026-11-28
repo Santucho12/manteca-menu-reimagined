@@ -17,13 +17,17 @@ let categoria: { id: string };
 let molino: { id: string; nombre: string };
 let lacteos: { id: string; nombre: string };
 let fijo: { id: string };
+let alquiler: { id: string };
 
 beforeAll(async () => {
-  [categoria, molino, lacteos] = await Promise.all([
+  [categoria, molino, lacteos, alquiler] = await Promise.all([
     sembrarCategoriaDeGasto(),
     sembrarProveedor(),
     sembrarProveedor(),
+    sembrarCategoriaDeGasto({ fija: true }),
   ]);
+  // Un gasto suelto de $400 en una categoría marcada como fija: cuenta como fijo.
+  await sembrarGasto({ categoriaId: alquiler.id, fecha: '2017-09-07', montoCentavos: 40000 });
   const deLaCategoria = { categoriaId: categoria.id };
   await Promise.all([
     sembrarGasto({
@@ -66,7 +70,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await borrarGastos({ recurrentes: [fijo.id] });
-  await borrarCategoriasConSusGastos([categoria.id]);
+  await borrarCategoriasConSusGastos([categoria.id, alquiler.id]);
   await borrarProveedores([molino.id, lacteos.id]);
 }, 60_000);
 
@@ -82,15 +86,16 @@ describe('gastos por proveedor', () => {
     expect(await leer('reporte_gastos_por_proveedor')).toEqual([
       { proveedor_id: molino.id, proveedor: molino.nombre, gastos: 2, monto_centavos: 150000 },
       { proveedor_id: lacteos.id, proveedor: lacteos.nombre, gastos: 1, monto_centavos: 70000 },
-      { proveedor_id: null, proveedor: 'Sin proveedor', gastos: 2, monto_centavos: 230000 },
+      { proveedor_id: null, proveedor: 'Sin proveedor', gastos: 3, monto_centavos: 270000 },
     ]);
   });
 });
 
 describe('gastos fijos y variables', () => {
-  it('lo que pagó un fijo es fijo; el resto, variable; juntos son los gastos', async () => {
+  it('lo que pagó un fijo y lo de una categoría fija es fijo; el resto, variable', async () => {
+    // $2.000 del fijo y $400 de la categoría fija; variables, $2.500; juntos, los $4.900 de gastos.
     expect(await leer('reporte_gastos_fijos')).toEqual([
-      { fijos_centavos: 200000, variables_centavos: 250000 },
+      { fijos_centavos: 240000, variables_centavos: 250000 },
     ]);
   });
 

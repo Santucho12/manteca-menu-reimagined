@@ -30,7 +30,7 @@ const fila = (ventana: Locator, texto: string) =>
     .filter({ hasText: texto });
 
 async function sumar(ventana: Locator, nombre: string, pideProveedor = false) {
-  await ventana.getByLabel('Nombre de la categoría nueva').fill(nombre);
+  await ventana.getByLabel('Categoría nueva').fill(nombre);
   if (pideProveedor) await ventana.getByLabel('Pide proveedor').check();
   await ventana.getByRole('button', { name: 'Sumar' }).click();
 }
@@ -44,6 +44,23 @@ test('suma una categoría que pide proveedor y se usa al cargar', async ({ page 
   await esperarHidratacion(page.getByLabel('Categoría'));
   await page.getByLabel('Categoría').selectOption({ label: nombre });
   await expect(page.getByLabel('Proveedor')).toBeVisible();
+});
+
+test('marca una categoría como gasto fijo y se desmarca al editarla', async ({ page }) => {
+  const nombre = nuevoNombre();
+  const ventana = await abrir(page);
+  await ventana.getByLabel('Categoría nueva').fill(nombre);
+  await ventana.getByLabel('Gasto fijo').check();
+  await ventana.getByRole('button', { name: 'Sumar' }).click();
+  await expect(fila(ventana, nombre)).toContainText('Gasto fijo');
+  await fila(ventana, nombre)
+    .getByRole('button', { name: `Editar ${nombre}` })
+    .click();
+  // La casilla del renglón que se edita va antes que la de la categoría nueva.
+  await expect(ventana.getByLabel('Gasto fijo').first()).toBeChecked();
+  await ventana.getByLabel('Gasto fijo').first().uncheck();
+  await ventana.getByRole('button', { name: 'Guardar' }).click();
+  await expect(fila(ventana, nombre)).not.toContainText('Gasto fijo');
 });
 
 test('no repite un nombre', async ({ page }) => {
@@ -62,12 +79,19 @@ test('renombra, desactiva y reactiva; Sin clasificar no se toca', async ({ page 
   const otro = nuevoNombre();
   await ventana.getByLabel('Nombre', { exact: true }).fill(otro);
   await ventana.getByRole('button', { name: 'Guardar' }).click();
-  await fila(ventana, otro).getByRole('button', { name: 'Desactivar' }).click();
+  // Prender o apagar va en un interruptor, no en un botón.
+  await fila(ventana, otro)
+    .getByRole('switch', { name: `Desactivar ${otro}` })
+    .click();
   await expect(fila(ventana, otro)).toContainText('Desactivada');
-  await fila(ventana, otro).getByRole('button', { name: 'Reactivar' }).click();
-  await expect(fila(ventana, otro).getByRole('button', { name: 'Desactivar' })).toBeVisible();
+  await fila(ventana, otro)
+    .getByRole('switch', { name: `Activar ${otro}` })
+    .click();
+  await expect(
+    fila(ventana, otro).getByRole('switch', { name: `Desactivar ${otro}` }),
+  ).toBeVisible();
   await expect(fila(ventana, 'Sin clasificar').getByRole('button')).toHaveCount(0);
-  await expect(fila(ventana, 'Sin clasificar')).toContainText('Para los gastos de la caja');
+  await expect(fila(ventana, 'Sin clasificar')).toContainText('Del sistema');
 });
 
 test('guarda la captura de la ventana', async ({ page }, info) => {

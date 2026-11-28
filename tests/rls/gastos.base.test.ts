@@ -6,6 +6,7 @@ import {
   borrarGastos,
   gastoDe,
   idDeCategoria,
+  sembrarCategoriaDeGasto,
   sembrarGasto,
   sembrarRecurrente,
 } from '../gastos-de-prueba';
@@ -16,6 +17,7 @@ const TABLAS = ['gastos', 'gastos_recurrentes', 'categorias_de_gasto'] as const;
 const SIN_PERMISO: RolDePrueba[] = ['invitado', 'caja', 'encargado', 'desactivado'];
 const gastos: string[] = [];
 const recurrentes: string[] = [];
+const categorias: string[] = [];
 let delLocal: { id: string };
 let deOtroLocal: { id: string };
 
@@ -26,7 +28,7 @@ beforeAll(async () => {
   recurrentes.push((await sembrarRecurrente({ primerVencimiento: '2099-01-10' })).id);
 });
 
-afterAll(() => borrarGastos({ gastos, recurrentes }));
+afterAll(() => borrarGastos({ gastos, recurrentes, categorias }));
 
 async function idsQueVe(rol: RolDePrueba, tabla: (typeof TABLAS)[number]) {
   const { data, error } = await (await clienteComo(rol)).from(tabla).select('id');
@@ -129,6 +131,36 @@ describe('RLS de gastos: escritura', () => {
       .eq('id', delLocal.id);
     expect(error?.code).toBe('42501');
   });
+
+  it.each([...SIN_PERMISO, 'adminOtroLocal' as const])(
+    '%s no marca una categoría de este local como fija; el admin sí',
+    async (rol) => {
+      const otra = await sembrarCategoriaDeGasto();
+      categorias.push(otra.id);
+      await (
+        await clienteComo(rol)
+      )
+        .from('categorias_de_gasto')
+        .update({ es_fija: true })
+        .eq('id', otra.id);
+      const leer = async () =>
+        (
+          await clienteSecretoDePruebas()
+            .from('categorias_de_gasto')
+            .select('es_fija')
+            .eq('id', otra.id)
+            .single()
+        ).data?.es_fija;
+      expect(await leer()).toBe(false);
+      await (
+        await clienteComo('admin')
+      )
+        .from('categorias_de_gasto')
+        .update({ es_fija: true })
+        .eq('id', otra.id);
+      expect(await leer()).toBe(true);
+    },
+  );
 
   it.each([...SIN_PERMISO, 'adminOtroLocal' as const])(
     '%s no cambia un gasto de este local',

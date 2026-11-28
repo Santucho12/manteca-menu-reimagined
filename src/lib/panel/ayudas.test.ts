@@ -62,6 +62,7 @@ describe('ayudas', () => {
         'No se paga',
         'vuelve a Próximos pagos',
         'Pide proveedor',
+        'Gasto fijo',
         'Sin clasificar',
         'motivo',
         'Efectivo de la caja',
