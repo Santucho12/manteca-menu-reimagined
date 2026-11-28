@@ -10,8 +10,8 @@ import {
   type MomentoLeido,
 } from './momentos';
 
-// Del lunes 1 al domingo 14 de mayo de 2017: dos de cada día.
-const PERIODO = { desde: '2017-05-01', hasta: '2017-05-14' };
+// Mayo de 2017: se vendió el lunes 1, el lunes 8 y el miércoles 3; los demás días, nada.
+const CON_VENTAS = ['2017-05-01', '2017-05-03', '2017-05-08'];
 const FILAS: MomentoLeido[] = [
   { dia_semana: 1, hora: 9, turno: 1, ventas: 1, monto_centavos: 100 },
   { dia_semana: 1, hora: 20, turno: 2, ventas: 2, monto_centavos: 301 },
@@ -27,16 +27,18 @@ describe('diaDeLaSemana', () => {
 });
 
 describe('vecesDeCadaDia', () => {
-  it('cuenta cada día de la semana del período, hasta hoy', () => {
-    expect(vecesDeCadaDia(PERIODO, '2017-06-01')).toEqual([2, 2, 2, 2, 2, 2, 2]);
-    // Hoy martes 9: hubo dos lunes y dos martes, y uno de los demás.
-    expect(vecesDeCadaDia(PERIODO, '2017-05-09')).toEqual([2, 2, 1, 1, 1, 1, 1]);
+  it('cuenta en cuántos días de cada día de la semana hubo ventas', () => {
+    expect(vecesDeCadaDia(CON_VENTAS)).toEqual([2, 0, 1, 0, 0, 0, 0]);
+  });
+
+  it('un día repetido cuenta una vez', () => {
+    expect(vecesDeCadaDia(['2017-05-01', '2017-05-01'])).toEqual([1, 0, 0, 0, 0, 0, 0]);
   });
 });
 
 describe('porDiaDeLaSemana', () => {
-  it('suma cada día y saca el promedio por día, redondeado al centavo', () => {
-    const dias = porDiaDeLaSemana(FILAS, PERIODO, '2017-06-01');
+  it('saca el promedio por día que vendió, redondeado al centavo', () => {
+    const dias = porDiaDeLaSemana(FILAS, CON_VENTAS);
     expect(dias[0]).toEqual({
       dia: 1,
       nombre: 'Lunes',
@@ -45,15 +47,24 @@ describe('porDiaDeLaSemana', () => {
       veces: 2,
       promedioCentavos: 201,
     });
-    expect(dias[1]).toMatchObject({ nombre: 'Martes', montoCentavos: 0, promedioCentavos: 0 });
-    expect(dias[2]).toMatchObject({ nombre: 'Miércoles', montoCentavos: 50, promedioCentavos: 25 });
+    // Un solo miércoles con ventas: el promedio es lo de ese día, no la mitad.
+    expect(dias[2]).toMatchObject({ nombre: 'Miércoles', montoCentavos: 50, promedioCentavos: 50 });
     expect(dias.map((d) => d.nombre).at(-1)).toBe('Domingo');
     expect(suma(dias)).toBe(TOTAL);
   });
 
-  it('un día que todavía no llegó no tiene promedio', () => {
-    const futuro = porDiaDeLaSemana([], { desde: '2017-05-01', hasta: '2017-05-02' }, '2017-05-01');
-    expect(futuro[1]).toMatchObject({ veces: 0, promedioCentavos: null });
+  it('los días sin ventas, o antes de que se cargara nada, no bajan el promedio', () => {
+    // Un año entero con solo estos tres días vendidos da lo mismo que el mes.
+    expect(porDiaDeLaSemana(FILAS, CON_VENTAS)[0]!.promedioCentavos).toBe(201);
+  });
+
+  it('un día de la semana que no vendió nunca no tiene promedio', () => {
+    expect(porDiaDeLaSemana(FILAS, CON_VENTAS)[1]).toMatchObject({
+      nombre: 'Martes',
+      montoCentavos: 0,
+      veces: 0,
+      promedioCentavos: null,
+    });
   });
 });
 

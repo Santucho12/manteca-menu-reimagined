@@ -60,8 +60,10 @@ test.describe('en la computadora', () => {
     await expect(main).toContainText('$5.000,00');
     await expect(main).toContainText('$2.500,00');
     await expect(fila(page, 'Por día', /03\/04\/2018/)).toContainText('$5.000,00');
-    // Cuatro martes en abril: $5.000 / 4.
-    await expect(fila(page, 'Por día de la semana', 'Martes')).toContainText('$1.250,00');
+    // Un solo martes de abril vendió: el promedio por día que vendió es $5.000, no $5.000 / 4.
+    const martes = fila(page, 'Por día de la semana', 'Martes');
+    await expect(martes).toContainText('$5.000,00');
+    await expect(martes).not.toContainText('$1.250,00');
     await expect(fila(page, 'Por turno', 'Mediodía')).toContainText('70 %');
     await expect(fila(page, 'Por turno', 'Noche')).toContainText('$1.500,00');
     await expect(page.getByRole('figure', { name: 'Gráfico por hora' })).toBeVisible();
