@@ -49,10 +49,11 @@ function cortados(page: Page): Promise<string[]> {
   });
 }
 
-// Cada reporte termina de dibujar su grafico despues de cargar la pagina.
+// Cada reporte termina de dibujar su grafico despues de cargar la pagina. En el celular las tablas
+// son tarjetas: se espera el titulo y el grafico, que estan en los dos tamaños.
 async function verReporte(page: Page, reporte: string) {
   await page.goto(`/admin/reportes/${reporte}?${DE_MAYO}`);
-  await expect(page.getByRole('table').first()).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(page.locator('figure svg').first()).toBeVisible();
 }
 
