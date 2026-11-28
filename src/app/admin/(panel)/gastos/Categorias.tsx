@@ -24,7 +24,7 @@ import {
   editarCategoriaDesdeElPanel,
 } from './acciones-de-configuracion';
 
-const VACIA: DatosDeCategoria = { nombre: '', pideProveedor: false };
+const VACIA: DatosDeCategoria = { nombre: '', pideProveedor: false, fija: false };
 
 type PropsDelFormulario = { id?: string; inicial?: DatosDeCategoria; alTerminar?: () => void };
 
@@ -59,6 +59,12 @@ function FormularioDeCategoria({ id, inicial = VACIA, alTerminar }: PropsDelForm
         etiqueta="Pide proveedor"
         ayuda="Al cargar un gasto de esta categoría se elige el proveedor."
         {...registro('pideProveedor')}
+      />
+      <Casilla
+        id={`fija-${sufijo}`}
+        etiqueta="Gasto fijo"
+        ayuda="Se paga todos los meses, como el alquiler: en el Balance cuenta como fijo."
+        {...registro('fija')}
       />
       <ErrorDeEnvio mensaje={guardado.mensaje} />
       <div className="flex justify-end gap-2">
@@ -101,7 +107,11 @@ function EstadoDeCategoria({ categoria }: { categoria: Categoria }) {
 function FilaDeCategoria({ categoria }: { categoria: Categoria }) {
   const [editando, setEditando] = useState(false);
   if (editando) {
-    const inicial = { nombre: categoria.nombre, pideProveedor: categoria.pide_proveedor };
+    const inicial = {
+      nombre: categoria.nombre,
+      pideProveedor: categoria.pide_proveedor,
+      fija: categoria.es_fija,
+    };
     return (
       <li className="rounded-[20px] bg-slate-50 p-4">
         <FormularioDeCategoria
@@ -123,6 +133,7 @@ function FilaDeCategoria({ categoria }: { categoria: Categoria }) {
         <p className="truncate text-[15px] font-semibold text-slate-900">{categoria.nombre}</p>
         <div className="mt-1 flex flex-wrap gap-1.5">
           {categoria.pide_proveedor ? <Chip tono="violeta">Pide proveedor</Chip> : null}
+          {categoria.es_fija ? <Chip tono="naranja">Gasto fijo</Chip> : null}
           {categoria.activo ? null : <Chip>Desactivada</Chip>}
           {categoria.de_sistema ? <Chip>Del sistema</Chip> : null}
         </div>

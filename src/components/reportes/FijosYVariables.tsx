@@ -22,7 +22,7 @@ export function FijosYVariables({ datos, gastos }: { datos: Datos; gastos: strin
   return (
     <BloqueDeReporte
       titulo="Fijos y variables"
-      nota="Fijo es lo que pagó un gasto fijo del período; todo lo demás es variable."
+      nota="Fijo es lo que pagó un gasto fijo y todo lo de una categoría marcada como Gasto fijo (en Gastos, Categorías); lo demás es variable."
       icono={Repeat}
       tono="azul"
       accion={

@@ -224,6 +224,7 @@ export async function cambiarEstadoDeRecurrente(cliente: Cliente, id: string, ac
 const categoriaParaLaBase = (datos: DatosDeCategoria) => ({
   nombre: datos.nombre.trim(),
   pide_proveedor: datos.pideProveedor,
+  es_fija: datos.fija,
 });
 
 export async function crearCategoria(cliente: Cliente, datos: DatosDeCategoria) {

@@ -266,6 +266,7 @@ export type Database = {
         Row: {
           activo: boolean
           de_sistema: boolean
+          es_fija: boolean
           es_mercaderia: boolean
           fecha_actualizacion: string
           fecha_creacion: string
@@ -277,6 +278,7 @@ export type Database = {
         Insert: {
           activo?: boolean
           de_sistema?: boolean
+          es_fija?: boolean
           es_mercaderia?: boolean
           fecha_actualizacion?: string
           fecha_creacion?: string
@@ -288,6 +290,7 @@ export type Database = {
         Update: {
           activo?: boolean
           de_sistema?: boolean
+          es_fija?: boolean
           es_mercaderia?: boolean
           fecha_actualizacion?: string
           fecha_creacion?: string
@@ -714,6 +717,65 @@ export type Database = {
             columns: ["marcado_por"]
             isOneToOne: false
             referencedRelation: "perfiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      formas_apagadas: {
+        Row: {
+          activo: boolean
+          fecha_actualizacion: string
+          fecha_creacion: string
+          id: string
+          local_id: string
+          presentacion_id: string
+          producto_id: string
+        }
+        Insert: {
+          activo?: boolean
+          fecha_actualizacion?: string
+          fecha_creacion?: string
+          id?: string
+          local_id: string
+          presentacion_id: string
+          producto_id: string
+        }
+        Update: {
+          activo?: boolean
+          fecha_actualizacion?: string
+          fecha_creacion?: string
+          id?: string
+          local_id?: string
+          presentacion_id?: string
+          producto_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "formas_apagadas_local_id_fkey"
+            columns: ["local_id"]
+            isOneToOne: false
+            referencedRelation: "locales"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "formas_apagadas_presentacion_id_fkey"
+            columns: ["presentacion_id"]
+            isOneToOne: false
+            referencedRelation: "presentaciones"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "formas_apagadas_producto_id_fkey"
+            columns: ["producto_id"]
+            isOneToOne: false
+            referencedRelation: "menu_publico"
+            referencedColumns: ["producto_id"]
+          },
+          {
+            foreignKeyName: "formas_apagadas_producto_id_fkey"
+            columns: ["producto_id"]
+            isOneToOne: false
+            referencedRelation: "productos"
             referencedColumns: ["id"]
           },
         ]
@@ -1168,6 +1230,7 @@ export type Database = {
       insumos: {
         Row: {
           activo: boolean
+          busqueda: string | null
           fecha_actualizacion: string
           fecha_creacion: string
           id: string
@@ -1178,6 +1241,7 @@ export type Database = {
         }
         Insert: {
           activo?: boolean
+          busqueda?: string | null
           fecha_actualizacion?: string
           fecha_creacion?: string
           id?: string
@@ -1188,6 +1252,7 @@ export type Database = {
         }
         Update: {
           activo?: boolean
+          busqueda?: string | null
           fecha_actualizacion?: string
           fecha_creacion?: string
           id?: string
@@ -1351,6 +1416,7 @@ export type Database = {
       perfiles: {
         Row: {
           activo: boolean
+          busqueda: string | null
           debe_cambiar_contrasena: boolean
           email: string
           fecha_actualizacion: string
@@ -1363,6 +1429,7 @@ export type Database = {
         }
         Insert: {
           activo?: boolean
+          busqueda?: string | null
           debe_cambiar_contrasena?: boolean
           email: string
           fecha_actualizacion?: string
@@ -1375,6 +1442,7 @@ export type Database = {
         }
         Update: {
           activo?: boolean
+          busqueda?: string | null
           debe_cambiar_contrasena?: boolean
           email?: string
           fecha_actualizacion?: string
@@ -1636,6 +1704,7 @@ export type Database = {
       proveedores: {
         Row: {
           activo: boolean
+          busqueda: string | null
           fecha_actualizacion: string
           fecha_creacion: string
           id: string
@@ -1648,6 +1717,7 @@ export type Database = {
         }
         Insert: {
           activo?: boolean
+          busqueda?: string | null
           fecha_actualizacion?: string
           fecha_creacion?: string
           id?: string
@@ -1660,6 +1730,7 @@ export type Database = {
         }
         Update: {
           activo?: boolean
+          busqueda?: string | null
           fecha_actualizacion?: string
           fecha_creacion?: string
           id?: string
@@ -2522,9 +2593,14 @@ export type Database = {
         }
         Returns: boolean
       }
+      forma_apagada: {
+        Args: { el_producto: string; la_presentacion: string }
+        Returns: boolean
+      }
       ganancia_por_producto: {
         Args: { desde: string; hasta: string }
         Returns: {
+          categoria_id: string
           costo_centavos: number
           ganancia_centavos: number
           producto: string
@@ -2586,6 +2662,10 @@ export type Database = {
       menu_escribir_categoria: {
         Args: { datos: Json; el_local: string }
         Returns: string
+      }
+      menu_escribir_formas_apagadas: {
+        Args: { el_local: string; el_producto: string; lista: Json }
+        Returns: undefined
       }
       menu_escribir_precios_del_producto: {
         Args: { el_local: string; el_producto: string; lista: Json }
@@ -2653,6 +2733,7 @@ export type Database = {
         Args: never
         Returns: {
           categoria: string
+          compra_id: string
           descripcion: string
           frecuencia: Database["public"]["Enums"]["frecuencia_de_gasto"]
           id: string
@@ -2738,6 +2819,7 @@ export type Database = {
         Args: { desde: string; hasta: string }
         Returns: {
           categoria: string
+          categoria_con_surtidas: boolean
           producto: string
           producto_id: string
         }[]

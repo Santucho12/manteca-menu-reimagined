@@ -31,6 +31,10 @@ en su cierre, y eso llega acá como un gasto, con la categoría que eligió (ped
 Arrancan siete: Mercadería, Alquiler, Servicios, Sueldos, Impuestos, Mantenimiento y Otros.
 El admin puede sumar, renombrar y desactivar categorías.
 
+Una categoría se puede marcar como **Gasto fijo** (alquiler, sueldos): en Reportes, Balance, todo
+lo de esa categoría cuenta como gasto fijo, aunque se cargue suelto. Ninguna arranca marcada
+(pedido 129, 2026-11-28).
+
 Mercadería es la compra de insumos y de productos de reventa. En esta fase se carga como
 gasto (`docs/producto.md`).
 

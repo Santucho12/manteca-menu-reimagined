@@ -183,6 +183,7 @@ export const AYUDAS_DE_LA_BASE: Partial<Record<ClaveDeAyuda, Ayuda>> = {
         titulo: 'Categorías',
         puntos: [
           'El botón Categorías abre la lista: sumá, renombrá, desactivá o reactivá. Pide proveedor hace que esa categoría pida elegir uno.',
+          'Gasto fijo marca una categoría que se paga todos los meses, como el alquiler o los sueldos: en Reportes, Balance, todo lo de esa categoría cuenta como fijo, aunque se cargue suelto.',
           'Sin clasificar la usa el sistema para los gastos de la caja que llegan sin categoría: no se elige a mano ni se desactiva.',
         ],
       },
