@@ -100,7 +100,7 @@ de esta lista: las sumó Santiago (pedidos 97 y 129).
 |---|---|
 | Qué reportes | Seis apartados: Ventas, Cobros, Productos, Gastos, Caja y equipo, y Balance (Santiago, 2026-11-27, pedido 129) |
 | Comparación | No hay: se mira un período y después otro (Santiago, 2026-11-27, pedido 127) |
-| Día de la semana | Con el promedio por día, no solo el total |
+| Día de la semana | Con el promedio por día que vendió, no solo el total: se divide por los días de ese tipo con ventas, no por todos los del período (2026-11-28) |
 | Por persona | Ventas por quien las cobró; anuladas, las suyas que se anularon; editadas, las que corrigió |
 | Fijos | Lo que pagó un gasto fijo (su recurrente o el de lo por pagar que pagó); lo demás es variable |
 | Exportar | No |

@@ -53,11 +53,14 @@ entero (`abrir=<bloque>` en la dirección, sin perder el período).
 ### Ventas
 
 - **Cifras:** ventas, cantidad y ticket promedio, como hoy (`reporte_ventas_por_dia`).
-- **Por día de la semana** (lunes a domingo): de cada día, lo vendido en total, cuántas veces
-  hubo ese día en el período hasta hoy y el **promedio por día** = total / esas veces, redondeado
-  al centavo. Va el promedio porque un mes puede tener cinco sábados y cuatro martes: el total
-  solo engaña. Caso: del lunes 2017-05-01 al domingo 2017-05-14, con $100 el lunes 1 y $300 el
-  lunes 8 → lunes: total $400, 2 lunes, promedio $200; martes sin ventas: $0, 2 martes, $0.
+- **Por día de la semana** (lunes a domingo): de cada día, lo vendido en total, en cuántos de esos
+  días hubo ventas y el **promedio por día que vendió** = total / esos días, redondeado al centavo.
+  Va el promedio porque un mes puede tener cinco sábados y cuatro martes: el total solo engaña. Se
+  divide por los días con ventas y no por todos los del período: los que el local no abrió, o los
+  de antes de que se cargara nada, lo hundían (en la revisión del 2026-11-28, el local Manteca con
+  Año tenía ventas en 5 días y el promedio salía casi 50 veces más chico). Caso: con $100 el lunes
+  1 y $300 el lunes 8 → lunes: total $400, 2 lunes con ventas, promedio $200; martes sin ventas:
+  sin promedio.
 - **Por hora** (de 0 a 23, en Argentina, por `cerrada_en`): ventas y monto de cada hora con
   algo. Una venta cargada con otra fecha que la de su cobro (una venta a mano de un día
   anterior) no tiene hora: no entra acá y se dice cuántas son. Entra igual en día de la semana y
