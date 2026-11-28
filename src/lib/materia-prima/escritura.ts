@@ -15,6 +15,8 @@ export const MENSAJES_DE_MATERIA_PRIMA = {
   formaNoDisponible: 'Esa forma de compra ya no está disponible. Recargá la página.',
   ajeno: 'Ese insumo o ese proveedor ya no está disponible. Recargá la página.',
   insumoApagado: 'Reactivá primero el insumo.',
+  // Las compras se leen con este contenido: cambiarlo cambiaría lo que costaron (pedido 147).
+  contenidoConCompras: 'Esa forma ya tiene compras: para otro tamaño, agregá una forma nueva.',
   generico: 'No pudimos guardarlo. Revisá los datos e intentá de nuevo.',
 } as const;
 
@@ -24,6 +26,7 @@ const POR_CODIGO: Record<string, string> = {
   '42501': MENSAJES_DE_MATERIA_PRIMA.sinPermiso,
   PI301: MENSAJES_DE_MATERIA_PRIMA.ajeno,
   PI302: MENSAJES_DE_MATERIA_PRIMA.insumoApagado,
+  PI306: MENSAJES_DE_MATERIA_PRIMA.contenidoConCompras,
 };
 
 function mensajeDe(error: { code?: string | null }): string {

@@ -141,6 +141,7 @@ export const CAMPOS: Record<string, string> = {
   anulado_por: 'Anulado por',
   clave: 'Clave de carga',
   costo_unitario_centavos: 'Costo por unidad',
+  rinde_en_gramos: 'Rinde en gramos',
   descuento_centavos: 'Descuento',
   descuento_porcentaje: 'Descuento (%)',
   descuento_tipo: 'Tipo de descuento',

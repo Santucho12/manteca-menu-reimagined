@@ -22,7 +22,8 @@ export const AYUDAS_DE_COMPRAS: Partial<Record<ClaveDeAyuda, Ayuda>> = {
         puntos: [
           'Lleva los insumos con su cantidad, cuánto rinde y el desperdicio, de 0 a 50 %, que se suma al costo. Con Buscar insumo encontrás uno por su nombre y con Agregar insumo sumás un renglón.',
           'Al costado se ve lo que cuesta y deja hoy cada presentación: cambia al guardar la receta.',
-          'Si la categoría se vende por peso, la receta rinde en gramos: el cuarto cuesta 250 gramos de la receta.',
+          'Si la categoría se vende por peso, la receta rinde en gramos: el cuarto cuesta 250 gramos de la receta. Al guardarla, la receta recuerda si rinde en gramos o en unidades: si después el producto suma una forma de la otra medida, esa forma pide su receta propia.',
+          'Editar una venta conserva el costo que guardó cada producto que sigue en la misma forma: solo lo que se suma o cambia de forma toma el costo de hoy.',
           'Lo que cuesta cada insumo sale de Materia prima.',
           'Una presentación que no es un múltiplo, como un café grande, puede tener su receta propia: en Por presentación tocala y guardá su receta. Con Usar la del producto vuelve a usar la general.',
         ],
@@ -79,7 +80,7 @@ export const AYUDAS_DE_COMPRAS: Partial<Record<ClaveDeAyuda, Ayuda>> = {
       {
         titulo: 'Cómo se compra',
         puntos: [
-          'Cada forma de compra es cómo llega: la bolsa de 25 kg, el maple de 30. Cuánto trae va en la unidad del insumo (25.000 gramos), y abajo te dice Son 25 kg.',
+          'Cada forma de compra es cómo llega: la bolsa de 25 kg, el maple de 30. Cuánto trae va en la unidad del insumo (25.000 gramos), y abajo te dice Son 25 kg. Si la forma ya tiene compras, Cuánto trae no se cambia, porque cambiaría lo que costó lo ya comprado: para otro tamaño, agregá una forma nueva.',
           'Si cargás una casi igual a otra que ya tiene, el sistema te avisa.',
           'Quién la vende y a cuánto no se carga acá: se suma en la ficha de cada proveedor, en Qué le comprás. Una forma sin nadie dice Ningún proveedor: sumalo desde Proveedores.',
           'En la ficha, cada forma muestra a cada proveedor con su precio: De la compra del 12/11, en verde, o Precio de referencia, en gris.',

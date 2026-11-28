@@ -1820,6 +1820,7 @@ export type Database = {
           presentacion_id: string | null
           producto_id: string
           rinde: number
+          rinde_en_gramos: boolean | null
         }
         Insert: {
           activo?: boolean
@@ -1831,6 +1832,7 @@ export type Database = {
           presentacion_id?: string | null
           producto_id: string
           rinde?: number
+          rinde_en_gramos?: boolean | null
         }
         Update: {
           activo?: boolean
@@ -1842,6 +1844,7 @@ export type Database = {
           presentacion_id?: string | null
           producto_id?: string
           rinde?: number
+          rinde_en_gramos?: boolean | null
         }
         Relationships: [
           {
@@ -2752,6 +2755,10 @@ export type Database = {
         Returns: undefined
       }
       recetas_guardar: { Args: { datos: Json }; Returns: string }
+      recetas_rinde_en_gramos: {
+        Args: { el_producto: string }
+        Returns: boolean
+      }
       recetas_usar_la_del_producto: {
         Args: { el_producto: string; la_presentacion: string }
         Returns: undefined
@@ -2923,6 +2930,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      ventas_costos_anteriores: { Args: { la_venta: string }; Returns: Json }
       ventas_cuenta_del_mostrador: {
         Args: { datos: Json; el_local: string }
         Returns: {
