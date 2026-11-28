@@ -24,7 +24,7 @@ const UN_ID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/;
 
 for (const [reporte, lista] of [
   ['productos', 'Por producto'],
-  ['tipos', 'Por tipo de venta'],
+  ['cobros', 'Por tipo de venta'],
 ] as const) {
   test(`#12 · en el celular, ${reporte} muestra el nombre y no el id`, async ({
     page,

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   diaDeLaSemana,
+  notaDeLaHora,
   porDiaDeLaSemana,
   porHora,
   porTurnoDeVentas,
@@ -65,6 +66,18 @@ describe('porHora y sinHora', () => {
     ]);
     expect(sinHora(FILAS)).toEqual({ ventas: 1, montoCentavos: 50 });
     expect(suma(horas) + sinHora(FILAS).montoCentavos).toBe(TOTAL);
+  });
+});
+
+describe('notaDeLaHora', () => {
+  it('dice cuántas ventas no tienen hora, en singular o en plural', () => {
+    expect(notaDeLaHora({ ventas: 0 })).toBe('A qué hora se cobró cada venta.');
+    expect(notaDeLaHora({ ventas: 1 })).toBe(
+      '1 venta cargada otro día que el de su cobro no tiene hora y no está acá.',
+    );
+    expect(notaDeLaHora({ ventas: 3 })).toBe(
+      '3 ventas cargadas otro día que el de su cobro no tienen hora y no están acá.',
+    );
   });
 });
 

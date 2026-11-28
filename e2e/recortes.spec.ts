@@ -14,7 +14,7 @@ import {
 test.use({ storageState: SESIONES.admin });
 
 const DE_MAYO = `desde=${MAYO_2015.desde}&hasta=${MAYO_2015.hasta}`;
-const REPORTES = ['ventas', 'productos', 'categorias', 'gastos', 'gastos-por-periodo', 'caja'];
+const REPORTES = ['ventas', 'cobros', 'productos', 'gastos', 'caja'];
 
 /**
  * Lo que la pantalla no deja leer entero: un texto con puntos suspensivos o tapado por lo que lo
@@ -181,7 +181,7 @@ test.describe('en la computadora', () => {
       const conCierre = page
         .getByRole('table', { name: 'Cierres por día' })
         .getByRole('row')
-        .filter({ hasText: /Sobran|Faltan|Sin diferencia/ });
+        .filter({ hasText: /sobran|faltan|Cierra/ });
       await expect(conCierre).toHaveCount(11);
       await expect(page.locator('figure .recharts-bar-rectangle')).toHaveCount(11);
     } finally {

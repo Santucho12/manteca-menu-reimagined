@@ -20,6 +20,7 @@ test.afterAll(async () => {
 
 test('el reporte muestra lo vendido de un producto con su costo y su ganancia', async ({
   page,
+  isMobile,
 }) => {
   const { categoria, producto } = await siembra.menu();
   const secreto = clienteSecretoDePruebas();
@@ -48,14 +49,13 @@ test('el reporte muestra lo vendido de un producto con su costo y su ganancia', 
     subtotal_centavos: 200_000,
     costo_unitario_centavos: 35_000,
   });
+  // Ganancia por producto vive ahora en Productos, en la misma tabla que las ventas (pedido 129).
   await page.goto(`/admin/reportes/ganancia?desde=${fecha}&hasta=${fecha}`);
-  await expect(
-    page.getByRole('heading', { level: 1, name: 'Ganancia por producto' }),
-  ).toBeVisible();
-  const fila = page
-    .getByRole('list', { name: 'Ganancia por producto' })
-    .getByRole('listitem')
-    .filter({ hasText: producto.nombre });
+  await expect(page.getByRole('heading', { level: 1, name: 'Productos' })).toBeVisible();
+  const tabla = isMobile
+    ? page.getByRole('list', { name: 'Por producto' }).getByRole('listitem')
+    : page.getByRole('table', { name: 'Por producto' }).getByRole('row');
+  const fila = tabla.filter({ hasText: producto.nombre });
   await expect(fila).toContainText('$1.300,00');
-  await expect(fila).toContainText('65 %');
+  if (!isMobile) await expect(fila).toContainText('65 %');
 });

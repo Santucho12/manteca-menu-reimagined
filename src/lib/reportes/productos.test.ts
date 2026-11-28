@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GananciaLeida } from './ganancia';
-import { categoriasConGanancia, productosConGanancia } from './productos';
+import { categoriasConGanancia, productosConGanancia, totalesDeProductos } from './productos';
 import type { RenglonDeProducto, VentaDeCategoria } from './ventas';
 
 const RENGLONES: RenglonDeProducto[] = [
@@ -102,6 +102,17 @@ describe('productosConGanancia', () => {
   it('un producto vendido sin fila de ganancia queda sin costo', () => {
     const [fila] = productosConGanancia(RENGLONES.slice(0, 1), []);
     expect(fila).toMatchObject({ ventasCentavos: 100000, costoCentavos: 0, porcentaje: null });
+  });
+});
+
+describe('totalesDeProductos', () => {
+  it('suma ventas, costo, ganancia y lo que no tiene costo', () => {
+    expect(totalesDeProductos(productosConGanancia(RENGLONES, GANANCIA))).toEqual({
+      ventasCentavos: 500000,
+      costoCentavos: 100000,
+      gananciaCentavos: 200000,
+      sinCosto: 3,
+    });
   });
 });
 

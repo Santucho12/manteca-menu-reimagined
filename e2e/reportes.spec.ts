@@ -109,8 +109,13 @@ test.describe('en la computadora', () => {
     const a = fila(page, 'Por producto', nombreDe(siembra.a));
     await expect(a).toContainText('$4.125,00');
     await expect(a).toContainText('3 ×');
+    // El menú de la base tiene más de diez sin ventas en 2018: se abre el bloque entero.
+    await page.goto(`/admin/reportes/productos?${DE_ABRIL}&abrir=sin-ventas`);
     await expect(page.getByRole('region', { name: 'Lo que no se vendió' })).toContainText(
       siembra.sinVender.nombre,
+    );
+    await expect(page.getByRole('region', { name: 'Lo que no se vendió' })).not.toContainText(
+      nombreDe(siembra.a),
     );
     await page.getByRole('link', { name: 'Por categoría' }).click();
     await expect(page).toHaveURL(/vista=categorias/);
@@ -225,8 +230,22 @@ test('guarda capturas de los seis apartados', async ({ page }, info) => {
   for (const ruta of ['ventas', 'cobros', 'productos', 'gastos', 'caja', 'resultado']) {
     await abrir(page, ruta);
     await page.evaluate(() => document.fonts.ready);
-    // El gráfico se dibuja recién después de cargar la página: la captura espera a que esté.
-    await expect(page.locator('figure svg').first()).toBeVisible();
+    // El gráfico se dibuja recién después de cargar la página: la captura espera a que esté. El
+    // Balance de un solo mes no tiene gráfico: espera a fijos y variables.
+    const listo =
+      ruta === 'resultado'
+        ? page.getByRole('region', { name: 'Fijos y variables' })
+        : page.locator('figure svg').first();
+    await expect(listo).toBeVisible();
+    // La entrada de la pantalla se anima: la captura espera a que termine (sin las que no terminan).
+    await page.evaluate(() =>
+      Promise.all(
+        document
+          .getAnimations()
+          .filter((a) => a.effect?.getTiming().iterations !== Infinity)
+          .map((a) => a.finished),
+      ),
+    );
     await page.screenshot({
       path: `e2e/capturas/reportes-${ruta}-${info.project.name}.png`,
       fullPage: true,
