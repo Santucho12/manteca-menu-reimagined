@@ -7,31 +7,37 @@ con Santiago el 2026-10-06. La parte técnica se escribe al construirlo.
 
 ## Para qué
 
-Investigar: entender por qué un mes fue mejor o peor, en qué se fue la plata y dónde no
-cierra la caja. Inicio muestra cómo viene el mes; acá se busca el porqué.
+Investigar: entender cómo se vende, por qué un mes fue mejor o peor, en qué se fue la plata,
+dónde no cierra la caja y quién hizo qué. Inicio muestra cómo viene el mes; acá se busca el
+porqué.
 
 ## Quién lo usa
 
 Solo Admin.
 
-## Qué reportes hay
+## Los seis apartados (pedido 129)
 
-| Reporte | Qué muestra |
-|---|---|
-| Ventas por período | Ventas de cada día, con cantidad de ventas y ticket promedio |
-| Ventas por producto | Cantidad y monto de cada producto |
-| Ventas por categoría | Cantidad y monto de cada categoría |
-| Ventas por tipo de venta | Cantidad, monto y parte del total de cada tipo: Local (el mostrador) y los que se cargan a mano (pedido 90) |
-| Gastos por categoría | Monto de cada categoría |
-| Gastos por período | Gastos de cada día o de cada mes |
-| Caja | Diferencia de cada cierre, por día y por empleado |
-| Resultado del mes | Ventas, menos gastos abiertos por categoría, igual resultado |
+Santiago, 2026-11-27: en lugar de quince reportes sueltos, seis apartados, cada uno una pantalla
+con el período arriba y sus bloques debajo. Diseño y cálculos en
+`docs/superpowers/specs/2026-11-27-reportes-en-seis-apartados-design.md`.
 
-## Cómo funciona cada reporte
+| Apartado | Ruta | Qué tiene |
+|---|---|---|
+| Ventas | `/admin/reportes/ventas` | Ventas, cantidad y ticket; día a día o mes a mes; por día de la semana (total y promedio por día); por hora; por turno |
+| Cobros | `/admin/reportes/cobros` | Por medio de pago y por tipo de venta (pedido 90), con la parte del total |
+| Productos | `/admin/reportes/productos` | Ventas, costo, ganancia y lo que deja, por producto o por categoría (`vista=categorias`); lo que no se vendió |
+| Gastos | `/admin/reportes/gastos` | Gastos y cantidad; día a día o mes a mes; por categoría; por proveedor |
+| Caja y equipo | `/admin/reportes/caja` | Cierres con diferencia, faltó, sobró, retiros, ingresos y gastos de la caja; dónde no cierra (por medio); cierres por día; por turno; por persona; lo que se dejó de cobrar |
+| Balance | `/admin/reportes/resultado` | Balance, ventas y gastos; mes a mes; fijos y variables, con lo que hay que vender para cubrir los fijos |
 
-- Un filtro de fechas, con atajos: este mes, el mes pasado, los últimos 7 días.
-- Una tabla, un gráfico simple y el total.
-- Sin fechas elegidas, el reporte va del 1 del mes a hoy.
+Los reportes que se juntaron llevan a su apartado con el mismo período: `ganancia` y
+`categorias` a Productos, `tipos` a Cobros y `gastos-por-periodo` a Gastos.
+
+## Cómo funciona cada apartado
+
+- Sin fechas elegidas, va del 1 del mes a hoy.
+- La tabla principal de cada apartado se pagina; las de los otros bloques muestran las 10
+  primeras y «Ver todos (N)» abre ese bloque entero (`abrir=<bloque>`).
 - El período se elige con Hoy, Semana, Mes, 3 meses (desde el 1 de hace dos meses), Año (desde
   el 1 de enero) o Personalizado. Reportes no compara contra otro período: para comparar, se mira
   uno y después otro (Santiago, 2026-11-27, pedido 127). Donde abajo se hable de comparación,
@@ -64,23 +70,39 @@ ventas, como hacían mientras entraban por el Excel de Fudo (pedido 84).
 - Un producto desactivado con ventas en el período: aparece igual.
 - Un gasto cargado hoy con fecha de un mes anterior: cambia el resultado de ese mes.
 - En el reporte de caja, un día sin cierre aparece marcado, y uno marcado como que no abrió
-  dice "No abrió" (pedido 85). La diferencia de cada cierre se
-  dice como en Caja: "Faltan" o "Sobran" y el monto (pedido 66; sin ventas, lo esperado es $0).
+  dice "No abrió" (pedido 85). La diferencia de cada cierre se dice medio por medio, como en
+  Caja: "Efectivo: faltan $5.000,00", o "Cierra" si ningún medio pasa la tolerancia.
+- Un cierre con un faltante en un medio y un sobrante igual en otro tiene diferencia: no se
+  compensan (pedido 85). Hasta el pedido 129 el reporte los sumaba y lo mostraba en verde.
+- Una venta cargada con otra fecha que la de su cobro no tiene hora: no entra en el gráfico por
+  hora, y el bloque dice cuántas son. Entra en el día de la semana y en el turno.
+- Una venta pagada con dos medios suma a cada medio lo suyo y cuenta como venta en los dos.
+- Un producto vendido solo como factura surtida no tiene producto: aparece en Lo que no se
+  vendió, y el bloque lo avisa.
+- Lo que hay que vender para cubrir los fijos no se calcula sin ventas o sin fijos pagados, y si
+  los variables llegan a las ventas dice que vender más no alcanza.
 
 ## Fuera de alcance
 
 - Exportar o descargar un reporte.
-- Ventas por hora, por día de la semana y por medio de pago.
-- Costo, ganancia y rentabilidad por producto.
+- Comparar con otro período (pedido 127).
+- Insumos contra precios del menú: las compras con detalle existen desde el pedido 118 y todavía
+  hay poca historia.
 - Mermas, stock y producción.
 - Reportes armados a medida por el usuario.
+
+Las ventas por hora, por día de la semana y por medio de pago, y la ganancia por producto, salieron
+de esta lista: las sumó Santiago (pedidos 97 y 129).
 
 ## Decisiones tomadas
 
 | Tema | Decisión |
 |---|---|
-| Qué reportes | Los de la propuesta, más Resultado del mes |
-| Comparación | Del día 1: contra los mismos días del mes anterior (decidido por Santiago el 2026-10-12). Otro período: contra el anterior del mismo largo. O uno elegido a mano |
+| Qué reportes | Seis apartados: Ventas, Cobros, Productos, Gastos, Caja y equipo, y Balance (Santiago, 2026-11-27, pedido 129) |
+| Comparación | No hay: se mira un período y después otro (Santiago, 2026-11-27, pedido 127) |
+| Día de la semana | Con el promedio por día, no solo el total |
+| Por persona | Ventas por quien las cobró; anuladas, las suyas que se anularon; editadas, las que corrigió |
+| Fijos | Lo que pagó un gasto fijo (su recurrente o el de lo por pagar que pagó); lo demás es variable |
 | Exportar | No |
 
 ## Parte técnica
@@ -138,3 +160,25 @@ productos.
   invitado, caja, encargado, desactivado y visitante) y `tests/servicios/reportes.base.test.ts`.
 - En vivo: `e2e/reportes.spec.ts`, con datos de abril de 2018 que siembra
   `e2e/reportes-de-prueba.ts`.
+
+### Los seis apartados (pedido 129)
+
+Migración `20261127120000_reportes_en_seis_apartados` (reversa en `supabase/reversas/`), solo
+funciones nuevas, todas `security invoker` con `reportes_exigir_admin()` y el local del usuario:
+
+| Función | Devuelve |
+|---|---|
+| `reporte_ventas_por_momento` | Día de la semana (1 lunes), hora en Argentina (nula si se cobró otro día que el suyo), turno, ventas y monto |
+| `reporte_ventas_por_medio` | Cada medio de los pagos y `sin_medio` (lo que los pagos no cubren), con ventas y monto: suma el total de Ventas |
+| `reporte_ventas_por_persona` | Por quien cobró: ventas, monto, descuentos, anuladas y monto anulado; editadas, por quien editó |
+| `reporte_lo_que_no_se_cobro` | Una fila por venta con descuento, precio bajado contra el menú de hoy, anulada o editada, con quién y el motivo |
+| `reporte_gastos_por_proveedor` | Gastos sin anular por proveedor; sin proveedor, al final |
+| `reporte_gastos_fijos` | Lo pagado por gastos fijos y lo demás, en una fila |
+| `reporte_productos_sin_ventas` | Productos de la carta con precio sin ventas cerradas en el período |
+
+Código: `src/lib/reportes/` suma `momentos`, `medios`, `personas`, `noCobrado`, `proveedores`,
+`fijos`, `productos` (ventas con ganancia) y `bloques` («Ver todos» y las rutas viejas); `caja`
+calcula cada cierre con `resultadoDeFila`, medio por medio. Pruebas: los puros de cada uno,
+`tests/reglas/reportes-apartados.base.test.ts` (mayo de 2017) y
+`tests/reglas/reportes-gastos-apartados.base.test.ts` (septiembre de 2017), con cada número
+escrito a mano, y el e2e rehecho.
