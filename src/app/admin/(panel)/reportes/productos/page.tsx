@@ -12,14 +12,19 @@ import {
   gananciaPorProducto,
   productosSinVentas,
   ventasPorCategoria,
+  ventasPorDia,
   ventasPorProducto,
 } from '@/lib/reportes/consultas';
 import { periodosDelReporte, type ParametrosDeReporte } from '@/lib/reportes/periodos';
 import {
+  avisoSinDetalle,
   categoriasConGanancia,
+  notaDeLaGanancia,
   productosConGanancia,
   totalesDeProductos,
+  ventasSinDetalle,
 } from '@/lib/reportes/productos';
+import { totalesDeVentas } from '@/lib/reportes/ventas';
 import type { Cliente } from '@/lib/supabase/cliente';
 import { unValor } from '@/lib/usuarios/presentacion';
 
@@ -35,7 +40,30 @@ const leer = (c: Cliente, p: Periodos['actual']) =>
     gananciaPorProducto(c, p),
     ventasPorCategoria(c, p),
     productosSinVentas(c, p),
+    ventasPorDia(c, p),
   ]);
+
+/** Lo vendido sin costo y lo vendido sin el detalle de sus productos, cada uno con su aviso. */
+function Avisos({ sinCosto, sinDetalle }: { sinCosto: number; sinDetalle: number | null }) {
+  return (
+    <>
+      {sinCosto > 0 ? (
+        <Aviso tono="naranja" icono={CircleAlert}>
+          {sinCosto === 1
+            ? '1 producto vendido sin costo: se vendió'
+            : `${sinCosto} productos vendidos sin costo: se vendieron`}{' '}
+          cuando no tenía receta o un insumo no tenía precio. No cuentan en el costo ni en la
+          ganancia.
+        </Aviso>
+      ) : null}
+      {sinDetalle ? (
+        <Aviso tono="naranja" icono={CircleAlert}>
+          {avisoSinDetalle(sinDetalle)}
+        </Aviso>
+      ) : null}
+    </>
+  );
+}
 
 function Cifras({ totales }: { totales: Totales }) {
   return (
@@ -57,7 +85,7 @@ function Cifras({ totales }: { totales: Totales }) {
       <Cifra
         etiqueta="Ganancia"
         valor={formatearPesos(totales.gananciaCentavos)}
-        nota="Ventas menos lo que costó hacerlas"
+        nota={notaDeLaGanancia(totales)}
         icono={Coins}
         tono="azul"
       />
@@ -76,24 +104,19 @@ export default async function ReporteDeProductos({
   const categorias = unValor(parametros.vista) === 'categorias';
   const extra = categorias ? { vista: 'categorias' } : undefined;
   const { datos } = await exigirPaginaYLeer('admin', (c) => leer(c, periodos.actual));
-  const [renglones, ganancia, deCategorias, sinVentas] = datos;
+  const [renglones, ganancia, deCategorias, sinVentas, dias] = datos;
   const productos = productosConGanancia(renglones, ganancia);
   const totales = totalesDeProductos(productos);
+  const sinDetalle = ventasSinDetalle(totalesDeVentas(dias).montoCentavos, totales.ventasCentavos);
   return (
     <EscenaDeReporte titulo="Productos" icono={BarChart3} ruta={RUTA} periodos={periodos} hoy={hoy}>
       {productos.length === 0 ? (
-        <SinDatos>No hay ventas en este período.</SinDatos>
+        <SinDatos>
+          {sinDetalle ? avisoSinDetalle(sinDetalle) : 'No hay ventas en este período.'}
+        </SinDatos>
       ) : (
         <div className="space-y-4">
-          {totales.sinCosto > 0 ? (
-            <Aviso tono="naranja" icono={CircleAlert}>
-              {totales.sinCosto === 1
-                ? '1 producto vendido sin costo: se vendió'
-                : `${totales.sinCosto} productos vendidos sin costo: se vendieron`}{' '}
-              cuando no tenía receta o un insumo no tenía precio. No cuentan en el costo ni en la
-              ganancia.
-            </Aviso>
-          ) : null}
+          <Avisos sinCosto={totales.sinCosto} sinDetalle={sinDetalle} />
           <Grilla>
             <Cifras totales={totales} />
             <VistaDeProductos

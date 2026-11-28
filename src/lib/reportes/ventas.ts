@@ -57,20 +57,33 @@ const porMonto = <T extends { montoCentavos: number }>(a: T, b: T) =>
   b.montoCentavos - a.montoCentavos;
 const alFinal = (p: ProductoDelReporte) => Number(p.clave === SIN_VINCULAR);
 
-function detalleDe(r: RenglonDeProducto): Detalle {
+const PREFIJO_DE_SURTIDAS = 'surtidas-';
+
+/**
+ * La fila de un renglón: su producto; las facturas surtidas, que no tienen producto, una fila por
+ * categoría; y lo que no tiene ni una cosa ni la otra (viejo de Fudo), «Sin vincular».
+ */
+export const claveDeProducto = (productoId: string | null, categoriaId: string | null) =>
+  productoId ?? (categoriaId ? `${PREFIJO_DE_SURTIDAS}${categoriaId}` : SIN_VINCULAR);
+
+/** Si la fila es un producto de la carta, y no las surtidas de una categoría ni lo sin vincular. */
+export const esProducto = (clave: string) =>
+  clave !== SIN_VINCULAR && !clave.startsWith(PREFIJO_DE_SURTIDAS);
+
+function detalleDe(r: RenglonDeProducto, clave: string): Detalle {
   // Lo no vinculado no tiene presentacion: el detalle es el nombre que trajo Fudo.
-  const nombre = r.producto_id ? r.presentacion : r.producto;
+  const nombre = clave === SIN_VINCULAR ? r.producto : r.presentacion;
   return { nombre, cantidad: r.cantidad, montoCentavos: r.monto_centavos };
 }
 
 function sumarRenglon(productos: Map<string, ProductoDelReporte>, r: RenglonDeProducto) {
-  const clave = r.producto_id ?? SIN_VINCULAR;
-  const nombre = r.producto_id ? r.producto : 'Sin vincular';
+  const clave = claveDeProducto(r.producto_id, r.categoria_id);
+  const nombre = clave === SIN_VINCULAR ? 'Sin vincular' : r.producto;
   const previo = productos.get(clave) ?? { clave, nombre, montoCentavos: 0, presentaciones: [] };
   productos.set(clave, {
     ...previo,
     montoCentavos: previo.montoCentavos + r.monto_centavos,
-    presentaciones: [...previo.presentaciones, detalleDe(r)],
+    presentaciones: [...previo.presentaciones, detalleDe(r, clave)],
   });
 }
 

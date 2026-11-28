@@ -1,6 +1,8 @@
+import { formatearPesos } from '../plata';
 import { porcentajeDe, type GananciaLeida } from './ganancia';
 import {
   categoriasDelReporte,
+  claveDeProducto,
   productosDelReporte,
   SIN_VINCULAR,
   type ProductoDelReporte,
@@ -24,7 +26,7 @@ const SIN_COSTO: Costo = { costo: 0, ganancia: 0, sinCosto: 0 };
 const costosPorProducto = (ganancia: GananciaLeida[]) =>
   new Map(
     ganancia.map((g) => [
-      g.producto_id ?? SIN_VINCULAR,
+      claveDeProducto(g.producto_id, g.categoria_id),
       { costo: g.costo_centavos, ganancia: g.ganancia_centavos, sinCosto: g.sin_costo },
     ]),
   );
@@ -64,9 +66,32 @@ export function totalesDeProductos(productos: ProductoConGanancia[]) {
   };
 }
 
+/**
+ * La nota de la cifra de Ganancia: lo vendido sin costo está en Ventas pero no en la ganancia, así
+ * que «ventas menos costo» solo vale si todo tiene costo.
+ */
+export function notaDeLaGanancia(t: ReturnType<typeof totalesDeProductos>): string {
+  if (t.sinCosto === 0) return 'Ventas menos lo que costó hacerlas';
+  const conCosto = t.gananciaCentavos + t.costoCentavos;
+  if (conCosto === 0) return 'Nada de lo vendido tiene costo cargado';
+  return `De los ${formatearPesos(conCosto)} vendidos con costo; el resto no tiene`;
+}
+
+/** Lo vendido que no tiene el detalle de sus productos: lo que le falta a la tabla para Ventas. */
+export function ventasSinDetalle(ventasCentavos: number, deProductosCentavos: number) {
+  const falta = ventasCentavos - deProductosCentavos;
+  return falta > 0 ? falta : null;
+}
+
+export const avisoSinDetalle = (centavos: number) =>
+  `${formatearPesos(centavos)} vendidos no tienen el detalle de sus productos (como las ventas viejas, cargadas sin productos): no están en esta tabla.`;
+
 function costosPorCategoria(renglones: RenglonDeProducto[], ganancia: GananciaLeida[]) {
   const categoriaDe = new Map(
-    renglones.map((r) => [r.producto_id ?? SIN_VINCULAR, r.categoria_id ?? SIN_VINCULAR]),
+    renglones.map((r) => [
+      claveDeProducto(r.producto_id, r.categoria_id),
+      r.categoria_id ?? SIN_VINCULAR,
+    ]),
   );
   const categorias = new Map<string, Costo>();
   for (const [producto, c] of costosPorProducto(ganancia)) {

@@ -13,7 +13,13 @@ import { resultadoDelPeriodo } from './resultado';
 import type { RenglonDeProducto, VentaDeCategoria, VentaDeTipo, VentaDelDia } from './ventas';
 
 /** Lo que devuelve reporte_productos_sin_ventas. */
-export type SinVentasLeido = { producto_id: string; producto: string; categoria: string };
+export type SinVentasLeido = {
+  producto_id: string;
+  producto: string;
+  categoria: string;
+  /** Su categoría vendió surtidas en el período: puede haber salido en una sin saberse. */
+  categoria_con_surtidas: boolean;
+};
 
 type Respuesta = { data: unknown; error: { message: string } | null };
 

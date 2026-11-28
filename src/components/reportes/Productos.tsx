@@ -186,9 +186,14 @@ export function VistaDeProductos({ ruta, periodos, productos, categorias }: Prop
   );
 }
 
+const SURTIDAS = 'Su categoría vendió surtidas';
+const Surtidas = ({ p }: { p: SinVentasLeido }) =>
+  p.categoria_con_surtidas ? <Chip tono="apagado">{SURTIDAS}</Chip> : '—';
+
 const COLUMNAS_SIN_VENTAS: Columna<SinVentasLeido>[] = [
   { titulo: 'Producto', ancho: 'minmax(0,1.6fr)', celda: (p) => p.producto },
   { titulo: 'Categoría', celda: (p) => p.categoria },
+  { titulo: 'Surtidas', celda: (p) => <Surtidas p={p} /> },
 ];
 
 /** Lo visible en la carta, con precio, que no se vendió en el período. */
@@ -204,7 +209,7 @@ export function SinVentas({ filas, ruta, periodos, extra }: PropsDeSinVentas) {
   return (
     <BloqueDeReporte
       titulo="Lo que no se vendió"
-      nota="Visible en la carta y con precio, sin ninguna venta en el período. Lo vendido solo en surtidas no cuenta por producto."
+      nota="Visible en la carta y con precio, sin ninguna venta en el período. Una surtida no dice qué productos se llevó: si su categoría vendió surtidas, se marca."
       icono={PackageX}
       tono="apagado"
     >
@@ -218,7 +223,14 @@ export function SinVentas({ filas, ruta, periodos, extra }: PropsDeSinVentas) {
           filas={bloque.filas}
           clave={(p) => p.producto_id}
           columnas={COLUMNAS_SIN_VENTAS}
-          tarjeta={(p) => <Fila ficha={null} titulo={p.producto} detalle={p.categoria} />}
+          tarjeta={(p) => (
+            <Fila
+              ficha={null}
+              titulo={p.producto}
+              detalle={p.categoria}
+              chips={p.categoria_con_surtidas ? <Chip tono="apagado">{SURTIDAS}</Chip> : null}
+            />
+          )}
         />
       )}
       <VerTodos

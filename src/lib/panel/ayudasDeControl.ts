@@ -22,6 +22,8 @@ export const AYUDAS_DE_CONTROL: Partial<Record<ClaveDeAyuda, Ayuda>> = {
         titulo: 'Cómo se calcula',
         puntos: [
           'Por producto, por categoría y en la ganancia se cuenta lo cobrado: el descuento de una venta se reparte entre sus productos según lo que sumó cada uno, así los totales dan igual que en Ventas.',
+          'Las facturas surtidas suman a su categoría y, por producto, van en su propia fila («Facturas surtidas»). Lo que no se vendió marca los productos cuya categoría vendió surtidas, porque una surtida no dice cuáles se llevó, y no lista lo que se creó después del período.',
+          'Si hay ventas sin el detalle de sus productos, como las viejas cargadas sin productos, Productos avisa cuánto suman: no están en su tabla.',
           'En la caja, un medio no compensa a otro: si falta efectivo y sobra tarjeta, el cierre tiene diferencia. Lo que queda dentro de la tolerancia cierra, pero cuenta en lo que faltó o sobró.',
           'Lo que se dejó de cobrar suma los descuentos, los precios bajados a mano contra el precio que tiene hoy el menú (cobrar más caro, como Pedidos Ya, no cuenta), las ventas anuladas, y cuenta las editadas, cada una con quién y el motivo.',
           'Lo que hay que vender para cubrir los fijos supone que los variables crecen con lo vendido: fijos dividido lo que queda de cada peso después de los variables.',
