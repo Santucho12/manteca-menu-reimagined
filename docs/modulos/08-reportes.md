@@ -108,7 +108,7 @@ de esta lista: las sumó Santiago (pedidos 97 y 129).
 | Comparación | No hay: se mira un período y después otro (Santiago, 2026-11-27, pedido 127) |
 | Día de la semana | Con el promedio por día que vendió, no solo el total: se divide por los días de ese tipo con ventas, no por todos los del período (2026-11-28) |
 | Por persona | Ventas por quien las cobró; anuladas, las suyas que se anularon; editadas, las que corrigió |
-| Fijos | Lo que pagó un gasto fijo (su recurrente o el de lo por pagar que pagó); lo demás es variable |
+| Fijos | Lo que pagó un gasto fijo (su recurrente o el de lo por pagar que pagó) y todo lo de una categoría marcada como Gasto fijo (2026-11-28, migración `20261128140000_categorias_de_gasto_fijas`); lo demás es variable. Ninguna categoría arranca marcada: las marca el admin en Gastos, Categorías |
 | Exportar | No |
 
 ## Parte técnica
