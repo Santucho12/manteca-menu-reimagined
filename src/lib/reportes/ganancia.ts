@@ -19,7 +19,7 @@ export type FilaDeGanancia = {
 };
 
 /** La ganancia como parte de lo vendido que tiene costo: ganancia / (ganancia + costo). */
-function porcentajeDe(ganancia: number, costo: number): number | null {
+export function porcentajeDe(ganancia: number, costo: number): number | null {
   const conCosto = ganancia + costo;
   return conCosto > 0 ? (ganancia * 100) / conCosto : null;
 }
