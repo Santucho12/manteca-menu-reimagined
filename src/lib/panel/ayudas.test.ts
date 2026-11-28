@@ -172,6 +172,7 @@ describe('ayudas', () => {
         'no compensa',
         'tolerancia',
         'Lo que se dejó de cobrar',
+        'el menú al cobrar',
         'surtidas suman a su categoría',
         'creó después del período',
         'sin el detalle de sus productos',
