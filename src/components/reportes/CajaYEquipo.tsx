@@ -74,7 +74,12 @@ export function CajaPorTurno({ cierres }: { cierres: CierreDelReporte[] }) {
           <Fila
             ficha={null}
             titulo={t.nombre}
-            detalle={`${t.cierres} cierres · ${t.conDiferencia} con diferencia · faltó ${formatearPesos(t.faltanteCentavos)}`}
+            detalle={`${t.cierres} cierres · ${t.conDiferencia} con diferencia`}
+            chips={
+              t.faltanteCentavos ? (
+                <Chip tono="mal">faltó {formatearPesos(t.faltanteCentavos)}</Chip>
+              ) : null
+            }
           />
         )}
       />
@@ -113,7 +118,12 @@ export function PorPersona({ filas }: { filas: FilaDePersona[] }) {
           <Fila
             ficha={null}
             titulo={p.persona}
-            detalle={`cobró ${formatearPesos(p.montoCentavos)} · descontó ${formatearPesos(p.descuentoCentavos)} · ${p.cierres} cierres · faltó ${formatearPesos(p.faltanteCentavos)}`}
+            detalle={`cobró ${formatearPesos(p.montoCentavos)} · ${p.cierres} cierres`}
+            chips={
+              p.faltanteCentavos ? (
+                <Chip tono="mal">faltó {formatearPesos(p.faltanteCentavos)}</Chip>
+              ) : null
+            }
           />
         )}
       />
