@@ -5,10 +5,6 @@ import { Bloque } from '@/components/bento/Grilla';
 import type { Tono } from '@/components/bento/tonos';
 import { enlaceDeReporte, type PeriodosDelReporte } from '@/lib/reportes/periodos';
 
-/** La comparación que se lleva en los enlaces: solo si se eligió a mano. */
-export const comparacionDelEnlace = (periodos: PeriodosDelReporte) =>
-  periodos.comparacionElegida ? periodos.comparacion : null;
-
 type PropsDePaginas = {
   ruta: string;
   periodos: PeriodosDelReporte;
@@ -16,7 +12,7 @@ type PropsDePaginas = {
   paginas: number;
 };
 
-/** Las páginas de un reporte, conservando el período y la comparación. */
+/** Las páginas de un reporte, conservando el período. */
 export function PaginasDeReporte({ ruta, periodos, pagina, paginas }: PropsDePaginas) {
   if (paginas <= 1) return null;
   return (
@@ -27,7 +23,6 @@ export function PaginasDeReporte({ ruta, periodos, pagina, paginas }: PropsDePag
         enlaceA={(numero) =>
           enlaceDeReporte(ruta, {
             actual: periodos.actual,
-            comparacion: comparacionDelEnlace(periodos),
             pagina: numero,
           })
         }

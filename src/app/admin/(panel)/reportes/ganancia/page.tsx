@@ -10,7 +10,6 @@ import { BloqueDeReporte } from '@/components/reportes/Partes';
 import { exigirPaginaYLeer } from '@/lib/acceso/servidor';
 import { textoDelPorcentaje } from '@/lib/costos/calculo';
 import { diaEnArgentina } from '@/lib/fechas';
-import { contenidoParaEditar } from '@/lib/materia-prima/esquemas';
 import { formatearPesos } from '@/lib/plata';
 import { gananciaPorProducto } from '@/lib/reportes/consultas';
 import { filasDeGanancia, totalesDeGanancia, type FilaDeGanancia } from '@/lib/reportes/ganancia';
@@ -23,10 +22,6 @@ const pesos = (c: number) => <span className="tabular-nums">{formatearPesos(c)}<
 
 const COLUMNAS: Columna<FilaDeGanancia>[] = [
   { titulo: 'Producto', ancho: 'minmax(0,1.6fr)', celda: (f) => f.producto },
-  {
-    titulo: 'Vendidos',
-    celda: (f) => <span className="tabular-nums">{contenidoParaEditar(f.unidades)}</span>,
-  },
   { titulo: 'Ventas', celda: (f) => pesos(f.ventasCentavos) },
   { titulo: 'Costo', celda: (f) => pesos(f.costoCentavos) },
   {
@@ -53,7 +48,7 @@ function PorProducto({ filas }: { filas: FilaDeGanancia[] }) {
     <>
       <BloqueDeReporte
         titulo="Por producto"
-        nota="El que más dejó, primero."
+        nota="El que más dejó, primero. Cuántos de cada forma de venta, en Ventas por producto."
         icono={Table2}
         tono="apagado"
       >
@@ -66,7 +61,7 @@ function PorProducto({ filas }: { filas: FilaDeGanancia[] }) {
             <Fila
               ficha={null}
               titulo={f.producto}
-              detalle={`${contenidoParaEditar(f.unidades)} vendidos · ventas ${formatearPesos(f.ventasCentavos)} · costo ${formatearPesos(f.costoCentavos)}`}
+              detalle={`ventas ${formatearPesos(f.ventasCentavos)} · costo ${formatearPesos(f.costoCentavos)}`}
               derecha={
                 <span className="font-display font-bold tabular-nums">
                   {formatearPesos(f.gananciaCentavos)}
@@ -99,7 +94,6 @@ export default async function ReporteDeGanancia({
       ruta={RUTA}
       periodos={periodos}
       hoy={hoy}
-      conComparacion={false}
     >
       {filas.length === 0 ? (
         <SinDatos>No hay ventas en este período.</SinDatos>

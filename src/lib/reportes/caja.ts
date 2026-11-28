@@ -1,6 +1,7 @@
 import { fechaParaMostrar } from '../gastos/pantalla';
 import { diasQueNoAbrio } from '../caja/dias';
-import type { Turno } from '../caja/turnos';
+import { nombreDelTurno, type Turno } from '../caja/turnos';
+import type { Periodo } from './periodos';
 
 export type CierreDelReporte = {
   fecha: string;
@@ -18,7 +19,8 @@ export type FilaDeCaja = {
 export type ResumenDeEmpleado = {
   persona: string;
   cierres: number;
-  diferenciaCentavos: number | null;
+  faltanteCentavos: number;
+  sobranteCentavos: number;
 };
 
 const orden = (fila: FilaDeCaja) => `${fila.fecha}|${fila.turno ?? 3}`;
@@ -49,32 +51,54 @@ export function filasDeCaja(
   ].sort((a, b) => orden(b).localeCompare(orden(a)));
 }
 
-function sumarDiferencia(previa: number | null, nueva: number | null): number | null {
-  if (nueva === null) return previa;
-  return (previa ?? 0) + nueva;
+function sumarCierre(previo: ResumenDeEmpleado, diferencia: number | null): ResumenDeEmpleado {
+  const d = diferencia ?? 0;
+  return {
+    ...previo,
+    cierres: previo.cierres + 1,
+    faltanteCentavos: previo.faltanteCentavos + Math.max(0, -d),
+    sobranteCentavos: previo.sobranteCentavos + Math.max(0, d),
+  };
 }
 
-/** Cuantos cierres cargo cada persona y la suma de las diferencias que ya se conocen. */
+/**
+ * Cuántos cierres cargó cada persona, con lo que faltó y lo que sobró por separado: sumados, un
+ * faltante grande se tapaba con un sobrante (pedido 123).
+ */
 export function resumenPorEmpleado(cierres: CierreDelReporte[]): ResumenDeEmpleado[] {
   const personas = new Map<string, ResumenDeEmpleado>();
   for (const c of cierres) {
-    const previo = personas.get(c.persona) ?? {
-      persona: c.persona,
-      cierres: 0,
-      diferenciaCentavos: null,
-    };
-    personas.set(c.persona, {
-      persona: c.persona,
-      cierres: previo.cierres + 1,
-      diferenciaCentavos: sumarDiferencia(previo.diferenciaCentavos, c.diferenciaCentavos),
-    });
+    const vacio = { persona: c.persona, cierres: 0, faltanteCentavos: 0, sobranteCentavos: 0 };
+    personas.set(c.persona, sumarCierre(personas.get(c.persona) ?? vacio, c.diferenciaCentavos));
   }
   return [...personas.values()].sort((a, b) => a.persona.localeCompare(b.persona));
 }
 
-/** Los cierres que ya tienen diferencia, del mas viejo al mas nuevo, para el grafico. */
-export const diferenciasDelGrafico = (cierres: CierreDelReporte[]) =>
-  cierres
-    .filter((c) => c.diferenciaCentavos !== null)
-    .sort((a, b) => a.fecha.localeCompare(b.fecha))
-    .map((c) => ({ nombre: fechaParaMostrar(c.fecha), montoCentavos: c.diferenciaCentavos! }));
+/** Cuántas barras lleva el gráfico de Caja como mucho: un mes con dos turnos por día. */
+export const MAXIMO_DE_DIFERENCIAS = 31;
+
+// Con un período de más de un año, «27/11» no dice de cuál: va con el año corto.
+const fechaCorta = (fecha: string, conAnio: boolean) =>
+  conAnio
+    ? `${fechaParaMostrar(fecha).slice(0, 6)}${fecha.slice(2, 4)}`
+    : fechaParaMostrar(fecha).slice(0, 5);
+
+const conDiferencia = (c: CierreDelReporte) =>
+  c.diferenciaCentavos !== null && c.diferenciaCentavos !== 0;
+
+/**
+ * Solo los cierres con diferencia, las más grandes si son muchas, del más viejo al más nuevo y con
+ * su turno: con todos los cierres, un año hacía un gráfico de miles de píxeles (pedido 123).
+ */
+export function diferenciasDelGrafico(cierres: CierreDelReporte[], periodo?: Periodo) {
+  const conAnio = !!periodo && periodo.desde.slice(0, 4) !== periodo.hasta.slice(0, 4);
+  return cierres
+    .filter(conDiferencia)
+    .sort((a, b) => Math.abs(b.diferenciaCentavos!) - Math.abs(a.diferenciaCentavos!))
+    .slice(0, MAXIMO_DE_DIFERENCIAS)
+    .sort((a, b) => `${a.fecha}${a.turno}`.localeCompare(`${b.fecha}${b.turno}`))
+    .map((c) => ({
+      nombre: `${fechaCorta(c.fecha, conAnio)} ${nombreDelTurno(c.turno)}`,
+      montoCentavos: c.diferenciaCentavos!,
+    }));
+}

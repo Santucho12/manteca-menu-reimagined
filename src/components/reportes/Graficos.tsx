@@ -4,7 +4,6 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
-  Legend,
   Line,
   LineChart,
   ResponsiveContainer,
@@ -13,8 +12,7 @@ import {
   YAxis,
 } from 'recharts';
 import { formatearPesos } from '@/lib/plata';
-import type { PuntoSuperpuesto } from '@/lib/reportes/agrupar';
-import { COLOR_DE_COMPARACION } from '@/lib/reportes/coloresDeGraficos';
+import type { PuntoDeLaSerie } from '@/lib/reportes/agrupar';
 import { pesosCortos } from '@/lib/reportes/ejeCorto';
 import { TOOLTIP_DE_BARRAS, TOOLTIP_DE_LINEAS } from './estiloDelTooltip';
 
@@ -23,8 +21,8 @@ const pesos = (valor: unknown) => formatearPesos(Math.round(Number(valor)));
 // Montos cortos en el eje ($4,5 M): el exacto está en la ventanita.
 const pesosDelEje = (valor: unknown) => pesosCortos(Number(valor));
 
-/** El período y su comparación uno sobre otro, posición con posición. */
-export function GraficoDeLineas({ datos, color }: { datos: PuntoSuperpuesto[]; color: string }) {
+/** Lo de cada día o cada mes del período. */
+export function GraficoDeLineas({ datos, color }: { datos: PuntoDeLaSerie[]; color: string }) {
   return (
     <figure aria-label="Gráfico del período" className="h-72 px-2 pb-2 md:px-4">
       <ResponsiveContainer width="100%" height="100%">
@@ -39,21 +37,11 @@ export function GraficoDeLineas({ datos, color }: { datos: PuntoSuperpuesto[]; c
             axisLine={false}
           />
           <Tooltip {...TOOLTIP_DE_LINEAS} formatter={pesos} />
-          <Legend iconType="circle" />
           <Line
-            name="Período"
-            dataKey="actual"
+            name="Monto"
+            dataKey="montoCentavos"
             stroke={color}
             strokeWidth={3}
-            dot={false}
-            isAnimationActive={false}
-          />
-          <Line
-            name="Comparación"
-            dataKey="comparacion"
-            stroke={COLOR_DE_COMPARACION}
-            strokeWidth={2}
-            strokeDasharray="4 4"
             dot={false}
             isAnimationActive={false}
           />

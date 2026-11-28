@@ -17,24 +17,15 @@ export const AYUDAS_DE_CONTROL: Partial<Record<ClaveDeAyuda, Ayuda>> = {
           'Por producto, por categoría y en la ganancia se cuenta lo cobrado: el descuento de una venta se reparte entre sus productos según lo que sumó cada uno, así los totales dan igual que en Ventas por período.',
           'Ventas por tipo de venta: cuánto entró por el mostrador (Local) y cuánto por encargos, comercios y los demás tipos, con la parte del total de cada uno.',
           'Gastos por categoría y Gastos por período: en qué se fue la plata y cuánto se gastó cada día o cada mes.',
-          'Caja: los cierres de cada día, quién los cargó y los días sin cierre.',
+          'Caja: los cierres de cada día, quién los cargó y los días sin cierre. El gráfico muestra solo los cierres con diferencia y, por empleado, cuánto faltó y cuánto sobró por separado.',
           'Balance: ventas menos gastos, con los gastos abiertos por categoría.',
         ],
       },
       {
         titulo: 'El período',
         puntos: [
-          'Sin fechas elegidas, va del 1 del mes a hoy. Elegí otras fechas o usá un atajo: Este mes, Mes pasado o Últimos 7 días.',
+          'Sin fechas elegidas, va del 1 del mes a hoy. Elegí Hoy, Semana o Mes, 3 meses (desde el 1 de hace dos meses) o Año (desde el 1 de enero), o prendé Personalizado para poner otras fechas.',
           'Hasta 62 días se ve día por día; un período más largo, por mes.',
-        ],
-      },
-      {
-        titulo: 'La comparación',
-        puntos: [
-          'Un período que empieza el día 1 se compara con los mismos días del mes anterior, igual que en Inicio. Cualquier otro, con el anterior del mismo largo.',
-          'En Comparar podés elegir otro período a mano, por ejemplo el mismo mes del año pasado.',
-          'Cada número muestra cuánto cambió, en pesos y en porcentaje. Si el otro período no tiene datos, dice que no hay con qué comparar.',
-          'En el gráfico los dos períodos van superpuestos: el día 1 con el día 1.',
         ],
       },
       {

@@ -3,12 +3,7 @@ import { esFechaValida } from '../gastos/vencimientos';
 import { numeroDePagina, unValor } from '../usuarios/presentacion';
 
 export type Periodo = { desde: string; hasta: string };
-export type PeriodosDelReporte = {
-  actual: Periodo;
-  comparacion: Periodo;
-  comparacionElegida: boolean;
-  pagina: number;
-};
+export type PeriodosDelReporte = { actual: Periodo; pagina: number };
 export type ParametrosDeReporte = Record<string, string | string[] | undefined>;
 
 const UN_DIA = 86_400_000;
@@ -34,7 +29,7 @@ function mismosDiasDelMesAnterior(periodo: Periodo): Periodo {
   return { desde: anterior.desde, hasta: hasta < anterior.hasta ? hasta : anterior.hasta };
 }
 
-/** Con que se compara un periodo si no se elige otro. */
+/** Con qué compara Inicio un mes. */
 export function periodoAnterior(periodo: Periodo): Periodo {
   if (empiezaElDiaUno(periodo)) return mismosDiasDelMesAnterior(periodo);
   return {
@@ -47,13 +42,7 @@ const fechaDe = (texto: string | undefined) => (texto && esFechaValida(texto) ? 
 const ordenado = (a: string, b: string): Periodo =>
   a <= b ? { desde: a, hasta: b } : { desde: b, hasta: a };
 
-function elegida(parametros: ParametrosDeReporte): Periodo | null {
-  const desde = fechaDe(unValor(parametros.cdesde));
-  const hasta = fechaDe(unValor(parametros.chasta));
-  return desde && hasta ? ordenado(desde, hasta) : null;
-}
-
-/** El periodo y la comparacion, leidos de la URL; sin fechas, del 1 a hoy en Argentina. */
+/** El período leído de la URL; sin fechas, del 1 a hoy en Argentina. */
 export function periodosDelReporte(
   parametros: ParametrosDeReporte,
   hoy: string,
@@ -62,33 +51,14 @@ export function periodosDelReporte(
     fechaDe(unValor(parametros.desde)) ?? mesDe(hoy).desde,
     fechaDe(unValor(parametros.hasta)) ?? hoy,
   );
-  const comparacion = elegida(parametros);
-  return {
-    actual,
-    comparacion: comparacion ?? periodoAnterior(actual),
-    comparacionElegida: comparacion !== null,
-    pagina: numeroDePagina(unValor(parametros.pagina)),
-  };
-}
-
-export function atajos(hoy: string): { texto: string; periodo: Periodo }[] {
-  const mes = mesDe(hoy);
-  return [
-    { texto: 'Este mes', periodo: { desde: mes.desde, hasta: hoy } },
-    { texto: 'Mes pasado', periodo: mesDe(sumarDias(mes.desde, -1)) },
-    { texto: 'Últimos 7 días', periodo: { desde: sumarDias(hoy, -6), hasta: hoy } },
-  ];
+  return { actual, pagina: numeroDePagina(unValor(parametros.pagina)) };
 }
 
 export function enlaceDeReporte(
   ruta: string,
-  periodos: { actual: Periodo; comparacion?: Periodo | null; pagina?: number },
+  periodos: { actual: Periodo; pagina?: number },
 ): string {
   const parametros = new URLSearchParams(periodos.actual);
-  if (periodos.comparacion) {
-    parametros.set('cdesde', periodos.comparacion.desde);
-    parametros.set('chasta', periodos.comparacion.hasta);
-  }
   if (periodos.pagina && periodos.pagina > 1) parametros.set('pagina', String(periodos.pagina));
   return `${ruta}?${parametros.toString()}`;
 }

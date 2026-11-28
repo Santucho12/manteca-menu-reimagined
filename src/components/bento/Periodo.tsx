@@ -7,6 +7,7 @@ import {
   PERIODOS_RAPIDOS,
   periodoDelRango,
   rangoDelPeriodo,
+  type OpcionDePeriodo,
   type PeriodoRapido,
 } from '@/lib/panel/periodoRapido';
 import { cn } from '@/lib/utils';
@@ -48,13 +49,19 @@ export function Fecha({ name, etiqueta, valor, minimo, maximo }: PropsDeFecha) {
   );
 }
 
-type PropsDeAtajos = { desde: string; hasta: string; hoy: string };
+type PropsDeAtajos = {
+  desde: string;
+  hasta: string;
+  hoy: string;
+  /** Qué atajos se ofrecen; Reportes suma 3 meses y Año. */
+  periodos?: OpcionDePeriodo[];
+};
 
-/** Hoy, Semana y Mes: tocar uno pone sus fechas y vuelve a pedir la pantalla. */
-function Atajos({ desde, hasta, hoy }: PropsDeAtajos) {
+/** Los atajos de período: tocar uno pone sus fechas y vuelve a pedir la pantalla. */
+function Atajos({ desde, hasta, hoy, periodos = PERIODOS_RAPIDOS }: PropsDeAtajos) {
   const desdeRef = useRef<HTMLInputElement>(null);
   const hastaRef = useRef<HTMLInputElement>(null);
-  const elegido = periodoDelRango(desde, hasta, hoy);
+  const elegido = periodoDelRango(desde, hasta, hoy, periodos);
   const elegir = (periodo: PeriodoRapido, boton: HTMLButtonElement) => {
     const rango = rangoDelPeriodo(periodo, hoy);
     desdeRef.current!.value = rango.desde;
@@ -62,10 +69,10 @@ function Atajos({ desde, hasta, hoy }: PropsDeAtajos) {
     boton.form?.requestSubmit();
   };
   return (
-    <div role="group" aria-label="Período" className="flex items-center gap-0.5">
+    <div role="group" aria-label="Período" className="flex flex-wrap items-center gap-0.5">
       <input ref={desdeRef} type="hidden" name="desde" value={desde} readOnly />
       <input ref={hastaRef} type="hidden" name="hasta" value={hasta} readOnly />
-      {PERIODOS_RAPIDOS.map(({ periodo, texto }) => (
+      {periodos.map(({ periodo, texto }) => (
         <button
           key={periodo}
           type="button"
@@ -86,12 +93,13 @@ function Atajos({ desde, hasta, hoy }: PropsDeAtajos) {
 }
 
 /**
- * Las fechas de un filtro, todo en una píldora: Hoy, Semana y Mes, o, con "Personalizado"
- * prendido, desde y hasta a elección (Santiago, 2026-11-21).
+ * Las fechas de un filtro, todo en una píldora: los atajos (Hoy, Semana, Mes) o, con
+ * "Personalizado" prendido, desde y hasta a elección (Santiago, 2026-11-21).
  */
-export function PildoraDePeriodo({ desde, hasta, hoy }: PropsDeAtajos) {
+export function PildoraDePeriodo(props: PropsDeAtajos) {
+  const { desde, hasta, hoy, periodos } = props;
   const [personalizado, setPersonalizado] = useState(
-    () => periodoDelRango(desde, hasta, hoy) === null,
+    () => periodoDelRango(desde, hasta, hoy, periodos) === null,
   );
   return (
     <div className="inline-flex flex-wrap items-center gap-1 rounded-[24px] bg-white p-1 ring-1 ring-slate-200">
@@ -101,7 +109,7 @@ export function PildoraDePeriodo({ desde, hasta, hoy }: PropsDeAtajos) {
           <Fecha name="hasta" etiqueta="Hasta" valor={hasta} minimo={desde} maximo={hoy} />
         </>
       ) : (
-        <Atajos desde={desde} hasta={hasta} hoy={hoy} />
+        <Atajos {...props} />
       )}
       <span aria-hidden="true" className="h-6 w-px bg-slate-200" />
       <span className="px-2.5">

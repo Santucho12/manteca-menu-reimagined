@@ -9,9 +9,13 @@ import { TablaPorPeriodo } from '@/components/reportes/Tablas';
 import { exigirPaginaYLeer } from '@/lib/acceso/servidor';
 import { diaEnArgentina } from '@/lib/fechas';
 import { formatearPesos } from '@/lib/plata';
-import { agrupar, escalaDe, serieSuperpuesta } from '@/lib/reportes/agrupar';
+import {
+  completarPeriodo,
+  escalaDe,
+  serieDelPeriodo,
+  tituloDelGrafico,
+} from '@/lib/reportes/agrupar';
 import { COLOR_DE_REPORTE } from '@/lib/reportes/coloresDeGraficos';
-import { textoDeVariacion, variacion } from '@/lib/reportes/comparacion';
 import { ventasPorDia } from '@/lib/reportes/consultas';
 import { paginaDe } from '@/lib/reportes/paginas';
 import { periodosDelReporte, type ParametrosDeReporte } from '@/lib/reportes/periodos';
@@ -21,31 +25,27 @@ export const metadata: Metadata = { title: 'Ventas por período' };
 
 const RUTA = '/admin/reportes/ventas';
 
-function Totales({ actual, anterior }: { actual: VentaDelDia[]; anterior: VentaDelDia[] }) {
-  const a = totalesDeVentas(actual);
-  const b = anterior.length ? totalesDeVentas(anterior) : null;
+function Totales({ dias }: { dias: VentaDelDia[] }) {
+  const totales = totalesDeVentas(dias);
   return (
     <>
       <Cifra
         grande
         ancho="mitad"
         etiqueta="Ventas"
-        valor={formatearPesos(a.montoCentavos)}
-        nota={textoDeVariacion(variacion(a.montoCentavos, b?.montoCentavos ?? null))}
+        valor={formatearPesos(totales.montoCentavos)}
         icono={Wallet}
         tono="bien"
       />
       <Cifra
         etiqueta="Cantidad de ventas"
-        valor={String(a.ventas)}
-        nota={b ? `Antes: ${b.ventas}` : undefined}
+        valor={String(totales.ventas)}
         icono={Hash}
         tono="violeta"
       />
       <Cifra
         etiqueta="Ticket promedio"
-        valor={formatearPesos(a.ticketCentavos ?? 0)}
-        nota={textoDeVariacion(variacion(a.ticketCentavos ?? 0, b?.ticketCentavos ?? null))}
+        valor={formatearPesos(totales.ticketCentavos ?? 0)}
         icono={Receipt}
         tono="azul"
       />
@@ -60,18 +60,15 @@ export default async function ReporteDeVentas({
 }) {
   const hoy = diaEnArgentina(new Date());
   const periodos = periodosDelReporte(await searchParams, hoy);
-  const { datos } = await exigirPaginaYLeer('admin', (c) =>
-    Promise.all([ventasPorDia(c, periodos.actual), ventasPorDia(c, periodos.comparacion)]),
+  const { datos: actual } = await exigirPaginaYLeer('admin', (c) =>
+    ventasPorDia(c, periodos.actual),
   );
-  const [actual, anterior] = datos;
   const escala = escalaDe(periodos.actual);
-  const pagina = paginaDe(agrupar(puntosDeVentas(actual), escala), periodos.pagina);
-  const serie = serieSuperpuesta(
-    { periodo: periodos.actual, puntos: puntosDeVentas(actual) },
-    { periodo: periodos.comparacion, puntos: puntosDeVentas(anterior) },
-    escala,
-    hoy,
+  const pagina = paginaDe(
+    completarPeriodo(puntosDeVentas(actual), periodos.actual, escala, hoy),
+    periodos.pagina,
   );
+  const serie = serieDelPeriodo(periodos.actual, puntosDeVentas(actual), escala, hoy);
   return (
     <EscenaDeReporte
       titulo="Ventas por período"
@@ -84,13 +81,8 @@ export default async function ReporteDeVentas({
         <SinDatos>No hay ventas en este período.</SinDatos>
       ) : (
         <Grilla>
-          <Totales actual={actual} anterior={anterior} />
-          <BloqueDeReporte
-            titulo="Día a día"
-            nota="La línea punteada es el período de comparación."
-            icono={LineChart}
-            tono="bien"
-          >
+          <Totales dias={actual} />
+          <BloqueDeReporte titulo={tituloDelGrafico(escala)} icono={LineChart} tono="bien">
             <GraficoDeLineas datos={serie} color={COLOR_DE_REPORTE.ventas} />
           </BloqueDeReporte>
           <BloqueDeReporte

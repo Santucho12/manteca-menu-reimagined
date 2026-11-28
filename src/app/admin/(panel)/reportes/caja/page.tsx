@@ -18,6 +18,7 @@ import { formatearPesos } from '@/lib/plata';
 import {
   diferenciasDelGrafico,
   filasDeCaja,
+  MAXIMO_DE_DIFERENCIAS,
   resumenPorEmpleado,
   type FilaDeCaja,
   type ResumenDeEmpleado,
@@ -26,6 +27,7 @@ import { COLOR_DE_REPORTE } from '@/lib/reportes/coloresDeGraficos';
 import { cierresDelPeriodo } from '@/lib/reportes/consultas';
 import { paginaDe } from '@/lib/reportes/paginas';
 import { periodosDelReporte, type ParametrosDeReporte } from '@/lib/reportes/periodos';
+import { cuantas } from '@/lib/reportes/ventas';
 
 export const metadata: Metadata = { title: 'Caja' };
 
@@ -57,30 +59,28 @@ const COLUMNAS: Columna<FilaDeCaja>[] = [
   { titulo: 'Diferencia', ancho: 'minmax(0,1.3fr)', celda: (f) => <Diferencia fila={f} /> },
 ];
 
+/** Lo que faltó o sobró a una persona: en rojo si hay, en gris si no. */
+const Monto = ({ centavos }: { centavos: number }) =>
+  centavos ? <Chip tono="mal">{formatearPesos(centavos)}</Chip> : <Chip>—</Chip>;
+
 const COLUMNAS_DE_EMPLEADO: Columna<ResumenDeEmpleado>[] = [
   { titulo: 'Persona', ancho: 'minmax(0,1.4fr)', celda: (r) => r.persona },
   { titulo: 'Cierres', celda: (r) => <span className="tabular-nums">{r.cierres}</span> },
-  {
-    titulo: 'Diferencia sumada',
-    celda: (r) => (
-      <Chip tono={r.diferenciaCentavos ? 'mal' : 'bien'}>
-        {textoDeDiferencia(r.diferenciaCentavos)}
-      </Chip>
-    ),
-  },
+  { titulo: 'Faltó', celda: (r) => <Monto centavos={r.faltanteCentavos} /> },
+  { titulo: 'Sobró', celda: (r) => <Monto centavos={r.sobranteCentavos} /> },
 ];
 
 function Diferencias({ diferencias }: { diferencias: ReturnType<typeof diferenciasDelGrafico> }) {
   return (
     <BloqueDeReporte
       titulo="Diferencia de cada cierre"
-      nota="Negativo es faltante; positivo, sobrante."
+      nota={`Solo los cierres con diferencia; si son muchos, las ${MAXIMO_DE_DIFERENCIAS} más grandes. Negativo es faltante; positivo, sobrante.`}
       icono={BarChart3}
       tono="azul"
     >
       {diferencias.length === 0 ? (
         <p className="mx-6 mb-4 rounded-[20px] bg-slate-50 px-5 py-8 text-center text-sm text-slate-500 md:mx-7">
-          Ningún cierre tiene diferencia calculada.
+          Ningún cierre tiene diferencia: todos cerraron justo.
         </p>
       ) : (
         <GraficoDeBarras
@@ -147,12 +147,7 @@ function PorEmpleado({ cierres }: { cierres: Parameters<typeof resumenPorEmplead
           <Fila
             ficha={null}
             titulo={r.persona}
-            detalle={`${r.cierres} cierres`}
-            chips={
-              <Chip tono={r.diferenciaCentavos ? 'mal' : 'bien'}>
-                {textoDeDiferencia(r.diferenciaCentavos)}
-              </Chip>
-            }
+            detalle={`${cuantas(r.cierres, 'cierre', 'cierres')} · faltó ${formatearPesos(r.faltanteCentavos)} · sobró ${formatearPesos(r.sobranteCentavos)}`}
           />
         )}
       />
@@ -178,16 +173,9 @@ export default async function ReporteDeCaja({
   const [cierres, pendientes, sinAbrir] = datos;
   const filas = filasDeCaja(cierres, pendientes, sinAbrir);
   const pagina = paginaDe(filas, periodos.pagina);
-  const diferencias = diferenciasDelGrafico(cierres);
+  const diferencias = diferenciasDelGrafico(cierres, periodos.actual);
   return (
-    <EscenaDeReporte
-      titulo="Caja"
-      icono={Banknote}
-      ruta={RUTA}
-      periodos={periodos}
-      hoy={hoy}
-      conComparacion={false}
-    >
+    <EscenaDeReporte titulo="Caja" icono={Banknote} ruta={RUTA} periodos={periodos} hoy={hoy}>
       {filas.length === 0 ? (
         <SinDatos>No hay cierres en este período.</SinDatos>
       ) : (

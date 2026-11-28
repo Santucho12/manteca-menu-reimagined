@@ -9,6 +9,3 @@ export const COLOR_DE_REPORTE = {
   tipos: '#f59e0b',
   caja: '#0ea5e9',
 } as const;
-
-/** La línea del período con el que se compara: gris y punteada, para que no compita. */
-export const COLOR_DE_COMPARACION = '#94a3b8';

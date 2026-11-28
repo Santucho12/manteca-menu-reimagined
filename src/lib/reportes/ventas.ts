@@ -37,6 +37,10 @@ export type CategoriaDelReporte = {
 
 export const SIN_VINCULAR = 'sin-vincular';
 
+/** «1 venta», «3 ventas». */
+export const cuantas = (numero: number, singular: string, plural: string) =>
+  `${numero} ${numero === 1 ? singular : plural}`;
+
 export const ticketPromedio = (montoCentavos: number, ventas: number) =>
   ventas === 0 ? null : Math.round(montoCentavos / ventas);
 

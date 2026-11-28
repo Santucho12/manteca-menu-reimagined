@@ -1,59 +1,37 @@
 import type { ReactNode } from 'react';
 import { Fila } from '@/components/bento/Filas';
-import { Chip } from '@/components/bento/Pildoras';
 import { Tabla, type Columna } from '@/components/bento/Tabla';
 import { fechaParaMostrar } from '@/lib/gastos/pantalla';
 import { formatearPesos } from '@/lib/plata';
 import { etiquetaDe, type Escala, type Punto } from '@/lib/reportes/agrupar';
-import { textoDeVariacion, type Variacion } from '@/lib/reportes/comparacion';
-import { ticketPromedio } from '@/lib/reportes/ventas';
+import { cuantas, ticketPromedio } from '@/lib/reportes/ventas';
 
-/** Cuánto cambió contra la comparación: verde si mejora, rojo si empeora (en gastos, al revés). */
-export function ChipDeVariacion({
-  variacion,
-  subirEsBueno = true,
-}: {
-  variacion: Variacion;
-  subirEsBueno?: boolean;
-}) {
-  if (!variacion) return <span className="text-slate-300">—</span>;
-  const sube = variacion.diferenciaCentavos > 0;
-  const tono =
-    variacion.diferenciaCentavos === 0 ? 'apagado' : sube === subirEsBueno ? 'bien' : 'mal';
-  return <Chip tono={tono}>{textoDeVariacion(variacion)}</Chip>;
-}
-
-export type FilaComparada = {
+export type FilaDeReparto = {
   clave: string;
-  nombre: ReactNode;
+  /** El nombre como texto: el título de la tarjeta del celular. */
+  texto: string;
+  /** El nombre armado de la tabla (con su detalle); si no viene, el texto. */
+  nombre?: ReactNode;
   cantidad?: number;
   montoCentavos: number;
-  variacion: Variacion;
 };
 
-type PropsComparada = {
+type PropsDeReparto = {
   etiqueta: string;
   titulo: string;
   tituloDeCantidad?: string;
-  filas: FilaComparada[];
-  subirEsBueno?: boolean;
+  filas: FilaDeReparto[];
 };
 
-/** Cada fila con su monto y cuánto cambió contra el período de comparación. */
-export function TablaComparada({
-  etiqueta,
-  titulo,
-  tituloDeCantidad,
-  filas,
-  subirEsBueno = true,
-}: PropsComparada) {
-  const columnas: Columna<FilaComparada>[] = [
-    { titulo, ancho: 'minmax(0,2fr)', celda: (f) => f.nombre },
+/** Cada fila de un total repartido, con su monto. */
+export function TablaDeReparto({ etiqueta, titulo, tituloDeCantidad, filas }: PropsDeReparto) {
+  const columnas: Columna<FilaDeReparto>[] = [
+    { titulo, ancho: 'minmax(0,2fr)', celda: (f) => f.nombre ?? f.texto },
     ...(tituloDeCantidad
       ? [
           {
             titulo: tituloDeCantidad,
-            celda: (f: FilaComparada) => <span className="tabular-nums">{f.cantidad}</span>,
+            celda: (f: FilaDeReparto) => <span className="tabular-nums">{f.cantidad}</span>,
           },
         ]
       : []),
@@ -65,11 +43,6 @@ export function TablaComparada({
         </span>
       ),
     },
-    {
-      titulo: 'Contra la comparación',
-      ancho: 'minmax(0,1.4fr)',
-      celda: (f) => <ChipDeVariacion variacion={f.variacion} subirEsBueno={subirEsBueno} />,
-    },
   ];
   return (
     <Tabla
@@ -78,12 +51,7 @@ export function TablaComparada({
       clave={(f) => f.clave}
       columnas={columnas}
       tarjeta={(f) => (
-        <Fila
-          ficha={null}
-          titulo={typeof f.nombre === 'string' ? f.nombre : f.clave}
-          detalle={formatearPesos(f.montoCentavos)}
-          chips={<ChipDeVariacion variacion={f.variacion} subirEsBueno={subirEsBueno} />}
-        />
+        <Fila ficha={null} titulo={f.texto} detalle={formatearPesos(f.montoCentavos)} />
       )}
     />
   );
@@ -126,7 +94,7 @@ export function TablaPorPeriodo({
             titulo: 'Ticket promedio',
             celda: (p: Punto) => (
               <span className="tabular-nums">
-                {formatearPesos(ticketPromedio(p.montoCentavos, p.cantidad) ?? 0)}
+                {p.cantidad ? formatearPesos(ticketPromedio(p.montoCentavos, p.cantidad)!) : '—'}
               </span>
             ),
           },
@@ -143,7 +111,7 @@ export function TablaPorPeriodo({
         <Fila
           ficha={null}
           titulo={textoDe(p.clave, escala)}
-          detalle={conVentas ? `${p.cantidad} ventas` : undefined}
+          detalle={conVentas ? cuantas(p.cantidad, 'venta', 'ventas') : undefined}
           derecha={
             <span className="font-display font-bold tabular-nums">
               {formatearPesos(p.montoCentavos)}

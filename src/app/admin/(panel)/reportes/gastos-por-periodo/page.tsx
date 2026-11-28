@@ -9,9 +9,13 @@ import { TablaPorPeriodo } from '@/components/reportes/Tablas';
 import { exigirPaginaYLeer } from '@/lib/acceso/servidor';
 import { diaEnArgentina } from '@/lib/fechas';
 import { formatearPesos } from '@/lib/plata';
-import { agrupar, escalaDe, serieSuperpuesta } from '@/lib/reportes/agrupar';
+import {
+  completarPeriodo,
+  escalaDe,
+  serieDelPeriodo,
+  tituloDelGrafico,
+} from '@/lib/reportes/agrupar';
 import { COLOR_DE_REPORTE } from '@/lib/reportes/coloresDeGraficos';
-import { textoDeVariacion, variacion } from '@/lib/reportes/comparacion';
 import { gastosPorDia } from '@/lib/reportes/consultas';
 import { puntosDeGastos, totalDeGastos } from '@/lib/reportes/gastos';
 import { paginaDe } from '@/lib/reportes/paginas';
@@ -28,18 +32,15 @@ export default async function ReporteDeGastosPorPeriodo({
 }) {
   const hoy = diaEnArgentina(new Date());
   const periodos = periodosDelReporte(await searchParams, hoy);
-  const { datos } = await exigirPaginaYLeer('admin', (c) =>
-    Promise.all([gastosPorDia(c, periodos.actual), gastosPorDia(c, periodos.comparacion)]),
+  const { datos: actual } = await exigirPaginaYLeer('admin', (c) =>
+    gastosPorDia(c, periodos.actual),
   );
-  const [actual, anterior] = datos;
   const escala = escalaDe(periodos.actual);
-  const pagina = paginaDe(agrupar(puntosDeGastos(actual), escala), periodos.pagina);
-  const serie = serieSuperpuesta(
-    { periodo: periodos.actual, puntos: puntosDeGastos(actual) },
-    { periodo: periodos.comparacion, puntos: puntosDeGastos(anterior) },
-    escala,
-    hoy,
+  const pagina = paginaDe(
+    completarPeriodo(puntosDeGastos(actual), periodos.actual, escala, hoy),
+    periodos.pagina,
   );
+  const serie = serieDelPeriodo(periodos.actual, puntosDeGastos(actual), escala, hoy);
   const total = totalDeGastos(actual);
   return (
     <EscenaDeReporte
@@ -56,19 +57,11 @@ export default async function ReporteDeGastosPorPeriodo({
           <Cifra
             etiqueta="Gastos"
             valor={formatearPesos(total)}
-            nota={textoDeVariacion(
-              variacion(total, anterior.length ? totalDeGastos(anterior) : null),
-            )}
             icono={Wallet}
             tono="mal"
             ancho="completo"
           />
-          <BloqueDeReporte
-            titulo="Día a día"
-            nota="La línea punteada es el período de comparación."
-            icono={LineChart}
-            tono="mal"
-          >
+          <BloqueDeReporte titulo={tituloDelGrafico(escala)} icono={LineChart} tono="mal">
             <GraficoDeLineas datos={serie} color={COLOR_DE_REPORTE.gastosPorPeriodo} />
           </BloqueDeReporte>
           <BloqueDeReporte

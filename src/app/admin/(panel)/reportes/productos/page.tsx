@@ -1,12 +1,11 @@
 import { BarChart3 } from 'lucide-react';
 import type { Metadata } from 'next';
 import { EscenaDeReporte, SinDatos } from '@/components/reportes/EscenaDeReporte';
-import { ReporteComparado } from '@/components/reportes/ReporteComparado';
+import { ReporteDeReparto } from '@/components/reportes/ReporteDeReparto';
 import { exigirPaginaYLeer } from '@/lib/acceso/servidor';
 import { diaEnArgentina } from '@/lib/fechas';
 import { formatearPesos } from '@/lib/plata';
 import { COLOR_DE_REPORTE } from '@/lib/reportes/coloresDeGraficos';
-import { compararFilas } from '@/lib/reportes/comparacion';
 import { ventasPorProducto } from '@/lib/reportes/consultas';
 import { paginaDe } from '@/lib/reportes/paginas';
 import { periodosDelReporte, type ParametrosDeReporte } from '@/lib/reportes/periodos';
@@ -43,21 +42,9 @@ export default async function ReporteDeProductos({
 }) {
   const hoy = diaEnArgentina(new Date());
   const periodos = periodosDelReporte(await searchParams, hoy);
-  const { datos } = await exigirPaginaYLeer('admin', (c) =>
-    Promise.all([
-      ventasPorProducto(c, periodos.actual),
-      ventasPorProducto(c, periodos.comparacion),
-    ]),
-  );
-  const actual = productosDelReporte(datos[0]);
-  const anterior = productosDelReporte(datos[1]);
-  const comparadas = compararFilas(
-    actual,
-    anterior,
-    (p) => p.clave,
-    (p) => p.montoCentavos,
-  );
-  const pagina = paginaDe(comparadas, periodos.pagina);
+  const { datos } = await exigirPaginaYLeer('admin', (c) => ventasPorProducto(c, periodos.actual));
+  const actual = productosDelReporte(datos);
+  const pagina = paginaDe(actual, periodos.pagina);
   return (
     <EscenaDeReporte
       titulo="Ventas por producto"
@@ -69,23 +56,22 @@ export default async function ReporteDeProductos({
       {actual.length === 0 ? (
         <SinDatos>No hay ventas en este período.</SinDatos>
       ) : (
-        <ReporteComparado
+        <ReporteDeReparto
           ruta={RUTA}
           periodos={periodos}
           etiquetaDelTotal="Ventas"
           totalCentavos={totalDe(actual)}
-          anteriorCentavos={anterior.length ? totalDe(anterior) : null}
           tono="bien"
           color={COLOR_DE_REPORTE.productos}
           barras={actual}
           titulo="Producto"
           pagina={{
             ...pagina,
-            filas: pagina.filas.map(({ fila, variacion }) => ({
+            filas: pagina.filas.map((fila) => ({
               clave: fila.clave,
+              texto: fila.nombre,
               nombre: <Nombre producto={fila} />,
               montoCentavos: fila.montoCentavos,
-              variacion,
             })),
           }}
         />
