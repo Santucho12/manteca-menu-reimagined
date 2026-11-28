@@ -77,8 +77,14 @@ ventas, como hacían mientras entraban por el Excel de Fudo (pedido 84).
 - Una venta cargada con otra fecha que la de su cobro no tiene hora: no entra en el gráfico por
   hora, y el bloque dice cuántas son. Entra en el día de la semana y en el turno.
 - Una venta pagada con dos medios suma a cada medio lo suyo y cuenta como venta en los dos.
-- Un producto vendido solo como factura surtida no tiene producto: aparece en Lo que no se
-  vendió, y el bloque lo avisa.
+- Las facturas surtidas no tienen producto, solo la forma de venta de su categoría: suman a esa
+  categoría y, por producto, van en su fila («Facturas surtidas»). Hasta la revisión del
+  2026-11-28 caían en «Sin vincular». Lo que no se vendió marca «Su categoría vendió surtidas».
+- Lo que no se vendió no lista un producto creado después del período.
+- Una venta sin el detalle de sus productos (las viejas, cargadas sin productos) está en Ventas
+  pero no en Productos: Productos avisa cuánto suma lo que le falta.
+- Si algo de lo vendido no tiene costo, la cifra de Ganancia dice sobre cuánto de lo vendido se
+  calcula, porque Ventas menos Costo ya no da la Ganancia.
 - Lo que hay que vender para cubrir los fijos no se calcula sin ventas o sin fijos pagados, y si
   los variables llegan a las ventas dice que vender más no alcanza.
 
@@ -182,3 +188,10 @@ calcula cada cierre con `resultadoDeFila`, medio por medio. Pruebas: los puros d
 `tests/reglas/reportes-apartados.base.test.ts` (mayo de 2017) y
 `tests/reglas/reportes-gastos-apartados.base.test.ts` (septiembre de 2017), con cada número
 escrito a mano, y el e2e rehecho.
+
+Revisión del 2026-11-28: migración `20261128120000_reportes_surtidas_y_productos_nuevos` (con su
+reversa). Por producto, por categoría y la ganancia toman la categoría de la forma de venta cuando
+el renglón no tiene producto (las surtidas); `ganancia_por_producto` suma `categoria_id`;
+`reporte_productos_sin_ventas` deja afuera lo creado después del período y suma
+`categoria_con_surtidas`. Pruebas en `tests/reglas/reportes-surtidas.base.test.ts` (marzo de
+2016) y en el e2e (julio de 2018).
