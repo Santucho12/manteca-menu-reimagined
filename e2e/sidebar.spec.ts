@@ -15,7 +15,9 @@ test.describe('con la sesion del admin', () => {
     await expect(gastos).toHaveAttribute('aria-current', 'page');
     await page.goto('/admin/gastos');
     await expect(page.getByRole('heading', { level: 1, name: 'Gastos' })).toBeVisible();
-    await expect(page.getByText('Lo que pagaste y lo que viene.')).toBeVisible();
+    await expect(
+      page.getByText('Lo que pagaste, lo que viene y lo que se carga solo.'),
+    ).toBeVisible();
   });
 
   test('el panel usa el azul de marca sobre el fondo de FiestaCobra', async ({ page }, info) => {
@@ -30,7 +32,8 @@ test.describe('con la sesion del admin', () => {
     });
     expect(tema).toEqual({
       principal: '#121b2b',
-      letraSobrePrincipal: '#ffffff',
+      // El CSS compilado acorta el blanco a #fff; en desarrollo puede quedar #ffffff.
+      letraSobrePrincipal: expect.stringMatching(/^#fff(fff)?$/),
       fondo: '#f9fafb',
     });
     // La barra de abajo del celular marca la activa con el color principal.
@@ -72,24 +75,29 @@ test.describe('con la sesion del admin', () => {
     await expect(lista).toHaveCSS('overflow-y', 'auto');
     const ultimo = lista.getByRole('link').last();
     await ultimo.scrollIntoViewIfNeeded();
-    await expect(ultimo).toBeInViewport({ ratio: 1 });
+    // La barra va con zoom 0,99 (BarraLateral): las medidas caen en fracciones de píxel y el
+    // último enlace entra al 99 %, a menos de medio píxel del borde.
+    await expect(ultimo).toBeInViewport({ ratio: 0.98 });
   });
 
   test('en la computadora, Usuarios dice cuantos esperan un rol', async ({ page }, info) => {
     test.skip(info.project.name !== 'computadora', 'solo en la computadora');
     // Las cuentas de prueba siempre dejan alguna pendiente: el invitado espera un rol.
     await page.goto('/admin');
-    await expect(panel(page).getByRole('link', { name: /^Usuarios/ })).toContainText(/\d+/);
+    // El número va antes del nombre, sobre el ícono («2Usuarios»).
+    const usuarios = panel(page).getByRole('link', { name: /^(\d+ ?)?Usuarios/ });
+    await expect(usuarios).toContainText(/\d+/);
   });
 });
 
 test.describe('con la sesion de caja', () => {
   test.use({ storageState: SESIONES.caja });
 
-  test('ve sus cuatro secciones, con Vender primero', async ({ page }) => {
+  // Desde el pedido 102, Caja ve también Ventas.
+  test('ve sus cinco secciones, con Vender primero', async ({ page }) => {
     await page.goto('/admin/caja/mis-cierres');
     await expect(panel(page).getByRole('link')).toHaveText(
-      enLista(['Vender', 'Cargar cierre', 'Mis cierres', 'Mi cuenta']),
+      enLista(['Vender', 'Ventas', 'Cargar cierre', 'Mis cierres', 'Mi cuenta']),
     );
     await expect(panel(page).getByRole('link', { name: /^Mis cierres/ })).toHaveAttribute(
       'aria-current',
