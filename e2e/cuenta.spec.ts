@@ -77,7 +77,13 @@ test.describe('cambiar la contraseña', () => {
     await expect(page).toHaveURL(/\/admin\/cambiar-contrasena$/);
     await page.goto('/admin/cuenta');
     await expect(page).toHaveURL(/\/admin\/cambiar-contrasena$/);
+    const repetida = page.getByLabel('Repetí la contraseña', { exact: true });
     await page.getByLabel('Contraseña nueva', { exact: true }).fill('la-nueva-larga');
+    await repetida.fill('otra-nueva-larga');
+    await page.getByRole('button', { name: 'Guardar contraseña' }).click();
+    await expect(repetida).toHaveAccessibleDescription('Las contraseñas no coinciden.');
+    await expect(page).toHaveURL(/\/admin\/cambiar-contrasena$/);
+    await repetida.fill('la-nueva-larga');
     await page.getByRole('button', { name: 'Guardar contraseña' }).click();
     await expect(page).toHaveURL(/\/admin$/);
     await expect(

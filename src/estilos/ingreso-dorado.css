@@ -6,3 +6,8 @@
   --color-primary-foreground: #1a1a1a;
   --color-ring: #bfa042;
 }
+
+/* El celular pinta de celeste lo que autocompleta: acá el campo queda blanco. */
+.ingreso-dorado input:autofill {
+  box-shadow: inset 0 0 0 100px #ffffff;
+}

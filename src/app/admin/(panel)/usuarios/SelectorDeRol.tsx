@@ -50,7 +50,8 @@ export function SelectorDeRol({ rol, deshabilitado, alElegir }: Props) {
           DISPARADOR_DE_ROL,
           TONOS[tonoDeRol(rol)].suave,
           TONOS[tonoDeRol(rol)].texto,
-          'w-36 justify-between',
+          // El ancho justo para que «Pendiente» entre entero (si no, se corta con puntos).
+          'w-44 justify-between',
         )}
       >
         <ShieldCheck size={15} className="shrink-0 opacity-70" aria-hidden="true" />

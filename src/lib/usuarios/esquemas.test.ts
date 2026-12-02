@@ -1,9 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
-import { esquemaAsignarRol, esquemaCuenta, esquemaIngreso, esquemaRegistro } from './esquemas';
+import {
+  esquemaAsignarRol,
+  esquemaCambioObligado,
+  esquemaCuenta,
+  esquemaIngreso,
+  esquemaRegistro,
+} from './esquemas';
 
 const ID = '5f0c7e2a-8f8f-4c6e-9b0a-2f6d1c3b4a5e';
-const registro = { nombre: 'Ana', email: 'ana@manteca.test', contrasena: 'una-clave-larga' };
+const registro = {
+  nombre: 'Ana',
+  email: 'ana@manteca.test',
+  contrasena: 'una-clave-larga',
+  repetida: 'una-clave-larga',
+};
 
 function mensajes(esquema: z.ZodType, valor: unknown): string[] {
   const resultado = esquema.safeParse(valor);
@@ -17,7 +28,7 @@ describe('esquemas de usuarios', () => {
       nombre: '  Ana  ',
       email: ' Ana@Manteca.TEST ',
     });
-    expect(datos).toEqual(registro);
+    expect(datos).toMatchObject({ nombre: 'Ana', email: 'ana@manteca.test' });
   });
 
   it('el ingreso tambien deja el email en minusculas', () => {
@@ -39,15 +50,45 @@ describe('esquemas de usuarios', () => {
   });
 
   it('rechaza una contraseña de menos de 6 caracteres', () => {
-    expect(mensajes(esquemaRegistro, { ...registro, contrasena: 'corta' })).toEqual([
-      'La contraseña tiene que tener al menos 6 caracteres.',
-    ]);
+    expect(
+      mensajes(esquemaRegistro, { ...registro, contrasena: 'corta', repetida: 'corta' }),
+    ).toEqual(['La contraseña tiene que tener al menos 6 caracteres.']);
   });
 
   it('rechaza una contraseña de mas de 72 caracteres, que bcrypt cortaria', () => {
-    expect(mensajes(esquemaRegistro, { ...registro, contrasena: 'x'.repeat(73) })).toEqual([
+    const larga = 'x'.repeat(73);
+    expect(mensajes(esquemaRegistro, { ...registro, contrasena: larga, repetida: larga })).toEqual([
       'La contraseña puede tener hasta 72 caracteres.',
     ]);
+  });
+
+  it('el registro rechaza una contraseña repetida distinta, en el campo repetida', () => {
+    const resultado = esquemaRegistro.safeParse({ ...registro, repetida: 'otra-clave-larga' });
+    expect(resultado.error?.issues.map((p) => [p.path, p.message])).toEqual([
+      [['repetida'], 'Las contraseñas no coinciden.'],
+    ]);
+  });
+
+  // El formulario valida y manda el resultado, y el servidor lo valida de nuevo con el mismo
+  // esquema: lo que sale tiene que volver a pasar.
+  it('lo que el formulario de registro manda, el servidor lo acepta', () => {
+    const enviado = esquemaRegistro.parse(registro);
+    expect(mensajes(esquemaRegistro, enviado)).toEqual([]);
+  });
+
+  it('el cambio obligado rechaza una contraseña repetida distinta', () => {
+    const resultado = esquemaCambioObligado.safeParse({
+      nueva: 'una-clave',
+      repetida: 'otra-clave',
+    });
+    expect(resultado.error?.issues.map((p) => [p.path, p.message])).toEqual([
+      [['repetida'], 'Las contraseñas no coinciden.'],
+    ]);
+  });
+
+  it('lo que el formulario del cambio obligado manda, el servidor lo acepta', () => {
+    const enviado = esquemaCambioObligado.parse({ nueva: 'una-clave', repetida: 'una-clave' });
+    expect(mensajes(esquemaCambioObligado, enviado)).toEqual([]);
   });
 
   it.each(['caja', 'admin', 'invitado'])('asignar rol acepta %s', (rol) => {

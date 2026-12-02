@@ -4,13 +4,16 @@ import { emailDePrueba } from '../tests/cuentas';
 import { borrarCuentaPorEmail } from '../tests/cuentas-temporales';
 import { aviso } from './ayudas';
 
-type Datos = { nombre: string; email: string; contrasena: string };
+type Datos = { nombre: string; email: string; contrasena: string; repetida?: string };
 
 async function registrarse(page: Page, datos: Datos): Promise<void> {
   await page.goto('/admin/registro');
   await page.getByLabel('Nombre').fill(datos.nombre);
   await page.getByLabel('Email').fill(datos.email);
   await page.getByLabel('Contraseña', { exact: true }).fill(datos.contrasena);
+  await page
+    .getByLabel('Repetí la contraseña', { exact: true })
+    .fill(datos.repetida ?? datos.contrasena);
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
 }
 
@@ -48,6 +51,24 @@ test('marca los datos que faltan o que no sirven', async ({ page }) => {
   await expect(page.getByLabel('Contraseña', { exact: true })).toHaveAccessibleDescription(
     'La contraseña tiene que tener al menos 6 caracteres.',
   );
+});
+
+test('no crea la cuenta si la contraseña repetida no coincide', async ({ page }) => {
+  const email = `registro.${randomUUID()}@manteca.test`;
+  try {
+    await registrarse(page, {
+      nombre: 'Lucía Distinta',
+      email,
+      contrasena: 'una-clave-larga',
+      repetida: 'otra-clave-larga',
+    });
+    await expect(
+      page.getByLabel('Repetí la contraseña', { exact: true }),
+    ).toHaveAccessibleDescription('Las contraseñas no coinciden.');
+    await expect(page).toHaveURL(/\/admin\/registro$/);
+  } finally {
+    await borrarCuentaPorEmail(email);
+  }
 });
 
 test('el ingreso y el registro se enlazan entre si', async ({ page }) => {

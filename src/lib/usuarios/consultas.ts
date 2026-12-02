@@ -1,4 +1,5 @@
 import type { PerfilDeAcceso } from '../acceso/estados';
+import { sinAcentos } from '../panel/sinAcentos';
 import type { Cliente } from '../supabase/cliente';
 import {
   POR_PAGINA,
@@ -11,7 +12,10 @@ import {
 export type ListaDeUsuarios = { filas: FilaDeUsuario[]; total: number; pagina: number };
 
 // Cualquier consulta de PostgREST que se pueda filtrar.
-type Filtrable<T> = { match(condiciones: Record<string, unknown>): T; or(filtros: string): T };
+type Filtrable<T> = {
+  match(condiciones: Record<string, unknown>): T;
+  ilike(columna: string, patron: string): T;
+};
 
 const COLUMNAS_DEL_PERFIL = 'id, nombre, email, rol, activo, debe_cambiar_contrasena';
 const COLUMNAS_DE_LA_LISTA = 'id, nombre, email, rol, activo';
@@ -38,16 +42,14 @@ export async function perfilPropio(cliente: Cliente): Promise<PerfilDeAcceso | n
   return data;
 }
 
-// En ilike el _ es comodin. Dentro de las comillas de PostgREST, \\ llega a la base como \,
-// y \_ busca el guion bajo tal cual.
-const sinComodines = (texto: string) => texto.replaceAll('_', '\\\\_');
+// En ilike el _ es comodin: \_ busca el guion bajo tal cual.
+const sinComodines = (texto: string) => texto.replaceAll('_', '\\_');
 
-// Las comillas dejan buscar con espacios; textoDeBusqueda ya saco lo que rompe el filtro.
 function filtrar<T extends Filtrable<T>>(consulta: T, { estado, busqueda }: FiltrosDeLista): T {
   const conEstado = consulta.match(CONDICIONES_DE_ESTADO[estado]);
   if (!busqueda) return conEstado;
-  const patron = `"%${sinComodines(busqueda)}%"`;
-  return conEstado.or(`nombre.ilike.${patron},email.ilike.${patron}`);
+  // La columna busqueda junta nombre y email, sin acentos: «jose» encuentra a José.
+  return conEstado.ilike('busqueda', `%${sinComodines(sinAcentos(busqueda))}%`);
 }
 
 export async function contarUsuarios(cliente: Cliente, filtros: FiltrosDeLista): Promise<number> {

@@ -1,4 +1,3 @@
-import { LogIn } from 'lucide-react';
 import type { Metadata } from 'next';
 import { BotonSecundarioDeAcceso, TituloDeAcceso } from '@/components/formularios/Acceso';
 import { soloSinSesion } from '@/lib/acceso/servidor';
@@ -17,7 +16,7 @@ export default async function PaginaRegistro() {
         subtitulo="Un administrador te va a dar acceso."
       />
       <FormularioRegistro />
-      <BotonSecundarioDeAcceso href="/admin/ingresar" texto="Ya tengo cuenta" icono={LogIn} />
+      <BotonSecundarioDeAcceso href="/admin/ingresar" texto="Ya tengo cuenta" />
     </>
   );
 }
