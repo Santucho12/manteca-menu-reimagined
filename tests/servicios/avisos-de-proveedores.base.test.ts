@@ -97,6 +97,7 @@ describe('leerProveedoresParaAvisar', () => {
       conQueComprar: [],
       vencidas: [],
       recibidos: [],
+      teDeben: [],
     });
   });
 });
@@ -105,17 +106,19 @@ describe('en Inicio y en la barra', () => {
   it('salen en Para atender y suman en Proveedores', async () => {
     const cliente = await clienteComo('admin');
     const { avisos } = await datosDelInicio(cliente, HOY);
-    expect(avisos.filter((a) => a.seccion === 'proveedores').length).toBeGreaterThanOrEqual(5);
+    // Sin el aviso de pagos sin lo que vino (pedido 199): quedan cuatro de lo sembrado.
+    expect(avisos.filter((a) => a.seccion === 'proveedores').length).toBeGreaterThanOrEqual(4);
     const perfil = (await perfilPropio(cliente))!;
     const { enlaces } = await datosDelMarco({ cliente, perfil, estado: 'admin' });
     const enBarra = enlaces.find((e) => e.clave === 'proveedores')?.insignia;
-    expect(enBarra).toBeGreaterThanOrEqual(5);
+    expect(enBarra).toBeGreaterThanOrEqual(4);
   });
 
-  it('el aviso de pagos no repite la deuda vencida del proveedor', async () => {
+  // Santiago, 2026-11-30 (pedido 202): la deuda vencida aparece en los dos avisos.
+  it('el aviso de pagos también cuenta la deuda vencida del proveedor', async () => {
     const antes = await pagosDelInicio(await clienteComo('admin'), HOY);
     await deber(s.id, 5);
     const despues = await pagosDelInicio(await clienteComo('admin'), HOY);
-    expect(despues.vencidos).toBe(antes.vencidos);
+    expect(despues.vencidos).toBe(antes.vencidos + 1);
   });
 });

@@ -13,7 +13,7 @@ type Props = {
   cuantos: number;
 };
 
-/** Lo que se le pagó este año, de a 25, sin la columna Origen: acá no dice nada. */
+/** Lo que se le pagó este año, de a 25, sin la columna Frecuencia: acá no dice nada. */
 export function LoPagado({ proveedorId, gastos, cuantos }: Props) {
   return (
     <Bloque
@@ -24,7 +24,11 @@ export function LoPagado({ proveedorId, gastos, cuantos }: Props) {
       tono="bien"
       accion={<Chip tono="bien">{cuantos}</Chip>}
     >
-      <TablaDePagados sinOrigen filas={gastos.filas} vacio="Todavía no se le pagó nada este año." />
+      <TablaDePagados
+        sinFrecuencia
+        filas={gastos.filas}
+        vacio="Todavía no se le pagó nada este año."
+      />
       <div className="px-6 pb-4 pt-3 md:px-7">
         <Paginado
           pagina={gastos.pagina}

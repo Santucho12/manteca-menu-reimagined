@@ -1,5 +1,5 @@
 import type { Cliente } from '../supabase/cliente';
-import type { CompraParaIr } from './destino';
+import type { Aparte, NombreDeLaDiferencia } from './diferencia';
 import { compraPorId, renglonDe, type DetalleDeLaBase, type RenglonDeLaCompra } from './consultas';
 
 /** Lo que vino en un gasto de Mercadería (pedido 118). */
@@ -9,6 +9,10 @@ export type DetalleDelGasto = {
   otrosCargosCentavos: number;
   totalCentavos: number;
   renglones: RenglonDeLaCompra[];
+  /** Lo pagado de más, si se nombró (pedido 190). */
+  diferencia: NombreDeLaDiferencia | null;
+  /** Lo que vino de más y quedó por pagar aparte, pagado o no (pedido 190). */
+  aparte: Aparte[];
 };
 
 export type PedidoSinRecibir = {
@@ -38,6 +42,28 @@ async function compraDelGasto(cliente: Cliente, gastoId: string): Promise<string
   return fila?.compra_id ?? fila?.pago?.compra_id ?? null;
 }
 
+type AparteDeLaBase = {
+  monto_centavos: number;
+  vencimiento: string;
+  pagos: { anulado: boolean }[];
+};
+
+/** Lo que quedó por pagar aparte de este pago (pedido 190), del más viejo al más nuevo. */
+async function aparteDe(cliente: Cliente, gastoId: string): Promise<Aparte[]> {
+  const { data, error } = await cliente
+    .from('gastos_por_pagar')
+    .select('monto_centavos, vencimiento, pagos:gastos(anulado)')
+    .eq('diferencia_de', gastoId)
+    .eq('anulado', false)
+    .order('fecha_creacion');
+  if (error) throw new Error(`No pudimos leer lo que quedó por pagar: ${error.message}`);
+  return (data as unknown as AparteDeLaBase[]).map((p) => ({
+    montoCentavos: p.monto_centavos,
+    pagado: p.pagos.some((pago) => !pago.anulado),
+    vencimiento: p.vencimiento,
+  }));
+}
+
 /** Lo que vino en el gasto: los artículos, los otros cargos y el total. Sin detalle, nada. */
 export async function detalleDelGasto(
   cliente: Cliente,
@@ -53,37 +79,8 @@ export async function detalleDelGasto(
     otrosCargosCentavos: compra.otrosCargosCentavos,
     totalCentavos: compra.total_centavos,
     renglones: compra.renglonesDeLaCompra,
-  };
-}
-
-type CompraParaIrDeLaBase = {
-  gasto_id: string | null;
-  por_pagar_id: string | null;
-  proveedor_id: string;
-  por_pagar: { pagos: { id: string; anulado: boolean }[] } | null;
-};
-
-const COLUMNAS_PARA_IR =
-  'gasto_id, por_pagar_id, proveedor_id, ' +
-  'por_pagar:gastos_por_pagar!compras_por_pagar_id_fkey(pagos:gastos(id, anulado))';
-
-/** Lo que dice adónde se ve una compra (`destinoDeLaCompra`). Un id que no es id: nada. */
-export async function compraParaIr(cliente: Cliente, id: string): Promise<CompraParaIr | null> {
-  if (!UUID.test(id)) return null;
-  const { data, error } = await cliente
-    .from('compras')
-    .select(COLUMNAS_PARA_IR)
-    .eq('id', id)
-    .maybeSingle();
-  if (error) throw new Error(`No pudimos leer la compra: ${error.message}`);
-  const compra = data as unknown as CompraParaIrDeLaBase | null;
-  if (!compra) return null;
-  const pago = compra.por_pagar?.pagos.find((p) => !p.anulado);
-  return {
-    gastoId: compra.gasto_id,
-    pagoId: pago?.id ?? null,
-    porPagarId: compra.por_pagar_id,
-    proveedorId: compra.proveedor_id,
+    diferencia: compra.diferencia,
+    aparte: await aparteDe(cliente, gastoId),
   };
 }
 

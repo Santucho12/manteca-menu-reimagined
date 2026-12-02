@@ -1,0 +1,141 @@
+import { describe, expect, it } from 'vitest';
+import {
+  diferenciaValida,
+  faltaElegirQuePaso,
+  lineasDelPago,
+  opcionesDeLaDiferencia,
+  saldoDeLaCompra,
+  textoDeLaDiferencia,
+} from './diferencia';
+
+// Editar lo que vino (Santiago, 2026-11-30, pedido 190): lo pagado no cambia solo; la diferencia
+// con lo que vino se nombra.
+
+describe('el saldo de una compra', () => {
+  it('es lo pagado, más lo pagado aparte, menos lo que vino', () => {
+    expect(saldoDeLaCompra({ pagadoCentavos: 18_000, valorCentavos: 9_000 })).toBe(9_000);
+    expect(
+      saldoDeLaCompra({ pagadoCentavos: 9_000, aparteCentavos: 9_000, valorCentavos: 27_000 }),
+    ).toBe(-9_000);
+  });
+});
+
+describe('qué se puede elegir con la diferencia', () => {
+  const valores = (saldo: number, deCaja = false) =>
+    opcionesDeLaDiferencia(saldo, deCaja).map((o) => o.valor);
+
+  it('si vino de menos: me deben, me devolvieron el dinero o no lo recupero', () => {
+    expect(valores(500)).toEqual(['a_favor', 'devuelta', 'perdida']);
+  });
+
+  // Santiago, 2026-11-30 (pedido 197).
+  it('dicen que te pueden deber dinero o mercadería', () => {
+    expect(opcionesDeLaDiferencia(500, false).map((o) => o.texto)).toEqual([
+      'Me deben el dinero o mercadería',
+      'Me devolvieron el dinero',
+      'No lo recupero',
+    ]);
+    const lineas = lineasDelPago({
+      valorCentavos: 9_000,
+      pagadoCentavos: 18_000,
+      aparte: [],
+      diferencia: 'a_favor',
+    });
+    expect(lineas.at(-1)!.detalle).toBe(
+      'Pagaste más de lo que vino: queda hasta que lo traigan o te devuelvan el dinero.',
+    );
+  });
+
+  it('si vino de más: lo pago después o ya se lo pagué', () => {
+    expect(valores(-500)).toEqual(['por_pagar', 'pagada']);
+  });
+
+  it('lo que pagó la caja no se corrige desde acá', () => {
+    expect(valores(500, true)).toEqual(['a_favor', 'perdida']);
+    expect(valores(-500, true)).toEqual(['por_pagar']);
+  });
+
+  it('si da lo mismo, no hay nada que elegir', () => {
+    expect(valores(0)).toEqual([]);
+  });
+});
+
+describe('cómo se cuenta la diferencia', () => {
+  it('dice cuánto y para qué lado', () => {
+    expect(textoDeLaDiferencia(9_000)).toBe('Pagaste $90,00 más de lo que vino.');
+    expect(textoDeLaDiferencia(-9_000)).toBe('Vino $90,00 más de lo que pagaste.');
+  });
+});
+
+describe('lo pagado, debajo de lo que vino', () => {
+  const base = { valorCentavos: 9_000, pagadoCentavos: 9_000, aparte: [], diferencia: null };
+
+  it('si da lo mismo, no agrega nada', () => {
+    expect(lineasDelPago(base)).toEqual([]);
+  });
+
+  it('a favor: lo pagado y lo que te deben', () => {
+    const lineas = lineasDelPago({ ...base, pagadoCentavos: 18_000, diferencia: 'a_favor' });
+    expect(lineas.map((l) => [l.titulo, l.montoCentavos])).toEqual([
+      ['Pagaste', 18_000],
+      ['Te deben', 9_000],
+    ]);
+  });
+
+  it('pérdida: lo pagado y lo que no se recupera', () => {
+    const lineas = lineasDelPago({ ...base, pagadoCentavos: 12_000, diferencia: 'perdida' });
+    expect(lineas.at(-1)).toMatchObject({ titulo: 'Pérdida', montoCentavos: 3_000 });
+  });
+
+  it('lo que quedó por pagar aparte, pagado o con su vencimiento', () => {
+    const aparte = [
+      { montoCentavos: 2_000, pagado: true, vencimiento: '2026-12-01' },
+      { montoCentavos: 1_000, pagado: false, vencimiento: '2026-12-05' },
+    ];
+    const lineas = lineasDelPago({ ...base, valorCentavos: 12_000, aparte });
+    expect(lineas.map((l) => [l.titulo, l.detalle])).toEqual([
+      ['Pagaste', 'Lo que salió al pagarla.'],
+      ['Pagado aparte', 'Lo que vino de más.'],
+      ['Queda por pagar', 'Vence el 05/12/2026.'],
+    ]);
+  });
+
+  it('si nadie dijo qué pasó, lo avisa', () => {
+    const lineas = lineasDelPago({ ...base, pagadoCentavos: 10_000 });
+    expect(lineas.at(-1)).toMatchObject({ titulo: 'Sin resolver', montoCentavos: 1_000 });
+  });
+});
+
+describe('lo elegido tiene que valer para la diferencia de ahora', () => {
+  const aFavor = { como: 'a_favor' as const, vencimiento: '' };
+
+  it('si sigue para el mismo lado, queda', () => {
+    expect(diferenciaValida(aFavor, 500, false)).toEqual(aFavor);
+  });
+
+  it('si cambió de lado, da lo mismo o no vale para la caja, se borra', () => {
+    const vacia = { como: '', vencimiento: '' };
+    expect(diferenciaValida(aFavor, -500, false)).toEqual(vacia);
+    expect(diferenciaValida(aFavor, 0, false)).toEqual(vacia);
+    expect(diferenciaValida({ como: 'devuelta', vencimiento: '' }, 500, true)).toEqual(vacia);
+  });
+});
+
+// Pedido 196: con diferencia y sin decir qué pasó, no se guarda.
+describe('faltaElegirQuePaso', () => {
+  const nada = { como: '' as const, vencimiento: '' };
+
+  it('sin diferencia no hace falta elegir', () => {
+    expect(faltaElegirQuePaso(nada, 0, false)).toBe(false);
+  });
+
+  it('con diferencia, hace falta una opción que valga para ese lado', () => {
+    expect(faltaElegirQuePaso(nada, 5_000, false)).toBe(true);
+    expect(faltaElegirQuePaso({ como: 'a_favor', vencimiento: '' }, 5_000, false)).toBe(false);
+    expect(faltaElegirQuePaso({ como: 'por_pagar', vencimiento: '' }, 5_000, false)).toBe(true);
+  });
+
+  it('lo que pagó la caja no se devuelve desde acá: esa opción no cuenta', () => {
+    expect(faltaElegirQuePaso({ como: 'devuelta', vencimiento: '' }, 5_000, true)).toBe(true);
+  });
+});

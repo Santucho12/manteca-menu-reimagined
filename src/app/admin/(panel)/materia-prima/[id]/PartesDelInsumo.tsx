@@ -25,6 +25,20 @@ const Vacio = ({ children }: { children: string }) => (
 
 type Precios = Map<string, UltimoPagado>;
 
+// Pedir arranca una compra con ese proveedor y esa forma (pedido 199). Por encima del enlace de la
+// fila, para poder tocarlo.
+const Pedir = ({ proveedorId, formaId }: { proveedorId: string; formaId: string }) => (
+  <span className="relative z-10">
+    <BotonEnlace
+      href={`/admin/compras/nueva?proveedor=${proveedorId}&forma=${formaId}`}
+      icono={ShoppingCart}
+      tamano="chico"
+    >
+      Pedir
+    </BotonEnlace>
+  </span>
+);
+
 // Cada proveedor que la vende, con lo que sale y de dónde: la última compra o la referencia.
 function QuienLaVende({ forma, precios }: { forma: FormaDeCompra; precios: Precios }) {
   const activos = forma.proveedores.filter((p) => p.activo);
@@ -40,10 +54,17 @@ function QuienLaVende({ forma, precios }: { forma: FormaDeCompra; precios: Preci
         );
         const monto = precio.centavos === null ? '' : ` · ${formatearPesos(precio.centavos)}`;
         return (
-          <Chip key={p.unionId} tono={precio.origen === 'compra' ? 'bien' : 'apagado'}>
-            {p.proveedor}
-            {monto} · {textoDelPrecio(precio)}
-          </Chip>
+          // Lo largo baja de renglón: en uno solo pasaba el borde de la tarjeta (pedido 206).
+          <span key={p.unionId} className="inline-flex max-w-full flex-wrap items-center gap-1.5">
+            <Chip
+              tono={precio.origen === 'compra' ? 'bien' : 'apagado'}
+              className="max-w-full whitespace-normal"
+            >
+              {p.proveedor}
+              {monto} · {textoDelPrecio(precio)}
+            </Chip>
+            {forma.activo ? <Pedir proveedorId={p.proveedorId} formaId={forma.id} /> : null}
+          </span>
         );
       })}
     </>

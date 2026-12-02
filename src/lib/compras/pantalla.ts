@@ -1,4 +1,6 @@
 import { montoParaEditar } from '../gastos/plata';
+import { cuandoVence } from '../gastos/fijos';
+import { tonoDeVencimiento } from '../gastos/tablero';
 import { formatearPesos } from '../plata';
 import type { FormaParaComprar } from './formas';
 import { contenidoParaEditar } from '../materia-prima/esquemas';
@@ -112,4 +114,16 @@ export function precioAlElegir(
   const forma = formas.find((f) => f.id === formaId);
   const propuesto = forma ? precioPropuesto(forma) : '';
   return propuesto === '' ? null : propuesto;
+}
+
+type FilaConPago = { anulado: boolean; pagada: boolean; vencimiento: string | null };
+
+/** El pago de una compra en la lista (pedido 199), con las palabras y los colores de Próximos pagos. */
+export function estadoDelPago(fila: FilaConPago, hoy: string) {
+  if (fila.anulado) return { texto: 'Anulada', tono: 'apagado' as const };
+  if (fila.pagada || !fila.vencimiento) return { texto: 'Pagada', tono: 'bien' as const };
+  return {
+    texto: cuandoVence(fila.vencimiento, hoy),
+    tono: tonoDeVencimiento(fila.vencimiento, hoy),
+  };
 }

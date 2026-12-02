@@ -105,7 +105,7 @@ export default async function FichaDelInsumo({ params }: { params: Promise<{ id:
           icono={BookOpen}
           tono="violeta"
         />
-        <div className="space-y-4 md:col-span-6 xl:col-span-8">
+        <div className="bloque-lleno space-y-4 md:col-span-6 xl:col-span-8">
           <FormasDelInsumo insumo={insumo} precios={precios} />
           <ComprasDelInsumo compras={compras} />
           <RecetasDelInsumo usos={usos} />

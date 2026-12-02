@@ -75,27 +75,22 @@ describe('las pantallas del proveedor', () => {
     expect(ficha).toContain('textoDePedidosPendientes(');
   });
 
-  it('desactivado no ofrece armar pedido, sumar ni recibir', () => {
-    expect(leer('[id]/page.tsx')).toMatch(/proveedor\.activo \? \(\s*<BotonEnlace[^>]*\/pedido/);
+  it('desactivado no ofrece una compra nueva ni sumar', () => {
+    expect(leer('[id]/page.tsx')).toMatch(
+      /proveedor\.activo \? \(\s*<BotonEnlace[^>]*compras\/nueva/,
+    );
     expect(leer('[id]/LoQueLeCompras.tsx')).toContain('puedeSumar');
-    expect(leer('[id]/PedidosSinRecibir.tsx')).toContain('puedeRecibir');
-    for (const pagina of ['[id]/pedido/page.tsx', '[id]/lo-que-le-compras/nuevo/page.tsx']) {
-      expect(leer(pagina)).toContain('!proveedor.activo');
-    }
+    expect(leer('[id]/lo-que-le-compras/nuevo/page.tsx')).toContain('!proveedor.activo');
   });
 
-  it('cada pedido se puede cambiar y copiar', () => {
-    const pedidos = leer('[id]/PedidosSinRecibir.tsx');
-    expect(pedidos).toContain('?cambiar=');
-    expect(pedidos).toContain('<CopiarPedido');
-  });
-});
-
-// Con cinco botones al lado, el pedido se quedaba sin lugar para decir que se pidio.
-describe('la fila de un pedido', () => {
-  it('pone los botones debajo del texto, donde pueden bajar de renglon', () => {
-    expect(leer('[id]/PedidosSinRecibir.tsx')).toContain('accionesAbajo');
-    const filas = readFileSync('src/components/bento/Filas.tsx', 'utf8');
-    expect(filas).toMatch(/accionesAbajo \? \(\s*<div className="[^"]*flex-wrap/);
+  // Compras vuelve a ser una sección (Santiago, 2026-11-30, pedido 199): pedirle es cargar una
+  // compra, y sus compras se ven en Compras.
+  it('pedirle lleva a Compras, con él elegido', () => {
+    const ficha = leer('[id]/page.tsx');
+    expect(ficha).toContain('/admin/compras/nueva?proveedor=');
+    // Santiago, 2026-11-30: sin «Ver sus compras»; la lista se filtra en Compras.
+    expect(ficha).not.toContain('Ver sus compras');
+    expect(ficha).not.toContain('PedidosSinRecibir');
+    expect(leer('[id]/pedido/page.tsx')).toContain('redirect(');
   });
 });

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { centavosDeMonto } from '../gastos/plata';
 import { esFechaValida } from '../gastos/vencimientos';
 import { contenidoDeTexto } from '../materia-prima/esquemas';
+import { COMO_SE_RESUELVE } from './diferencia';
 
 export const MEDIOS_DE_COMPRA = ['transferencia', 'efectivo', 'tarjeta', 'cheque', 'otro'] as const;
 
@@ -21,25 +22,67 @@ const renglonRecibido = z.object({
   precio: montoOCero,
 });
 
-export const esquemaCompra = z
-  .object({
-    compraId: z.union([z.literal(''), z.uuid()]),
-    proveedorId: z.uuid('Elegí el proveedor.'),
-    fecha,
-    renglones: z.array(renglonRecibido).min(1, 'Agregá al menos un artículo.'),
-    otrosCargos: montoOCero,
-    factura: z.string().trim().max(60, 'Usá hasta 60 caracteres.'),
-    pago: z.enum(['pagada', 'por_pagar'], 'Elegí si ya la pagaste.'),
-    medio: z.enum(MEDIOS_DE_COMPRA, 'Elegí cómo se pagó.'),
-    fechaDePago: z.string(),
-    vencimiento: z.string(),
-  })
-  .superRefine((datos, contexto) => {
-    const falta = datos.pago === 'pagada' ? 'fechaDePago' : 'vencimiento';
-    if (!esFechaValida(datos[falta])) {
-      contexto.addIssue({ code: 'custom', path: [falta], message: 'Elegí una fecha válida.' });
-    }
+const PRECIO_DISTINTO = 'Ya está arriba a otro precio: poné el mismo o dejalo en un solo renglón.';
+
+/** El mismo artículo dos veces va a un solo renglón (pedido 204): tiene que ir al mismo precio. */
+function mismoPrecioSiSeRepite(
+  renglones: { formaId: string; precio: string }[],
+  contexto: z.RefinementCtx,
+) {
+  renglones.forEach((renglon, i) => {
+    const primero = renglones.findIndex((otro) => otro.formaId === renglon.formaId);
+    if (primero === i || centavos(renglones[primero]!.precio) === centavos(renglon.precio)) return;
+    contexto.addIssue({ code: 'custom', path: [i, 'precio'], message: PRECIO_DISTINTO });
   });
+}
+
+const renglonesRecibidos = z
+  .array(renglonRecibido)
+  .min(1, 'Agregá al menos un artículo.')
+  .superRefine(mismoPrecioSiSeRepite);
+
+const camposDeCompra = {
+  compraId: z.union([z.literal(''), z.uuid()]),
+  proveedorId: z.uuid('Elegí el proveedor.'),
+  fecha,
+  renglones: renglonesRecibidos,
+  otrosCargos: montoOCero,
+  factura: z.string().trim().max(60, 'Usá hasta 60 caracteres.'),
+  pago: z.enum(['pagada', 'por_pagar'], 'Elegí si ya la pagaste.'),
+  medio: z.enum(MEDIOS_DE_COMPRA, 'Elegí cómo se pagó.'),
+  fechaDePago: z.string(),
+  vencimiento: z.string(),
+};
+
+type ConPago = { pago: 'pagada' | 'por_pagar'; fechaDePago: string; vencimiento: string };
+
+/** Pagada pide el día del pago; por pagar, cuándo vence. */
+function controlarElPago(datos: ConPago, contexto: z.RefinementCtx) {
+  const falta = datos.pago === 'pagada' ? 'fechaDePago' : 'vencimiento';
+  if (!esFechaValida(datos[falta])) {
+    contexto.addIssue({ code: 'custom', path: [falta], message: 'Elegí una fecha válida.' });
+  }
+}
+
+export const esquemaCompra = z.object(camposDeCompra).superRefine(controlarElPago);
+
+// Compras vuelve a ser una sección (pedido 199): cada proveedor, su compra, su clave y su pago.
+const compraDeUnProveedor = z
+  .object({ ...camposDeCompra, clave: z.uuid() })
+  .superRefine(controlarElPago);
+
+/** El mismo proveedor dos veces serían dos compras a la par: se avisa en la segunda. */
+function sinRepetir(datos: { compras: { proveedorId: string }[] }, contexto: z.RefinementCtx) {
+  datos.compras.forEach((compra, i) => {
+    if (datos.compras.findIndex((otra) => otra.proveedorId === compra.proveedorId) === i) return;
+    const message = 'Ese proveedor ya está en esta compra.';
+    contexto.addIssue({ code: 'custom', path: ['compras', i, 'proveedorId'], message });
+  });
+}
+
+export const esquemaCompras = z
+  .object({ compras: z.array(compraDeUnProveedor).min(1, 'Agregá al menos un proveedor.') })
+  .superRefine(sinRepetir);
 
 export const esquemaPedido = z.object({
   proveedorId: z.uuid('Elegí el proveedor.'),
@@ -55,16 +98,42 @@ export const esquemaAnularCompra = z.object({
   soloElDetalle: z.boolean().default(false),
 });
 
+// Qué pasó con la diferencia entre lo pagado y lo que vino (pedido 190); vacío, nada que elegir.
+const esquemaDiferencia = z
+  .object({
+    como: z.union([z.literal(''), z.enum(COMO_SE_RESUELVE)]),
+    vencimiento: z.string(),
+  })
+  .refine((d) => d.como !== 'por_pagar' || esFechaValida(d.vencimiento), {
+    path: ['vencimiento'],
+    message: 'Elegí cuándo vence lo que falta pagar.',
+  });
+
 export const esquemaDesdeGasto = z.object({
   gastoId: z.uuid(),
   proveedorId: z.uuid('Elegí el proveedor.'),
-  renglones: z.array(renglonRecibido).min(1, 'Agregá al menos un artículo.'),
+  renglones: renglonesRecibidos,
   factura: z.string().trim().max(60, 'Usá hasta 60 caracteres.'),
+  otrosCargos: montoOCero,
+  diferencia: esquemaDiferencia,
+});
+
+/** Editar lo que vino de una compra recibida (pedido 190). */
+export const esquemaLoQueVino = z.object({
+  compraId: z.uuid(),
+  renglones: renglonesRecibidos,
+  otrosCargos: montoOCero,
+  // La factura llega con la mercadería: se anota al editar (pedido 199).
+  factura: z.string().trim().max(60, 'Usá hasta 60 caracteres.'),
+  diferencia: esquemaDiferencia,
 });
 
 export type DatosDeCompra = z.infer<typeof esquemaCompra>;
+export type DatosDeCompras = z.infer<typeof esquemaCompras>;
 export type DatosDePedido = z.infer<typeof esquemaPedido>;
 export type DatosDesdeGasto = z.infer<typeof esquemaDesdeGasto>;
+export type DatosDeLoQueVino = z.infer<typeof esquemaLoQueVino>;
+type Diferencia = z.infer<typeof esquemaDiferencia>;
 type RenglonRecibido = z.infer<typeof renglonRecibido>;
 
 const renglonParaLaBase = (r: RenglonRecibido) => ({
@@ -72,6 +141,23 @@ const renglonParaLaBase = (r: RenglonRecibido) => ({
   cantidad: contenidoDeTexto(r.cantidad)!,
   precio_unitario_centavos: centavos(r.precio),
 });
+
+// Sin los restos de sumar decimales con coma flotante (0,1 + 0,2).
+const sumar = (a: number, b: number) => Math.round((a + b) * 1e6) / 1e6;
+
+/**
+ * El mismo artículo dos veces se suma en un renglón (pedido 204): la base guarda uno por artículo, y
+ * el segundo pisaba al primero.
+ */
+function juntarRenglones(renglones: RenglonRecibido[]) {
+  const juntos = new Map<string, ReturnType<typeof renglonParaLaBase>>();
+  for (const renglon of renglones.map(renglonParaLaBase)) {
+    const previo = juntos.get(renglon.forma_de_compra_id);
+    const cantidad = previo ? sumar(previo.cantidad, renglon.cantidad) : renglon.cantidad;
+    juntos.set(renglon.forma_de_compra_id, { ...(previo ?? renglon), cantidad });
+  }
+  return [...juntos.values()];
+}
 
 function pagoParaLaBase(datos: DatosDeCompra) {
   return datos.pago === 'pagada'
@@ -85,13 +171,18 @@ export function compraParaLaBase(datos: DatosDeCompra, clave: string) {
     compra_id: datos.compraId === '' ? null : datos.compraId,
     proveedor_id: datos.proveedorId,
     fecha: datos.fecha,
-    renglones: datos.renglones.map(renglonParaLaBase),
+    renglones: juntarRenglones(datos.renglones),
     otros_cargos_centavos: centavos(datos.otrosCargos),
     factura: datos.factura.trim(),
     pago: pagoParaLaBase(datos),
     clave,
   };
 }
+
+/** Lo que recibe compras_cargar_varias: cada compra con su clave (pedido 199). */
+export const comprasParaLaBase = (datos: DatosDeCompras) => ({
+  compras: datos.compras.map(({ clave, ...compra }) => compraParaLaBase(compra, clave)),
+});
 
 export function pedidoParaLaBase(datos: DatosDePedido, clave: string) {
   return {
@@ -104,12 +195,32 @@ export function pedidoParaLaBase(datos: DatosDePedido, clave: string) {
   };
 }
 
+/** Sin elegir, nada; la fecha viaja solo si lo que falta queda por pagar. */
+function diferenciaParaLaBase({ como, vencimiento }: Diferencia) {
+  if (como === '') return {};
+  return como === 'por_pagar' ? { como, vencimiento } : { como };
+}
+
 export function desdeGastoParaLaBase(datos: DatosDesdeGasto, clave: string) {
   return {
     gasto_id: datos.gastoId,
     proveedor_id: datos.proveedorId,
-    renglones: datos.renglones.map(renglonParaLaBase),
+    renglones: juntarRenglones(datos.renglones),
+    otros_cargos_centavos: centavos(datos.otrosCargos),
     factura: datos.factura.trim(),
+    diferencia: diferenciaParaLaBase(datos.diferencia),
+    clave,
+  };
+}
+
+/** Lo que recibe compras_editar. */
+export function edicionParaLaBase(datos: DatosDeLoQueVino, clave: string) {
+  return {
+    compra_id: datos.compraId,
+    renglones: juntarRenglones(datos.renglones),
+    otros_cargos_centavos: centavos(datos.otrosCargos),
+    factura: datos.factura.trim(),
+    diferencia: diferenciaParaLaBase(datos.diferencia),
     clave,
   };
 }

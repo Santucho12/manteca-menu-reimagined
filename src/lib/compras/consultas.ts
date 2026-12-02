@@ -1,5 +1,8 @@
+import { rangoDelMes } from '../gastos/meses';
 import type { Cliente } from '../supabase/cliente';
 import { sePuedeDetallar } from './detallable';
+import type { NombreDeLaDiferencia } from './diferencia';
+import type { ResumenDeCompra } from './resumen';
 
 export {
   formasParaComprar,
@@ -33,7 +36,12 @@ export type Compra = FilaDeCompra & {
   telefono: string | null;
   factura: string | null;
   otrosCargosCentavos: number;
+  /** Cómo se nombró lo pagado de más, si quedó (pedido 190). */
+  diferencia: NombreDeLaDiferencia | null;
   gastoId: string | null;
+  /** Lo por pagar de la compra y su pago, si ya se pagó (pedido 199). */
+  porPagarId: string | null;
+  pagoId: string | null;
   motivoAnulacion: string | null;
   renglonesDeLaCompra: RenglonDeLaCompra[];
 };
@@ -47,7 +55,7 @@ type CompraDeLaBase = {
   gasto_id: string | null;
   proveedores: { nombre: string } | null;
   renglones_de_compra: { count: number }[];
-  gastos_por_pagar: { vencimiento: string } | null;
+  gastos_por_pagar: { vencimiento: string; pagos: { id: string; anulado: boolean }[] } | null;
 };
 export type DetalleDeLaBase = {
   forma_de_compra_id: string;
@@ -59,8 +67,10 @@ export type DetalleDeLaBase = {
 };
 type CompraEnteraDeLaBase = CompraDeLaBase & {
   proveedor_id: string;
+  por_pagar_id: string | null;
   factura: string | null;
   otros_cargos_centavos: number;
+  diferencia: NombreDeLaDiferencia | null;
   motivo_anulacion: string | null;
   proveedor: { telefono: string | null } | null;
   detalle: DetalleDeLaBase[];
@@ -68,8 +78,8 @@ type CompraEnteraDeLaBase = CompraDeLaBase & {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const COLUMNAS_DE_LISTA =
-  'id, estado, anulado, fecha, total_centavos, gasto_id, proveedores(nombre), renglones_de_compra(count), gastos_por_pagar!compras_por_pagar_id_fkey(vencimiento)';
-const COLUMNAS_DE_LA_COMPRA = `${COLUMNAS_DE_LISTA}, proveedor_id, factura, otros_cargos_centavos, motivo_anulacion, proveedor:proveedores(telefono), detalle:renglones_de_compra(forma_de_compra_id, cantidad_pedida, cantidad, precio_unitario_centavos, subtotal_centavos, formas_de_compra(como_se_compra, insumos(nombre)))`;
+  'id, estado, anulado, fecha, total_centavos, gasto_id, proveedores(nombre), renglones_de_compra(count), gastos_por_pagar!compras_por_pagar_id_fkey(vencimiento, pagos:gastos(id, anulado))';
+const COLUMNAS_DE_LA_COMPRA = `${COLUMNAS_DE_LISTA}, proveedor_id, por_pagar_id, factura, otros_cargos_centavos, diferencia, motivo_anulacion, proveedor:proveedores(telefono), detalle:renglones_de_compra(forma_de_compra_id, cantidad_pedida, cantidad, precio_unitario_centavos, subtotal_centavos, formas_de_compra(como_se_compra, insumos(nombre)))`;
 
 function filaDe(c: CompraDeLaBase): FilaDeCompra {
   return {
@@ -80,7 +90,7 @@ function filaDe(c: CompraDeLaBase): FilaDeCompra {
     total_centavos: c.total_centavos,
     proveedor: c.proveedores?.nombre ?? '',
     renglones: c.renglones_de_compra[0]?.count ?? 0,
-    pagada: c.gasto_id !== null,
+    pagada: c.gasto_id !== null || (c.gastos_por_pagar?.pagos ?? []).some((p) => !p.anulado),
     vencimiento: c.gastos_por_pagar?.vencimiento ?? null,
   };
 }
@@ -102,7 +112,10 @@ function compraDe(c: CompraEnteraDeLaBase): Compra {
     telefono: c.proveedor?.telefono ?? null,
     factura: c.factura,
     otrosCargosCentavos: c.otros_cargos_centavos,
+    diferencia: c.diferencia,
     gastoId: c.gasto_id,
+    porPagarId: c.por_pagar_id,
+    pagoId: c.gastos_por_pagar?.pagos.find((p) => !p.anulado)?.id ?? null,
     motivoAnulacion: c.motivo_anulacion,
     renglonesDeLaCompra: c.detalle.map(renglonDe),
   };
@@ -125,6 +138,8 @@ export type GastoParaCompra = {
   fecha: string;
   montoCentavos: number;
   descripcion: string | null;
+  /** Lo pagó la caja: lo pagado no se corrige desde Gastos (pedido 190). */
+  deCaja: boolean;
 };
 
 type GastoDeLaBase = {
@@ -134,13 +149,15 @@ type GastoDeLaBase = {
   descripcion: string | null;
   compra_id: string | null;
   anulado: boolean;
+  cierre_id: string | null;
+  anotado_en_el_turno: boolean;
   categorias_de_gasto: { de_sistema: boolean; es_mercaderia: boolean } | null;
-  pago: { compra_id: string | null } | null;
+  pago: { compra_id: string | null; diferencia_de: string | null } | null;
 };
 
 const COLUMNAS_DEL_GASTO =
-  'id, fecha, monto_centavos, descripcion, compra_id, anulado, ' +
-  'categorias_de_gasto(de_sistema, es_mercaderia), pago:gastos_por_pagar(compra_id)';
+  'id, fecha, monto_centavos, descripcion, compra_id, anulado, cierre_id, anotado_en_el_turno, ' +
+  'categorias_de_gasto(de_sistema, es_mercaderia), pago:gastos_por_pagar(compra_id, diferencia_de)';
 
 const sePuedeDetallarElGasto = (g: GastoDeLaBase) =>
   sePuedeDetallar({
@@ -148,8 +165,16 @@ const sePuedeDetallarElGasto = (g: GastoDeLaBase) =>
     compraId: g.compra_id,
     esMercaderia: Boolean(g.categorias_de_gasto?.es_mercaderia),
     sinClasificar: Boolean(g.categorias_de_gasto?.de_sistema),
-    pagoConDetalle: Boolean(g.pago?.compra_id),
+    pagoConDetalle: Boolean(g.pago?.compra_id ?? g.pago?.diferencia_de),
   });
+
+const aGastoParaCompra = (gasto: GastoDeLaBase): GastoParaCompra => ({
+  id: gasto.id,
+  fecha: gasto.fecha,
+  montoCentavos: gasto.monto_centavos,
+  descripcion: gasto.descripcion,
+  deCaja: Boolean(gasto.cierre_id) || gasto.anotado_en_el_turno,
+});
 
 /** El gasto al que se le suma lo que vino (pedido 118); si ya no se puede, nada. */
 export async function gastoParaCompra(
@@ -164,11 +189,79 @@ export async function gastoParaCompra(
     .maybeSingle();
   if (error) throw new Error(`No pudimos leer el gasto: ${error.message}`);
   const gasto = data as unknown as GastoDeLaBase | null;
-  if (!gasto || !sePuedeDetallarElGasto(gasto)) return null;
-  return {
-    id: gasto.id,
-    fecha: gasto.fecha,
-    montoCentavos: gasto.monto_centavos,
-    descripcion: gasto.descripcion,
-  };
+  return gasto && sePuedeDetallarElGasto(gasto) ? aGastoParaCompra(gasto) : null;
+}
+
+const SE_CORRIGIO = 'Se corrigió lo que vino';
+type FilaDeLaLista = CompraDeLaBase & { motivo_anulacion: string | null };
+
+type FiltrosDeCompras = { mes: string; proveedorId: string | null };
+
+/** Las recibidas del mes, del proveedor si se eligió uno, de la más nueva a la más vieja. */
+function consultaDeCompras(cliente: Cliente, filtros: FiltrosDeCompras) {
+  const { desde, hasta } = rangoDelMes(filtros.mes);
+  const consulta = cliente
+    .from('compras')
+    .select(`${COLUMNAS_DE_LISTA}, motivo_anulacion`)
+    .eq('estado', 'recibida')
+    .gte('fecha', desde)
+    .lte('fecha', hasta);
+  const delProveedor =
+    filtros.proveedorId && UUID.test(filtros.proveedorId)
+      ? consulta.eq('proveedor_id', filtros.proveedorId)
+      : consulta;
+  return delProveedor
+    .order('fecha', { ascending: false })
+    .order('fecha_creacion', { ascending: false });
+}
+
+/**
+ * Las compras de un mes (pedido 199). La versión que reemplazó una edición no se muestra: la
+ * compra aparece una vez, como quedó.
+ */
+export async function listarCompras(
+  cliente: Cliente,
+  filtros: FiltrosDeCompras,
+): Promise<FilaDeCompra[]> {
+  const { data, error } = await consultaDeCompras(cliente, filtros).limit(1000);
+  if (error) throw new Error(`No pudimos leer las compras: ${error.message}`);
+  const filas = data as unknown as FilaDeLaLista[];
+  return filas.filter((f) => f.motivo_anulacion !== SE_CORRIGIO).map(filaDe);
+}
+
+type ResumenLeido = {
+  id: string;
+  factura: string | null;
+  proveedores: { nombre: string } | null;
+  renglones_de_compra: {
+    cantidad: number;
+    formas_de_compra: { insumos: { nombre: string } | null } | null;
+  }[];
+};
+
+const resumenDe = (c: ResumenLeido): ResumenDeCompra => ({
+  proveedor: c.proveedores?.nombre ?? '',
+  factura: c.factura,
+  // Lo pedido que no llegó queda en cero: no es parte de lo que vino.
+  insumos: c.renglones_de_compra
+    .filter((r) => r.cantidad > 0)
+    .map((r) => r.formas_de_compra?.insumos?.nombre ?? '')
+    .filter(Boolean),
+});
+
+/** A quién y qué, de cada compra (pedido 205): para nombrar lo por pagar. Sin ids, nada. */
+export async function resumenesDeCompras(
+  cliente: Cliente,
+  ids: string[],
+): Promise<Map<string, ResumenDeCompra>> {
+  if (ids.length === 0) return new Map();
+  const { data, error } = await cliente
+    .from('compras')
+    .select(
+      'id, factura, proveedores(nombre), renglones_de_compra(cantidad, formas_de_compra(insumos(nombre)))',
+    )
+    .in('id', ids);
+  if (error) throw new Error(`No pudimos leer las compras: ${error.message}`);
+  const filas = (data ?? []) as unknown as ResumenLeido[];
+  return new Map(filas.map((fila) => [fila.id, resumenDe(fila)]));
 }

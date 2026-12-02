@@ -204,6 +204,7 @@ describe('anular', () => {
 
 describe('una compra pagada con la caja', () => {
   // Desde el pedido 118, sacarle el detalle deja el gasto en Mercaderia: ya no vuelve a Sin clasificar.
+  // Desde el pedido 190 los otros cargos se escriben: lo que falta ya no va solo a otros cargos.
   it('se arma sobre el gasto sin clasificar y, al sacarle el detalle, el gasto queda en Mercaderia', async () => {
     const proveedor = await siembra.proveedor();
     const forma = await siembra.forma(proveedor.id);
@@ -213,6 +214,7 @@ describe('una compra pagada con la caja', () => {
     const datos = {
       gasto_id: gasto!.id,
       proveedor_id: proveedor.id,
+      otros_cargos_centavos: 1_000,
       renglones: [{ forma_de_compra_id: forma.id, cantidad: 1, precio_unitario_centavos: 4_000 }],
     };
     const { data: id, error } = await admin.rpc('compras_desde_gasto', { datos });
@@ -238,7 +240,8 @@ describe('una compra pagada con la caja', () => {
     });
   });
 
-  it('los renglones no pueden pasar el monto del gasto: PU307', async () => {
+  // Pedido 190: si pasan lo que pagó la caja, la diferencia queda por pagar; lo pagado no se toca.
+  it('si los renglones pasan lo que pagó la caja, se dice qué pasó con la diferencia', async () => {
     const proveedor = await siembra.proveedor();
     const forma = await siembra.forma(proveedor.id);
     const gasto = { id: (await siembra.gastoDeCaja(1_000, HOY)).id };
@@ -247,7 +250,11 @@ describe('una compra pagada con la caja', () => {
       proveedor_id: proveedor.id,
       renglones: [{ forma_de_compra_id: forma.id, cantidad: 1, precio_unitario_centavos: 4_000 }],
     };
-    const { error } = await (await clienteComo('admin')).rpc('compras_desde_gasto', { datos });
-    expect(error?.code).toBe('PU307');
+    const admin = await clienteComo('admin');
+    expect((await admin.rpc('compras_desde_gasto', { datos })).error?.code).toBe('PU313');
+    const yaPagada = { ...datos, diferencia: { como: 'pagada' } };
+    expect((await admin.rpc('compras_desde_gasto', { datos: yaPagada })).error?.code).toBe('PU314');
+    const despues = { ...datos, diferencia: { como: 'por_pagar', vencimiento: HOY } };
+    expect((await admin.rpc('compras_desde_gasto', { datos: despues })).error).toBeNull();
   });
 });

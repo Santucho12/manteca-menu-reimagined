@@ -133,19 +133,14 @@ describe('Materia prima con Sin precio en recetas', () => {
 });
 
 describe('datosDelMarco', () => {
-  it('la barra lateral le muestra al admin los numeros de Materia prima y Proveedores', async () => {
-    const s = await sembrarCasos();
-    await clienteSecretoDePruebas()
-      .from('compras')
-      .update({ fecha_creacion: new Date(Date.now() - 8 * 86_400_000).toISOString() })
-      .eq('proveedor_id', s.barato.id)
-      .eq('estado', 'pedida');
+  // Desde el pedido 199 el pedido sin recibir ya no avisa: Materia prima suma lo suyo.
+  it('la barra lateral le muestra al admin los numeros de Materia prima', async () => {
+    await sembrarCasos();
     const cliente = await clienteComo('admin');
     const perfil = (await perfilPropio(cliente))!;
     const { enlaces } = await datosDelMarco({ cliente, perfil, estado: 'admin' });
     const numeroDe = (clave: string) => enlaces.find((e) => e.clave === clave)?.insignia;
     expect(numeroDe('materia-prima')).toBeGreaterThanOrEqual(3);
-    expect(numeroDe('proveedores')).toBeGreaterThanOrEqual(1);
   });
 });
 

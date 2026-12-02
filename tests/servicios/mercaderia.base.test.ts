@@ -1,9 +1,10 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import { gastoParaCompra } from '../../src/lib/compras/consultas';
-import { compraParaIr, detalleDelGasto, pedidosDelProveedor } from '../../src/lib/compras/detalle';
+import { detalleDelGasto, pedidosDelProveedor } from '../../src/lib/compras/detalle';
 import { anularCompra, compraDesdeGasto, pedirCompra } from '../../src/lib/compras/escritura';
 import { listarGastos } from '../../src/lib/gastos/consultas';
 import { diaEnArgentina } from '../../src/lib/fechas';
+import { montoParaEditar } from '../../src/lib/gastos/plata';
 import { SiembraDeCompras, unaClave } from '../compras-de-prueba';
 import { sembrarGasto } from '../gastos-de-prueba';
 import { clienteComo } from '../sesiones';
@@ -15,13 +16,22 @@ afterAll(() => siembra.borrar());
 
 const HOY = diaEnArgentina(new Date());
 const admin = () => clienteComo('admin');
+// Desde el pedido 190 los otros cargos se escriben y la diferencia con lo pagado se nombra.
+const SIN_DIFERENCIA = { como: '' as const, vencimiento: '' };
 
 async function gastoConDetalle(montoCentavos = 5_000) {
   const proveedor = await siembra.proveedor();
   const forma = await siembra.forma(proveedor.id);
   const gasto = await siembra.gastoDeMercaderia(proveedor.id, montoCentavos, HOY);
   const renglones = [{ formaId: forma.id, cantidad: '1', precio: '40' }];
-  const datos = { gastoId: gasto, proveedorId: proveedor.id, renglones, factura: 'B-7' };
+  const datos = {
+    gastoId: gasto,
+    proveedorId: proveedor.id,
+    renglones,
+    factura: 'B-7',
+    otrosCargos: montoParaEditar(montoCentavos - 4_000),
+    diferencia: SIN_DIFERENCIA,
+  };
   const resultado = await compraDesdeGasto(await admin(), datos, unaClave());
   if (!resultado.ok) throw new Error(resultado.mensaje);
   return { proveedor, forma, gasto, compra: resultado.datos.id };
@@ -83,30 +93,20 @@ describe('anularCompra', () => {
     const forma = await siembra.forma(proveedor.id);
     const { id: gasto } = await siembra.gastoDeCaja(2_000, HOY);
     const renglones = [{ formaId: forma.id, cantidad: '1', precio: '20' }];
-    const datos = { gastoId: gasto, proveedorId: proveedor.id, renglones, factura: '' };
+    const datos = {
+      gastoId: gasto,
+      proveedorId: proveedor.id,
+      renglones,
+      factura: '',
+      otrosCargos: '',
+      diferencia: SIN_DIFERENCIA,
+    };
     const detalle = await compraDesdeGasto(await admin(), datos, unaClave());
     if (!detalle.ok) throw new Error(detalle.mensaje);
     expect(await anularCompra(await admin(), detalle.datos.id, 'Todo', false)).toEqual({
       ok: false,
       mensaje: 'Un gasto de la caja se anula desde Caja. Acá podés sacarle lo que vino.',
     });
-  });
-});
-
-describe('compraParaIr', () => {
-  it('dice adonde se ve cada compra: su gasto, o el proveedor si es un pedido', async () => {
-    const { gasto, compra, proveedor, forma } = await gastoConDetalle();
-    expect(await compraParaIr(await admin(), compra)).toMatchObject({ gastoId: gasto });
-    const pedido = { proveedorId: proveedor.id, renglones: [{ formaId: forma.id, cantidad: '1' }] };
-    const pedida = await pedirCompra(await admin(), pedido, unaClave());
-    if (!pedida.ok) throw new Error(pedida.mensaje);
-    expect(await compraParaIr(await admin(), pedida.datos.id)).toEqual({
-      gastoId: null,
-      pagoId: null,
-      porPagarId: null,
-      proveedorId: proveedor.id,
-    });
-    expect(await compraParaIr(await admin(), 'no-es-un-id')).toBeNull();
   });
 });
 

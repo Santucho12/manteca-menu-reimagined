@@ -1,4 +1,5 @@
 import type { Cliente } from '../supabase/cliente';
+import { sinAcentos } from '../panel/sinAcentos';
 import { POR_PAGINA, cantidadDePaginas } from '../usuarios/presentacion';
 import { resumenDeLoQueLeCompras } from './loQueLeCompras';
 
@@ -48,7 +49,7 @@ function filtrar<T extends Filtrable<T>>(
 ): T {
   const porEstado = consulta.eq('activo', !desactivados);
   const porInsumo = ids ? porEstado.in('id', ids) : porEstado;
-  return busqueda ? porInsumo.ilike('nombre', patronDe(busqueda)) : porInsumo;
+  return busqueda ? porInsumo.ilike('busqueda', patronDe(sinAcentos(busqueda))) : porInsumo;
 }
 
 /** Los proveedores a los que hoy se les compra un insumo, en cualquier presentación. */

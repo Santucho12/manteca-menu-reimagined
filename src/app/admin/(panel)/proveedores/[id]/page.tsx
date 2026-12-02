@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import {
   CalendarRange,
   ClipboardList,
+  ShoppingCart,
   Contact,
   Hourglass,
   MessageCircle,
@@ -43,7 +44,6 @@ import { EstadoDelProveedor } from '../EstadoDelProveedor';
 import { LoPagado } from './LoPagado';
 import { LoQueLeCompras } from './LoQueLeCompras';
 import { LoQueLeDebes } from './LoQueLeDebes';
-import { PedidosSinRecibir } from './PedidosSinRecibir';
 
 export const metadata: Metadata = { title: 'Proveedor' };
 
@@ -134,8 +134,8 @@ function Acciones({ proveedor }: { proveedor: Proveedor }) {
         </a>
       ) : null}
       {proveedor.activo ? (
-        <BotonEnlace href={`/admin/proveedores/${proveedor.id}/pedido`} icono={ClipboardList}>
-          Armar pedido
+        <BotonEnlace href={`/admin/compras/nueva?proveedor=${proveedor.id}`} icono={ShoppingCart}>
+          Nueva compra
         </BotonEnlace>
       ) : null}
       <BotonEnlace href={`/admin/proveedores/${proveedor.id}/editar`} icono={Pencil}>
@@ -231,19 +231,13 @@ export default async function FichaDelProveedor({ params, searchParams }: PropsD
             tono={porPagar > 0 ? 'naranja' : 'apagado'}
           />
           {/* Qué le comprás y lo que le pediste; lo que le compraste está en Lo pagado (pedido 118). */}
-          <div className="space-y-4 md:col-span-6 xl:col-span-8">
+          <div className="bloque-lleno space-y-4 md:col-span-6 xl:col-span-8">
             <LoQueLeDebes deudas={plata.deudas} />
             <LoQueLeCompras
               proveedorId={proveedor.id}
               uniones={uniones}
               precios={precios}
               puedeSumar={proveedor.activo}
-            />
-            <PedidosSinRecibir
-              pedidos={pedidos}
-              proveedorId={proveedor.id}
-              telefono={proveedor.telefono}
-              puedeRecibir={proveedor.activo}
             />
           </div>
           <Contacto proveedor={proveedor} alta={alta} />

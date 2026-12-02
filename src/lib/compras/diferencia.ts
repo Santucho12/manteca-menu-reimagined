@@ -1,0 +1,117 @@
+import { fechaParaMostrar } from '../gastos/pantalla';
+import type { TonoDeLaRegla } from '../panel/tonosDeLaRegla';
+import { formatearPesos } from '../plata';
+
+// Editar lo que vino (Santiago, 2026-11-30, pedido 190): lo pagado no cambia solo, y la diferencia
+// con lo que vino se nombra. La base aplica la misma regla en compras_resolver_diferencia.
+
+export const COMO_SE_RESUELVE = ['a_favor', 'devuelta', 'perdida', 'por_pagar', 'pagada'] as const;
+export type ComoSeResuelve = (typeof COMO_SE_RESUELVE)[number];
+export type NombreDeLaDiferencia = 'a_favor' | 'perdida';
+
+type Saldo = { pagadoCentavos: number; aparteCentavos?: number; valorCentavos: number };
+
+/** Lo pagado, más lo pagado aparte, menos lo que vino: más de cero, se pagó de más. */
+export const saldoDeLaCompra = ({ pagadoCentavos, aparteCentavos = 0, valorCentavos }: Saldo) =>
+  pagadoCentavos + aparteCentavos - valorCentavos;
+
+export type OpcionDeLaDiferencia = { valor: ComoSeResuelve; texto: string };
+
+const DE_MENOS: OpcionDeLaDiferencia[] = [
+  { valor: 'a_favor', texto: 'Me deben el dinero o mercadería' },
+  { valor: 'devuelta', texto: 'Me devolvieron el dinero' },
+  { valor: 'perdida', texto: 'No lo recupero' },
+];
+const DE_MAS: OpcionDeLaDiferencia[] = [
+  { valor: 'por_pagar', texto: 'Lo pago después' },
+  { valor: 'pagada', texto: 'Ya se lo pagué' },
+];
+// Corregir lo pagado cambiaría la caja: eso se hace desde Caja.
+const CORRIGE_LO_PAGADO: ComoSeResuelve[] = ['devuelta', 'pagada'];
+
+/** Qué se puede elegir según para qué lado da la diferencia; si da lo mismo, nada. */
+export function opcionesDeLaDiferencia(saldo: number, deCaja: boolean): OpcionDeLaDiferencia[] {
+  const opciones = saldo > 0 ? DE_MENOS : saldo < 0 ? DE_MAS : [];
+  return opciones.filter((o) => !deCaja || !CORRIGE_LO_PAGADO.includes(o.valor));
+}
+
+export type DiferenciaElegida = { como: ComoSeResuelve | ''; vencimiento: string };
+
+/** Lo elegido vale solo si es una opción de la diferencia de ahora: si cambió de lado, se borra. */
+export function diferenciaValida(
+  elegida: DiferenciaElegida,
+  saldo: number,
+  deCaja: boolean,
+): DiferenciaElegida {
+  const vale = opcionesDeLaDiferencia(saldo, deCaja).some((o) => o.valor === elegida.como);
+  return vale ? elegida : { como: '', vencimiento: '' };
+}
+
+/** Con diferencia y sin una opción que valga para ese lado, no se guarda (pedido 196). */
+export const faltaElegirQuePaso = (elegida: DiferenciaElegida, saldo: number, deCaja: boolean) =>
+  saldo !== 0 && diferenciaValida(elegida, saldo, deCaja).como === '';
+
+/** Adónde baja la pantalla si falta elegir, y lo que dice en rojo. */
+export const ID_DE_LA_DIFERENCIA = 'la-diferencia';
+export const FALTA_QUE_PASO = 'Elegí qué pasó con la diferencia.';
+
+export function textoDeLaDiferencia(saldo: number): string {
+  const monto = formatearPesos(Math.abs(saldo));
+  return saldo > 0
+    ? `Pagaste ${monto} más de lo que vino.`
+    : `Vino ${monto} más de lo que pagaste.`;
+}
+
+export type Aparte = { montoCentavos: number; pagado: boolean; vencimiento: string };
+export type LineaDelPago = {
+  titulo: string;
+  detalle: string;
+  montoCentavos: number;
+  tono: TonoDeLaRegla;
+};
+type DatosDelPago = {
+  valorCentavos: number;
+  pagadoCentavos: number;
+  aparte: Aparte[];
+  diferencia: NombreDeLaDiferencia | null;
+};
+
+const lineaDeAparte = ({ montoCentavos, pagado, vencimiento }: Aparte): LineaDelPago =>
+  pagado
+    ? { titulo: 'Pagado aparte', detalle: 'Lo que vino de más.', montoCentavos, tono: 'bien' }
+    : {
+        titulo: 'Queda por pagar',
+        detalle: `Vence el ${fechaParaMostrar(vencimiento)}.`,
+        montoCentavos,
+        tono: 'naranja',
+      };
+
+const NOMBRES: Record<NombreDeLaDiferencia | 'sin', Omit<LineaDelPago, 'montoCentavos'>> = {
+  a_favor: {
+    titulo: 'Te deben',
+    detalle: 'Pagaste más de lo que vino: queda hasta que lo traigan o te devuelvan el dinero.',
+    tono: 'naranja',
+  },
+  perdida: { titulo: 'Pérdida', detalle: 'Pagado y no vino: no se recupera.', tono: 'mal' },
+  sin: { titulo: 'Sin resolver', detalle: 'Editá lo que vino y decí qué pasó.', tono: 'mal' },
+};
+
+function lineaDelSaldo(saldo: number, diferencia: NombreDeLaDiferencia | null): LineaDelPago[] {
+  if (saldo === 0) return [];
+  const nombre = NOMBRES[saldo > 0 && diferencia ? diferencia : 'sin'];
+  return [{ ...nombre, montoCentavos: Math.abs(saldo) }];
+}
+
+/** Lo pagado y lo que quedó de la diferencia, debajo de lo que vino; si da lo mismo, nada. */
+export function lineasDelPago(datos: DatosDelPago): LineaDelPago[] {
+  const aparteCentavos = datos.aparte.reduce((suma, a) => suma + a.montoCentavos, 0);
+  const saldo = saldoDeLaCompra({ ...datos, aparteCentavos });
+  if (saldo === 0 && datos.aparte.length === 0) return [];
+  const pagaste: LineaDelPago = {
+    titulo: 'Pagaste',
+    detalle: 'Lo que salió al pagarla.',
+    montoCentavos: datos.pagadoCentavos,
+    tono: 'apagado',
+  };
+  return [pagaste, ...datos.aparte.map(lineaDeAparte), ...lineaDelSaldo(saldo, datos.diferencia)];
+}

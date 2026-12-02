@@ -10,6 +10,8 @@ import {
   textoDelPedido,
   totalDeLaCompra,
 } from './pantalla';
+import { estadoDelPago } from './pantalla';
+import { tonoDeVencimiento } from '../gastos/tablero';
 
 describe('textoDelPedido', () => {
   it('arma el mensaje del pedido y el enlace de WhatsApp del proveedor', () => {
@@ -138,5 +140,26 @@ describe('precioAlElegir', () => {
   it('no pisa un precio ya escrito ni inventa uno para lo que no conoce', () => {
     expect(precioAlElegir(formas, 'f1', '29.000')).toBeNull();
     expect(precioAlElegir(formas, 'otra', '')).toBeNull();
+  });
+});
+
+// La lista de Compras (pedido 199): el pago de cada compra, como en Próximos pagos.
+describe('estadoDelPago', () => {
+  const fila = { anulado: false, pagada: false, vencimiento: '2026-12-10' };
+
+  it('pagada, anulada, o cuándo vence', () => {
+    expect(estadoDelPago({ ...fila, pagada: true }, '2026-11-30')).toEqual({
+      texto: 'Pagada',
+      tono: 'bien',
+    });
+    expect(estadoDelPago({ ...fila, anulado: true }, '2026-11-30')).toEqual({
+      texto: 'Anulada',
+      tono: 'apagado',
+    });
+    expect(estadoDelPago(fila, '2026-11-30')).toEqual({
+      texto: 'En 10 días',
+      tono: tonoDeVencimiento('2026-12-10', '2026-11-30'),
+    });
+    expect(estadoDelPago(fila, '2026-12-11')).toEqual({ texto: 'Vencido', tono: 'mal' });
   });
 });

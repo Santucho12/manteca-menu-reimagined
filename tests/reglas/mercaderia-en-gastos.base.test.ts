@@ -27,11 +27,23 @@ async function preparar() {
   return { proveedor, forma };
 }
 
-async function detallar(gastoId: string, proveedorId: string, formaId: string, precio: number) {
+async function detallar(
+  gastoId: string,
+  proveedorId: string,
+  formaId: string,
+  precio: number,
+  otros = 0,
+) {
   const renglones = [
     { forma_de_compra_id: formaId, cantidad: 1, precio_unitario_centavos: precio },
   ];
-  const datos = { gasto_id: gastoId, proveedor_id: proveedorId, clave: unaClave(), renglones };
+  const datos = {
+    gasto_id: gastoId,
+    proveedor_id: proveedorId,
+    clave: unaClave(),
+    renglones,
+    otros_cargos_centavos: otros,
+  };
   return (await admin()).rpc('compras_desde_gasto', { datos });
 }
 
@@ -63,10 +75,11 @@ async function costoDe(insumoId: string) {
 }
 
 describe('todo gasto de Mercaderia suma lo que vino', () => {
-  it('uno cargado a mano: el monto queda y lo que falta va a otros cargos', async () => {
+  // Desde el pedido 190 los otros cargos se escriben: lo que falta ya no va solo ahí.
+  it('uno cargado a mano: el monto queda, con los otros cargos que se escribieron', async () => {
     const { proveedor, forma } = await preparar();
     const gasto = await siembra.gastoDeMercaderia(proveedor.id, 5_000, HOY);
-    const { data: compra, error } = await detallar(gasto, proveedor.id, forma.id, 4_000);
+    const { data: compra, error } = await detallar(gasto, proveedor.id, forma.id, 4_000, 1_000);
     expect(error).toBeNull();
     expect(await leer('compras', compra!)).toMatchObject({
       gasto_id: gasto,

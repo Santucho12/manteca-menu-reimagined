@@ -69,7 +69,9 @@ describe('verificacion · el mensaje de Gastos', () => {
       .single();
     expect(await anularGasto(admin, compra!.gasto_id!, 'Error')).toEqual({
       ok: false,
-      mensaje: 'Es el gasto de una compra: anulá la compra desde Compras.',
+      // Compras ya no es una sección (pedido 118): se anula todo junto desde la ficha del gasto.
+      mensaje:
+        'Es el gasto de una compra con lo que vino: se anula con «Anular el gasto y lo que vino» y su monto se corrige editando lo que vino.',
     });
   });
 });

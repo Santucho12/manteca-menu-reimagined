@@ -1,4 +1,5 @@
 import { escapado, patronDe } from '../proveedores/consultas';
+import { sinAcentos } from '../panel/sinAcentos';
 import { idsSinPrecioEnRecetas } from '../inicio/lecturasDeMateriaPrima';
 import type { Cliente } from '../supabase/cliente';
 import { POR_PAGINA, cantidadDePaginas } from '../usuarios/presentacion';
@@ -58,7 +59,9 @@ type Filtrable<T> = {
 function filtrar<T extends Filtrable<T>>(consulta: T, filtros: FiltrosDeInsumos, ids: Ids): T {
   const porEstado = consulta.eq('activo', !filtros.desactivados);
   const porProveedor = ids ? porEstado.in('id', ids) : porEstado;
-  return filtros.busqueda ? porProveedor.ilike('nombre', patronDe(filtros.busqueda)) : porProveedor;
+  return filtros.busqueda
+    ? porProveedor.ilike('busqueda', patronDe(sinAcentos(filtros.busqueda)))
+    : porProveedor;
 }
 
 type Ids = string[] | null;

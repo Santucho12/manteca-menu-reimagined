@@ -95,6 +95,13 @@ describe('listarProveedores', () => {
     expect(await nombresQueVe({ busqueda: conPunto })).toEqual([]);
   });
 
+  it('busca con y sin acentos (Santiago, 2026-11-28)', async () => {
+    const proveedor = await sembrar({ nombre: `Panadería ${nombreDeProveedor()}` });
+    expect(await nombresQueVe({ busqueda: `panaderia ${proveedor.nombre.slice(10)}` })).toEqual([
+      proveedor.nombre,
+    ]);
+  });
+
   it('los desactivados aparecen solo con el filtro', async () => {
     const desactivado = await sembrar({ activo: false });
     expect(await nombresQueVe({ busqueda: desactivado.nombre })).toEqual([]);

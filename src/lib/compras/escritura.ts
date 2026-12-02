@@ -3,9 +3,13 @@ import type { Cliente } from '../supabase/cliente';
 import type { Json } from '../supabase/tipos';
 import {
   compraParaLaBase,
+  comprasParaLaBase,
+  edicionParaLaBase,
   desdeGastoParaLaBase,
   pedidoParaLaBase,
   type DatosDeCompra,
+  type DatosDeCompras,
+  type DatosDeLoQueVino,
   type DatosDePedido,
   type DatosDesdeGasto,
 } from './esquemas';
@@ -19,11 +23,15 @@ export const MENSAJES_DE_COMPRAS: Record<string, string> = {
   PU304: 'Un artículo no es de este proveedor o ya no está disponible. Revisalo.',
   PU305: 'La compra no puede ser de $0.',
   PU306: 'Ese pedido ya se recibió o se anuló. Recargá la página.',
-  PU307: 'Los artículos pasan el monto que salió de la caja.',
   PU308: 'Esa compra ya no está disponible. Recargá la página.',
   PU309: 'Escribí el motivo.',
   PU310: 'Cada artículo lleva una cantidad.',
   PU312: 'Ese gasto ya tiene lo que vino o no es de Mercadería. Recargá la página.',
+  PU313: 'Elegí qué pasó con la diferencia.',
+  PU314: 'Lo que pagó la caja se corrige desde Caja: elegí otra opción.',
+  PU315: 'Elegí cuándo vence lo que falta pagar.',
+  PU316: 'Así el pago quedaría en $0: revisá lo que vino.',
+  PU317: 'Agregá al menos un proveedor.',
   PC306: 'Un gasto de la caja se anula desde Caja. Acá podés sacarle lo que vino.',
   PG207: 'El efectivo de la caja sale por el cierre del día: elegí otro medio.',
 };
@@ -43,6 +51,16 @@ function resultadoDe(respuesta: Respuesta): Resultado<{ id: string }> {
 export async function recibirCompra(cliente: Cliente, datos: DatosDeCompra, clave: string) {
   const datosDeLaBase = compraParaLaBase(datos, clave) as Json;
   return resultadoDe(await cliente.rpc('compras_recibir', { datos: datosDeLaBase }));
+}
+
+/** Una compra por proveedor, todas o ninguna (pedido 199): cada clave evita duplicar. */
+export async function cargarCompras(
+  cliente: Cliente,
+  datos: DatosDeCompras,
+): Promise<Resultado<{ ids: string[] }>> {
+  const datosDeLaBase = comprasParaLaBase(datos) as Json;
+  const respuesta = await cliente.rpc('compras_cargar_varias', { datos: datosDeLaBase });
+  return respuesta.error ? fallo(mensajeDe(respuesta.error)) : exito({ ids: respuesta.data ?? [] });
 }
 
 export async function pedirCompra(cliente: Cliente, datos: DatosDePedido, clave: string) {
@@ -69,6 +87,12 @@ export async function anularCompra(
     solo_el_detalle: soloElDetalle,
   });
   return error ? fallo(mensajeDe(error)) : exito(undefined);
+}
+
+/** Editar lo que vino (pedido 190): la base anula la versión anterior y crea la nueva. */
+export async function editarLoQueVino(cliente: Cliente, datos: DatosDeLoQueVino, clave: string) {
+  const datosDeLaBase = edicionParaLaBase(datos, clave) as Json;
+  return resultadoDe(await cliente.rpc('compras_editar', { datos: datosDeLaBase }));
 }
 
 /** Anula el pedido anterior y crea el nuevo en un solo paso; la clave evita duplicarlo. */

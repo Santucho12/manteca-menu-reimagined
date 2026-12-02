@@ -159,6 +159,24 @@ async function idsDe(tabla: 'gastos' | 'gastos_por_pagar', compras: string[]) {
   return (data ?? []).map((fila) => fila.id);
 }
 
+async function idsPor(tabla: 'gastos' | 'gastos_por_pagar', columna: string, valores: string[]) {
+  const { data } = await clienteSecretoDePruebas()
+    .from(tabla)
+    .select('id')
+    .in(columna as never, valores);
+  return (data ?? []).map((fila) => fila.id);
+}
+
+/** Lo que quedó por pagar aparte de esos gastos (pedido 190), con sus pagos: lo borra y dice qué. */
+async function borrarLoQueQuedoAparte(gastos: string[]): Promise<string[]> {
+  const secreto = clienteSecretoDePruebas();
+  const aparte = await idsPor('gastos_por_pagar', 'diferencia_de', gastos);
+  const pagos = await idsPor('gastos', 'por_pagar_id', aparte);
+  await secreto.from('gastos').delete().in('id', pagos);
+  await secreto.from('gastos_por_pagar').delete().in('id', aparte);
+  return [...aparte, ...pagos];
+}
+
 /** Borra las compras de estos proveedores con sus renglones, sus gastos, lo por pagar y la auditoria. */
 export async function borrarComprasDe(proveedores: string[]): Promise<void> {
   if (proveedores.length === 0) return;
@@ -167,12 +185,14 @@ export async function borrarComprasDe(proveedores: string[]): Promise<void> {
   const renglones = await ids('renglones_de_compra', 'compra_id', compras);
   const gastos = await idsDe('gastos', compras);
   const porPagar = await idsDe('gastos_por_pagar', compras);
+  const pagos = await idsPor('gastos', 'por_pagar_id', porPagar);
+  const aparte = await borrarLoQueQuedoAparte([...gastos, ...pagos]);
   await secreto.from('renglones_de_compra').delete().in('compra_id', compras);
   await secreto.from('compras').update({ gasto_id: null, por_pagar_id: null }).in('id', compras);
   await secreto.from('gastos').delete().in('por_pagar_id', porPagar);
   await secreto.from('gastos').delete().in('id', gastos);
   await secreto.from('gastos_por_pagar').delete().in('id', porPagar);
   await secreto.from('compras').delete().in('id', compras);
-  const todos = [...compras, ...renglones, ...gastos, ...porPagar];
+  const todos = [...compras, ...renglones, ...gastos, ...porPagar, ...pagos, ...aparte];
   await secreto.from('auditoria').delete().in('registro_id', todos);
 }

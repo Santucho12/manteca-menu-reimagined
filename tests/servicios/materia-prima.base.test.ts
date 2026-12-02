@@ -66,6 +66,17 @@ describe('listarInsumos', () => {
     });
   });
 
+  it('busca con y sin acentos (Santiago, 2026-11-28)', async () => {
+    const insumo = await sembrar({ nombre: `Café ${nombreDeInsumo()}` });
+    const sufijo = insumo.nombre.slice(5);
+    expect((await filasQueVe({ busqueda: `cafe ${sufijo}` })).map((f) => f.id)).toEqual([
+      insumo.id,
+    ]);
+    expect((await filasQueVe({ busqueda: `CAFÉ ${sufijo}` })).map((f) => f.id)).toEqual([
+      insumo.id,
+    ]);
+  });
+
   it('un insumo sin precio viene sin costo', async () => {
     const insumo = await sembrar();
     const [fila] = await filasQueVe({ busqueda: insumo.nombre });

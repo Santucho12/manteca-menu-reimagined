@@ -18,7 +18,7 @@ test('avisa un insumo desactivado que sigue en una receta y lleva a verlo', asyn
   const forma = await compras.forma(proveedor.id);
   await costos.desactivadoEnReceta(forma.insumoId);
   await page.goto('/admin');
-  // Van al final de la lista: con mas de 5 avisos hay que abrir Ver todos.
+  // Van al final de la lista: con mas de 4 avisos hay que abrir Ver todos.
   const verTodos = page.getByRole('button', { name: /Ver todos/ });
   if (await verTodos.isVisible()) {
     await esperarHidratacion(verTodos);
