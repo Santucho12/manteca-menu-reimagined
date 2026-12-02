@@ -60,7 +60,7 @@ describe('datoDe', () => {
       modulo: 'Costos',
       dato: 'Insumo de la receta',
     });
-    expect(datoDe('costos_de_presentacion')).toEqual({ modulo: 'Costos', dato: 'Agregado' });
+    expect(datoDe('costos_de_presentacion')).toEqual({ modulo: 'Costos', dato: 'Packaging' });
     expect(datoDe('configuracion_de_costos')).toEqual({ modulo: 'Costos', dato: 'Márgenes' });
     expect(datoDe('formas_de_compra')).toEqual({
       modulo: 'Materia prima',
@@ -142,10 +142,10 @@ describe('enlaceDe', () => {
   // Sin la seccion Compras (pedido 118): la compra tiene su direccion dentro de Gastos.
   it('una compra lleva a su direccion en Gastos, y un renglon a su compra', () => {
     expect(enlaceDe(registro({ tabla: 'compras', registro_id: 'c1' }))).toBe(
-      '/admin/gastos/compra/c1',
+      '/admin/compras/c1',
     );
     const renglon = registro({ tabla: 'renglones_de_compra', despues: { compra_id: 'c1' } });
-    expect(enlaceDe(renglon)).toBe('/admin/gastos/compra/c1');
+    expect(enlaceDe(renglon)).toBe('/admin/compras/c1');
     expect(enlaceDe(registro({ tabla: 'renglones_de_compra' }))).toBe('/admin/gastos');
   });
 

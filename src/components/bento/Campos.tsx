@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 export const CAJA =
   'w-full rounded-2xl bg-slate-50 px-4 text-[15px] font-medium text-slate-900 ring-1 ring-transparent transition-all placeholder:text-slate-400 hover:bg-slate-100 focus:bg-white focus:outline-none focus:ring-2 focus:ring-slate-900 aria-[invalid=true]:bg-rose-50 aria-[invalid=true]:ring-rose-300';
 
-function Envoltura({
+export function Envoltura({
   id,
   etiqueta,
   error,
@@ -101,7 +101,10 @@ type PropsDeTexto = ComponentProps<'textarea'> & {
   ayuda?: string;
 };
 
-/** Un campo de varias líneas. */
+/**
+ * Un campo de varias líneas. Crece con lo escrito: con tres renglones fijos, en el celular el
+ * cuarto quedaba cortado por la mitad (pedido 206).
+ */
 export function Texto({ id, etiqueta, error, ayuda, className, ...resto }: PropsDeTexto) {
   return (
     <Envoltura id={id} etiqueta={etiqueta} error={error} ayuda={ayuda}>
@@ -110,7 +113,7 @@ export function Texto({ id, etiqueta, error, ayuda, className, ...resto }: Props
         rows={3}
         {...atributosDeError(id, error)}
         {...resto}
-        className={cn(CAJA, 'resize-none py-3', className)}
+        className={cn(CAJA, 'field-sizing-content min-h-24 resize-none py-3', className)}
       />
     </Envoltura>
   );

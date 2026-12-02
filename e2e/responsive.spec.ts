@@ -62,7 +62,11 @@ test('en el menú, el texto del producto usa todo el ancho de la fila', async ({
   await page.goto('/admin/menu');
   const enlace = page.locator('li a[href*="/admin/menu/productos/"]').first();
   const fila = enlace.locator('xpath=ancestor::li[1]');
-  expect(await anchoDe(enlace)).toBeGreaterThan((await anchoDe(fila)) * 0.8);
+  // Los botones van debajo del texto (pedido 206): el texto ocupa lo que dejan la ficha y la flecha.
+  const texto = enlace.locator('xpath=ancestor::div[1]');
+  expect(await anchoDe(texto)).toBeGreaterThan((await anchoDe(fila)) * 0.6);
+  const editar = fila.locator('a[aria-label^="Editar"]');
+  expect((await editar.boundingBox())!.y).toBeGreaterThan((await enlace.boundingBox())!.y);
 });
 
 test('las tarjetas de usuarios no guardan lugar vacío', async ({ page }) => {

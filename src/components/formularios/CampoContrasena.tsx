@@ -1,35 +1,32 @@
 'use client';
 
-import { Eye, EyeOff, Lock } from 'lucide-react';
+import { Eye, EyeOff } from 'lucide-react';
 import { useState } from 'react';
 import { atributosDeError, nombreDelBotonDeContrasena } from '@/lib/formularios/accesibilidad';
 import { cn } from '@/lib/utils';
-import { ErrorDeCampo, clasesDeCampo, clasesDeEtiqueta, type PropsDeCampo } from './Campo';
+import {
+  ErrorDeCampo,
+  clasesDeCaja,
+  clasesDeCampo,
+  clasesDeEtiqueta,
+  type PropsDeCampo,
+} from './Campo';
 
 const OJO =
   'absolute right-2 top-1/2 -translate-y-1/2 p-2 pointer-coarse:p-3.5 rounded-full text-slate-400 hover:text-slate-900 hover:bg-slate-200/70 transition-colors';
 
 /**
- * Contraseña con el ojo de Plan Reminder Pro para verla: en vez de pedirla dos veces, se revisa lo
- * escrito. En el ingreso lleva el candado adelante, como los otros campos de la tarjeta.
+ * Contraseña con el ojo de Plan Reminder Pro, para revisar lo escrito.
  */
 export function CampoContrasena(props: Omit<PropsDeCampo, 'type' | 'icono'>) {
   const { id, etiqueta, error, variante = 'panel', className, ...resto } = props;
   const [visible, setVisible] = useState(false);
   return (
-    <div className={variante === 'panel' ? 'space-y-2' : undefined}>
+    <div className={clasesDeCaja(variante)}>
       <label htmlFor={id} className={clasesDeEtiqueta(variante)}>
         {etiqueta}
       </label>
       <div className="relative">
-        {variante === 'ingreso' ? (
-          <Lock
-            size={16}
-            strokeWidth={2}
-            aria-hidden
-            className="absolute left-4 top-1/2 -translate-y-1/2 text-primary"
-          />
-        ) : null}
         <input
           {...resto}
           id={id}

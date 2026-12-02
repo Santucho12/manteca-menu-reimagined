@@ -85,12 +85,14 @@ type PropsDeOpciones = {
   opciones: { valor: string; texto: string }[];
   valor: string;
   alCambiar: (valor: string) => void;
+  /** Falta elegir: las píldoras van en rojo y abajo dice qué falta (pedido 196). */
+  error?: string | undefined;
 };
 
 /** Opciones que se eligen tocando, en píldoras: por dentro, un grupo de radios. */
-export function Opciones({ nombre, etiqueta, opciones, valor, alCambiar }: PropsDeOpciones) {
+export function Opciones({ nombre, etiqueta, opciones, valor, alCambiar, error }: PropsDeOpciones) {
   return (
-    <fieldset className="space-y-2">
+    <fieldset className="space-y-2" aria-describedby={error ? `${nombre}-error` : undefined}>
       <legend className="text-[13px] font-semibold text-slate-600">{etiqueta}</legend>
       <div className="flex flex-wrap gap-2">
         {opciones.map((o) => {
@@ -102,7 +104,9 @@ export function Opciones({ nombre, etiqueta, opciones, valor, alCambiar }: Props
                 'flex h-10 cursor-pointer items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold transition-all has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-slate-900',
                 elegida
                   ? 'bg-slate-900 text-white shadow-md'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200',
+                  : error
+                    ? 'bg-rose-50 text-rose-700 ring-1 ring-rose-300 hover:bg-rose-100'
+                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200',
               )}
             >
               <input
@@ -119,6 +123,11 @@ export function Opciones({ nombre, etiqueta, opciones, valor, alCambiar }: Props
           );
         })}
       </div>
+      {error ? (
+        <p id={`${nombre}-error`} className="text-xs font-medium text-rose-600">
+          {error}
+        </p>
+      ) : null}
     </fieldset>
   );
 }

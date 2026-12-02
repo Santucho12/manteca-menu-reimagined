@@ -22,11 +22,11 @@ const ACCIONES: Record<string, string> = {
 
 export const colorDeAccion = (accion: string): string => ACCIONES[accion] ?? VIOLETA;
 
+const indiceDe = (nombre: string) =>
+  [...nombre].reduce((total, letra) => total + letra.charCodeAt(0), 0) % DISTINTOS.length;
+
 /** Siempre el mismo color para el mismo nombre. */
-export function colorDePersona(nombre: string): string {
-  const suma = [...nombre].reduce((total, letra) => total + letra.charCodeAt(0), 0);
-  return DISTINTOS[suma % DISTINTOS.length]!;
-}
+export const colorDePersona = (nombre: string): string => DISTINTOS[indiceDe(nombre)]!;
 
 // El mediodía en amarillo, como el sol (Santiago, 2026-11-21); la noche en violeta.
 const AMARILLO = 'bg-yellow-50 text-yellow-700 border-yellow-300';

@@ -39,7 +39,7 @@ export const AYUDAS_DE_CAJA: Partial<Record<ClaveDeAyuda, Ayuda>> = {
       {
         titulo: 'Tipos de venta y comentario',
         puntos: [
-          'Si el local controla algún tipo de venta (por ejemplo PedidosYa), escribís cuánto facturó ese tipo en el turno, y si querés cuántas ventas. Cada uno arranca en 0: si no facturó, se deja así. El sistema lo compara con lo que se cargó en Vender.',
+          'Si el local controla algún tipo de venta (por ejemplo PedidosYa), escribís cuánto facturó ese tipo en el turno. Cada uno arranca en 0: si no facturó, se deja así. El sistema lo compara con lo que se cargó en Vender.',
           'El comentario es opcional y se escribe antes de guardar: sirve para explicar una diferencia. Después solo lo cambia el admin, al editar el cierre.',
         ],
       },

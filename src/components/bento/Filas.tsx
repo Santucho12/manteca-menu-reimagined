@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { columnasDeLaFila } from '@/lib/panel/columnasDeLaFila';
 import { cn } from '@/lib/utils';
 import { TONOS, type Tono } from './tonos';
 
@@ -51,9 +52,14 @@ type PropsDeFila = {
   /** Varios botones: van debajo del texto, para no dejarlo sin lugar (pedido 124). */
   accionesAbajo?: ReactNode;
   apagada?: boolean;
+  className?: string | undefined;
 };
 
-/** Una fila de lista: la ficha, qué es, sus chips y, a la derecha, el monto. */
+/**
+ * Una fila de lista: la ficha, qué es, sus chips y, a la derecha, el monto. En el celular, los
+ * botones de la fila van debajo del texto y el nombre baja de renglón: a la derecha le dejaban sin
+ * lugar y se cortaba (pedido 206).
+ */
 export function Fila({
   href,
   ficha,
@@ -64,17 +70,20 @@ export function Fila({
   acciones,
   accionesAbajo,
   apagada,
+  className,
 }: PropsDeFila) {
   return (
     <li
+      style={{ gridTemplateColumns: columnasDeLaFila({ derecha: !!derecha, flecha: !!href }) }}
       className={cn(
-        'group relative flex items-center gap-4 rounded-[20px] px-3 py-3 transition-colors hover:bg-slate-50',
+        'group relative grid items-center gap-x-4 gap-y-2 rounded-[20px] px-3 py-3 transition-colors hover:bg-slate-50 sm:flex',
         apagada && 'opacity-60',
+        className,
       )}
     >
       {ficha}
       <div className="min-w-0 flex-1 space-y-1">
-        <p className="truncate text-[15px] font-semibold text-slate-900">
+        <p className="text-[15px] font-semibold wrap-break-word text-slate-900">
           {href ? (
             <Link
               href={href}
@@ -86,7 +95,7 @@ export function Fila({
             titulo
           )}
         </p>
-        {detalle ? <p className="truncate text-[13px] text-slate-500">{detalle}</p> : null}
+        {detalle ? <p className="text-[13px] wrap-break-word text-slate-500">{detalle}</p> : null}
         {chips ? <div className="flex flex-wrap gap-1.5 pt-0.5">{chips}</div> : null}
         {accionesAbajo ? (
           <div className="relative z-10 flex flex-wrap items-center gap-2 pt-2">
@@ -96,7 +105,9 @@ export function Fila({
       </div>
       {derecha ? <div className="shrink-0 text-right">{derecha}</div> : null}
       {acciones ? (
-        <div className="relative z-10 flex shrink-0 items-center gap-2">{acciones}</div>
+        <div className="relative z-10 flex shrink-0 flex-wrap items-center gap-2 max-sm:col-[2/-1] max-sm:row-start-2">
+          {acciones}
+        </div>
       ) : null}
       {href ? (
         <ChevronRight

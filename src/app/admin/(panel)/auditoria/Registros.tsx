@@ -51,7 +51,12 @@ export function ListaDeRegistros({
 }) {
   if (registros.length === 0)
     return (
-      <Vacio icono={ScrollText} titulo="Sin movimientos" texto="No hay nada con esos filtros." />
+      <Vacio
+        enTarjeta
+        icono={ScrollText}
+        titulo="Sin movimientos"
+        texto="No hay nada con esos filtros."
+      />
     );
   return (
     <ul aria-label="Registros" className="space-y-2 px-6 pb-6 md:px-7">

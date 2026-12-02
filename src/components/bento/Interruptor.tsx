@@ -19,7 +19,8 @@ export function Interruptor({ prendido, cambiar, texto, etiqueta, deshabilitado 
       aria-label={texto ? undefined : etiqueta}
       disabled={deshabilitado}
       onClick={cambiar}
-      className="relative z-10 flex items-center gap-3 text-sm font-semibold text-slate-700 disabled:opacity-50"
+      // A la izquierda: un botón centra su texto y, en dos renglones, lo alejaba de la llave (pedido 206).
+      className="relative z-10 flex items-center gap-3 text-left text-sm font-semibold text-slate-700 disabled:opacity-50"
     >
       <span
         className={cn(

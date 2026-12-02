@@ -8,10 +8,12 @@ import { FLOTA, TONOS, type Tono } from './tonos';
 export function Chip({
   tono = 'apagado',
   icono: Icono,
+  className,
   children,
 }: {
   tono?: Tono;
   icono?: LucideIcon;
+  className?: string | undefined;
   children: ReactNode;
 }) {
   return (
@@ -20,6 +22,7 @@ export function Chip({
         'inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold',
         TONOS[tono].suave,
         TONOS[tono].texto,
+        className,
       )}
     >
       {Icono ? (
@@ -32,23 +35,28 @@ export function Chip({
   );
 }
 
-/** Cuando no hay nada: un ícono grande y suave, qué pasa y qué hacer. */
+/**
+ * Cuando no hay nada: un ícono grande y suave, qué pasa y qué hacer. Adentro de la tarjeta de una
+ * lista va sin su propia tarjeta: una encima de la otra dejaba un borde doble (pedido 206).
+ */
 export function Vacio({
   titulo,
   texto,
   icono: Icono = Inbox,
   accion,
+  enTarjeta,
 }: {
   titulo: string;
   texto?: string;
   icono?: LucideIcon;
   accion?: ReactNode;
+  enTarjeta?: boolean;
 }) {
   return (
     <div
       className={cn(
-        'flex flex-col items-center gap-4 rounded-[28px] bg-white px-6 py-16 text-center',
-        FLOTA,
+        'flex flex-col items-center gap-4 px-6 text-center',
+        enTarjeta ? 'pt-6 pb-12' : cn('rounded-[28px] bg-white py-16', FLOTA),
       )}
     >
       <span className="grid size-16 place-items-center rounded-full bg-slate-50 text-slate-400">

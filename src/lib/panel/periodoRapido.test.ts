@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PERIODOS_DE_REPORTES, periodoDelRango, rangoDelPeriodo } from './periodoRapido';
+import { periodoDelRango, rangoDelPeriodo } from './periodoRapido';
 
 const HOY = '2026-11-21';
 
@@ -26,28 +26,14 @@ describe('los períodos rápidos de los filtros de fecha', () => {
   });
 });
 
-describe('los períodos de Reportes', () => {
-  it('suman 3 meses y año a hoy, semana y mes', () => {
-    expect(PERIODOS_DE_REPORTES.map((p) => p.texto)).toEqual([
-      'Hoy',
-      'Semana',
-      'Mes',
-      '3 meses',
-      'Año',
-    ]);
+describe('los períodos de Reportes (pedido 152)', () => {
+  it('son Hoy, Semana y Mes, como en el resto del panel: 3 meses y Año se sacaron', async () => {
+    const modulo = await import('./periodoRapido');
+    expect('PERIODOS_DE_REPORTES' in modulo).toBe(false);
+    expect(modulo.PERIODOS_RAPIDOS.map((p) => p.texto)).toEqual(['Hoy', 'Semana', 'Mes']);
   });
 
-  it('3 meses es desde el 1 de hace dos meses; año, desde el 1 de enero', () => {
-    expect(rangoDelPeriodo('trimestre', HOY)).toEqual({ desde: '2026-09-01', hasta: HOY });
-    expect(rangoDelPeriodo('anio', HOY)).toEqual({ desde: '2026-01-01', hasta: HOY });
-  });
-
-  it('3 meses cruza de año', () => {
-    expect(rangoDelPeriodo('trimestre', '2027-01-15').desde).toBe('2026-11-01');
-  });
-
-  it('los reconoce solo donde se ofrecen', () => {
-    expect(periodoDelRango('2026-09-01', HOY, HOY, PERIODOS_DE_REPORTES)).toBe('trimestre');
-    expect(periodoDelRango('2026-09-01', HOY, HOY)).toBeNull();
+  it('desde el 1 de enero es personalizado', () => {
+    expect(periodoDelRango('2026-01-01', HOY, HOY)).toBeNull();
   });
 });

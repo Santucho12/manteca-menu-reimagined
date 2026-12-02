@@ -155,14 +155,14 @@ export const AYUDAS_DEL_NEGOCIO: Partial<Record<ClaveDeAyuda, Ayuda>> = {
           'En Cómo se vende ponés las formas en que se vende lo de adentro: Docena, Media docena, Unidad, Mediano, Grande.',
           'Cada forma dice cuánto es: en ¿Cómo se cuenta? elegís Por unidades (Docena = 12), Por peso, en gramos (Por cuarto = 250), o No se cuenta si se vende entera, como un café. Es el único lugar donde se carga: Vender la usa para la docena variada y la balanza, y Costos la toma de acá. Si falta, Inicio avisa.',
           'Con Mismo precio para todos los productos, el precio lo pone la categoría y lo toman todos sus productos que no tengan uno propio. Es el caso de Facturas.',
-          'Una categoría nueva se crea oculta: mostrala cuando tenga productos.',
+          'Una categoría y un producto nuevos arrancan con la carta activada. La categoría aparece apenas tenga un producto visible con precio; si no querés mostrar algo, ocultalo.',
         ],
       },
       {
         titulo: 'Productos',
         puntos: [
           'Cada producto tiene nombre, descripción, categoría, precios y una etiqueta opcional: Más vendido, Artesanal o Nuevo.',
-          'Carga el precio de cada forma de venta que ofrece: un café puede tener solo Grande. La pantalla dice de dónde sale el precio que ves.',
+          'En Precios, cada forma de venta de la categoría tiene su interruptor Se vende en: un café puede ir solo en Grande. Una forma apagada no sale en la carta, en Vender ni en Costos. La pantalla dice de dónde sale el precio que ves.',
           'Si le ponés un precio propio donde la categoría tiene uno para todos, antes de guardar te avisa que el producto está tomando el de la categoría y te pregunta si querés pisarlo.',
           'Un producto que se vende en el mostrador pero no va en la carta (una botella de agua) se carga igual, sin marcar que se muestre.',
           'Si lo pasás a una categoría que se vende de otra forma, queda sin precio y se oculta hasta que le cargues uno.',

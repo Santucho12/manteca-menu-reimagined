@@ -15,7 +15,8 @@ export function useCerrarConEscape(abierta: boolean, cerrar: () => void): void {
   useEffect(() => {
     if (!abierta) return;
     const alApretar = (evento: KeyboardEvent) => {
-      if (evento.key === 'Escape') cerrar();
+      // Una lista abierta adentro de la ventana ya usó ese Escape para cerrarse.
+      if (evento.key === 'Escape' && !evento.defaultPrevented) cerrar();
     };
     document.addEventListener('keydown', alApretar);
     return () => document.removeEventListener('keydown', alApretar);

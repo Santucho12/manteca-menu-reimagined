@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CAMPOS, DATOS } from './diccionario';
+import { CAMPOS, DATOS, OCULTAS } from './diccionario';
 import { MODULOS } from './pantalla';
 import { nombreDeCampo } from './textos';
 
@@ -44,5 +44,12 @@ describe('el diccionario de Auditoría', () => {
   ])('la columna %s se lee como «%s»', (columna, nombre) => {
     expect(nombreDeCampo(columna)).toBe(nombre);
     expect(CAMPOS[columna]).toBe(nombre);
+  });
+});
+
+describe('el cambio de costo de una receta (pedido 141)', () => {
+  it('el porcentaje tiene nombre y la fecha, que cambia en cada guardado, no se muestra', () => {
+    expect(nombreDeCampo('cambio_de_costo_porcentaje')).toBe('Cambio del costo (%)');
+    expect(OCULTAS.has('fecha_del_cambio_de_costo')).toBe(true);
   });
 });

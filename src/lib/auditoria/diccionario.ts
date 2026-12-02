@@ -17,7 +17,7 @@ export const DATOS: Record<string, { modulo: string; dato: string }> = {
   renglones_de_compra: { modulo: 'Compras', dato: 'Renglón de la compra' },
   renglones_de_receta: { modulo: 'Costos', dato: 'Insumo de la receta' },
   // Desde el pedido 112 guarda solo el agregado: cuánto es cada forma lo dice el Menú.
-  costos_de_presentacion: { modulo: 'Costos', dato: 'Agregado' },
+  costos_de_presentacion: { modulo: 'Costos', dato: 'Packaging' },
   configuracion_de_costos: { modulo: 'Costos', dato: 'Márgenes' },
   gastos: { modulo: 'Gastos', dato: 'Gasto' },
   gastos_recurrentes: { modulo: 'Gastos', dato: 'Gasto fijo' },
@@ -117,9 +117,11 @@ export const CAMPOS: Record<string, string> = {
   revisado: 'Revisado',
   receta_id: 'Receta',
   rinde: 'Rinde',
+  cambio_de_costo_porcentaje: 'Cambio del costo (%)',
+  rinde_en_gramos: 'Rinde en gramos',
   rol: 'Rol',
   unidades: 'Unidades',
-  agregado_centavos: 'Agregado',
+  agregado_centavos: 'Packaging',
   estado: 'Estado',
   fudo_id: 'Código de Fudo',
   hora_cierre_mediodia: 'Cierre del mediodía',
@@ -141,7 +143,6 @@ export const CAMPOS: Record<string, string> = {
   anulado_por: 'Anulado por',
   clave: 'Clave de carga',
   costo_unitario_centavos: 'Costo por unidad',
-  rinde_en_gramos: 'Rinde en gramos',
   descuento_centavos: 'Descuento',
   descuento_porcentaje: 'Descuento (%)',
   descuento_tipo: 'Tipo de descuento',
@@ -171,6 +172,8 @@ export const OCULTAS = new Set([
   'fecha_actualizacion',
   'movimiento_id',
   'clave',
+  // Cambia en cada guardado de una receta: se ve en la fecha del cambio (pedido 141).
+  'fecha_del_cambio_de_costo',
 ]);
 
 /** Columnas que guardan una persona: se muestran con su nombre. */

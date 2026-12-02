@@ -20,6 +20,8 @@ type Props<T> = {
   /** Cómo se ve cada fila en el celular y la tablet, donde no entran las columnas. */
   tarjeta: (fila: T) => ReactNode;
   apagada?: (fila: T) => boolean;
+  /** Clases propias de una fila, para distinguirla del resto. */
+  clase?: (fila: T) => string | undefined;
   /** Una franja que va antes de una fila (por ejemplo, el corte de un turno), o nada. */
   franja?: (fila: T, anterior: T | undefined) => ReactNode;
 };
@@ -74,6 +76,7 @@ export function Tabla<T>({
   tarjeta,
   apagada,
   franja,
+  clase,
 }: Props<T>) {
   const estilo = plantilla(
     columnas.map((c) => c.ancho ?? 'minmax(0,1fr)'),
@@ -114,6 +117,7 @@ export function Tabla<T>({
                   className={cn(
                     'group relative grid min-h-[50px] items-center gap-3 rounded-2xl px-3 py-2 transition-colors hover:bg-slate-50',
                     apagada?.(f) && 'opacity-60',
+                    clase?.(f),
                   )}
                 >
                   {columnas.map((c, i) => (

@@ -108,3 +108,9 @@ export async function volverALosProductos(page: Page): Promise<void> {
     .getByRole('button', { name: /Productos/ })
     .click();
 }
+
+/** Elige en un desplegable del panel, que no es un select del navegador (pedido 183). */
+export async function elegirEnLaLista(campo: Locator, opcion: string): Promise<void> {
+  await campo.click();
+  await campo.page().getByRole('option', { name: opcion, exact: true }).click();
+}

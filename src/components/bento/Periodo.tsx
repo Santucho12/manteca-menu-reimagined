@@ -53,7 +53,7 @@ type PropsDeAtajos = {
   desde: string;
   hasta: string;
   hoy: string;
-  /** Qué atajos se ofrecen; Reportes suma 3 meses y Año. */
+  /** Qué atajos se ofrecen: por defecto, Hoy, Semana y Mes. */
   periodos?: OpcionDePeriodo[];
 };
 
@@ -111,7 +111,8 @@ export function PildoraDePeriodo(props: PropsDeAtajos) {
       ) : (
         <Atajos {...props} />
       )}
-      <span aria-hidden="true" className="h-6 w-px bg-slate-200" />
+      {/* En el celular Personalizado baja de renglón: la rayita quedaría sola (pedido 206). */}
+      <span aria-hidden="true" className="hidden h-6 w-px bg-slate-200 sm:block" />
       <span className="px-2.5">
         <Interruptor
           prendido={personalizado}

@@ -23,3 +23,16 @@ export function conValorInicial<T extends FieldValues>(
     return campo;
   };
 }
+
+/**
+ * Una opción de un grupo (radio): lleva su propio valor y arranca marcada si es la inicial. Saca el
+ * valor inicial que deja conValorInicial, que es de los campos de texto: React no acepta value y
+ * defaultValue juntos, y en una opción no marca nada (pedido 167).
+ */
+export function opcionConValorInicial<C extends { name: string; defaultValue?: string }>(
+  campo: C,
+  valor: string,
+) {
+  const { defaultValue, ...resto } = campo;
+  return { ...resto, value: valor, defaultChecked: defaultValue === valor };
+}

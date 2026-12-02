@@ -127,3 +127,11 @@ export const CIRCULO_DE_BOTON =
 
 export const FLECHA_DE_BOTON =
   'transition-transform duration-200 group-hover:translate-x-px group-hover:-translate-y-px';
+
+/** La lista que abre un desplegable del panel y cada opción: Usuarios y Para clasificar. */
+export const LISTA_DE_OPCIONES =
+  'z-50 min-w-44 rounded-2xl border-none bg-white p-1.5 shadow-[0_20px_50px_-20px_rgba(15,23,42,0.35)] ring-1 ring-slate-200';
+// A la izquierda queda el lugar de la tilde de lo elegido: con el mismo relleno de los dos lados la
+// tapaba (pedido 206).
+export const OPCION_DE_LISTA =
+  'cursor-pointer rounded-xl py-2 pr-3 pl-8 text-sm font-semibold text-slate-700 outline-hidden data-[highlighted]:bg-slate-100 data-[highlighted]:text-slate-900 data-[disabled]:opacity-50';

@@ -65,7 +65,10 @@ export function TarjetaDeMovimiento({
         <span className="block font-display text-sm font-bold text-slate-900">
           {tituloDelMovimiento(registro)}
         </span>
-        {linea ? <span className="block truncate text-[13px] text-slate-600">{linea}</span> : null}
+        {/* Los datos bajan de renglón en lugar de cortarse (pedido 206). */}
+        {linea ? (
+          <span className="block text-[13px] wrap-break-word text-slate-600">{linea}</span>
+        ) : null}
         <span className="block text-[11px] font-semibold text-slate-400">
           {personaDe(registro.usuario_id, nombres)} · {datoDelRegistro(registro).modulo}
         </span>

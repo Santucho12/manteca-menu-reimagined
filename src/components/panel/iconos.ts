@@ -1,4 +1,5 @@
 import {
+  ShoppingCart,
   Calculator,
   Search,
   House,
@@ -23,6 +24,7 @@ export const ICONOS_DEL_PANEL: Record<EnlaceDelPanel['clave'], LucideIcon> = {
   vender: Store,
   menu: UtensilsCrossed,
   ventas: ShoppingBag,
+  compras: ShoppingCart,
   proveedores: Truck,
   'materia-prima': Package,
   costos: Calculator,
