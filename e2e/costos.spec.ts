@@ -10,8 +10,21 @@ test.afterEach(async () => {
   siembra = new SiembraDeCostos();
 });
 
+// Tabla desde 1024 px y tarjetas más angosto: vale la que esté a la vista.
 function filaDe(page: Page, producto: string) {
-  return page.getByRole('listitem').filter({ hasText: producto });
+  return page.getByRole('row').or(page.getByRole('listitem')).filter({ hasText: producto });
+}
+
+// Con una forma sin medida (la Docena sembrada), la receta va por tamaño: una por forma, y la
+// primera es la de la Unidad.
+async function cargarRecetaDeLaUnidad(page: Page, insumoId: string) {
+  const receta = page.getByRole('main').locator('form').first();
+  await esperarHidratacion(receta.getByRole('button', { name: 'Agregar insumo' }));
+  await receta.getByRole('button', { name: 'Agregar insumo' }).click();
+  await receta.getByLabel('Insumo 1', { exact: true }).selectOption(insumoId);
+  await receta.getByLabel('Cantidad', { exact: true }).fill('35');
+  await receta.getByRole('button', { name: 'Guardar receta' }).click();
+  await expect(page.getByText(/Guardamos la receta\./)).toBeVisible();
 }
 
 test('carga la receta de un producto y ve su costo, su ganancia y el sugerido', async ({
@@ -22,18 +35,14 @@ test('carga la receta de un producto y ve su costo, su ganancia y el sugerido', 
   await sembrarUnidades(categoria, 0, 1);
   await page.goto('/admin/costos?filtro=sin_costo');
   await filaDe(page, producto.nombre).getByRole('link', { name: producto.nombre }).click();
-  await esperarHidratacion(page.getByRole('button', { name: 'Agregar insumo' }));
-  await page.getByRole('button', { name: 'Agregar insumo' }).click();
-  await page.getByLabel('Insumo 1', { exact: true }).selectOption(insumo.id);
-  await page.getByLabel('Cantidad 1', { exact: true }).fill('35');
-  await page.getByRole('button', { name: 'Guardar' }).click();
-  await expect(page.getByText('Guardamos la receta.')).toBeVisible();
+  await cargarRecetaDeLaUnidad(page, insumo.id);
   await page.goto('/admin/costos');
   const fila = filaDe(page, producto.nombre);
   await expect(fila).toContainText('$350,00');
   await expect(fila).toContainText('$650,00');
   await expect(fila).toContainText('65 %');
-  await expect(fila).toContainText('Falta la medida en el Menú o una receta propia');
+  // Con la receta por tamaño, a la Docena sin medida le falta la suya.
+  await expect(fila).toContainText('Falta la receta');
 });
 
 test('un producto con varias formas de venta es una sola fila', async ({ page }) => {
@@ -53,14 +62,10 @@ test('debajo del minimo se marca y se filtra', async ({ page }) => {
   await sembrarUnidades(categoria, 0, 1);
   await page.goto(`/admin/costos`);
   await filaDe(page, producto.nombre).getByRole('link', { name: producto.nombre }).click();
-  await esperarHidratacion(page.getByRole('button', { name: 'Agregar insumo' }));
-  await page.getByRole('button', { name: 'Agregar insumo' }).click();
-  await page.getByLabel('Insumo 1', { exact: true }).selectOption(insumo.id);
-  await page.getByLabel('Cantidad 1', { exact: true }).fill('35');
-  await page.getByRole('button', { name: 'Guardar' }).click();
-  await expect(page.getByText('Guardamos la receta.')).toBeVisible();
+  await cargarRecetaDeLaUnidad(page, insumo.id);
   await page.goto('/admin/costos?filtro=debajo');
-  await expect(filaDe(page, producto.nombre)).toContainText('Debajo del mínimo');
+  // El filtro lo trae; en la fila, el 30 % va en rojo (ya no dice «Debajo del mínimo»).
+  await expect(filaDe(page, producto.nombre)).toContainText('30 %');
 });
 
 test('en Ajustes cambia los margenes y el agregado; la medida viene del Menu', async ({ page }) => {
