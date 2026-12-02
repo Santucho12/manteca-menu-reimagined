@@ -11,7 +11,7 @@ import {
   sembrarCierreConSalidas,
 } from '../tests/cierres-de-prueba';
 import { borrarVentas, sembrarVentaConPago } from '../tests/ventas-de-prueba';
-import { SESIONES, esperarHidratacion, terminarCierre } from './ayudas';
+import { SESIONES, esperarHidratacion, filasDeLaTabla, terminarCierre } from './ayudas';
 
 test.use({ storageState: SESIONES.admin });
 
@@ -35,21 +35,32 @@ const delDia = (fecha: string) => `desde=${fecha}&hasta=${fecha}`;
 // Gastos se mira por mes.
 const delMes = (fecha: string) => `mes=${fecha.slice(0, 7)}`;
 
-function fila(page: Page, lista: string, texto: string) {
-  return page.getByRole('list', { name: lista }).getByRole('listitem').filter({ hasText: texto });
+// Los cierres son una tabla desde 1024 px y tarjetas más angosto (pedido 206).
+async function filaDeCierre(page: Page, fecha: string) {
+  return (await filasDeLaTabla(page, 'Cierres')).filter({ hasText: fechaParaMostrar(fecha) });
 }
+
+// Los turnos sin cierre son filas sin enlace propio: cada una lleva su «Cargar cierre».
+function pendiente(page: Page, fecha: string) {
+  return page
+    .getByRole('list', { name: 'Turnos sin cierre' })
+    .getByRole('listitem')
+    .filter({ hasText: fechaParaMostrar(fecha) });
+}
+
+const resultado = (page: Page) => page.getByRole('region', { name: 'Resultado' });
 
 test('ve el cierre de caja en el control con su resultado', async ({ page }) => {
   const fecha = dia();
   await sembrarCierreConSalidas(fecha);
   await page.goto(`/admin/caja/control?${delDia(fecha)}`);
-  const cierre = fila(page, 'Cierres', fechaParaMostrar(fecha));
+  const cierre = await filaDeCierre(page, fecha);
   await expect(cierre).toContainText('Prueba Caja');
   await expect(cierre).toContainText('Con diferencia');
   await cierre.getByRole('link').click();
   await expect(page.getByText('$20.000,00').first()).toBeVisible();
   await expect(page.getByRole('button', { name: 'Marcar como revisado' })).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'Editar cierre' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Editar' })).toBeVisible();
 });
 
 test('anula el cierre con motivo y su gasto queda anulado', async ({ page }) => {
@@ -59,9 +70,11 @@ test('anula el cierre con motivo y su gasto queda anulado', async ({ page }) => 
   await page.getByRole('button', { name: 'Anular' }).click();
   await page.getByLabel('Motivo').fill('Mal contado');
   await page.getByRole('button', { name: 'Confirmar anulación' }).click();
-  await expect(page.getByText('Anulado: Mal contado')).toBeVisible();
-  await page.goto(`/admin/gastos?${delMes(fecha)}&tipo=caja`);
-  await expect(fila(page, 'Gastos', 'Hielo').filter({ hasText: 'Anulado' }).first()).toBeVisible();
+  await expect(resultado(page)).toContainText('Anulado');
+  await expect(resultado(page)).toContainText('Motivo: Mal contado');
+  await page.goto(`/admin/gastos?${delMes(fecha)}`);
+  const hielo = (await filasDeLaTabla(page, 'Gastos pagados')).filter({ hasText: 'Hielo' });
+  await expect(hielo.filter({ hasText: 'Anulado' }).first()).toBeVisible();
 });
 
 // Un día queda pendiente si vendió en la caja y no tiene cierre (pedido 98).
@@ -78,22 +91,14 @@ test('marca los dias pendientes y filtra por estado', async ({ page }) => {
   await sembrarCierre({ fecha: tercero });
   await page.goto(`/admin/caja/control?desde=${fecha}&hasta=${tercero}`);
   await expect(page.getByText(/turnos? pendientes?/)).toHaveCount(1);
-  await page.getByText(/turnos? pendientes?/).click();
-  const aviso = page.getByRole('list', { name: 'Turnos sin cierre' });
-  await expect(
-    aviso.getByRole('link', { name: fechaParaMostrar(diaSiguiente(fecha)) }),
-  ).toBeVisible();
+  await expect(pendiente(page, diaSiguiente(fecha))).toBeVisible();
   await page.getByRole('combobox', { name: 'Estado' }).click();
   await page.getByRole('option', { name: 'Pendiente', exact: true }).click();
   await expect(page).toHaveURL(/estado=pendiente/);
-  await expect(
-    page
-      .getByRole('list', { name: 'Turnos sin cierre' })
-      .getByRole('link', { name: fechaParaMostrar(diaSiguiente(fecha)) }),
-  ).toBeVisible();
+  await expect(pendiente(page, diaSiguiente(fecha))).toBeVisible();
   await page.getByRole('combobox', { name: 'Estado' }).click();
   await page.getByRole('option', { name: 'Cierra', exact: true }).click();
-  await expect(page.getByText('No hay cierres para mostrar.')).toBeVisible();
+  await expect(page.getByText('No hay cierres en estas fechas.')).toBeVisible();
 });
 
 test('el estado ya no ofrece Esperando ventas', async ({ page }) => {
@@ -105,15 +110,14 @@ test('el estado ya no ofrece Esperando ventas', async ({ page }) => {
 
 test('un dia pendiente, porque vendio, no ofrece marcarlo como que no abrio', async ({ page }) => {
   const fecha = dia();
-  const pendiente = diaSiguiente(fecha);
+  const elDia = diaSiguiente(fecha);
   const tercero = diaSiguiente(fecha, 2);
-  fechas.push(pendiente, tercero);
+  fechas.push(elDia, tercero);
   await sembrarCierre({ fecha });
   await sembrarCierre({ fecha: tercero });
-  await ventaDelDia(pendiente);
+  await ventaDelDia(elDia);
   await page.goto(`/admin/caja/control?desde=${fecha}&hasta=${tercero}`);
-  await page.getByText(/turnos? pendientes?/).click();
-  const pendientes = fila(page, 'Turnos sin cierre', fechaParaMostrar(pendiente));
+  const pendientes = pendiente(page, elDia);
   await expect(pendientes.getByRole('link', { name: 'Cargar cierre' })).toBeVisible();
   await expect(pendientes.getByRole('button', { name: 'No abrió' })).toHaveCount(0);
 });
@@ -123,11 +127,13 @@ test('un faltante en efectivo y un sobrante igual en tarjeta no se compensan', a
   ventas.push(await sembrarVentaConPago({ fecha, medio: 'efectivo', centavos: 1500000 }));
   const { id } = await sembrarCierre({ fecha, creditoCentavos: 500000 });
   await page.goto(`/admin/caja/control?${delDia(fecha)}`);
-  const cierre = fila(page, 'Cierres', fechaParaMostrar(fecha));
+  const cierre = await filaDeCierre(page, fecha);
   await expect(cierre).toContainText('Efectivo: faltan $5.000,00');
   await expect(cierre).toContainText('Tarjeta de crédito: sobran $5.000,00');
   await page.goto(`/admin/caja/cierres/${id}`);
-  await expect(page.getByText('No cierra en 2 medios de pago')).toBeVisible();
+  await expect(resultado(page)).toContainText('Con diferencia');
+  await expect(page.getByText('Faltan $5.000,00').locator('visible=true').first()).toBeVisible();
+  await expect(page.getByText('Sobran $5.000,00').locator('visible=true').first()).toBeVisible();
 });
 
 test('el admin edita un cierre y el resultado se vuelve a calcular', async ({ page }) => {
@@ -136,19 +142,20 @@ test('el admin edita un cierre y el resultado se vuelve a calcular', async ({ pa
   ventas.push(await sembrarVentaConPago({ fecha, medio: 'efectivo', centavos: 1000000 }));
   const { id } = await sembrarCierre({ fecha });
   await page.goto(`/admin/caja/cierres/${id}`);
-  await expect(page.getByText('La caja cierra')).toBeVisible();
-  await page.getByRole('link', { name: 'Editar cierre' }).click();
-  await page.getByLabel('Efectivo contado').fill('24.000');
+  await expect(resultado(page)).toContainText('Cierra');
+  await page.getByRole('link', { name: 'Editar' }).click();
+  await esperarHidratacion(page.getByLabel('Efectivo', { exact: true }));
+  await page.getByLabel('Efectivo', { exact: true }).fill('24.000');
   await terminarCierre(page);
-  await expect(page.getByText('Con diferencia', { exact: true })).toBeVisible();
-  await expect(page.getByText('Sobran $4.000,00').first()).toBeVisible();
+  await expect(resultado(page)).toContainText('Con diferencia');
+  await expect(page.getByText('Sobran $4.000,00').locator('visible=true').first()).toBeVisible();
 });
 
 test('toda la fila del cierre abre su detalle', async ({ page }) => {
   const fecha = dia();
   const id = await sembrarCierreConSalidas(fecha);
   await page.goto(`/admin/caja/control?${delDia(fecha)}`);
-  const laFila = fila(page, 'Cierres', fechaParaMostrar(fecha));
+  const laFila = await filaDeCierre(page, fecha);
   await esperarHidratacion(laFila.getByRole('link'));
   await laFila.click({ position: { x: 300, y: 20 } });
   await expect(page).toHaveURL(new RegExp(`/admin/caja/cierres/${id}`));

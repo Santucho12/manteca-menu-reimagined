@@ -19,11 +19,15 @@ import {
   sembrarVentaConPago,
 } from '../tests/ventas-de-prueba';
 import {
-  irAlCobro,
-  volverALosProductos,
   SESIONES,
-  esperarHidratacion,
+  abrirVender,
+  cuenta,
+  formaDelProducto,
+  irAlCobro,
+  medioDePago,
   terminarCierre,
+  ventanaDeCobro,
+  volverALosProductos,
 } from './ayudas';
 
 const HOY = diaEnArgentina(new Date());
@@ -64,20 +68,18 @@ test.afterEach(async () => {
 
 const ventana = (page: Page) => page.getByRole('alertdialog', { name: 'Cierre de caja' });
 
-async function abrirVender(page: Page) {
-  await page.goto('/admin/vender');
-  await esperarHidratacion(
-    page.getByRole('group', { name: 'Categorías' }).getByRole('button').first(),
-  );
-}
-
 async function armarTicket(page: Page) {
   await page
-    .getByRole('group', { name: 'Categorías' })
+    .getByRole('navigation', { name: 'Categorías' })
     .getByRole('button', { name: categoria.nombre })
     .click();
-  await page.getByRole('button', { name: `Sumar ${medialuna.nombre} · Unidad` }).click();
+  await formaDelProducto(page, medialuna.nombre, 'Unidad').click();
   await irAlCobro(page);
+}
+
+async function cobrarConQr(page: Page) {
+  await medioDePago(page, 'QR').click();
+  await ventanaDeCobro(page).getByRole('button', { name: 'Confirmar cobro' }).click();
 }
 
 test.describe('con la sesión de caja', () => {
@@ -91,11 +93,7 @@ test.describe('con la sesión de caja', () => {
     await expect(ventana(page)).toBeHidden();
     await expect(page.getByText(/Cierre del mediodía postergado hasta las/)).toBeVisible();
     await armarTicket(page);
-    await page
-      .getByRole('group', { name: 'Medio de pago' })
-      .getByRole('button', { name: 'QR', exact: true })
-      .click();
-    await page.getByRole('button', { name: /^Cobrar/ }).click();
+    await cobrarConQr(page);
     await expect(page.getByText(/Venta guardada/)).toBeVisible();
   });
 
@@ -105,15 +103,11 @@ test.describe('con la sesión de caja', () => {
     await abrirVender(page);
     await armarTicket(page);
     await trabarElMediodia();
-    await page
-      .getByRole('group', { name: 'Medio de pago' })
-      .getByRole('button', { name: 'QR', exact: true })
-      .click();
-    await page.getByRole('button', { name: /^Cobrar/ }).click();
+    await cobrarConQr(page);
     await expect(ventana(page)).toBeVisible();
     await ventana(page).getByRole('button', { name: 'Postergar 10 min' }).click();
     await volverALosProductos(page);
-    await expect(page.getByRole('list', { name: 'Ticket' }).getByRole('listitem')).toHaveCount(1);
+    await expect(cuenta(page).getByRole('listitem')).toHaveCount(1);
   });
 
   test('«Hacer el cierre» lleva a cargarlo y, cargado, se vende en la noche', async ({ page }) => {
@@ -122,13 +116,11 @@ test.describe('con la sesión de caja', () => {
     await ventana(page).getByRole('link', { name: 'Hacer el cierre' }).click();
     await expect(page).toHaveURL(`/admin/caja?fecha=${HOY}&turno=1`);
     await expect(ventana(page)).toBeHidden();
-    await expect(page.getByRole('link', { name: 'Cierre del mediodía' })).toHaveAttribute(
-      'aria-current',
-      'page',
-    );
+    // El turno es un par de pastillas (Mediodía y Noche): llega elegido el mediodía.
+    await expect(page.getByRole('radio', { name: 'Mediodía' })).toBeChecked();
     await page.getByLabel('Fondo inicial').fill('10.000');
-    await page.getByLabel('Efectivo contado').fill('10.010');
-    await page.getByLabel('Queda en la caja').fill('10.000');
+    await page.getByLabel('Efectivo', { exact: true }).fill('10.010');
+    await page.getByRole('textbox', { name: 'Queda en caja' }).fill('10.000');
     await terminarCierre(page);
     await expect(page).toHaveURL(/\/admin\/caja\/cierres\//);
     await abrirVender(page);
