@@ -6,17 +6,44 @@ import {
   sembrarCanal,
   sembrarVenta,
 } from '../tests/ventas-de-prueba';
-import { SESIONES, aviso } from './ayudas';
+import { borrarMenuDePrueba, sembrarCategoria, sembrarProducto } from '../tests/menu-de-prueba';
+import {
+  SESIONES,
+  abrirVender,
+  aviso,
+  formaDelProducto,
+  irAlCobro,
+  ventanaDeCobro,
+} from './ayudas';
 
 test.use({ storageState: SESIONES.admin });
 
 let nombres: string[] = [];
 let ventas: string[] = [];
+let categorias: string[] = [];
 test.afterEach(async () => {
   await borrarVentas(ventas, { canales: await idsDeCanalesLlamados(nombres) });
+  await borrarMenuDePrueba(categorias);
   nombres = [];
   ventas = [];
+  categorias = [];
 });
+
+// El tipo de venta se elige en la ventana de cobro de Vender: hace falta algo en la cuenta. Va un
+// producto propio de la prueba, que se borra al terminar; no se cobra nada.
+async function tiposEnElCobro(page: Page) {
+  const categoria = await sembrarCategoria({ presentaciones: ['Unidad'], compartidos: [100000] });
+  categorias.push(categoria.id);
+  const producto = await sembrarProducto(categoria, { precios: [null] });
+  await abrirVender(page);
+  await page
+    .getByRole('navigation', { name: 'Categorías' })
+    .getByRole('button', { name: categoria.nombre })
+    .click();
+  await formaDelProducto(page, producto.nombre, 'Unidad').click();
+  await irAlCobro(page);
+  return ventanaDeCobro(page).getByRole('group', { name: 'Tipo de venta' });
+}
 
 function nuevoNombre(): string {
   const nombre = `Canal ${randomUUID().slice(0, 8)}`;
@@ -42,10 +69,8 @@ test('suma un canal y aparece en Vender', async ({ page }) => {
   await sumar(page, nombre);
   await expect(fila(page, nombre)).toHaveCount(1);
   // Desde el pedido 102 no hay carga a mano: el tipo de venta se elige en Vender.
-  await page.goto('/admin/vender');
-  await expect(
-    page.getByRole('group', { name: 'Tipo de venta' }).getByRole('button', { name: nombre }),
-  ).toHaveCount(1);
+  const tipos = await tiposEnElCobro(page);
+  await expect(tipos.getByRole('button', { name: nombre, exact: true })).toHaveCount(1);
 });
 
 test('no repite un nombre', async ({ page }) => {
@@ -64,15 +89,15 @@ test('cada canal tiene editar, un interruptor para activarlo y borrar, a la vist
   await expect(interruptor).toHaveAttribute('aria-checked', 'true');
   await interruptor.click();
   await expect(interruptor).toHaveAttribute('aria-checked', 'false');
-  await expect(canal).toContainText('Desactivado');
-  // Desde el pedido 102 no hay carga a mano: el tipo de venta se elige en Vender.
-  await page.goto('/admin/vender');
-  await expect(
-    page.getByRole('group', { name: 'Tipo de venta' }).getByRole('button', { name: nombre }),
-  ).toHaveCount(0);
+  await expect(canal).toContainText('Apagado');
+  // Apagado, no se ofrece al cobrar.
+  const tipos = await tiposEnElCobro(page);
+  await expect(tipos.getByRole('button', { name: nombre, exact: true })).toHaveCount(0);
   await page.goto('/admin/ventas/canales');
-  await fila(page, nombre).getByRole('switch').click();
-  await expect(fila(page, nombre)).not.toContainText('Desactivado');
+  await fila(page, nombre)
+    .getByRole('switch', { name: `Tipo de venta ${nombre} activo` })
+    .click();
+  await expect(fila(page, nombre)).not.toContainText('Apagado');
 });
 
 test('borra un canal sin ventas, y uno con ventas pide desactivarlo', async ({ page }) => {
@@ -81,7 +106,7 @@ test('borra un canal sin ventas, y uno con ventas pide desactivarlo', async ({ p
   await fila(page, nombre)
     .getByRole('button', { name: `Borrar ${nombre}` })
     .click();
-  await page.getByRole('button', { name: 'Confirmar' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Borrar', exact: true }).click();
   await expect(fila(page, nombre)).toHaveCount(0);
   // Un tipo propio con una venta: no depende de que la base tenga ventas de Cheaf ni lo borra.
   const conVentas = await sembrarCanal(true, nuevoNombre());
@@ -90,22 +115,29 @@ test('borra un canal sin ventas, y uno con ventas pide desactivarlo', async ({ p
   await fila(page, conVentas.nombre)
     .getByRole('button', { name: `Borrar ${conVentas.nombre}` })
     .click();
-  await page.getByRole('button', { name: 'Confirmar' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Borrar', exact: true }).click();
   await expect(page.getByRole('alertdialog')).toContainText('ya tiene ventas');
 });
 
-test('renombra, desactiva y reactiva', async ({ page }) => {
+test('renombra, apaga y vuelve a prender', async ({ page }) => {
   const nombre = nuevoNombre();
   await sumar(page, nombre);
   await fila(page, nombre).getByRole('link', { name: nombre, exact: true }).click();
   const otro = nuevoNombre();
-  await page.getByLabel('Nombre', { exact: true }).fill(otro);
-  await page.getByRole('button', { name: 'Guardar' }).click();
+  // «Nombre» es también el título de su bloque: se pide el campo.
+  await page.getByRole('textbox', { name: 'Nombre' }).fill(otro);
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+  await expect(page).toHaveURL(/\/admin\/ventas\/canales$/);
   await fila(page, otro).getByRole('link', { name: otro, exact: true }).click();
-  await page.getByRole('button', { name: 'Desactivar' }).click();
-  await expect(page.getByText('Desactivado', { exact: true })).toBeVisible();
-  await page.goto('/admin/ventas/nueva');
-  await expect(
-    page.getByLabel('Tipo de venta', { exact: true }).getByRole('option', { name: otro }),
-  ).toHaveCount(0);
+  // En su ficha se prende o se apaga con un interruptor que dice qué pasa en Vender.
+  await page.getByRole('switch', { name: 'Se ofrece en Vender' }).click();
+  await expect(page.getByRole('switch', { name: 'No se ofrece en Vender' })).toHaveAttribute(
+    'aria-checked',
+    'false',
+  );
+  await page.getByRole('switch', { name: 'No se ofrece en Vender' }).click();
+  await expect(page.getByRole('switch', { name: 'Se ofrece en Vender' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
 });
