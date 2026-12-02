@@ -15,8 +15,8 @@ export const esquemaReceta = z.object({
   rinde: positivo('Escribí cuánto rinde, por ejemplo 40.'),
   desperdicio: z.string().refine((escrito) => {
     const valor = desperdicioDe(escrito);
-    return valor !== undefined && valor <= 50;
-  }, 'El desperdicio va de 0 a 50 %.'),
+    return valor !== undefined && valor <= 100;
+  }, 'El desperdicio va de 0 a 100 %.'),
   renglones: z
     .array(
       z.object({ insumoId: z.uuid('Elegí un insumo de la lista.'), cantidad: positivo(CANTIDAD) }),
@@ -44,6 +44,12 @@ export const esquemaAgregado = z.object({
     ),
 });
 
+/** Todas las formas de una categoría juntas: se guardan con un solo botón (pedido 135). */
+export const esquemaPackagingDeCategoria = z.object({
+  formas: z.array(esquemaAgregado.extend({ presentacionId: z.uuid() })).min(1),
+});
+
+export type DatosDePackaging = z.infer<typeof esquemaPackagingDeCategoria>;
 export type DatosDeReceta = z.infer<typeof esquemaReceta>;
 export type DatosDeMargenes = z.infer<typeof esquemaMargenes>;
 export type DatosDeAgregado = z.infer<typeof esquemaAgregado>;

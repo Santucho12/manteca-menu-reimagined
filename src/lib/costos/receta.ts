@@ -95,7 +95,7 @@ export async function recetaDelProducto(
   productoId: string,
 ): Promise<RecetaDelProducto | null> {
   if (!UUID.test(productoId)) return null;
-  const lista = await listarCostos(cliente, { filtro: 'todos', orden: 'nombre' });
+  const lista = await listarCostos(cliente, { filtro: 'todos', q: '' });
   const producto = lista.find((fila) => fila.productoId === productoId);
   if (!producto) return null;
   const [recetas, costos] = await Promise.all([

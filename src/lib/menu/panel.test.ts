@@ -112,6 +112,25 @@ describe('armarPanel', () => {
   });
 });
 
+describe('formas apagadas (pedido 132)', () => {
+  const conApagada = (): FilasDelMenu => ({
+    ...filas(),
+    apagadas: [{ producto_id: ID.flor, presentacion_id: ID.docena, activo: true }],
+  });
+
+  it('una forma apagada no aparece en los precios del producto', () => {
+    const flor = armarPanel(conApagada())[0]!.productos[1]!;
+    expect(flor.precios.map((p) => p.presentacion)).toEqual(['Unidad']);
+  });
+
+  it('al editar, la forma apagada viene sin vender y las demás vendiéndose', () => {
+    expect(productoParaEditar(armarPanel(conApagada()), ID.flor)?.precios).toEqual([
+      { presentacionId: ID.docena, monto: '', original: '', seVende: false },
+      { presentacionId: ID.unidad, monto: '3500', original: '3500', seVende: true },
+    ]);
+  });
+});
+
 describe('alcanceDelAumento', () => {
   it('trae compartidos y propios de lo activo, ocultos incluidos', () => {
     const alcance = alcanceDelAumento(filas(), ID.facturas);

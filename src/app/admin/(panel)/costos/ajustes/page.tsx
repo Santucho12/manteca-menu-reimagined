@@ -10,9 +10,9 @@ import {
   type CategoriaParaAjustar,
 } from '@/lib/costos/consultas';
 import { montoParaEditar } from '@/lib/gastos/plata';
-import { FormularioDeAgregado, FormularioDeMargenes } from './Formularios';
+import { FormularioDeMargenes, FormularioDePackaging } from './Formularios';
 
-export const metadata: Metadata = { title: 'Márgenes y agregados' };
+export const metadata: Metadata = { title: 'Márgenes y packaging' };
 
 /** Las formas de una categoría: cuánto es cada una lo dice el Menú; acá va lo que se le suma. */
 function Categoria({ categoria }: { categoria: CategoriaParaAjustar }) {
@@ -20,24 +20,20 @@ function Categoria({ categoria }: { categoria: CategoriaParaAjustar }) {
     <Bloque
       ancho="mitad"
       titulo={categoria.nombre}
-      nota={`Cuánto es cada forma lo dice el Menú. Un agregado cambia el costo de todos los productos de ${categoria.nombre}.`}
+      nota="Lo que suma al costo el envase de cada forma, aparte de la receta: la caja, la bolsa. Si no usás, dejalo vacío."
       icono={Boxes}
       tono="naranja"
     >
-      <div className="space-y-3">
-        {categoria.presentaciones.map((p) => (
-          <FormularioDeAgregado
-            key={p.id}
-            presentacionId={p.id}
-            nombre={`${categoria.nombre} · ${p.nombre}`}
-            medida={p.medida}
-            enMenu={`/admin/menu/categorias/${categoria.id}`}
-            inicial={{
-              agregado: p.agregadoCentavos === 0 ? '' : montoParaEditar(p.agregadoCentavos),
-            }}
-          />
-        ))}
-      </div>
+      <FormularioDePackaging
+        categoria={categoria.nombre}
+        enMenu={`/admin/menu/categorias/${categoria.id}`}
+        formas={categoria.presentaciones.map((p) => ({
+          presentacionId: p.id,
+          forma: p.nombre,
+          medida: p.medida,
+          agregado: p.agregadoCentavos === 0 ? '' : montoParaEditar(p.agregadoCentavos),
+        }))}
+      />
     </Bloque>
   );
 }
@@ -49,7 +45,7 @@ export default async function AjustesDeCostos() {
   const [margenes, categorias] = datos;
   return (
     <Escena
-      titulo="Márgenes y agregados"
+      titulo="Márgenes y packaging"
       subtitulo="Lo que querés ganar y lo que se suma a cada forma de venta, como la caja."
       icono={SlidersHorizontal}
       arriba={<Volver href="/admin/costos">Costos</Volver>}

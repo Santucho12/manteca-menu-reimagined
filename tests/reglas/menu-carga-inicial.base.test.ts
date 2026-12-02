@@ -49,13 +49,12 @@ describe('carga inicial del menu', () => {
     });
   });
 
-  it('el Capuccino tiene solo Grande', async () => {
+  it('el Capuccino tiene solo Grande: Mediano está apagado (pedido 132)', async () => {
     const { data } = await crearClienteSinSesion()
       .from('menu_publico')
       .select('precios')
       .eq('nombre', 'Capuccino');
     expect(data?.[0]?.precios).toEqual([
-      { presentacion: 'Mediano', monto_centavos: null, compartido: true },
       { presentacion: 'Grande', monto_centavos: 610000, compartido: false },
     ]);
   });

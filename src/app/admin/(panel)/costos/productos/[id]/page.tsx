@@ -1,113 +1,83 @@
-import { BookOpen, Calculator, Layers } from 'lucide-react';
+import { Calculator } from 'lucide-react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Escena } from '@/components/bento/Escena';
-import { Ficha, Fila, Filas } from '@/components/bento/Filas';
-import { Bloque } from '@/components/bento/Grilla';
-import { Chip, Volver } from '@/components/bento/Pildoras';
+import { Volver } from '@/components/bento/Pildoras';
 import { exigirPaginaYLeer } from '@/lib/acceso/servidor';
 import {
   insumosParaReceta,
   recetaDelProducto,
   type PresentacionConCosto,
-  type RecetaDelProducto,
 } from '@/lib/costos/consultas';
 import { datosDeLaReceta, insumosDeLaReceta } from '@/lib/costos/formulario';
 import { ayudaDelRinde, rindeEnGramos } from '@/lib/costos/medida';
 import { formatearPesos } from '@/lib/plata';
+import { recetaPorTamano } from '@/lib/costos/resumenDeReceta';
 import { Deja } from '../../TablaDeCostos';
-import { BotonDeLaRecetaDelProducto } from './BotonDeLaRecetaDelProducto';
 import { FormularioDeReceta } from './FormularioDeReceta';
 
 export const metadata: Metadata = { title: 'Receta' };
 
-type Parametros = {
-  params: Promise<{ id: string }>;
-  searchParams: Promise<{ presentacion?: string }>;
-};
+type Parametros = { params: Promise<{ id: string }> };
+
+// Un número de la tarjeta: el nombre chico arriba y el monto abajo.
+function Dato({
+  nombre,
+  centavos,
+  fuerte,
+}: {
+  nombre: string;
+  centavos: number | null;
+  fuerte?: boolean;
+}) {
+  return (
+    <div className="min-w-0">
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">{nombre}</p>
+      <p
+        className={`text-[13px] tabular-nums ${fuerte ? 'font-bold text-slate-900' : 'font-semibold text-slate-600'}`}
+      >
+        {centavos === null ? '—' : formatearPesos(centavos)}
+      </p>
+    </div>
+  );
+}
 
 /** Al costado: lo que cuesta y deja hoy cada presentación (cambia al guardar la receta). */
 function LoQueDeja({ presentaciones }: { presentaciones: PresentacionConCosto[] }) {
   return (
-    <ul className="space-y-2">
+    <ul className="space-y-2.5">
       {presentaciones.map((p) => (
         <li
           key={p.presentacionId}
-          className="space-y-1.5 rounded-[18px] bg-slate-50 p-3.5 ring-1 ring-slate-200"
+          className="rounded-[18px] bg-blue-50/60 p-4 ring-1 ring-blue-100"
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="text-sm font-semibold text-slate-900">{p.nombre}</span>
+            <span className="text-sm font-bold text-slate-900">{p.nombre}</span>
             <Deja fila={p} />
           </div>
-          <p className="text-[12px] tabular-nums text-slate-500">
-            {p.costo === null
-              ? 'Sin costo todavía'
-              : `Cuesta ${formatearPesos(p.costo)} · se vende a ${p.precio === null ? '—' : formatearPesos(p.precio)}`}
-            {p.sugerido !== null ? ` · sugerido ${formatearPesos(p.sugerido)}` : ''}
-          </p>
+          {p.costo === null ? (
+            <p className="mt-2 text-[12px] text-slate-500">Sin costo todavía</p>
+          ) : (
+            <div className="mt-3 grid grid-cols-3 gap-2 border-t border-blue-100 pt-3">
+              <Dato nombre="Cuesta" centavos={p.costo} />
+              <Dato nombre="Se vende a" centavos={p.precio} fuerte />
+              <Dato nombre="Sugerido" centavos={p.sugerido} />
+            </div>
+          )}
         </li>
       ))}
     </ul>
   );
 }
 
-/** Qué receta usa cada presentación: la del producto o una propia, y cómo cambiar de una a otra. */
-function PorPresentacion({ receta, elegida }: { receta: RecetaDelProducto; elegida: string }) {
-  const base = `/admin/costos/productos/${receta.producto.productoId}`;
-  return (
-    <Bloque
-      lleno
-      titulo="Por presentación"
-      nota="Una presentación puede tener su propia receta."
-      icono={Layers}
-      tono="naranja"
-    >
-      <Filas etiqueta="Recetas por presentación">
-        <Fila
-          href={elegida === '' ? undefined : base}
-          ficha={<Ficha icono={BookOpen} tono="violeta" />}
-          titulo="Receta del producto"
-          detalle="La usan las presentaciones sin receta propia."
-          chips={elegida === '' ? <Chip tono="violeta">Editando</Chip> : undefined}
-        />
-        {receta.presentaciones.map((p) => (
-          <Fila
-            key={p.id}
-            href={elegida === p.id ? undefined : `${base}?presentacion=${p.id}`}
-            ficha={<Ficha icono={Layers} tono={p.propia ? 'naranja' : 'apagado'} />}
-            titulo={p.nombre}
-            detalle={
-              p.propia
-                ? 'Tiene su propia receta. Tocá para editarla.'
-                : 'Usa la del producto. Tocá para darle una propia.'
-            }
-            chips={elegida === p.id ? <Chip tono="naranja">Editando</Chip> : undefined}
-            acciones={
-              p.propia ? (
-                <BotonDeLaRecetaDelProducto
-                  productoId={receta.producto.productoId}
-                  presentacionId={p.id}
-                />
-              ) : undefined
-            }
-          />
-        ))}
-      </Filas>
-    </Bloque>
-  );
-}
-
-export default async function RecetaDelProductoPagina({ params, searchParams }: Parametros) {
+export default async function RecetaDelProductoPagina({ params }: Parametros) {
   const { id } = await params;
-  const { presentacion = '' } = await searchParams;
   const { datos } = await exigirPaginaYLeer('admin', (c) =>
     Promise.all([recetaDelProducto(c, id), insumosParaReceta(c)]),
   );
   const [receta, insumos] = datos;
   if (!receta) notFound();
-  const inicial = datosDeLaReceta(receta, presentacion);
   const opciones = insumosDeLaReceta(insumos, receta);
-  const elegida = receta.presentaciones.find((p) => p.id === inicial.presentacionId);
   return (
     <Escena
       titulo={receta.producto.producto}
@@ -116,17 +86,35 @@ export default async function RecetaDelProductoPagina({ params, searchParams }: 
       arriba={<Volver href="/admin/costos">Costos</Volver>}
       ayuda="costos"
     >
-      <div className="space-y-4">
-        <FormularioDeReceta
-          key={presentacion}
-          inicial={inicial}
-          insumos={opciones.insumos}
-          desactivados={opciones.desactivados}
-          cual={elegida ? `Receta propia de ${elegida.nombre}` : 'Receta del producto'}
-          ayudaDelRinde={ayudaDelRinde(!elegida && rindeEnGramos(receta.producto.presentaciones))}
-          vista={<LoQueDeja presentaciones={receta.producto.presentaciones} />}
-        />
-        <PorPresentacion receta={receta} elegida={inicial.presentacionId} />
+      <div className="space-y-12">
+        {recetaPorTamano(receta) ? (
+          receta.presentaciones.map((p) => (
+            <FormularioDeReceta
+              key={p.id}
+              inicial={datosDeLaReceta(receta, p.id)}
+              insumos={opciones.insumos}
+              desactivados={opciones.desactivados}
+              tamano={p.nombre}
+              ayudaDelRinde={ayudaDelRinde(false)}
+              vista={
+                <LoQueDeja
+                  presentaciones={receta.producto.presentaciones.filter(
+                    (x) => x.presentacionId === p.id,
+                  )}
+                />
+              }
+            />
+          ))
+        ) : (
+          <FormularioDeReceta
+            inicial={datosDeLaReceta(receta, '')}
+            insumos={opciones.insumos}
+            desactivados={opciones.desactivados}
+            tamano={null}
+            ayudaDelRinde={ayudaDelRinde(rindeEnGramos(receta.producto.presentaciones))}
+            vista={<LoQueDeja presentaciones={receta.producto.presentaciones} />}
+          />
+        )}
       </div>
     </Escena>
   );

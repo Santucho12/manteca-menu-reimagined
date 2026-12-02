@@ -21,7 +21,7 @@ function Enlaces({
       href={`#${e.ancla}`}
       onClick={alElegir}
       aria-current={e.ancla === activa ? 'true' : undefined}
-      className={`flex min-h-11 items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition-colors ${
+      className={`flex min-h-11 shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm font-medium whitespace-nowrap transition-colors ${
         e.ancla === activa
           ? 'bg-accent text-accent-foreground'
           : 'text-muted-foreground hover:bg-secondary'
@@ -40,8 +40,8 @@ export function NavegacionDeCategorias({ enlaces }: { enlaces: Enlace[] }) {
   const actual = enlaces.find((e) => e.ancla === activa)?.nombre ?? 'Productos';
   return (
     <header className="bg-background/90 fixed inset-x-0 top-0 z-50 border-b shadow-sm backdrop-blur-xl">
-      <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-6 md:h-16">
-        <a href="#" aria-label="Volver arriba">
+      <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-4 px-6 md:h-16">
+        <a href="#" aria-label="Volver arriba" className="shrink-0">
           <Image
             src="/menu/logo-oscuro.png"
             alt="Manteca"
@@ -50,9 +50,12 @@ export function NavegacionDeCategorias({ enlaces }: { enlaces: Enlace[] }) {
             className="h-7 w-auto md:h-10"
           />
         </a>
+        {/* En el celular y la tablet, las categorías van en una lista que se despliega y se
+            desliza; desde la computadora, en la barra, que se desliza de costado si no entran
+            todas (pedido 206). */}
         <button
           type="button"
-          className="bg-secondary/50 flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm md:hidden"
+          className="bg-secondary/50 flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm lg:hidden"
           aria-expanded={abierta}
           onClick={() => setAbierta(!abierta)}
         >
@@ -60,7 +63,7 @@ export function NavegacionDeCategorias({ enlaces }: { enlaces: Enlace[] }) {
         </button>
         <nav
           aria-label="Categorías"
-          className={`${abierta ? 'flex' : 'hidden'} bg-background absolute inset-x-0 top-14 flex-col gap-2 border-b p-6 md:static md:flex md:flex-row md:gap-1 md:border-0 md:bg-transparent md:p-0`}
+          className={`${abierta ? 'flex' : 'hidden'} bg-background absolute inset-x-0 top-14 max-h-[calc(100dvh-3.5rem)] flex-col gap-2 overflow-y-auto border-b p-6 md:top-16 md:max-h-[calc(100dvh-4rem)] lg:static lg:flex lg:max-h-none lg:min-w-0 lg:flex-row lg:gap-1 lg:overflow-x-auto lg:overflow-y-hidden lg:border-0 lg:bg-transparent lg:p-0 lg:[scrollbar-width:thin]`}
         >
           <Enlaces enlaces={enlaces} activa={activa} alElegir={() => setAbierta(false)} />
         </nav>

@@ -2,11 +2,14 @@ import { z } from 'zod';
 import { PORCENTAJE_MAXIMO, PORCENTAJE_MINIMO } from './aumento';
 import { ICONOS } from './iconos';
 
-// Los precios se escriben en pesos enteros; vacio es "sin precio".
+// Los precios se escriben en pesos enteros; vacio es "sin precio". Los puntos de miles se ponen
+// solos al escribir (pedido 165): se sacan antes de validar.
+const sinPuntos = (texto: string) => texto.replaceAll('.', '');
 const pesos = z
   .string()
   .trim()
-  .regex(/^\d{0,7}$/, 'Escribí el precio en pesos, sin puntos ni centavos.')
+  .transform(sinPuntos)
+  .pipe(z.string().regex(/^\d{0,7}$/, 'Escribí el precio en pesos, sin centavos.'))
   .refine((texto) => texto === '' || Number(texto) > 0, 'El precio tiene que ser mayor que cero.');
 
 const nombre = (maximo: number) =>
@@ -23,7 +26,7 @@ export const esquemaPresentacion = z
     compartidoOriginal: z.string(),
     // Cuánto es la forma de venta: unidades (Docena = 12) o gramos (Por cuarto = 250).
     medida: z.enum(['', 'unidades', 'gramos']).optional(),
-    cantidad: z.string().trim().optional(),
+    cantidad: z.string().trim().transform(sinPuntos).optional(),
   })
   .refine((p) => !p.medida || /^[1-9]\d{0,5}$/.test(p.cantidad ?? ''), {
     message: MEDIDA,
@@ -50,7 +53,20 @@ export const esquemaProducto = z.object({
   descripcion: z.string().trim().max(300, 'Usá hasta 300 caracteres.'),
   etiqueta: z.enum(['', 'mas_vendido', 'artesanal', 'nuevo']),
   visible: z.boolean(),
-  precios: z.array(z.object({ presentacionId: z.uuid(), monto: pesos, original: z.string() })),
+  precios: z
+    .array(
+      z.object({
+        presentacionId: z.uuid(),
+        monto: pesos,
+        original: z.string(),
+        seVende: z.boolean(),
+      }),
+    )
+    // Un cafe puede ir solo en Grande, pero en alguna forma se tiene que vender (pedido 132).
+    .refine(
+      (precios) => precios.length === 0 || precios.some((p) => p.seVende),
+      'Elegí al menos una forma de venta.',
+    ),
 });
 
 const porcentaje = z
@@ -83,7 +99,7 @@ export type DatosDeAplicarAumento = z.infer<typeof esquemaAplicarAumento>;
 export type ElementoDelMenu = z.infer<typeof esquemaElemento>;
 
 export function aCentavos(texto: string): number | null {
-  const limpio = texto.trim();
+  const limpio = sinPuntos(texto.trim());
   return limpio === '' ? null : Number(limpio) * 100;
 }
 
@@ -96,7 +112,7 @@ type Presentacion = DatosDeCategoria['presentaciones'][number];
 // Sin el campo de la medida (un llamado viejo) no se tocan; con él, va una y la otra en nulo.
 function medidaParaLaBase(p: Presentacion) {
   if (p.medida === undefined) return {};
-  const cantidad = p.medida ? Number(p.cantidad) : null;
+  const cantidad = p.medida ? Number(sinPuntos(p.cantidad ?? '')) : null;
   return {
     unidades: p.medida === 'unidades' ? cantidad : null,
     gramos: p.medida === 'gramos' ? cantidad : null,
@@ -134,7 +150,8 @@ export function productoParaLaBase(datos: DatosDeProducto) {
     etiqueta: vacioANulo(datos.etiqueta),
     visible: datos.visible,
     precios: datos.precios
-      .filter((p) => aCentavos(p.monto) !== aCentavos(p.original))
+      .filter((p) => p.seVende && aCentavos(p.monto) !== aCentavos(p.original))
       .map((p) => ({ presentacion_id: p.presentacionId, monto_centavos: aCentavos(p.monto) })),
+    apagadas: datos.precios.filter((p) => !p.seVende).map((p) => p.presentacionId),
   };
 }

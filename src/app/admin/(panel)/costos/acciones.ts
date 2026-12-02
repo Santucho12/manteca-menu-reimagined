@@ -2,9 +2,9 @@
 
 import { z } from 'zod';
 import { ejecutarAccion } from '@/lib/acceso/servidor';
-import { esquemaAgregado, esquemaMargenes, esquemaReceta } from '@/lib/costos/esquemas';
+import { esquemaMargenes, esquemaPackagingDeCategoria, esquemaReceta } from '@/lib/costos/esquemas';
 import {
-  guardarAgregado,
+  guardarPackagingDeCategoria,
   guardarMargenes,
   guardarReceta,
   usarLaRecetaDelProducto,
@@ -16,10 +16,9 @@ export async function guardarRecetaDesdeElPanel(datos: unknown) {
   );
 }
 
-export async function guardarAgregadoDesdeElPanel(datos: unknown) {
-  const esquema = esquemaAgregado.extend({ presentacionId: z.uuid() });
-  return ejecutarAccion('admin', esquema, datos, ({ cliente }, { presentacionId, ...agregado }) =>
-    guardarAgregado(cliente, presentacionId, agregado),
+export async function guardarPackagingDesdeElPanel(datos: unknown) {
+  return ejecutarAccion('admin', esquemaPackagingDeCategoria, datos, ({ cliente }, packaging) =>
+    guardarPackagingDeCategoria(cliente, packaging),
   );
 }
 

@@ -4,6 +4,7 @@ import {
   agregadoParaLaBase,
   recetaParaLaBase,
   type DatosDeAgregado,
+  type DatosDePackaging,
   type DatosDeMargenes,
   type DatosDeReceta,
 } from './esquemas';
@@ -55,6 +56,15 @@ export function guardarAgregado(cliente: Cliente, presentacionId: string, datos:
         .insert({ presentacion_id: presentacionId, ...fila })
         .select('id'),
   );
+}
+
+/** El packaging de todas las formas de una categoría; corta en la primera que no se guarda. */
+export async function guardarPackagingDeCategoria(cliente: Cliente, datos: DatosDePackaging) {
+  for (const { presentacionId, ...agregado } of datos.formas) {
+    const resultado = await guardarAgregado(cliente, presentacionId, agregado);
+    if (!resultado.ok) return resultado;
+  }
+  return exito(undefined);
 }
 
 export function guardarMargenes(cliente: Cliente, datos: DatosDeMargenes) {

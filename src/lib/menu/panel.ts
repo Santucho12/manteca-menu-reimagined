@@ -47,11 +47,14 @@ export type FilaPrecio = {
   monto_centavos: number;
   activo: boolean;
 };
+export type FilaApagada = { producto_id: string; presentacion_id: string; activo: boolean };
 export type FilasDelMenu = {
   categorias: FilaCategoria[];
   presentaciones: FilaPresentacion[];
   productos: FilaProducto[];
   precios: FilaPrecio[];
+  /** Las formas en que un producto no se vende (pedido 132). */
+  apagadas?: FilaApagada[];
 };
 export type ProductoDelPanel = {
   id: string;
@@ -149,6 +152,16 @@ function categoriaDelPanel(
   };
 }
 
+// Las formas de la categoria menos las que este producto no vende.
+function queVende(filas: FilasDelMenu, productoId: string, presentaciones: PresentacionDelMenu[]) {
+  const apagadas = new Set(
+    (filas.apagadas ?? [])
+      .filter((a) => a.activo && a.producto_id === productoId)
+      .map((a) => a.presentacion_id),
+  );
+  return presentaciones.filter((p) => !apagadas.has(p.id));
+}
+
 function productosDe(
   filas: FilasDelMenu,
   categoriaId: string,
@@ -158,7 +171,7 @@ function productosDe(
   return filas.productos
     .filter((p) => p.categoria_id === categoriaId && p.activo)
     .sort(porOrden)
-    .map((p) => productoDelPanel(p, presentaciones, precios));
+    .map((p) => productoDelPanel(p, queVende(filas, p.id, presentaciones), precios));
 }
 
 /** Las categorias y productos activos, en el orden del menu, con el precio vigente de cada uno. */
@@ -252,9 +265,11 @@ export function categoriaParaEditar(
   };
 }
 
-function precioParaEditar(precio: PrecioVigente) {
-  const monto = precio.origen === 'propio' ? enPesos(precio.montoCentavos) : '';
-  return { presentacionId: precio.presentacionId, monto, original: monto };
+// Una forma de la categoria que no esta entre los precios del producto es una que no vende.
+function precioParaEditar(forma: PresentacionDelMenu, precios: PrecioVigente[]) {
+  const precio = precios.find((p) => p.presentacionId === forma.id);
+  const monto = precio?.origen === 'propio' ? enPesos(precio.montoCentavos) : '';
+  return { presentacionId: forma.id, monto, original: monto, seVende: !!precio };
 }
 
 export function productoParaEditar(panel: CategoriaDelPanel[], id: string): DatosDeProducto | null {
@@ -268,7 +283,7 @@ export function productoParaEditar(panel: CategoriaDelPanel[], id: string): Dato
       descripcion: producto.descripcion ?? '',
       etiqueta: producto.etiqueta ?? '',
       visible: producto.visible,
-      precios: producto.precios.map(precioParaEditar),
+      precios: categoria.presentaciones.map((f) => precioParaEditar(f, producto.precios)),
     };
   }
   return null;

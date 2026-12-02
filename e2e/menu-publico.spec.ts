@@ -70,6 +70,36 @@ test('un producto oculto no sale y uno visible si, sin publicar nada', async ({ 
   }
 });
 
+// Con más categorías de las que entran, la barra de arriba no se sale de la pantalla: el logo
+// queda entero y cada categoría se alcanza, en el celular, la tablet y la computadora (pedido 206).
+test('con muchas categorías, la barra de arriba entra en la pantalla', async ({ page }, info) => {
+  test.skip(info.project.name !== 'computadora', 'El ancho lo fija la prueba');
+  const categorias: string[] = [];
+  try {
+    for (let i = 0; i < 8; i++) {
+      const categoria = await sembrarCategoria();
+      categorias.push(categoria.id);
+      await sembrarProducto(categoria);
+    }
+    for (const ancho of [390, 820, 1280]) {
+      await page.setViewportSize({ width: ancho, height: 800 });
+      await page.goto('/');
+      await expect(page.getByRole('link', { name: 'Volver arriba' })).toBeInViewport({ ratio: 1 });
+      const productos = page.getByRole('button', { name: /Productos/ });
+      if (await productos.isVisible()) await productos.click();
+      const barra = page.getByRole('navigation', { name: 'Categorías' });
+      const caja = (await barra.boundingBox())!;
+      expect(caja.x + caja.width, `ancho ${ancho}`).toBeLessThanOrEqual(ancho);
+      const ultima = barra.getByRole('link').last();
+      await ultima.scrollIntoViewIfNeeded();
+      // Casi entera: con el zoom, el deslizamiento puede quedar a una fracción de píxel.
+      await expect(ultima, `ancho ${ancho}`).toBeInViewport({ ratio: 0.95 });
+    }
+  } finally {
+    await borrarMenuDePrueba(categorias);
+  }
+});
+
 // Los textos de una tarjeta que quedan fuera de ella (se salen o se meten en la de al lado).
 const fueraDeLaTarjeta = (tarjeta: Locator) =>
   tarjeta.evaluate((li) => {

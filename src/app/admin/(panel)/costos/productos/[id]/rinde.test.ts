@@ -7,8 +7,9 @@ describe('el Rinde de la receta', () => {
   const pagina = readFileSync(`${carpeta}/page.tsx`, 'utf8');
   const formulario = readFileSync(`${carpeta}/FormularioDeReceta.tsx`, 'utf8');
 
-  it('la página elige la ayuda con la medida del Menú; la receta propia rinde en unidades', () => {
-    expect(pagina).toContain('ayudaDelRinde(!elegida && rindeEnGramos(');
+  it('la página elige la ayuda con la medida del Menú; cada receta por tamaño rinde en unidades', () => {
+    expect(pagina).toContain('ayudaDelRinde(rindeEnGramos(');
+    expect(pagina).toContain('ayudaDelRinde(false)');
   });
 
   it('el formulario muestra la ayuda que recibe', () => {

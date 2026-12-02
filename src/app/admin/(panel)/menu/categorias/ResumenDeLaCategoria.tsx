@@ -52,7 +52,7 @@ export function ResumenDeLaCategoria({ enviando, mensaje, nuevo, pregunta }: Pro
       ancho="tercio"
       className="md:col-span-6 xl:sticky xl:top-6 xl:col-span-4"
       titulo="En la carta"
-      nota={nuevo ? 'Se crea oculta: la mostrás cuando tenga productos.' : undefined}
+      nota={nuevo ? 'Aparece en la carta apenas tenga un producto con precio.' : undefined}
       icono={BookOpen}
       tono="apagado"
     >

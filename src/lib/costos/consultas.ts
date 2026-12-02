@@ -1,6 +1,6 @@
 import type { Cliente } from '../supabase/cliente';
 import { filaDeCosto, type EstadoDelCosto, type FilaDeCosto, type Margenes } from './calculo';
-import { porPorcentaje, type FiltrosDeCostos } from './lista';
+import { filtrarCostos, sinLasApagadas, type FiltrosDeCostos } from './lista';
 import type { MedidaDelMenu } from './medida';
 
 export { presentacionesParaAjustar, type CategoriaParaAjustar } from './ajustes';
@@ -22,6 +22,8 @@ export type ProductoConCosto = {
   productoId: string;
   producto: string;
   categoria: string;
+  /** El lugar de su categoría en el menú. */
+  categoriaOrden: number;
   presentaciones: PresentacionConCosto[];
 };
 type Costo = {
@@ -34,7 +36,7 @@ type Producto = {
   id: string;
   nombre: string;
   categoria_id: string;
-  categorias: { nombre: string } | null;
+  categorias: { nombre: string; orden: number } | null;
 };
 type Presentacion = MedidaDelMenu & {
   id: string;
@@ -43,7 +45,13 @@ type Presentacion = MedidaDelMenu & {
   orden: number;
 };
 type Precio = { presentacion_id: string; producto_id: string | null; monto_centavos: number };
-type Menu = { productos: Producto[]; presentaciones: Presentacion[]; precios: Precio[] };
+type Apagada = { producto_id: string; presentacion_id: string };
+type Menu = {
+  productos: Producto[];
+  presentaciones: Presentacion[];
+  precios: Precio[];
+  apagadas: Apagada[];
+};
 
 const POR_DEFECTO: Margenes = { objetivo: 65, minimo: 50 };
 
@@ -70,21 +78,23 @@ export async function margenesDelLocal(cliente: Cliente): Promise<Margenes> {
 const COLUMNAS_DE_PRESENTACION = 'id, nombre, categoria_id, orden, unidades, gramos';
 
 async function leerMenu(cliente: Cliente): Promise<Menu> {
-  const [productos, presentaciones, precios] = await Promise.all([
+  const [productos, presentaciones, precios, apagadas] = await Promise.all([
     cliente
       .from('productos')
-      .select('id, nombre, categoria_id, categorias(nombre)')
+      .select('id, nombre, categoria_id, categorias(nombre, orden)')
       .eq('activo', true),
     cliente.from('presentaciones').select(COLUMNAS_DE_PRESENTACION).eq('activo', true),
     cliente
       .from('precios')
       .select('presentacion_id, producto_id, monto_centavos')
       .eq('activo', true),
+    cliente.from('formas_apagadas').select('producto_id, presentacion_id').eq('activo', true),
   ]);
   return {
     productos: comprobar(productos, 'los productos') as Producto[],
     presentaciones: comprobar(presentaciones, 'las presentaciones'),
     precios: comprobar(precios, 'los precios'),
+    apagadas: comprobar(apagadas, 'las formas que no se venden'),
   };
 }
 
@@ -116,18 +126,14 @@ function armarProducto(menu: Menu, costos: Costo[], producto: Producto, margenes
   const suyas = menu.presentaciones
     .filter((p) => p.categoria_id === producto.categoria_id)
     .sort((a, b) => a.orden - b.orden);
+  const vende = sinLasApagadas(suyas, menu.apagadas, producto.id);
   return {
     productoId: producto.id,
     producto: producto.nombre,
     categoria: producto.categorias?.nombre ?? '',
-    presentaciones: suyas.map((p) => presentacionConCosto(menu, costos, producto.id, p, margenes)),
+    categoriaOrden: producto.categorias?.orden ?? 0,
+    presentaciones: vende.map((p) => presentacionConCosto(menu, costos, producto.id, p, margenes)),
   };
-}
-
-function cumple(fila: ProductoConCosto, filtro: FiltrosDeCostos['filtro']): boolean {
-  if (filtro === 'debajo') return fila.presentaciones.some((p) => p.debajo);
-  if (filtro === 'sin_receta') return fila.presentaciones.some((p) => p.estado === 'sin_receta');
-  return true;
 }
 
 /** Cada producto activo con el costo de cada presentacion. Solo el admin activo recibe algo. */
@@ -138,15 +144,11 @@ export async function listarCostos(
   const costos = comprobar(await cliente.rpc('costos_de_productos'), 'los costos') as Costo[];
   if (costos.length === 0) return [];
   const [menu, margenes] = await Promise.all([leerMenu(cliente), margenesDelLocal(cliente)]);
-  const filas = menu.productos
-    .map((producto) => armarProducto(menu, costos, producto, margenes))
-    .filter((fila) => cumple(fila, filtros.filtro));
-  return filtros.orden === 'nombre'
-    ? filas.sort((a, b) => a.producto.localeCompare(b.producto, 'es'))
-    : filas.sort(porPorcentaje);
+  const filas = menu.productos.map((producto) => armarProducto(menu, costos, producto, margenes));
+  return filtrarCostos(filas, filtros);
 }
 
 /** Cuantos productos tienen alguna presentacion debajo del margen minimo: el aviso de Inicio. */
 export async function cuantosDebajoDelMinimo(cliente: Cliente): Promise<number> {
-  return (await listarCostos(cliente, { filtro: 'debajo', orden: 'nombre' })).length;
+  return (await listarCostos(cliente, { filtro: 'debajo', q: '' })).length;
 }

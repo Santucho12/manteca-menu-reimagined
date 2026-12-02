@@ -22,6 +22,7 @@ const producto = (presentaciones: PresentacionConCosto[]): ProductoConCosto => (
   productoId: 'x',
   producto: 'Medialuna',
   categoria: 'Facturas',
+  categoriaOrden: 0,
   presentaciones,
 });
 

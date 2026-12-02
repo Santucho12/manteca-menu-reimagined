@@ -20,7 +20,7 @@ test('carga la receta de un producto y ve su costo, su ganancia y el sugerido', 
   const { categoria, producto } = await siembra.menu();
   const insumo = await siembra.insumo(1_000);
   await sembrarUnidades(categoria, 0, 1);
-  await page.goto('/admin/costos?filtro=sin_receta');
+  await page.goto('/admin/costos?filtro=sin_costo');
   await filaDe(page, producto.nombre).getByRole('link', { name: producto.nombre }).click();
   await esperarHidratacion(page.getByRole('button', { name: 'Agregar insumo' }));
   await page.getByRole('button', { name: 'Agregar insumo' }).click();
@@ -34,6 +34,17 @@ test('carga la receta de un producto y ve su costo, su ganancia y el sugerido', 
   await expect(fila).toContainText('$650,00');
   await expect(fila).toContainText('65 %');
   await expect(fila).toContainText('Falta la medida en el Menú o una receta propia');
+});
+
+test('un producto con varias formas de venta es una sola fila', async ({ page }) => {
+  const { categoria, producto } = await siembra.menu([500_000, 300_000]);
+  await sembrarUnidades(categoria, 0, 12);
+  await sembrarUnidades(categoria, 1, 6);
+  await page.goto('/admin/costos');
+  const filas = page.getByRole('row').filter({ hasText: producto.nombre });
+  await expect(filas).toHaveCount(1);
+  await expect(filas).toContainText('$5.000,00');
+  await expect(filas).toContainText('$3.000,00');
 });
 
 test('debajo del minimo se marca y se filtra', async ({ page }) => {
@@ -61,15 +72,16 @@ test('en Ajustes cambia los margenes y el agregado; la medida viene del Menu', a
   await page.getByLabel('Margen mínimo').fill('55');
   await page.getByRole('button', { name: 'Guardar márgenes' }).click();
   await expect(page.getByText('Guardamos los márgenes.')).toBeVisible();
-  const docena = page.getByRole('form', { name: `${categoria.nombre} · Docena` });
+  const formulario = page.getByRole('form', { name: `Packaging de ${categoria.nombre}` });
+  const docena = formulario.getByRole('group', { name: `${categoria.nombre} · Docena` });
   await expect(docena.getByText('12 unidades')).toBeVisible();
   const alMenu = docena.getByRole('link', {
     name: `Cambiar ${categoria.nombre} · Docena en el Menú`,
   });
   await expect(alMenu).toHaveAttribute('href', `/admin/menu/categorias/${categoria.id}`);
-  await docena.getByLabel('Agregado').fill('500');
-  await docena.getByRole('button', { name: 'Guardar' }).click();
-  await expect(docena.getByText('Guardado.')).toBeVisible();
+  await docena.getByLabel('Gasto en packaging').fill('500');
+  await formulario.getByRole('button', { name: 'Guardar' }).click();
+  await expect(formulario.getByText('Guardado.')).toBeVisible();
   await page.getByLabel('Margen objetivo').fill('65');
   await page.getByLabel('Margen mínimo').fill('50');
   await page.getByRole('button', { name: 'Guardar márgenes' }).click();

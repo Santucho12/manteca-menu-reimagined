@@ -1,20 +1,20 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { CheckCircle2, Save } from 'lucide-react';
+import { CheckCircle2, Pencil, Save } from 'lucide-react';
 import Link from 'next/link';
-import { useForm } from 'react-hook-form';
+import { useForm, type UseFormRegisterReturn } from 'react-hook-form';
 import { Boton } from '@/components/bento/Botones';
-import { Entrada, ErrorDeEnvio } from '@/components/bento/Campos';
-import { Chip } from '@/components/bento/Pildoras';
+import { CAJA, Entrada, ErrorDeEnvio } from '@/components/bento/Campos';
 import {
-  esquemaAgregado,
   esquemaMargenes,
-  type DatosDeAgregado,
+  esquemaPackagingDeCategoria,
   type DatosDeMargenes,
+  type DatosDePackaging,
 } from '@/lib/costos/esquemas';
 import { useGuardarConAviso } from '@/lib/costos/useGuardarConAviso';
-import { guardarAgregadoDesdeElPanel, guardarMargenesDesdeElPanel } from '../acciones';
+import { cn } from '@/lib/utils';
+import { guardarMargenesDesdeElPanel, guardarPackagingDesdeElPanel } from '../acciones';
 
 const Listo = ({ texto }: { texto: string | null }) =>
   texto ? (
@@ -64,73 +64,116 @@ export function FormularioDeMargenes({ inicial }: { inicial: DatosDeMargenes }) 
 }
 
 type FormaDelMenu = {
-  nombre: string;
+  /** La forma sola («Docena»): la categoría ya es el título del bloque. */
+  forma: string;
+  categoria: string;
   /** Cuánto es, del Menú («12 unidades»), o null si el Menú no lo dice. */
   medida: string | null;
   /** La categoría en el Menú, donde se cambia la medida. */
   enMenu: string;
 };
-type PropsDeAgregado = FormaDelMenu & { presentacionId: string; inicial: DatosDeAgregado };
+export type FormaConPackaging = {
+  presentacionId: string;
+  forma: string;
+  medida: string | null;
+  agregado: string;
+};
 
-/** Cuánto es la forma, como lo dice el Menú: acá solo se ve, y el enlace lleva a cambiarlo. */
-function MedidaDelMenu({ nombre, medida, enMenu }: FormaDelMenu) {
+/** La forma y cuánto trae, como lo dice el Menú: acá solo se ve, el lápiz lleva a cambiarlo. */
+function FormaYMedida({ forma, categoria, medida, enMenu }: FormaDelMenu) {
   return (
-    <span className="flex flex-wrap items-center gap-2">
-      <Chip>{medida ?? 'Sin medida'}</Chip>
-      <Link
-        href={enMenu}
-        aria-label={`Cambiar ${nombre} en el Menú`}
-        className="text-xs font-semibold text-slate-500 hover:text-slate-900 hover:underline"
-      >
-        Cambiar en el Menú
-      </Link>
-    </span>
+    <div className="min-w-0">
+      <p className="text-sm font-semibold text-slate-900">{forma}</p>
+      <p className="flex items-center gap-1.5 text-xs text-slate-500">
+        {medida ?? 'Sin medida'}
+        <Link
+          href={enMenu}
+          aria-label={`Cambiar ${categoria} · ${forma} en el Menú`}
+          title="Cambiar en el Menú"
+          className="grid size-5 place-items-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-900"
+        >
+          <Pencil size={11} aria-hidden="true" />
+        </Link>
+      </p>
+    </div>
   );
 }
 
-/** El monto fijo que se suma a una forma de venta (la caja, la bolsa). */
-export function FormularioDeAgregado({ presentacionId, inicial, ...forma }: PropsDeAgregado) {
-  const { register, handleSubmit, formState } = useForm<DatosDeAgregado>({
-    resolver: zodResolver(esquemaAgregado),
-    defaultValues: inicial,
+type PropsDeFila = FormaDelMenu & { id: string; campo: UseFormRegisterReturn; error?: string };
+
+/** Una forma en una línea: la forma y su gasto en packaging. */
+function FilaDePackaging({ id, campo, error, ...forma }: PropsDeFila) {
+  return (
+    <div role="group" aria-label={`${forma.categoria} · ${forma.forma}`} className="py-3">
+      <div className="grid grid-cols-[minmax(0,1fr)_9.5rem] items-end gap-3">
+        <div className="self-center">
+          <FormaYMedida {...forma} />
+        </div>
+        <div className="space-y-1">
+          <label htmlFor={id} className="block text-[12px] font-semibold text-slate-600">
+            Gasto en packaging<span className="sr-only"> de {forma.forma}</span>
+          </label>
+          <div className="relative">
+            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-400">
+              $
+            </span>
+            <input
+              id={id}
+              inputMode="decimal"
+              placeholder="Sin packaging"
+              aria-invalid={!!error}
+              {...campo}
+              className={cn(
+                CAJA,
+                'h-10 bg-white pl-7 text-right ring-slate-200 placeholder:text-[13px]',
+              )}
+            />
+          </div>
+        </div>
+      </div>
+      {error ? <p className="mt-1 text-right text-xs font-medium text-rose-600">{error}</p> : null}
+    </div>
+  );
+}
+
+type PropsDePackaging = { categoria: string; enMenu: string; formas: FormaConPackaging[] };
+
+/** El packaging de todas las formas de una categoría, con un solo Guardar (pedido 135). */
+export function FormularioDePackaging({ categoria, enMenu, formas }: PropsDePackaging) {
+  const { register, handleSubmit, formState } = useForm<DatosDePackaging>({
+    resolver: zodResolver(esquemaPackagingDeCategoria),
+    defaultValues: {
+      formas: formas.map(({ presentacionId, agregado }) => ({ presentacionId, agregado })),
+    },
   });
-  const guardar = (datos: DatosDeAgregado) =>
-    guardarAgregadoDesdeElPanel({ ...datos, presentacionId });
-  const guardado = useGuardarConAviso(guardar, 'Guardado.');
-  const errores = formState.errors;
+  const guardado = useGuardarConAviso(guardarPackagingDesdeElPanel, 'Guardado.');
   return (
     <form
       onSubmit={handleSubmit(guardado.enviar)}
       noValidate
-      aria-label={forma.nombre}
-      className="space-y-3 rounded-[22px] bg-slate-50 p-4"
+      aria-label={`Packaging de ${categoria}`}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm font-semibold text-slate-900">{forma.nombre}</p>
-        <MedidaDelMenu {...forma} />
+      <div className="divide-y divide-slate-100">
+        {formas.map((f, i) => (
+          <FilaDePackaging
+            key={f.presentacionId}
+            id={`agregado-${f.presentacionId}`}
+            forma={f.forma}
+            categoria={categoria}
+            medida={f.medida}
+            enMenu={enMenu}
+            campo={register(`formas.${i}.agregado`)}
+            error={formState.errors.formas?.[i]?.agregado?.message}
+          />
+        ))}
       </div>
-      <div className="grid items-start gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
-        <Entrada
-          id={`agregado-${presentacionId}`}
-          etiqueta="Agregado"
-          prefijo="$"
-          inputMode="decimal"
-          className="bg-white"
-          error={errores.agregado?.message}
-          {...register('agregado')}
-        />
-        <Boton
-          type="submit"
-          tamano="chico"
-          icono={Save}
-          disabled={guardado.enviando}
-          className="sm:mt-7"
-        >
-          Guardar
+      <div className="mt-3 flex flex-wrap items-center justify-end gap-3">
+        <ErrorDeEnvio mensaje={guardado.error} />
+        <Listo texto={guardado.listo} />
+        <Boton type="submit" tamano="chico" icono={Save} disabled={guardado.enviando}>
+          {guardado.enviando ? 'Guardando...' : 'Guardar'}
         </Boton>
       </div>
-      <ErrorDeEnvio mensaje={guardado.error} />
-      <Listo texto={guardado.listo} />
     </form>
   );
 }

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   agregadoParaLaBase,
   esquemaAgregado,
+  esquemaPackagingDeCategoria,
   esquemaMargenes,
   esquemaReceta,
   recetaParaLaBase,
@@ -28,12 +29,12 @@ describe('esquemaReceta', () => {
     });
   });
 
-  it('rechaza un desperdicio de mas del 50 %, un rinde en cero y una cantidad mal escrita', () => {
+  it('rechaza un desperdicio de mas del 100 %, un rinde en cero y una cantidad mal escrita', () => {
     const resultado = esquemaReceta.safeParse({
       productoId: PRODUCTO,
       presentacionId: '',
       rinde: '0',
-      desperdicio: '60',
+      desperdicio: '120',
       renglones: [{ insumoId: INSUMO, cantidad: 'mucho' }],
     });
     const campos = resultado.error!.issues.map((error) => error.path.join('.'));
@@ -66,5 +67,30 @@ describe('esquemaAgregado', () => {
 
   it('rechaza un monto mal escrito', () => {
     expect(esquemaAgregado.safeParse({ agregado: 'mucho' }).success).toBe(false);
+  });
+});
+
+describe('esquemaPackagingDeCategoria', () => {
+  const ID = '3f0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f';
+  it('recibe todas las formas de una categoría juntas: un solo Guardar (pedido 135)', () => {
+    const datos = { formas: [{ presentacionId: ID, agregado: '300' }] };
+    expect(esquemaPackagingDeCategoria.safeParse(datos).success).toBe(true);
+    expect(esquemaPackagingDeCategoria.safeParse({ formas: [] }).success).toBe(false);
+    const malo = { formas: [{ presentacionId: ID, agregado: 'mucho' }] };
+    expect(esquemaPackagingDeCategoria.safeParse(malo).success).toBe(false);
+  });
+});
+
+describe('el desperdicio llega hasta el 100 % (Santiago, 2026-11-28)', () => {
+  it('acepta 100 y rechaza 101', () => {
+    const receta = (desperdicio: string) => ({
+      productoId: '3f0c1d2e-4b5a-4c6d-8e7f-9a0b1c2d3e4f',
+      presentacionId: '',
+      rinde: '1',
+      desperdicio,
+      renglones: [{ insumoId: '4a1b2c3d-5e6f-4a7b-8c9d-0e1f2a3b4c5d', cantidad: '1' }],
+    });
+    expect(esquemaReceta.safeParse(receta('100')).success).toBe(true);
+    expect(esquemaReceta.safeParse(receta('101')).success).toBe(false);
   });
 });

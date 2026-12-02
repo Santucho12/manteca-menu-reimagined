@@ -33,7 +33,7 @@ export function BloqueDeCategoria({ categoria }: { categoria: CategoriaDelPanel 
       nota={notaDe(categoria)}
       marca={<Emoji icono={categoria.icono} />}
       accion={
-        <div className="flex flex-wrap items-center justify-end gap-2">
+        <div className="flex flex-wrap items-center gap-2 md:justify-end">
           {categoria.visible ? null : <Chip>Oculta</Chip>}
           <AccionesDelMenu
             tipo="categoria"

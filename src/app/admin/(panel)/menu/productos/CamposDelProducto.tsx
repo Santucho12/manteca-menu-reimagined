@@ -83,30 +83,75 @@ export function DatosDelProducto({ inicial, opciones }: Props) {
   );
 }
 
-/** Un precio por cada forma de venta de la categoría elegida, en pesos enteros. */
-export function PreciosDelProducto({ categoria }: { categoria: OpcionDeCategoria | undefined }) {
-  const { register, formState } = useFormContext<DatosDeProducto>();
+type PropsDeForma = { categoria: OpcionDeCategoria; i: number };
+
+/** Una forma de venta: si este producto se vende así y, si se vende, a cuánto (pedido 132). */
+function FormaDelProducto({ categoria, i }: PropsDeForma) {
+  const { register, control, formState } = useFormContext<DatosDeProducto>();
+  const presentacion = categoria.presentaciones[i]!;
   return (
-    <Bloque titulo="Precios" nota="En pesos, sin puntos ni centavos." icono={Tag} tono="bien">
+    // El campo va en blanco sobre el gris, como en las formas de venta: gris sobre gris no se veía
+    // (pedido 206).
+    <div className="space-y-3 rounded-2xl bg-slate-50 p-4 ring-1 ring-slate-100">
+      <Controller
+        control={control}
+        name={`precios.${i}.seVende`}
+        render={({ field }) => (
+          <>
+            <Interruptor
+              prendido={field.value}
+              cambiar={() => field.onChange(!field.value)}
+              texto={`Se vende en ${presentacion.nombre}`}
+            />
+            {field.value ? (
+              <Entrada
+                id={`precio-${presentacion.id}`}
+                etiqueta={`Precio de ${presentacion.nombre}`}
+                prefijo="$"
+                inputMode="numeric"
+                className="bg-white"
+                ayuda={ayudaDelPrecio(categoria.compartidos[i] ?? null, categoria.nombre)}
+                error={formState.errors.precios?.[i]?.monto?.message}
+                {...register(`precios.${i}.monto`)}
+              />
+            ) : (
+              <p className="text-[13px] text-slate-500">
+                No sale en la carta, en Vender ni en Costos.
+              </p>
+            )}
+          </>
+        )}
+      />
+    </div>
+  );
+}
+
+/** Cada forma de venta de la categoría elegida: si se vende y su precio, en pesos enteros. */
+export function PreciosDelProducto({ categoria }: { categoria: OpcionDeCategoria | undefined }) {
+  const { formState } = useFormContext<DatosDeProducto>();
+  return (
+    <Bloque
+      titulo="Precios"
+      nota="En pesos, sin centavos: los puntos de miles se ponen solos."
+      icono={Tag}
+      tono="bien"
+    >
       {!categoria ? (
         <p className="rounded-2xl bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">
           Elegí una categoría para cargar los precios.
         </p>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
-          {categoria.presentaciones.map((presentacion, i) => (
-            <Entrada
-              key={presentacion.id}
-              id={`precio-${presentacion.id}`}
-              etiqueta={`Precio de ${presentacion.nombre}`}
-              prefijo="$"
-              miles={false}
-              inputMode="numeric"
-              ayuda={ayudaDelPrecio(categoria.compartidos[i] ?? null, categoria.nombre)}
-              error={formState.errors.precios?.[i]?.monto?.message}
-              {...register(`precios.${i}.monto`)}
-            />
-          ))}
+        <div className="space-y-3">
+          <div className="grid gap-4 md:grid-cols-2">
+            {categoria.presentaciones.map((presentacion, i) => (
+              <FormaDelProducto key={presentacion.id} categoria={categoria} i={i} />
+            ))}
+          </div>
+          {(formState.errors.precios?.root?.message ?? formState.errors.precios?.message) ? (
+            <p role="alert" className="text-[13px] font-semibold text-rose-600">
+              {formState.errors.precios?.root?.message ?? formState.errors.precios?.message}
+            </p>
+          ) : null}
         </div>
       )}
     </Bloque>

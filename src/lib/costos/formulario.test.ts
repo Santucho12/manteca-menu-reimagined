@@ -12,7 +12,13 @@ const renglon = (insumoId: string, cantidad: number) => ({
   activoElInsumo: true,
 });
 const receta = (cambios: Partial<RecetaDelProducto> = {}): RecetaDelProducto => ({
-  producto: { productoId: 'p1', producto: 'Medialuna', categoria: 'Facturas', presentaciones: [] },
+  producto: {
+    productoId: 'p1',
+    producto: 'Medialuna',
+    categoria: 'Facturas',
+    categoriaOrden: 0,
+    presentaciones: [],
+  },
   base: { id: 'r1', rinde: 40, desperdicio: 5.5, renglones: [renglon('i1', 1500)] },
   presentaciones: [
     { id: 'u', nombre: 'Unidad', propia: null },

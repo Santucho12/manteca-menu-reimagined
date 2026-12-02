@@ -41,7 +41,8 @@ function Icono({ icono: Dibujo, etiqueta, rojo, ...resto }: PropsDeIcono) {
       aria-label={etiqueta}
       title={etiqueta}
       className={cn(
-        'grid size-9 place-items-center rounded-full text-slate-400 transition-all active:scale-95 disabled:opacity-30',
+        // Con el dedo, del tamaño que se toca sin errarle (pedido 206).
+        'grid size-9 place-items-center rounded-full text-slate-400 transition-all active:scale-95 disabled:opacity-30 pointer-coarse:size-11',
         rojo ? 'hover:bg-rose-50 hover:text-rose-600' : 'hover:bg-white hover:text-slate-900',
       )}
       {...resto}
@@ -113,7 +114,6 @@ function Forma({ i, total, conPrecio, mover, quitar }: PropsDeForma) {
             id={`compartido-${i}`}
             etiqueta="Precio para todos"
             prefijo="$"
-            miles={false}
             inputMode="numeric"
             className="bg-white"
             error={errores?.compartido?.message}
@@ -140,6 +140,7 @@ function Forma({ i, total, conPrecio, mover, quitar }: PropsDeForma) {
             id={`cantidad-${i}`}
             etiqueta={forma.medida === 'gramos' ? '¿Cuántos gramos?' : '¿Cuántas unidades trae?'}
             inputMode="numeric"
+            miles
             placeholder={forma.medida === 'gramos' ? '250' : '12'}
             className="bg-white"
             error={errores?.cantidad?.message}

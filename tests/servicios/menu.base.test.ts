@@ -122,7 +122,9 @@ describe('escrituras del menu', () => {
       descripcion: '',
       etiqueta: '' as const,
       visible: true,
-      precios: [{ presentacionId: presentacion.id, monto: '1000', original: '1000' }],
+      precios: [
+        { presentacionId: presentacion.id, monto: '1000', original: '1000', seVende: true },
+      ],
     };
     expect((await guardarProducto(await clienteComo('admin'), datos, false)).ok).toBe(true);
     const { data } = await clienteSecretoDePruebas()

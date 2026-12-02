@@ -56,6 +56,18 @@ describe('el costo de un producto', () => {
     );
   });
 
+  it('acepta un desperdicio de hasta 100 %, que duplica el costo (Santiago, 2026-11-28)', async () => {
+    const { categoria, producto, harina } = await recetaDeMedialuna();
+    await sembrarUnidades(categoria, 0, 1);
+    const renglones = [{ insumo_id: harina.id, cantidad: 25 }];
+    const base = { producto_id: producto.id, rinde: 1, renglones };
+    expect((await guardar({ ...base, desperdicio_porcentaje: 101 })).error).not.toBeNull();
+    expect((await guardar({ ...base, desperdicio_porcentaje: 100 })).error).toBeNull();
+    expect(await costosDe(producto.id)).toEqual(
+      expect.arrayContaining([expect.objectContaining({ costo_centavos: 6400 })]),
+    );
+  });
+
   it('redondea al centavo una sola vez, la mitad hacia arriba', async () => {
     const { categoria, producto } = await siembra.menu();
     const insumo = await siembra.insumo(25_000, 25_000);

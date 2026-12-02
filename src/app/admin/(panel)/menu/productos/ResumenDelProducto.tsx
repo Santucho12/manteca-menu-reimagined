@@ -53,14 +53,16 @@ function VistaPrevia({ categoria }: { categoria: OpcionDeCategoria | undefined }
         <p className="mt-2 text-[13px] text-slate-600">{descripcion}</p>
       ) : null}
       <ul className="mt-3 space-y-1 border-t border-slate-200 pt-3 text-[13px]">
-        {(categoria?.presentaciones ?? []).map((p, i) => (
-          <li key={p.id} className="flex justify-between gap-3">
-            <span className="text-slate-600">{p.nombre}</span>
-            <span className="font-semibold tabular-nums">
-              {precioParaMostrar(precios?.[i]?.monto, categoria?.compartidos[i] ?? null)}
-            </span>
-          </li>
-        ))}
+        {(categoria?.presentaciones ?? []).map((p, i) =>
+          precios?.[i]?.seVende === false ? null : (
+            <li key={p.id} className="flex justify-between gap-3">
+              <span className="text-slate-600">{p.nombre}</span>
+              <span className="font-semibold tabular-nums">
+                {precioParaMostrar(precios?.[i]?.monto, categoria?.compartidos[i] ?? null)}
+              </span>
+            </li>
+          ),
+        )}
       </ul>
       <p className="mt-3 text-[12px] font-semibold text-slate-500">
         {visible ? 'Se ve en la carta' : 'Oculto: no se ve en la carta'}

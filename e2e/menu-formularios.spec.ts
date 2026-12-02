@@ -44,10 +44,12 @@ test('con el mismo precio para todos pide un monto por forma de venta', async ({
   const nombre = nombreNuevo();
   await completarCategoria(page, nombre);
   await page.getByLabel('Mismo precio para todos los productos').check();
-  await page.getByLabel('Precio de la forma de venta 1').fill('1.500');
+  await page.getByLabel('Precio de la forma de venta 1').fill('1500,50');
   await page.getByRole('button', { name: 'Guardar' }).click();
-  await expect(page.getByText('Escribí el precio en pesos, sin puntos ni centavos.')).toBeVisible();
+  await expect(page.getByText('Escribí el precio en pesos, sin centavos.')).toBeVisible();
   await page.getByLabel('Precio de la forma de venta 1').fill('1500');
+  // Los puntos de miles se ponen solos (pedido 165).
+  await expect(page.getByLabel('Precio de la forma de venta 1')).toHaveValue('1.500');
   await page.getByRole('button', { name: 'Guardar' }).click();
   await expect(page).toHaveURL(/\/admin\/menu$/);
   categorias.push(await idDeCategoriaPorNombre(nombre));
@@ -234,14 +236,16 @@ test('cambiar un precio que ya era propio se guarda sin preguntar', async ({ pag
   );
 });
 
-test('un precio con puntos se explica', async ({ page }) => {
+test('un precio con centavos se explica; los puntos de miles se ponen solos (pedido 165)', async ({
+  page,
+}) => {
   const categoria = await sembrarCategoria();
   categorias.push(categoria.id);
   await completarProducto(page, categoria.nombre, nombreNuevo());
-  await page.getByLabel('Precio de Unidad').fill('1.500');
+  await page.getByLabel('Precio de Unidad').fill('1500');
+  await expect(page.getByLabel('Precio de Unidad')).toHaveValue('1.500');
+  await page.getByLabel('Precio de Unidad').fill('1500,50');
   await page.getByRole('button', { name: 'Guardar' }).click();
-  await expect(page.getByLabel('Precio de Unidad')).toHaveAccessibleDescription(
-    /sin puntos ni centavos/,
-  );
+  await expect(page.getByLabel('Precio de Unidad')).toHaveAccessibleDescription(/sin centavos/);
   await expect(aviso(page)).toHaveCount(0);
 });

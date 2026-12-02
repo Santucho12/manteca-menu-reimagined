@@ -34,7 +34,7 @@ export default async function NuevaCategoria() {
   return (
     <Escena
       titulo="Nueva categoría"
-      subtitulo="Se crea oculta: mostrala desde el menú cuando tenga productos."
+      subtitulo="Aparece en la carta apenas tenga un producto con precio."
       icono={Tags}
       arriba={<Volver href="/admin/menu">Menú</Volver>}
       ayuda="menu"

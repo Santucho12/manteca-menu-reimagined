@@ -41,8 +41,8 @@ async function productoConCosto(precios: (number | null)[] = [100_000, 1_000_000
   return { categoria, producto, insumo };
 }
 
-async function filaDe(productoId: string, filtro: 'todos' | 'debajo' | 'sin_receta' = 'todos') {
-  const lista = await listarCostos(await admin(), { filtro, orden: 'porcentaje' });
+async function filaDe(productoId: string, filtro: 'todos' | 'debajo' | 'sin_costo' = 'todos') {
+  const lista = await listarCostos(await admin(), { filtro, q: '' });
   return lista.find((fila) => fila.productoId === productoId);
 }
 
@@ -81,7 +81,7 @@ describe('listarCostos', () => {
     const sinReceta = await siembra.menu();
     expect(await filaDe(barato.producto.id, 'debajo')).toBeDefined();
     expect(await filaDe(sinReceta.producto.id, 'debajo')).toBeUndefined();
-    expect(await filaDe(sinReceta.producto.id, 'sin_receta')).toBeDefined();
+    expect(await filaDe(sinReceta.producto.id, 'sin_costo')).toBeDefined();
   });
 
   it('cuenta los productos debajo del minimo, para el aviso de Inicio', async () => {
@@ -93,9 +93,7 @@ describe('listarCostos', () => {
 
   it('caja no ve costos', async () => {
     await productoConCosto();
-    expect(
-      await listarCostos(await clienteComo('caja'), { filtro: 'todos', orden: 'nombre' }),
-    ).toEqual([]);
+    expect(await listarCostos(await clienteComo('caja'), { filtro: 'todos', q: '' })).toEqual([]);
   });
 });
 

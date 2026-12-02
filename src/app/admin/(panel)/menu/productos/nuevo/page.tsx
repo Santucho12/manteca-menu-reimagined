@@ -16,7 +16,7 @@ const VACIO: DatosDeProducto = {
   nombre: '',
   descripcion: '',
   etiqueta: '',
-  visible: false,
+  visible: true,
   precios: [],
 };
 
