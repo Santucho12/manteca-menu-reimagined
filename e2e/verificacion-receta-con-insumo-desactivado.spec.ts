@@ -15,7 +15,9 @@ test('#9 · una receta con un insumo desactivado lo muestra marcado y se puede v
 }) => {
   const { categoria, producto } = await siembra.menu();
   const insumo = await siembra.insumo(1_000);
+  // Las dos formas con su medida: la receta es una sola, la general que se siembra abajo.
   await sembrarUnidades(categoria, 0, 1);
+  await sembrarUnidades(categoria, 1, 12);
   const secreto = clienteSecretoDePruebas();
   const { data: receta } = await secreto
     .from('recetas')
@@ -30,7 +32,6 @@ test('#9 · una receta con un insumo desactivado lo muestra marcado y se puede v
   });
   await clienteSecretoDePruebas().from('insumos').update({ activo: false }).eq('id', insumo.id);
   await page.goto(`/admin/costos/productos/${producto.id}`);
-  // La Docena sembrada no tiene medida: la receta va por tamaño y la primera es la de la Unidad.
   const formulario = page.getByRole('main').locator('form').first();
   const elegido = formulario.getByLabel('Insumo 1', { exact: true });
   await esperarHidratacion(elegido);

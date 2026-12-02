@@ -38,5 +38,7 @@ test('la lista cuenta las recetas del insumo y la ficha las nombra', async ({ pa
     'href',
     `/admin/costos/productos/${producto.id}`,
   );
-  await expect(page.getByText('Todavía no llegó en ninguna compra.')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Últimas compras' })).toContainText(
+    'Todavía no se compró.',
+  );
 });
