@@ -275,21 +275,16 @@ describe('otros esquemas', () => {
   });
 
   it('la categoria pide nombre de hasta 60', () => {
+    expect(esquemaCategoria.safeParse({ nombre: '', pideProveedor: false }).success).toBe(false);
     expect(
-      esquemaCategoria.safeParse({ nombre: '', pideProveedor: false, fija: false }).success,
-    ).toBe(false);
-    expect(
-      esquemaCategoria.safeParse({ nombre: 'x'.repeat(61), pideProveedor: false, fija: false })
-        .success,
+      esquemaCategoria.safeParse({ nombre: 'x'.repeat(61), pideProveedor: false }).success,
     ).toBe(false);
   });
 
-  it('la categoria dice si es un gasto fijo (pedido 129)', () => {
-    expect(
-      esquemaCategoria.parse({ nombre: 'Alquiler', pideProveedor: false, fija: true }),
-    ).toEqual({ nombre: 'Alquiler', pideProveedor: false, fija: true });
-    expect(esquemaCategoria.safeParse({ nombre: 'Alquiler', pideProveedor: false }).success).toBe(
-      false,
-    );
+  it('la categoria no pide decir si es un gasto fijo (pedido 193)', () => {
+    expect(esquemaCategoria.parse({ nombre: 'Alquiler', pideProveedor: false })).toEqual({
+      nombre: 'Alquiler',
+      pideProveedor: false,
+    });
   });
 });

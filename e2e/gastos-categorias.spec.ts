@@ -24,13 +24,14 @@ async function abrir(page: Page): Promise<Locator> {
 }
 
 const fila = (ventana: Locator, texto: string) =>
-  ventana
-    .getByRole('list', { name: 'Categorías' })
-    .getByRole('listitem')
-    .filter({ hasText: texto });
+  ventana.getByRole('listitem').filter({ hasText: texto });
+
+const editar = (ventana: Locator, nombre: string) =>
+  ventana.getByRole('button', { name: `Editar ${nombre}` }).click();
 
 async function sumar(ventana: Locator, nombre: string, pideProveedor = false) {
-  await ventana.getByLabel('Categoría nueva').fill(nombre);
+  await ventana.getByRole('button', { name: 'Nueva categoría' }).click();
+  await ventana.getByLabel('Nombre', { exact: true }).fill(nombre);
   if (pideProveedor) await ventana.getByLabel('Pide proveedor').check();
   await ventana.getByRole('button', { name: 'Sumar' }).click();
 }
@@ -46,23 +47,6 @@ test('suma una categoría que pide proveedor y se usa al cargar', async ({ page 
   await expect(page.getByLabel('Proveedor')).toBeVisible();
 });
 
-test('marca una categoría como gasto fijo y se desmarca al editarla', async ({ page }) => {
-  const nombre = nuevoNombre();
-  const ventana = await abrir(page);
-  await ventana.getByLabel('Categoría nueva').fill(nombre);
-  await ventana.getByLabel('Gasto fijo').check();
-  await ventana.getByRole('button', { name: 'Sumar' }).click();
-  await expect(fila(ventana, nombre)).toContainText('Gasto fijo');
-  await fila(ventana, nombre)
-    .getByRole('button', { name: `Editar ${nombre}` })
-    .click();
-  // La casilla del renglón que se edita va antes que la de la categoría nueva.
-  await expect(ventana.getByLabel('Gasto fijo').first()).toBeChecked();
-  await ventana.getByLabel('Gasto fijo').first().uncheck();
-  await ventana.getByRole('button', { name: 'Guardar' }).click();
-  await expect(fila(ventana, nombre)).not.toContainText('Gasto fijo');
-});
-
 test('no repite un nombre', async ({ page }) => {
   const ventana = await abrir(page);
   await sumar(ventana, 'alquiler');
@@ -73,23 +57,20 @@ test('renombra, desactiva y reactiva; Sin clasificar no se toca', async ({ page 
   const nombre = nuevoNombre();
   const ventana = await abrir(page);
   await sumar(ventana, nombre);
-  await fila(ventana, nombre)
-    .getByRole('button', { name: `Editar ${nombre}` })
-    .click();
+  await editar(ventana, nombre);
   const otro = nuevoNombre();
   await ventana.getByLabel('Nombre', { exact: true }).fill(otro);
   await ventana.getByRole('button', { name: 'Guardar' }).click();
-  // Prender o apagar va en un interruptor, no en un botón.
-  await fila(ventana, otro)
-    .getByRole('switch', { name: `Desactivar ${otro}` })
-    .click();
+  // Prender o apagar va en un interruptor, dentro del formulario de la categoría.
+  await editar(ventana, otro);
+  await ventana.getByRole('switch', { name: `Desactivar ${otro}` }).click();
+  await expect(ventana.getByRole('switch', { name: `Activar ${otro}` })).toBeVisible();
+  await ventana.getByRole('button', { name: 'Volver' }).click();
   await expect(fila(ventana, otro)).toContainText('Desactivada');
-  await fila(ventana, otro)
-    .getByRole('switch', { name: `Activar ${otro}` })
-    .click();
-  await expect(
-    fila(ventana, otro).getByRole('switch', { name: `Desactivar ${otro}` }),
-  ).toBeVisible();
+  await editar(ventana, otro);
+  await ventana.getByRole('switch', { name: `Activar ${otro}` }).click();
+  await expect(ventana.getByRole('switch', { name: `Desactivar ${otro}` })).toBeVisible();
+  await ventana.getByRole('button', { name: 'Volver' }).click();
   await expect(fila(ventana, 'Sin clasificar').getByRole('button')).toHaveCount(0);
   await expect(fila(ventana, 'Sin clasificar')).toContainText('Del sistema');
 });

@@ -2,6 +2,7 @@ import type { Cliente } from '../supabase/cliente';
 import { POR_PAGINA, cantidadDePaginas } from '../usuarios/presentacion';
 import { FILTRO_DE_CAJA } from './deCaja';
 import type { MedioDePago } from './esquemas';
+import { filtroDeBusqueda, proveedoresBuscados, TODOS_LOS_MESES } from './busqueda';
 import { conLaMercaderia } from './mercaderia';
 import type { TipoDeGasto } from './pantalla';
 import type { Frecuencia } from './vencimientos';
@@ -21,6 +22,8 @@ export type FilaDeGasto = {
   proveedor: string | null;
   /** La frecuencia del fijo que lo cargó, o null si no lo cargó un fijo. */
   frecuencia: Frecuencia | null;
+  /** De la categoría marcada como mercadería, por su marca y no por el nombre (pedido 180). */
+  mercaderia: boolean;
   /** Trae lo que vino, él o lo por pagar que pagó (pedido 118). */
   conDetalle: boolean;
 };
@@ -32,6 +35,9 @@ export type ConsultaDeGastos = {
   categoriaId?: string | null;
   proveedorId?: string | null;
   pagina: number;
+  busqueda?: string | null;
+  /** Los proveedores cuyo nombre coincide con lo buscado. */
+  proveedoresBuscados?: string[];
 };
 export type ListaDeGastos = {
   filas: FilaDeGasto[];
@@ -46,11 +52,13 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const COLUMNAS_DE_FILA =
   'id, fecha, monto_centavos, descripcion, medio_de_pago, anulado, recurrente_id, cierre_id, ' +
   'turno, anotado_en_el_turno, compra_id, ' +
-  'categoria:categorias_de_gasto(nombre), proveedor:proveedores(nombre), ' +
+  'categoria:categorias_de_gasto(nombre, es_mercaderia), proveedor:proveedores(nombre), ' +
   'recurrente:gastos_recurrentes(frecuencia), pago:gastos_por_pagar(compra_id)';
 
-type FilaLeida = Omit<FilaDeGasto, 'categoria' | 'proveedor' | 'frecuencia' | 'conDetalle'> & {
-  categoria: { nombre: string } | null;
+type Armados = 'categoria' | 'proveedor' | 'frecuencia' | 'conDetalle' | 'mercaderia';
+
+type FilaLeida = Omit<FilaDeGasto, Armados> & {
+  categoria: { nombre: string; es_mercaderia?: boolean } | null;
   proveedor: { nombre: string } | null;
   recurrente: { frecuencia: Frecuencia } | null;
   compra_id: string | null;
@@ -59,7 +67,9 @@ type FilaLeida = Omit<FilaDeGasto, 'categoria' | 'proveedor' | 'frecuencia' | 'c
 
 function aFilaDeGasto({ recurrente, compra_id, pago, ...fila }: FilaLeida): FilaDeGasto {
   const conDetalle = Boolean(compra_id ?? pago?.compra_id);
-  return { ...aplanar(fila), frecuencia: recurrente?.frecuencia ?? null, conDetalle };
+  const mercaderia = Boolean(fila.categoria?.es_mercaderia);
+  const frecuencia = recurrente?.frecuencia ?? null;
+  return { ...aplanar(fila), frecuencia, conDetalle, mercaderia };
 }
 
 type ConNombres = Pick<FilaLeida, 'categoria' | 'proveedor'>;
@@ -96,6 +106,9 @@ function consultaDeGastos(
   if (filtros.proveedorId) consulta = consulta.eq('proveedor_id', filtros.proveedorId);
   if (filtros.tipo === 'fijos') consulta = consulta.not('recurrente_id', 'is', null);
   if (filtros.tipo === 'caja') consulta = consulta.or(FILTRO_DE_CAJA);
+  if (filtros.busqueda) {
+    consulta = consulta.or(filtroDeBusqueda(filtros.busqueda, filtros.proveedoresBuscados ?? []));
+  }
   return consulta;
 }
 
@@ -121,7 +134,29 @@ export async function listarGastos(
   cliente: Cliente,
   pedidos: ConsultaDeGastos,
 ): Promise<ListaDeGastos> {
-  return paginaDeGastos(cliente, await conLaMercaderia(cliente, pedidos));
+  return paginaDeGastos(
+    cliente,
+    await conLaMercaderia(cliente, await conLaBusqueda(cliente, pedidos)),
+  );
+}
+
+/** Con una búsqueda, la lista mira todos los meses y suma los proveedores que coinciden. */
+async function conLaBusqueda(
+  cliente: Cliente,
+  pedidos: ConsultaDeGastos,
+): Promise<ConsultaDeGastos> {
+  if (!pedidos.busqueda) return pedidos;
+  const proveedores = await proveedoresBuscados(cliente, pedidos.busqueda);
+  return { ...pedidos, ...TODOS_LOS_MESES, proveedoresBuscados: proveedores };
+}
+
+// El total de la base no sabe buscar: con una búsqueda, se suma lo encontrado sin lo anulado.
+async function totalBuscado(cliente: Cliente, filtros: ConsultaDeGastos): Promise<number> {
+  const respuesta = await consultaDeGastos(cliente, filtros, 'monto_centavos')
+    .eq('anulado', false)
+    .limit(5000);
+  const filas = comprobar(respuesta, 'el total') as unknown as { monto_centavos: number }[];
+  return filas.reduce((total, fila) => total + Number(fila.monto_centavos), 0);
 }
 
 async function paginaDeGastos(cliente: Cliente, filtros: ConsultaDeGastos): Promise<ListaDeGastos> {
@@ -138,7 +173,9 @@ async function paginaDeGastos(cliente: Cliente, filtros: ConsultaDeGastos): Prom
     filas: filas.map(aFilaDeGasto),
     total,
     pagina,
-    totalCentavos: await totalDe(cliente, filtros),
+    totalCentavos: filtros.busqueda
+      ? await totalBuscado(cliente, filtros)
+      : await totalDe(cliente, filtros),
   };
 }
 

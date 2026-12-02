@@ -6,7 +6,6 @@ import { Escena } from '@/components/bento/Escena';
 import { Volver } from '@/components/bento/Pildoras';
 import { CargadoPor } from '@/components/panel/CargadoPor';
 import { exigirPaginaYLeer } from '@/lib/acceso/servidor';
-import { gastoParaCompra } from '@/lib/compras/consultas';
 import { detalleDelGasto } from '@/lib/compras/detalle';
 import { diaEnArgentina } from '@/lib/fechas';
 import {
@@ -21,8 +20,9 @@ import { datosDeGastoParaEditar } from '@/lib/gastos/esquemas';
 import { fechaParaMostrar } from '@/lib/gastos/pantalla';
 import type { Cliente } from '@/lib/supabase/cliente';
 import { anularGastoDesdeElPanel } from '../acciones';
-import { anularCompraDesdeElPanel } from '../mercaderia/acciones';
+import { anularCompraDesdeElPanel } from '../../compras/acciones';
 import { FormularioDeGasto } from '../FormularioDeGasto';
+import { categoriasSinMercaderia } from '@/lib/gastos/sinMercaderia';
 import { LoQueVino } from './LoQueVino';
 import { Avisos, GastoAnulado, type FijoDelGasto } from './PartesDelGasto';
 
@@ -42,17 +42,12 @@ async function fijoDelGasto(
 }
 
 const leer = (id: string) => (cliente: Cliente) =>
-  Promise.all([
-    gastoPorId(cliente, id),
-    opcionesDeGasto(cliente),
-    detalleDelGasto(cliente, id),
-    gastoParaCompra(cliente, id),
-  ]);
+  Promise.all([gastoPorId(cliente, id), opcionesDeGasto(cliente), detalleDelGasto(cliente, id)]);
 
 export default async function FichaDeGasto({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { cliente, datos: leidos } = await exigirPaginaYLeer('admin', leer(id));
-  const [gasto, opciones, detalle, detallable] = leidos;
+  const [gasto, opciones, detalle] = leidos;
   if (!gasto) notFound();
   const fijo = await fijoDelGasto(cliente, gasto, opciones.categorias);
   const datos = datosDeGastoParaEditar(gasto);
@@ -92,7 +87,7 @@ export default async function FichaDeGasto({ params }: { params: Promise<{ id: s
       ayuda="gastos"
     >
       <Avisos gasto={gasto} fijo={fijo} />
-      <LoQueVino gastoId={gasto.id} detalle={detalle} detallable={detallable !== null} />
+      <LoQueVino detalle={detalle} pagadoCentavos={gasto.monto_centavos} />
       {gasto.anulado ? (
         <GastoAnulado gasto={gasto} pie={pie} {...opciones} />
       ) : (
@@ -100,9 +95,11 @@ export default async function FichaDeGasto({ params }: { params: Promise<{ id: s
           inicial={inicial}
           id={gasto.id}
           deCaja={esDeCaja(gasto)}
+          deCompra={detalle !== null}
           hoy={diaEnArgentina(new Date())}
           pie={pie}
           {...opciones}
+          categorias={categoriasSinMercaderia(opciones.categorias, datos.categoriaId)}
         />
       )}
     </Escena>

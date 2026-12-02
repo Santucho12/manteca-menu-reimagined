@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { categoriasSinMercaderia } from '@/lib/gastos/sinMercaderia';
 import { Receipt, Repeat } from 'lucide-react';
 import { notFound } from 'next/navigation';
 import { Escena } from '@/components/bento/Escena';
@@ -123,6 +124,7 @@ export default async function FichaDeFijo({ params }: { params: Promise<{ id: st
         hoy={hoy}
         estado={<EstadoDelFijo id={fijo.id} activo={fijo.activo} />}
         {...opciones}
+        categorias={categoriasSinMercaderia(opciones.categorias, fijo.categoria_id)}
       />
       <Grilla>
         <PagosDelFijo pagos={pagos} />

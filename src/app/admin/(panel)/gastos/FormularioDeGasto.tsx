@@ -14,12 +14,11 @@ import type { Opcion, OpcionDeCategoria } from '@/lib/gastos/consultas';
 import { esquemaCarga, quedaPorPagar, type DatosDeCarga } from '@/lib/gastos/esquemas';
 import { resumenDeRepeticion } from '@/lib/gastos/fijos';
 import { avisoDeLaCarga, opcionesDeFrecuencia } from '@/lib/gastos/pantalla';
-import { avisoDeMercaderia, muestraProveedor } from '@/lib/gastos/proveedor';
+import { muestraProveedor } from '@/lib/gastos/proveedor';
 import { useGuardar } from '@/lib/gastos/useGuardar';
 import { cargarGastoDesdeElPanel, editarGastoDesdeElPanel } from './acciones';
 import { CamposDelGasto, type PropsDeCampos } from './CamposDelGasto';
 import { ResumenDeLaCarga } from './ResumenDeLaCarga';
-import { AvisoDeMercaderia } from './AvisoDeMercaderia';
 
 const REPETICION = [{ valor: 'no', texto: 'No' }, ...opcionesDeFrecuencia()];
 const PAGADO = [
@@ -113,13 +112,15 @@ type Props = {
   categorias: OpcionDeCategoria[];
   proveedores: Opcion[];
   deCaja?: boolean;
+  /** Tiene lo que vino: el monto no se cambia. */
+  deCompra?: boolean;
   hoy: string;
   pie?: ReactNode;
 };
 
 /** Cargar (sin id) un gasto suelto, por pagar o fijo, o corregir (con id) un gasto ya cargado. */
 export function FormularioDeGasto({ inicial, id, categorias, proveedores, ...resto }: Props) {
-  const { deCaja = false, hoy, pie } = resto;
+  const { deCaja = false, deCompra = false, hoy, pie } = resto;
   const router = useRouter();
   const guardar = (datos: DatosDeCarga) =>
     id ? editarGastoDesdeElPanel({ ...datos, id }) : cargarGastoDesdeElPanel(datos);
@@ -143,7 +144,6 @@ export function FormularioDeGasto({ inicial, id, categorias, proveedores, ...res
   const cargarIgual = handleSubmit((datos) =>
     guardado.enviar({ ...listos(datos), cargarIgual: true }),
   );
-  const mercaderia = avisoDeMercaderia(categorias, categoriaId, { nuevo: !id });
   return (
     <form
       onSubmit={handleSubmit((datos) => guardado.enviar(listos(datos)))}
@@ -166,6 +166,7 @@ export function FormularioDeGasto({ inicial, id, categorias, proveedores, ...res
             deCaja={deCaja}
           />
           <CamposDelGasto
+            control={control as unknown as PropsDeCampos['control']}
             registro={conValorInicial(register, inicial) as unknown as PropsDeCampos['registro']}
             errors={formState.errors}
             inicial={inicial}
@@ -173,9 +174,9 @@ export function FormularioDeGasto({ inicial, id, categorias, proveedores, ...res
             proveedores={proveedores}
             conProveedor={conProveedor}
             deCaja={deCaja}
+            deCompra={deCompra}
             medioOpcional={quedaPorPagar({ seRepite, yaPagado })}
           />
-          {mercaderia ? <AvisoDeMercaderia control={control} texto={mercaderia} /> : null}
         </div>
       </Bloque>
       <ResumenDeLaCarga

@@ -3,7 +3,7 @@ import type { OpcionDeCategoria } from './consultas';
 
 // Las categorias y lo que espera categoria, aparte de consultas.ts para que entre en 300 lineas.
 
-export type FilaDeCategoria = OpcionDeCategoria & { de_sistema: boolean; es_fija: boolean };
+export type FilaDeCategoria = OpcionDeCategoria & { de_sistema: boolean };
 
 export type FilaParaClasificar = {
   id: string;
@@ -23,7 +23,7 @@ function comprobar<T>(
 export async function listarCategorias(cliente: Cliente): Promise<FilaDeCategoria[]> {
   const respuesta = await cliente
     .from('categorias_de_gasto')
-    .select('id, nombre, activo, pide_proveedor, es_mercaderia, de_sistema, es_fija')
+    .select('id, nombre, activo, pide_proveedor, es_mercaderia, de_sistema')
     .order('activo', { ascending: false })
     .order('nombre');
   return comprobar(respuesta, 'las categorias');

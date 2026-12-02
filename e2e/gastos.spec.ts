@@ -9,7 +9,7 @@ import {
   sembrarGasto,
   sembrarRecurrente,
 } from '../tests/gastos-de-prueba';
-import { SESIONES, aviso, esperarHidratacion } from './ayudas';
+import { SESIONES, aviso, esperarHidratacion, elegirEnLaLista } from './ayudas';
 
 test.use({ storageState: SESIONES.admin });
 
@@ -91,16 +91,21 @@ test('Próximos pagos: cada fijo activo, por fecha, y los pausados aparte', asyn
   await expect(
     page.getByText(/Falta pagar este mes|Este mes no queda nada por pagar/),
   ).toBeVisible();
-  await page.getByText(/^Pausados \(\d+\)$/).click();
-  await expect(filas(page, 'Pausados').filter({ hasText: pausado.nombre })).toBeVisible();
+  // Los pausados están en Gastos fijos, al final (pedido 171).
+  await page.getByRole('tab', { name: /Gastos fijos/ }).click();
+  await expect(filas(page, 'Gastos fijos').filter({ hasText: pausado.nombre })).toContainText(
+    'Pausado',
+  );
 });
 
-test('un monto mal escrito y Mercadería sin proveedor se explican', async ({ page }) => {
+test('un monto mal escrito y una categoría sin su proveedor se explican', async ({ page }) => {
+  const conProveedor = await sembrarCategoriaDeGasto({ pideProveedor: true });
+  categorias.push(conProveedor.id);
   await page.goto('/admin/gastos/nuevo');
   await esperarHidratacion(page.getByLabel('Categoría'));
-  await page.getByLabel('Categoría').selectOption({ label: 'Mercadería' });
+  await page.getByLabel('Categoría').selectOption({ label: conProveedor.nombre });
   await page.getByLabel('Monto').fill('12,345');
-  await page.getByLabel('Medio de pago').selectOption({ label: 'Otro' });
+  await elegirEnLaLista(page.getByLabel('Medio de pago'), 'Otro');
   await page.getByRole('button', { name: 'Guardar' }).click();
   await expect(page.getByLabel('Monto')).toHaveAccessibleDescription(
     'Escribí el monto en pesos, con coma para los centavos: 12.345,50.',
@@ -152,9 +157,7 @@ for (const rol of ['caja', 'invitado'] as const) {
   });
 }
 
-test('una tarjeta por categoria con sus gastos y su total, que filtra la lista', async ({
-  page,
-}) => {
+test('una tarjeta por categoria con sus gastos y su total', async ({ page }) => {
   const { id, nombre } = await categoria();
   const otra = await categoria();
   await sembrarGasto({ categoriaId: id, fecha: HOY, montoCentavos: 100000 });
@@ -173,11 +176,5 @@ test('una tarjeta por categoria con sus gastos y su total, que filtra la lista',
   await expect(
     ventana.getByRole('list', { name: `Gastos de ${nombre}` }).getByRole('listitem'),
   ).toHaveCount(2);
-  await ventana.getByRole('link', { name: 'Filtrar la lista' }).click();
-  await expect(page).toHaveURL(new RegExp(`categoria=${id}`));
-  await expect(filas(page, 'Gastos')).toHaveCount(2);
-  await expect(tarjetas.getByRole('listitem').filter({ hasText: otra.nombre })).toBeVisible();
-  await suya.getByRole('button').click();
-  await ventana.getByRole('link', { name: 'Ver todos los gastos' }).click();
-  await expect(page).not.toHaveURL(/categoria=/);
+  await expect(ventana.getByRole('link')).toHaveCount(0);
 });

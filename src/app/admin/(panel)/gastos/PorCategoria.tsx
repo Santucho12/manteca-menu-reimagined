@@ -1,16 +1,15 @@
 'use client';
 
-import { Filter, PieChart } from 'lucide-react';
-import Link from 'next/link';
+import { PieChart } from 'lucide-react';
 import { useState } from 'react';
 import { Ventana } from '@/components/bento/Ventana';
-import { enlaceDeGastos, fechaParaMostrar, type FiltrosDeGastos } from '@/lib/gastos/pantalla';
+import { fechaParaMostrar, type FiltrosDeGastos } from '@/lib/gastos/pantalla';
 import type { ResumenDeCategoria } from '@/lib/gastos/porCategoria';
 import { anchoDeBarra } from '@/lib/gastos/tablero';
 import { formatearPesos } from '@/lib/plata';
 import { cn } from '@/lib/utils';
 
-type Props = { resumen: ResumenDeCategoria[]; filtros: FiltrosDeGastos; hoy: string };
+type Props = { resumen: ResumenDeCategoria[]; filtros: FiltrosDeGastos };
 
 const cantidadDe = (n: number) => (n === 1 ? '1 gasto' : `${n} gastos`);
 
@@ -37,12 +36,11 @@ function GastosDeLaCategoria({ categoria }: { categoria: ResumenDeCategoria }) {
 type PropsDeCategoria = {
   categoria: ResumenDeCategoria;
   ancho: number;
-  enlace: string;
   activa: boolean;
 };
 
-/** Una categoría con su barra; tocarla abre sus gastos del mes y el filtro de la lista. */
-function Categoria({ categoria, ancho, enlace, activa }: PropsDeCategoria) {
+/** Una categoría con su barra; tocarla abre sus gastos del mes. */
+function Categoria({ categoria, ancho, activa }: PropsDeCategoria) {
   const [abierta, setAbierta] = useState(false);
   return (
     <li>
@@ -81,21 +79,13 @@ function Categoria({ categoria, ancho, enlace, activa }: PropsDeCategoria) {
         tono="violeta"
       >
         <GastosDeLaCategoria categoria={categoria} />
-        <Link
-          href={enlace}
-          onClick={() => setAbierta(false)}
-          className="mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-slate-900 px-5 text-sm font-semibold text-white transition-colors hover:bg-slate-800"
-        >
-          <Filter size={16} aria-hidden="true" />
-          {activa ? 'Ver todos los gastos' : 'Ver solo esta categoría en la lista'}
-        </Link>
       </Ventana>
     </li>
   );
 }
 
 /** Cuánto se fue en cada categoría en el mes, de la que más suma a la que menos. */
-export function PorCategoria({ resumen, filtros, hoy }: Props) {
+export function PorCategoria({ resumen, filtros }: Props) {
   if (resumen.length === 0) {
     return (
       <p className="rounded-[20px] bg-slate-50 px-5 py-10 text-center text-sm text-slate-500">
@@ -106,23 +96,14 @@ export function PorCategoria({ resumen, filtros, hoy }: Props) {
   const maximo = resumen[0]!.totalCentavos;
   return (
     <ul aria-label="Categorías del mes" className="-mx-3 space-y-0.5">
-      {resumen.map((categoria) => {
-        const activa = filtros.categoriaId === categoria.categoriaId;
-        const destino = {
-          ...filtros,
-          categoriaId: activa ? null : categoria.categoriaId,
-          pagina: 1,
-        };
-        return (
-          <Categoria
-            key={categoria.categoriaId}
-            categoria={categoria}
-            ancho={anchoDeBarra(categoria.totalCentavos, maximo)}
-            enlace={enlaceDeGastos(destino, hoy)}
-            activa={activa}
-          />
-        );
-      })}
+      {resumen.map((categoria) => (
+        <Categoria
+          key={categoria.categoriaId}
+          categoria={categoria}
+          ancho={anchoDeBarra(categoria.totalCentavos, maximo)}
+          activa={filtros.categoriaId === categoria.categoriaId}
+        />
+      ))}
     </ul>
   );
 }

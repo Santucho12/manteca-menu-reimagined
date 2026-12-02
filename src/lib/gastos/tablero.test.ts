@@ -3,12 +3,12 @@ import type { FilaDeRecurrente } from './consultas';
 import type { Pendiente } from './porPagar';
 import {
   anchoDeBarra,
-  fijosDelTablero,
   proximosDelTablero,
   resumenDeLaCarga,
   tonoDeLoQueFalta,
   tonoDeVencimiento,
   totalDelResumen,
+  vistasDePorPagar,
 } from './tablero';
 
 const HOY = '2026-11-21';
@@ -90,15 +90,59 @@ describe('el tablero de Gastos', () => {
     expect(anchoDeBarra(1, 100_000)).toBe(4);
     expect(anchoDeBarra(0, 0)).toBe(0);
   });
-  it('cada fijo con su próximo pago; los pausados, sin próximo pago y al final', () => {
-    const filas = fijosDelTablero(
-      [fijo('b', false, '2026-11-23'), fijo('a', true, '2026-11-25')],
-      HOY,
-      new Set(),
-    );
-    expect(filas.map((f) => [f.fijo.id, f.proximo])).toEqual([
-      ['a', '2026-11-25'],
-      ['b', null],
+  // Pedido 171: Próximos pagos y Gastos fijos, en una tabla con tres botones.
+  it('por vencer: lo vencido y lo de 30 días; fijos: todos, los pausados al final; otros: sin límite', () => {
+    const vistas = vistasDePorPagar({
+      recurrentes: [
+        fijo('a', true, '2026-11-25'),
+        fijo('b', false, '2026-11-23'),
+        fijo('d', true, '2027-03-10'),
+      ],
+      porPagar: [
+        pendiente('c', '2026-11-10'),
+        pendiente('e', '2027-02-01'),
+        { ...pendiente('f', '2026-11-15'), recurrente_id: 'a', frecuencia: 'mensual' },
+      ],
+      tomados: new Set(),
+      hoy: HOY,
+    });
+    expect(vistas.porVencer.map((i) => i.clave)).toEqual(['c', 'f', 'a|2026-11-25']);
+    expect(vistas.fijos.map((i) => i.clave)).toEqual([
+      'f',
+      'a|2026-11-25',
+      'd|2027-03-10',
+      'pausado|b',
+    ]);
+    expect(vistas.otros.map((i) => i.clave)).toEqual(['c', 'e']);
+  });
+
+  // Pedido 172: lo quitado con «No se paga» en los últimos 30 días, con Volver a por pagar.
+  it('lo quitado va al final de su vista; en Gastos fijos, antes de los pausados', () => {
+    const vistas = vistasDePorPagar({
+      recurrentes: [fijo('a', true, '2026-11-25'), fijo('b', false, '2026-11-23')],
+      porPagar: [pendiente('c', '2026-11-10')],
+      quitados: [
+        { ...pendiente('q1', '2026-11-05'), recurrente_id: 'a', frecuencia: 'mensual' },
+        pendiente('q2', '2026-11-01'),
+      ],
+      tomados: new Set(),
+      hoy: HOY,
+    });
+    expect(vistas.porVencer.map((i) => i.clave)).toEqual(['c', 'a|2026-11-25']);
+    expect(vistas.fijos.map((i) => i.clave)).toEqual(['a|2026-11-25', 'q1', 'pausado|b']);
+    expect(vistas.otros.map((i) => i.clave)).toEqual(['c', 'q2']);
+    expect(vistas.otros[1]).toMatchObject({ quitado: true, porPagarId: 'q2' });
+  });
+
+  it('un fijo pausado va sin fecha ni pago, marcado como pausado', () => {
+    const vistas = vistasDePorPagar({
+      recurrentes: [fijo('b', false, '2026-11-23')],
+      porPagar: [],
+      tomados: new Set(),
+      hoy: HOY,
+    });
+    expect(vistas.fijos).toMatchObject([
+      { pausado: true, porPagarId: null, fijoId: 'b', fecha: '' },
     ]);
   });
 

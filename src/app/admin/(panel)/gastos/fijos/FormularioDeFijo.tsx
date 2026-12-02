@@ -55,6 +55,7 @@ export function FormularioDeFijo({ id, inicial, hoy, categorias, proveedores, es
       <Bloque ancho="dosTercios" titulo="El gasto fijo" icono={Repeat} tono="violeta">
         <div className="space-y-6">
           <CamposDelGasto
+            control={control as unknown as PropsDeCampos['control']}
             registro={conValorInicial(register, inicial) as unknown as PropsDeCampos['registro']}
             errors={errors}
             inicial={inicial}

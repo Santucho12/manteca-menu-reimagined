@@ -1,10 +1,12 @@
 'use client';
 
-import type { FieldErrors } from 'react-hook-form';
+import { Controller, type Control, type FieldErrors } from 'react-hook-form';
 import { Entrada, Lista } from '@/components/bento/Campos';
+import { ListaPropia } from '@/components/bento/ListaPropia';
 import type { Registro } from '@/lib/formularios/valorInicial';
 import type { Opcion, OpcionDeCategoria } from '@/lib/gastos/consultas';
 import type { DatosDeCarga } from '@/lib/gastos/esquemas';
+import { ayudaDelMonto } from '@/lib/gastos/montoDeCompra';
 import { opcionesDeMedio, opcionesParaElegir } from '@/lib/gastos/pantalla';
 
 // Los campos que comparten un gasto y un fijo: categoría, proveedor, monto, medio y descripción.
@@ -15,6 +17,7 @@ type Campos = Pick<
 
 export type PropsDeCampos = {
   registro: Registro<Campos>;
+  control: Control<Campos>;
   errors: FieldErrors<Campos>;
   inicial: Campos;
   categorias: OpcionDeCategoria[];
@@ -23,30 +26,39 @@ export type PropsDeCampos = {
   conProveedor: boolean;
   /** El gasto salió de un cierre: su monto se corrige anulando el cierre. */
   deCaja?: boolean;
+  /** Tiene lo que vino: su monto sale de los artículos. */
+  deCompra?: boolean;
   /** Lo por pagar elige el medio al pagarse. */
   medioOpcional?: boolean;
+  /** La categoría y el proveedor son los del fijo o la compra: no se ofrecen. */
+  sinCategoria?: boolean;
 };
 
 export function CamposDelGasto({
   registro,
+  control,
   errors,
   inicial,
   categorias,
   proveedores,
   conProveedor,
   deCaja = false,
+  deCompra = false,
   medioOpcional = false,
+  sinCategoria = false,
 }: PropsDeCampos) {
   return (
     <div className="grid gap-4 md:grid-cols-2">
-      <Lista
-        id="categoria"
-        etiqueta="Categoría"
-        opciones={opcionesParaElegir(categorias, inicial.categoriaId, 'Elegí una categoría')}
-        error={errors.categoriaId?.message}
-        {...registro('categoriaId')}
-      />
-      {conProveedor ? (
+      {sinCategoria ? null : (
+        <Lista
+          id="categoria"
+          etiqueta="Categoría"
+          opciones={opcionesParaElegir(categorias, inicial.categoriaId, 'Elegí una categoría')}
+          error={errors.categoriaId?.message}
+          {...registro('categoriaId')}
+        />
+      )}
+      {conProveedor && !sinCategoria ? (
         <Lista
           id="proveedor"
           etiqueta="Proveedor"
@@ -60,20 +72,29 @@ export function CamposDelGasto({
         etiqueta="Monto"
         prefijo="$"
         inputMode="decimal"
-        readOnly={deCaja}
-        ayuda={deCaja ? 'Salió de un cierre: se corrige anulando el cierre.' : undefined}
+        readOnly={deCaja || deCompra}
+        ayuda={ayudaDelMonto({ deCaja, deCompra })}
         error={errors.monto?.message}
         {...registro('monto')}
       />
-      <Lista
-        id="medio-de-pago"
-        etiqueta={medioOpcional ? 'Medio de pago (opcional)' : 'Medio de pago'}
-        opciones={[
-          { valor: '', texto: medioOpcional ? 'Lo elegís al pagarlo' : 'Elegí cómo se pagó' },
-          ...opcionesDeMedio(inicial.medioDePago),
-        ]}
-        error={errors.medioDePago?.message}
-        {...registro('medioDePago')}
+      <Controller
+        control={control}
+        name="medioDePago"
+        render={({ field }) => (
+          <ListaPropia
+            id="medio-de-pago"
+            etiqueta={medioOpcional ? 'Medio de pago (opcional)' : 'Medio de pago'}
+            opciones={[
+              { valor: '', texto: medioOpcional ? 'Lo elegís al pagarlo' : 'Elegí cómo se pagó' },
+              ...opcionesDeMedio(inicial.medioDePago),
+            ]}
+            valor={field.value}
+            alCambiar={field.onChange}
+            // Anotado sin medio se puede volver atrás: la primera opción también se elige.
+            sePuedeVaciar={medioOpcional}
+            error={errors.medioDePago?.message}
+          />
+        )}
       />
       <div className="md:col-span-2">
         <Entrada

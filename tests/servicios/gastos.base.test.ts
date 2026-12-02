@@ -212,9 +212,7 @@ describe('recurrentes', () => {
 describe('categorias', () => {
   it('no repite un nombre y no toca Sin clasificar', async () => {
     const cliente = await admin();
-    expect(
-      await crearCategoria(cliente, { nombre: 'alquiler', pideProveedor: false, fija: false }),
-    ).toEqual({
+    expect(await crearCategoria(cliente, { nombre: 'alquiler', pideProveedor: false })).toEqual({
       ok: false,
       mensaje: MENSAJES_DE_GASTOS.categoriaRepetida,
     });
@@ -223,7 +221,6 @@ describe('categorias', () => {
       await editarCategoria(cliente, sinClasificar, {
         nombre: 'Otra',
         pideProveedor: false,
-        fija: false,
       }),
     ).toEqual({
       ok: false,
@@ -234,7 +231,7 @@ describe('categorias', () => {
   it('se crea, se renombra y se desactiva', async () => {
     const cliente = await admin();
     const nombre = `Cat ${Date.now()}`;
-    const creada = await crearCategoria(cliente, { nombre, pideProveedor: true, fija: false });
+    const creada = await crearCategoria(cliente, { nombre, pideProveedor: true });
     if (!creada.ok) throw new Error(creada.mensaje);
     categorias.push(creada.datos.id);
     expect(
@@ -242,26 +239,12 @@ describe('categorias', () => {
         await editarCategoria(cliente, creada.datos.id, {
           nombre: `${nombre} b`,
           pideProveedor: false,
-          fija: false,
         })
       ).ok,
     ).toBe(true);
     expect((await cambiarEstadoDeCategoria(cliente, creada.datos.id, false)).ok).toBe(true);
     const fila = (await listarCategorias(cliente)).find((c) => c.id === creada.datos.id);
     expect(fila).toMatchObject({ nombre: `${nombre} b`, pide_proveedor: false, activo: false });
-  });
-
-  it('se marca como fija y se desmarca (pedido 129)', async () => {
-    const cliente = await admin();
-    const nombre = `Fija ${Date.now()}`;
-    const creada = await crearCategoria(cliente, { nombre, pideProveedor: false, fija: true });
-    if (!creada.ok) throw new Error(creada.mensaje);
-    categorias.push(creada.datos.id);
-    const leida = async () =>
-      (await listarCategorias(cliente)).find((c) => c.id === creada.datos.id);
-    expect(await leida()).toMatchObject({ es_fija: true });
-    await editarCategoria(cliente, creada.datos.id, { nombre, pideProveedor: false, fija: false });
-    expect(await leida()).toMatchObject({ es_fija: false });
   });
 });
 

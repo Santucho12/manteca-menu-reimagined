@@ -1,16 +1,9 @@
 import type { Metadata } from 'next';
-import {
-  CalendarClock,
-  CheckCircle2,
-  Hourglass,
-  PieChart,
-  Plus,
-  Repeat,
-  Tags,
-  Wallet,
-} from 'lucide-react';
+import { CalendarClock, CheckCircle2, Hourglass, PieChart, Plus, Tags, Wallet } from 'lucide-react';
 import { BotonEnlace } from '@/components/bento/Botones';
+import { Buscador } from '@/components/bento/Buscador';
 import { Cifra } from '@/components/bento/Cifra';
+import { Desplegable } from '@/components/bento/Desplegable';
 import { Escena } from '@/components/bento/Escena';
 import { Paginado } from '@/components/bento/Filas';
 import { Bloque, Grilla } from '@/components/bento/Grilla';
@@ -31,32 +24,35 @@ import {
 } from '@/lib/gastos/consultas';
 import { generarAlAbrir } from '@/lib/gastos/generacion';
 import { nombreDelMes } from '@/lib/gastos/meses';
-import { pagosPendientes, vencimientosTomados } from '@/lib/gastos/pagos';
+import { pagosPendientes, quitadosRecientes, vencimientosTomados } from '@/lib/gastos/pagos';
 import {
   enlaceDeGastos,
   filtrosDeGastos,
+  loQueConservaLaBusqueda,
   type FiltrosDeGastos,
   type ParametrosDeGastos,
+  type TipoDeGasto,
 } from '@/lib/gastos/pantalla';
 import type { ResumenDeCategoria } from '@/lib/gastos/porCategoria';
 import { resumenPorCategoria } from '@/lib/gastos/resumenPorCategoria';
 import {
-  fijosDelTablero,
+  etiquetaDelPagado,
   proximosDelTablero,
   tonoDeLoQueFalta,
   totalDelResumen,
+  vistasDePorPagar,
   type ProximosDelTablero,
 } from '@/lib/gastos/tablero';
+import { VISIBLES_EN_LAS_TABLAS } from '@/lib/panel/desplegable';
 import { cantidadDeResultados } from '@/lib/panel/lista';
 import { formatearPesos } from '@/lib/plata';
 import type { Cliente } from '@/lib/supabase/cliente';
 import { cantidadDePaginas, unValor } from '@/lib/usuarios/presentacion';
 import { BotonDeCategorias } from './Categorias';
-import { TablaDeFijos } from './Fijos';
 import { FiltrosDePagados, MesConFlechas, TablaDePagados } from './Pagados';
-import { FilaParaClasificar } from './ParaClasificar';
+import { ListaParaClasificar } from './ListaParaClasificar';
 import { PorCategoria } from './PorCategoria';
-import { TablaDeProximos } from './Proximos';
+import { ProximosPagos } from './Proximos';
 
 export const metadata: Metadata = { title: 'Gastos' };
 
@@ -70,6 +66,7 @@ const leerGastos = (cliente: Cliente, filtros: FiltrosDeGastos, hoy: string) =>
     pagosPendientes(cliente),
     vencimientosTomados(cliente, hoy),
     resumenPorCategoria(cliente, filtros),
+    quitadosRecientes(cliente, hoy),
   ]);
 
 async function datosDeGastos(parametros: ParametrosDeGastos, hoy: string) {
@@ -87,17 +84,18 @@ type PropsDeCifras = {
   resumen: ResumenDeCategoria[];
   proximos: ProximosDelTablero;
   mes: string;
+  tipo: TipoDeGasto | null;
 };
 
 /** Lo pagado en el mes, lo que falta pagar y lo que viene. */
-function Cifras({ resumen, proximos, mes }: PropsDeCifras) {
+function Cifras({ resumen, proximos, mes, tipo }: PropsDeCifras) {
   const pagado = totalDelResumen(resumen);
   return (
     <>
       <Cifra
         grande
         ancho="mitad"
-        etiqueta={`Pagado en ${nombreDelMes(mes)}`}
+        etiqueta={etiquetaDelPagado(mes, tipo)}
         valor={formatearPesos(pagado.totalCentavos)}
         nota={pagado.cantidad === 1 ? '1 gasto' : `${pagado.cantidad} gastos`}
         icono={Wallet}
@@ -135,19 +133,11 @@ function ParaClasificar({ gastos, categorias, proveedores }: PropsParaClasificar
       titulo="Para clasificar"
       nota="Se pagaron con la caja. Elegí la categoría de cada uno."
       icono={Tags}
-      tono="naranja"
-      accion={<Chip tono="naranja">{gastos.length}</Chip>}
+      // En rojo: gastos que esperan que se haga algo (pedido 178).
+      tono="mal"
+      accion={<Chip tono="mal">{gastos.length}</Chip>}
     >
-      <ul aria-label="Gastos para clasificar" className="space-y-2.5">
-        {gastos.map((gasto) => (
-          <FilaParaClasificar
-            key={gasto.id}
-            gasto={gasto}
-            categorias={categorias}
-            proveedores={proveedores}
-          />
-        ))}
-      </ul>
+      <ListaParaClasificar gastos={gastos} categorias={categorias} proveedores={proveedores} />
     </Bloque>
   );
 }
@@ -162,9 +152,18 @@ type PropsDePagados = {
 /** Lo pagado en el mes elegido, con sus filtros, su total y sus páginas. */
 function Pagados({ lista, filtros, hoy, categorias }: PropsDePagados) {
   const conFiltros = filtros.tipo !== null || filtros.categoriaId !== null;
-  const vacio = conFiltros
+  const vacioDelMes = conFiltros
     ? 'No hay gastos que coincidan con los filtros.'
     : `No hay gastos en ${nombreDelMes(filtros.mes)}.`;
+  // Mientras se busca, la lista mira todos los meses (pedido 173).
+  const vacio = filtros.busqueda
+    ? `No hay gastos que coincidan con «${filtros.busqueda}».`
+    : vacioDelMes;
+  const elMes = filtros.busqueda ? (
+    <span className="text-sm font-semibold text-white/90">En todos los meses</span>
+  ) : (
+    <MesConFlechas filtros={filtros} hoy={hoy} />
+  );
   return (
     <Bloque
       lleno
@@ -172,25 +171,51 @@ function Pagados({ lista, filtros, hoy, categorias }: PropsDePagados) {
       nota="Tocá uno para verlo, corregirlo o anularlo."
       icono={CheckCircle2}
       tono="bien"
-      accion={<MesConFlechas filtros={filtros} hoy={hoy} />}
+      // En verde, como lo pagado: se distingue de Próximos pagos (pedido 198).
+      franja="bien"
+      // En el celular el mes va debajo del título: al lado le dejaba al texto un hilo de ancho.
+      accion={<div className="hidden md:block">{elMes}</div>}
+      bajoElTitulo={
+        <>
+          <div className="px-6 pb-3 md:hidden">{elMes}</div>
+          <div className="flex flex-wrap items-center justify-between gap-3 px-6 pb-4 md:px-7">
+            <Buscador
+              etiqueta="Buscar un gasto"
+              ruta="/admin/gastos"
+              filtros={loQueConservaLaBusqueda(filtros, hoy)}
+              valor={filtros.busqueda}
+            />
+            <FiltrosDePagados filtros={filtros} hoy={hoy} categorias={categorias} />
+            <p className="text-sm text-white/90">
+              {cantidadDeResultados(lista.total)} ·{' '}
+              <span className="font-semibold tabular-nums text-white">
+                {formatearPesos(lista.totalCentavos)}
+              </span>
+            </p>
+          </div>
+        </>
+      }
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 px-6 pb-4 md:px-7">
-        <FiltrosDePagados filtros={filtros} hoy={hoy} categorias={categorias} />
-        <p className="text-sm text-slate-500">
-          {cantidadDeResultados(lista.total)} ·{' '}
-          <span className="font-semibold tabular-nums text-slate-900">
-            {formatearPesos(lista.totalCentavos)}
-          </span>
-        </p>
-      </div>
-      <TablaDePagados filas={lista.filas} vacio={vacio} />
-      <div className="px-6 pb-4 pt-3 md:px-7">
-        <Paginado
-          pagina={lista.pagina}
-          ultima={cantidadDePaginas(lista.total)}
-          enlaceA={(pagina) => enlaceDeGastos({ ...filtros, pagina }, hoy)}
-        />
-      </div>
+      {/* Las primeras 8 de la página; Ver más despliega el resto y recién ahí aparecen las páginas.
+          Desde la página 2 se llega paginando: arranca abierta (pedido 176). */}
+      <Desplegable
+        visibles={VISIBLES_EN_LAS_TABLAS}
+        total={lista.filas.length}
+        abiertoAlInicio={lista.pagina > 1}
+        corto={
+          <TablaDePagados filas={lista.filas.slice(0, VISIBLES_EN_LAS_TABLAS)} vacio={vacio} />
+        }
+        completo={<TablaDePagados filas={lista.filas} vacio={vacio} />}
+        pie={
+          <div className="px-6 pb-4 pt-3 md:px-7">
+            <Paginado
+              pagina={lista.pagina}
+              ultima={cantidadDePaginas(lista.total)}
+              enlaceA={(pagina) => enlaceDeGastos({ ...filtros, pagina }, hoy)}
+            />
+          </div>
+        }
+      />
     </Bloque>
   );
 }
@@ -216,8 +241,25 @@ export default async function Gastos({
   const hoy = diaEnArgentina(new Date());
   const parametros = await searchParams;
   const { filtros, listas } = await datosDeGastos(parametros, hoy);
-  const [lista, opciones, recurrentes, pendientes, categorias, porPagar, tomados, resumen] = listas;
+  const [
+    lista,
+    opciones,
+    recurrentes,
+    pendientes,
+    categorias,
+    porPagar,
+    tomados,
+    resumen,
+    quitados,
+  ] = listas;
   const proximos = proximosDelTablero({ recurrentes, porPagar, tomados, hoy });
+  const vistas = vistasDePorPagar({
+    recurrentes,
+    porPagar,
+    quitados,
+    tomados,
+    hoy,
+  });
   return (
     <Escena
       titulo="Gastos"
@@ -227,39 +269,25 @@ export default async function Gastos({
       ayuda="gastos"
     >
       <Grilla>
-        <Cifras resumen={resumen} proximos={proximos} mes={filtros.mes} />
+        <Cifras resumen={resumen} proximos={proximos} mes={filtros.mes} tipo={filtros.tipo} />
         <ParaClasificar gastos={pendientes.gastos} {...opciones} />
         <Bloque
           lleno
           titulo="Próximos pagos"
-          nota="Lo vencido y lo que vence en los próximos 30 días."
+          nota="Lo que vence en 30 días, todos tus gastos fijos o lo demás por pagar."
           icono={CalendarClock}
           tono="naranja"
-          accion={<Chip tono={proximos.vencidos ? 'mal' : 'naranja'}>{proximos.items.length}</Chip>}
         >
-          <TablaDeProximos items={proximos.items} hoy={hoy} pagar={unValor(parametros.pagar)} />
+          <ProximosPagos vistas={vistas} hoy={hoy} pagar={unValor(parametros.pagar)} />
         </Bloque>
         <Pagados lista={lista} filtros={filtros} hoy={hoy} categorias={opciones.categorias} />
         <Bloque
-          ancho="tercio"
-          className="md:col-span-6 xl:col-span-4"
           titulo="Por categoría"
           nota={`En ${nombreDelMes(filtros.mes)}`}
           icono={PieChart}
           tono="violeta"
         >
-          <PorCategoria resumen={resumen} filtros={filtros} hoy={hoy} />
-        </Bloque>
-        <Bloque
-          lleno
-          ancho="dosTercios"
-          titulo="Gastos fijos"
-          nota="Se cargan solos cada vez que toca."
-          icono={Repeat}
-          tono="violeta"
-          accion={<Chip tono="violeta">{`${proximos.activos} activos`}</Chip>}
-        >
-          <TablaDeFijos filas={fijosDelTablero(recurrentes, hoy, tomados)} />
+          <PorCategoria resumen={resumen} filtros={filtros} />
         </Bloque>
       </Grilla>
     </Escena>

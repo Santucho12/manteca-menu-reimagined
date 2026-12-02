@@ -36,8 +36,14 @@ export const MENSAJES_DE_GASTOS = {
   yaPagado: 'Ese pago ya estaba anotado.',
   yaNoPorPagar: 'Eso ya no está por pagar. Recargá la página.',
   yaEstaPagado: 'Ya está pagado: si no corresponde, anulá el pago desde Pagados.',
-  deUnaCompra: 'Es el gasto de una compra: anulá la compra desde Compras.',
+  deUnaCompra:
+    'Es el gasto de una compra con lo que vino: se anula con «Anular el gasto y lo que vino» y su monto se corrige editando lo que vino.',
+  mercaderiaFija: 'La Mercadería no se desactiva: es la de las compras.',
   noEsDelFijo: 'Esa fecha no es un próximo pago del fijo.',
+  noEstaQuitado: 'Eso ya está por pagar. Recargá la página.',
+  quitadoDeCompra: 'Lo de una compra no vuelve: cargala de nuevo con lo que vino.',
+  pagadoNoSeEdita: 'Ya está pagado: corregilo desde Pagados.',
+  delFijoNoSeEdita: 'La fecha, la categoría y el proveedor son los del gasto fijo.',
   posibleRepetido: MENSAJE_DE_REPETIDO,
   generico: 'No pudimos guardarlo. Revisá los datos e intentá de nuevo.',
 } as const;
@@ -59,6 +65,11 @@ const POR_CODIGO: Record<string, string> = {
   PG210: MENSAJES_DE_GASTOS.yaEstaPagado,
   PG211: MENSAJES_DE_GASTOS.noEsDelFijo,
   PG212: MENSAJES_DE_GASTOS.deUnaCompra,
+  PG214: MENSAJES_DE_GASTOS.noEstaQuitado,
+  PG215: MENSAJES_DE_GASTOS.quitadoDeCompra,
+  PG216: MENSAJES_DE_GASTOS.pagadoNoSeEdita,
+  PG217: MENSAJES_DE_GASTOS.delFijoNoSeEdita,
+  PG213: MENSAJES_DE_GASTOS.mercaderiaFija,
 };
 
 type Respuesta = {
@@ -66,7 +77,7 @@ type Respuesta = {
   error: { code?: string } | null;
 };
 
-const mensajeDe = (error: { code?: string }) =>
+export const mensajeDe = (error: { code?: string }) =>
   POR_CODIGO[error.code ?? ''] ?? MENSAJES_DE_GASTOS.generico;
 
 export function alCrear({ data, error }: Respuesta): Resultado<{ id: string }> {
@@ -224,7 +235,6 @@ export async function cambiarEstadoDeRecurrente(cliente: Cliente, id: string, ac
 const categoriaParaLaBase = (datos: DatosDeCategoria) => ({
   nombre: datos.nombre.trim(),
   pide_proveedor: datos.pideProveedor,
-  es_fija: datos.fija,
 });
 
 export async function crearCategoria(cliente: Cliente, datos: DatosDeCategoria) {

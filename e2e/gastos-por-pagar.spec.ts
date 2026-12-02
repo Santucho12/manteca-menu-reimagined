@@ -9,7 +9,7 @@ import {
   sembrarPorPagar,
   sembrarRecurrente,
 } from '../tests/gastos-de-prueba';
-import { SESIONES, esperarHidratacion } from './ayudas';
+import { SESIONES, esperarHidratacion, elegirEnLaLista } from './ayudas';
 
 test.use({ storageState: SESIONES.admin });
 
@@ -58,7 +58,7 @@ test('anotar algo por pagar: queda en Próximos pagos y no en Pagados', async ({
   await esperarHidratacion(page.getByLabel('Categoría'));
   await page.getByLabel('Categoría').selectOption({ label: nombre });
   await page.getByLabel('Monto').fill('45.000');
-  await expect(page.getByLabel('Medio de pago (opcional)')).toHaveValue('');
+  await expect(page.getByLabel('Medio de pago (opcional)')).toHaveText('Lo elegís al pagarlo');
   await page.getByRole('button', { name: 'Guardar' }).click();
   await expect(page.getByText('Quedó por pagar')).toBeVisible();
   const fila = filas(page, 'Próximos pagos').filter({ hasText: nombre });
@@ -95,7 +95,7 @@ test('Pagado: la ventana corrige el monto y el pago pasa a Pagados', async ({ pa
   await expect(ventana.getByLabel('Fecha del pago')).toHaveText(fechaParaMostrar(HOY));
   await expect(ventana.getByLabel('Monto')).toHaveValue('8.000');
   await ventana.getByLabel('Monto').fill('8.350,25');
-  await ventana.getByLabel('Medio de pago').selectOption({ label: 'Transferencia' });
+  await elegirEnLaLista(ventana.getByLabel('Medio de pago'), 'Transferencia');
   await ventana.getByRole('button', { name: 'Anotar el pago' }).click();
   await expect(page.getByText('Pago anotado')).toBeVisible();
   await expect(fila(page, 'Factura de luz')).toHaveCount(0);
@@ -149,7 +149,7 @@ test('un fijo se paga antes de que venza y queda el siguiente', async ({ page })
   await fila(page, nombre).getByRole('button', { name: 'Marcar como pago' }).click();
   const ventana = page.getByRole('dialog', { name: `Marcar como pago: ${nombre}` });
   await expect(ventana.getByLabel('Monto')).toHaveValue('500.000');
-  await expect(ventana.getByLabel('Medio de pago')).toHaveValue('transferencia');
+  await expect(ventana.getByLabel('Medio de pago')).toHaveText('Transferencia');
   await ventana.getByRole('button', { name: 'Anotar el pago' }).click();
   await expect(page.getByText('Pago anotado')).toBeVisible();
   // El siguiente vence en más de un mes: queda fuera del plazo que se ve por defecto.

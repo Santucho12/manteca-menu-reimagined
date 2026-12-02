@@ -12,7 +12,7 @@ import {
   sembrarRecurrente,
 } from '../tests/gastos-de-prueba';
 import { borrarProveedores, sembrarProveedor } from '../tests/proveedores-de-prueba';
-import { SESIONES, esperarHidratacion } from './ayudas';
+import { SESIONES, esperarHidratacion, elegirEnLaLista } from './ayudas';
 
 test.use({ storageState: SESIONES.admin });
 
@@ -35,7 +35,7 @@ async function categoria() {
 async function completar(page: Page, nombre: string) {
   await page.getByLabel('Categoría').selectOption({ label: nombre });
   await page.getByLabel('Monto').fill('1.234,50');
-  await page.getByLabel('Medio de pago').selectOption({ label: 'Transferencia' });
+  await elegirEnLaLista(page.getByLabel('Medio de pago'), 'Transferencia');
 }
 
 async function guardar(page: Page) {
@@ -83,10 +83,12 @@ test('¿Se repite? dice qué va a pasar, y ya no pide comprobante', async ({ pag
 
 test('el proveedor aparece solo con una categoría que lo pide', async ({ page }) => {
   const { nombre } = await categoria();
+  const conProveedor = await sembrarCategoriaDeGasto({ pideProveedor: true });
+  categorias.push(conProveedor.id);
   await page.goto('/admin/gastos/nuevo');
   await expect(page.getByLabel('Proveedor')).toHaveCount(0);
   await esperarHidratacion(page.getByLabel('Categoría'));
-  await page.getByLabel('Categoría').selectOption({ label: 'Mercadería' });
+  await page.getByLabel('Categoría').selectOption({ label: conProveedor.nombre });
   await expect(page.getByLabel('Proveedor')).toBeVisible();
   await page.getByLabel('Categoría').selectOption({ label: nombre });
   await expect(page.getByLabel('Proveedor')).toHaveCount(0);
@@ -176,4 +178,12 @@ test('avisa un gasto posiblemente repetido y deja cargarlo igual', async ({ page
   await page.getByRole('button', { name: 'Cargar igual' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Gastos' })).toBeVisible();
   expect((await cargados(id)).gastos).toHaveLength(2);
+});
+
+// Pedido 199: la mercadería se carga en Compras; Cargar gasto no la ofrece.
+test('Cargar gasto no ofrece Mercadería: va en Compras', async ({ page }) => {
+  await page.goto('/admin/gastos/nuevo');
+  await esperarHidratacion(page.getByLabel('Categoría'));
+  const categorias = page.getByLabel('Categoría').locator('option');
+  await expect(categorias.filter({ hasText: 'Mercadería' })).toHaveCount(0);
 });

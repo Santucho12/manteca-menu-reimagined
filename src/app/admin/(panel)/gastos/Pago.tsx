@@ -2,23 +2,36 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Check, HandCoins } from 'lucide-react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { Boton } from '@/components/bento/Botones';
-import { Entrada, ErrorDeEnvio, Lista } from '@/components/bento/Campos';
+import { Entrada, ErrorDeEnvio } from '@/components/bento/Campos';
 import { FechaConAtajos } from '@/components/bento/Formulario';
+import { ListaPropia } from '@/components/bento/ListaPropia';
 import { Ventana } from '@/components/bento/Ventana';
 import { esquemaPago, type DatosDePago } from '@/lib/gastos/esquemas';
 import { opcionesDeMedio } from '@/lib/gastos/pantalla';
 import { pagoInicial, type ItemPorPagar } from '@/lib/gastos/porPagar';
+import { ayudaDelMontoDelPago } from '@/lib/gastos/montoDeCompra';
 import { useGuardar } from '@/lib/gastos/useGuardar';
 import { formatearPesos } from '@/lib/plata';
 import { sumarDias } from '@/lib/reportes/periodos';
 import { pagarDesdeElPanel } from './acciones';
 
 type Props = { item: ItemPorPagar; hoy: string };
+
+/** De una compra, lo que vino se corrige antes de pagar: vuelve a esta ventana (pedido 190). */
+const CorregirLoQueVino = ({ compraId }: { compraId: string }) => (
+  <Link
+    href={`/admin/compras/${compraId}/editar?pagar=1`}
+    className="inline-block text-[13px] font-semibold text-slate-600 underline underline-offset-4 hover:text-slate-900"
+  >
+    ¿Vino distinto? Corregí lo que vino
+  </Link>
+);
 
 function FormularioDePago({ item, hoy, cerrar }: Props & { cerrar: () => void }) {
   const router = useRouter();
@@ -60,15 +73,25 @@ function FormularioDePago({ item, hoy, cerrar }: Props & { cerrar: () => void })
         etiqueta="Monto"
         prefijo="$"
         inputMode="decimal"
+        readOnly={Boolean(item.compraId)}
+        ayuda={ayudaDelMontoDelPago(item)}
         error={errors.monto?.message}
         {...register('monto')}
       />
-      <Lista
-        id="medio-del-pago"
-        etiqueta="Medio de pago"
-        opciones={[{ valor: '', texto: 'Elegí cómo se pagó' }, ...opcionesDeMedio()]}
-        error={errors.medioDePago?.message}
-        {...register('medioDePago')}
+      {item.compraId ? <CorregirLoQueVino compraId={item.compraId} /> : null}
+      <Controller
+        control={control}
+        name="medioDePago"
+        render={({ field }) => (
+          <ListaPropia
+            id="medio-del-pago"
+            etiqueta="Medio de pago"
+            opciones={[{ valor: '', texto: 'Elegí cómo se pagó' }, ...opcionesDeMedio()]}
+            valor={field.value}
+            alCambiar={field.onChange}
+            error={errors.medioDePago?.message}
+          />
+        )}
       />
       <ErrorDeEnvio mensaje={guardado.mensaje} />
       <div className="flex flex-col-reverse gap-2.5 sm:flex-row">

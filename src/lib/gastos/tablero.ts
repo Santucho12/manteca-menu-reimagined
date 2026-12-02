@@ -4,13 +4,24 @@ import type { FilaDeRecurrente } from './consultas';
 import type { TipoDeCarga } from './escritura';
 import { quedaPorPagar } from './esquemas';
 import { faltaPagarEsteMes, proximosPagos } from './fijos';
+import { nombreDelMes } from './meses';
+import { nombreDelGasto } from './filas';
+import { nombreDeFrecuencia, type TipoDeGasto } from './pantalla';
 import { centavosDeMonto } from './plata';
 import type { ResumenDeCategoria } from './porCategoria';
-import { dentroDeLosProximos, itemsPorPagar, type ItemPorPagar, type Pendiente } from './porPagar';
+import {
+  dentroDeLosProximos,
+  itemsPorPagar,
+  itemsQuitados,
+  type ItemPorPagar,
+  type Pendiente,
+} from './porPagar';
 
 type Entrada = {
   recurrentes: FilaDeRecurrente[];
   porPagar: Pendiente[];
+  /** Lo quitado con «No se paga» en los últimos 30 días (pedido 172). */
+  quitados?: Pendiente[];
   /** Vencimientos de fijos que ya tienen su por pagar: el próximo pago los saltea. */
   tomados: Set<string>;
   hoy: string;
@@ -63,21 +74,43 @@ export function anchoDeBarra(totalCentavos: number, maximoCentavos: number): num
   return Math.max(MINIMO, Math.round((totalCentavos * 100) / maximoCentavos));
 }
 
-export type FilaDeFijo = { fijo: FilaDeRecurrente; proximo: string | null };
+export type VistasDePorPagar = {
+  porVencer: ItemPorPagar[];
+  fijos: ItemPorPagar[];
+  otros: ItemPorPagar[];
+};
 
-/** Cada fijo con su próximo pago: los activos del más cercano al más lejano; los pausados, al final. */
-export function fijosDelTablero(
-  recurrentes: FilaDeRecurrente[],
-  hoy: string,
-  tomados: Set<string>,
-): FilaDeFijo[] {
-  const porId = new Map(recurrentes.map((r) => [r.id, r]));
-  const activos = proximosPagos(recurrentes, hoy, tomados).map((p) => ({
-    fijo: porId.get(p.id)!,
-    proximo: p.fecha,
-  }));
-  const pausados = recurrentes.filter((r) => !r.activo).map((fijo) => ({ fijo, proximo: null }));
-  return [...activos, ...pausados];
+// Un fijo pausado no tiene próximo pago: va al final de Gastos fijos, sin fecha (pedido 171).
+const pausadoComoFila = (fijo: FilaDeRecurrente): ItemPorPagar => ({
+  clave: `pausado|${fijo.id}`,
+  porPagarId: null,
+  fijoId: fijo.id,
+  vencimiento: '',
+  nombre: nombreDelGasto(fijo),
+  detalle: nombreDeFrecuencia(fijo.frecuencia),
+  frecuencia: fijo.frecuencia,
+  fecha: '',
+  montoCentavos: fijo.monto_centavos,
+  medio: fijo.medio_de_pago,
+  compraId: null,
+  pausado: true,
+});
+
+/**
+ * Las tres vistas de Próximos pagos (pedido 171): lo vencido y lo de los próximos 30 días; todo lo
+ * de los fijos, con los pausados al final; y lo demás por pagar, sin límite de días.
+ */
+export function vistasDePorPagar(entrada: Entrada): VistasDePorPagar {
+  const { recurrentes, porPagar, quitados = [], tomados, hoy } = entrada;
+  const todos = itemsPorPagar(porPagar, proximosPagos(recurrentes, hoy, tomados));
+  const sacados = itemsQuitados(quitados);
+  const pausados = recurrentes.filter((r) => !r.activo).map(pausadoComoFila);
+  const deFijo = (item: ItemPorPagar) => item.fijoId !== null;
+  return {
+    porVencer: dentroDeLosProximos(todos, hoy),
+    fijos: [...todos.filter(deFijo), ...sacados.filter(deFijo), ...pausados],
+    otros: [...todos.filter((i) => !deFijo(i)), ...sacados.filter((i) => !deFijo(i))],
+  };
 }
 
 type Preguntas = { seRepite: string; yaPagado: string };
@@ -99,6 +132,16 @@ export function resumenDeLaCarga(datos: Preguntas & { monto: string }) {
   const tipo = tipoDeLaCarga(datos);
   return { tipo, titulo: TITULOS[tipo], montoCentavos: centavosDeMonto(datos.monto) ?? null };
 }
+
+const SOLO: Record<TipoDeGasto, string> = {
+  fijos: 'solo los fijos',
+  caja: 'solo los de caja',
+  mercaderia: 'solo la mercadería',
+};
+
+/** El título de lo pagado arriba de todo: sigue el tipo de Pagados, y lo dice. */
+export const etiquetaDelPagado = (mes: string, tipo: TipoDeGasto | null) =>
+  `Pagado en ${nombreDelMes(mes)}${tipo ? ` · ${SOLO[tipo]}` : ''}`;
 
 /** Lo pagado en el mes, de todas las categorías juntas. */
 export function totalDelResumen(resumen: ResumenDeCategoria[]) {

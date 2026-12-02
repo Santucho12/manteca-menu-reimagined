@@ -1,14 +1,20 @@
-import { Banknote, ChevronLeft, ChevronRight, PackageCheck, Repeat } from 'lucide-react';
-import Link from 'next/link';
+import { Banknote, Repeat } from 'lucide-react';
 import { Ficha, Fila, Monto } from '@/components/bento/Filas';
 import { Filtros, PildoraDeSeleccion } from '@/components/bento/Filtros';
+import { MesDeLaLista } from '@/components/bento/MesDeLaLista';
 import { Chip } from '@/components/bento/Pildoras';
 import { Tabla, type Columna } from '@/components/bento/Tabla';
 import { diaDeLaSemana } from '@/lib/caja/diaDeLaSemana';
 import type { FilaDeGasto, OpcionDeCategoria } from '@/lib/gastos/consultas';
 import { esDeCaja, marcaDeCaja } from '@/lib/gastos/deCaja';
-import { detalleDelGasto, fechaCorta, marcaDeDetalle, nombreDelGasto } from '@/lib/gastos/filas';
-import { esElMesDeHoy, mesAnterior, mesSiguiente, nombreDelMes } from '@/lib/gastos/meses';
+import { categoriaElegida } from '@/lib/gastos/categoriaElegida';
+import {
+  detalleDelGasto,
+  fechaCorta,
+  nombreDelGasto,
+  vaPintadoDeMercaderia,
+} from '@/lib/gastos/filas';
+import { esElMesDeHoy } from '@/lib/gastos/meses';
 import {
   enlaceDeGastos,
   fechaParaMostrar,
@@ -21,40 +27,13 @@ import { formatearPesos } from '@/lib/plata';
 
 type PropsDelMes = { filtros: FiltrosDeGastos; hoy: string };
 
-const FLECHA =
-  'grid size-9 place-items-center rounded-full bg-white text-slate-600 ring-1 ring-slate-200 transition-all hover:text-slate-900 hover:shadow-md';
-
-/** El mes de Pagados, con flechas: no se pasa del mes de hoy. */
+/** El mes de Pagados, con flechas: no se pasa del mes de hoy. En la franja verde (pedido 198). */
 export function MesConFlechas({ filtros, hoy }: PropsDelMes) {
   const ir = (mes: string) => enlaceDeGastos({ ...filtros, mes, pagina: 1 }, hoy);
-  return (
-    <div className="flex items-center gap-1.5">
-      <Link href={ir(mesAnterior(filtros.mes))} aria-label="Mes anterior" className={FLECHA}>
-        <ChevronLeft size={16} aria-hidden="true" />
-      </Link>
-      <span className="min-w-32 text-center text-sm font-semibold capitalize text-slate-900">
-        {nombreDelMes(filtros.mes)}
-      </span>
-      {esElMesDeHoy(filtros.mes, hoy) ? (
-        <span aria-hidden="true" className="size-9" />
-      ) : (
-        <Link href={ir(mesSiguiente(filtros.mes))} aria-label="Mes siguiente" className={FLECHA}>
-          <ChevronRight size={16} aria-hidden="true" />
-        </Link>
-      )}
-    </div>
-  );
+  return <MesDeLaLista mes={filtros.mes} hoy={hoy} enlace={ir} sobreColor />;
 }
 
-const TIPOS = [
-  { valor: '', texto: 'Todos los gastos' },
-  { valor: 'fijos', texto: 'Solo los fijos' },
-  { valor: 'caja', texto: 'Solo los de caja' },
-  // Las compras se ven acá (pedido 118).
-  { valor: 'mercaderia', texto: 'Solo la mercadería' },
-];
-
-/** El tipo y la categoría, en píldoras: cada cambio vuelve a pedir la lista. */
+/** La categoría, en una píldora: cada cambio vuelve a pedir la lista. */
 export function FiltrosDePagados({
   filtros,
   hoy,
@@ -63,18 +42,15 @@ export function FiltrosDePagados({
   const ocultos: Record<string, string> = esElMesDeHoy(filtros.mes, hoy)
     ? {}
     : { mes: filtros.mes };
+  // Cambiar la categoría no borra lo buscado (pedido 173).
+  if (filtros.busqueda) ocultos.q = filtros.busqueda;
   return (
     <Filtros accion="/admin/gastos" ocultos={ocultos}>
       <PildoraDeSeleccion
-        name="tipo"
-        etiqueta="Tipo de gasto"
-        valor={filtros.tipo ?? ''}
-        opciones={TIPOS}
-      />
-      <PildoraDeSeleccion
+        sobreColor
         name="categoria"
         etiqueta="Categoría"
-        valor={filtros.categoriaId ?? ''}
+        valor={categoriaElegida(filtros, categorias)}
         opciones={[
           { valor: '', texto: 'Todas las categorías' },
           ...categorias.map((c) => ({
@@ -89,8 +65,8 @@ export function FiltrosDePagados({
 
 const NADA = <span className="text-slate-300">—</span>;
 
-/** De dónde salió: un fijo (con cada cuánto), el cierre de caja, o cargado suelto. */
-function Origen({ g }: { g: FilaDeGasto }) {
+/** Cada cuánto se repite un fijo, el cierre de caja del que salió, o que fue una única vez. */
+function Frecuencia({ g }: { g: FilaDeGasto }) {
   if (g.frecuencia) {
     return (
       <Chip tono={tonoDeFrecuencia(g.frecuencia)} icono={Repeat}>
@@ -106,17 +82,21 @@ function Origen({ g }: { g: FilaDeGasto }) {
       </Chip>
     );
   }
-  return <span className="text-slate-500">Suelto</span>;
+  return <span className="text-slate-500">Única vez</span>;
 }
 
-// En la lista y en lo pagado del proveedor, que no lleva la columna Origen (pedido 118).
-function ConDetalle({ g }: { g: FilaDeGasto }) {
-  const marca = marcaDeDetalle(g);
-  return marca ? (
-    <Chip tono="violeta" icono={PackageCheck}>
-      {marca}
+const FILA_DE_MERCADERIA = 'bg-teal-50/70 hover:bg-teal-50';
+
+const filaPintada = (g: FilaDeGasto) => (vaPintadoDeMercaderia(g) ? FILA_DE_MERCADERIA : undefined);
+
+function Categoria({ g }: { g: FilaDeGasto }) {
+  return vaPintadoDeMercaderia(g) ? (
+    <Chip tono="turquesa" className="bg-teal-100">
+      {g.categoria}
     </Chip>
-  ) : null;
+  ) : (
+    g.categoria
+  );
 }
 
 const Fecha = ({ fecha }: { fecha: string }) => (
@@ -137,12 +117,7 @@ const COLUMNAS: Columna<FilaDeGasto>[] = [
   },
   {
     titulo: 'Categoría',
-    celda: (g) => (
-      <span className="inline-flex flex-col items-center gap-1">
-        {g.categoria}
-        <ConDetalle g={g} />
-      </span>
-    ),
+    celda: (g) => <Categoria g={g} />,
   },
   { titulo: 'Proveedor', celda: (g) => g.proveedor ?? NADA },
   {
@@ -152,48 +127,45 @@ const COLUMNAS: Columna<FilaDeGasto>[] = [
       <Chip tono={tonoDelMedio(g.medio_de_pago)}>{nombreDeMedio(g.medio_de_pago)}</Chip>
     ),
   },
-  { titulo: 'Origen', ancho: 'minmax(0,1.2fr)', celda: (g) => <Origen g={g} /> },
-  {
-    titulo: 'Estado',
-    ancho: 'minmax(0,0.8fr)',
-    celda: (g) => (g.anulado ? <Chip>Anulado</Chip> : <Chip tono="bien">Pagado</Chip>),
-  },
+  { titulo: 'Frecuencia', ancho: 'minmax(0,1.2fr)', celda: (g) => <Frecuencia g={g} /> },
   {
     titulo: 'Monto',
+    // Sin la columna Estado (pedido 177): lo anulado lo dice debajo del monto tachado.
     celda: (g) => (
-      <span
-        className={
-          g.anulado
-            ? 'tabular-nums text-slate-400 line-through'
-            : 'font-semibold tabular-nums text-slate-900'
-        }
-      >
-        {formatearPesos(g.monto_centavos)}
+      <span className="inline-flex flex-col items-center gap-1">
+        <span
+          className={
+            g.anulado
+              ? 'tabular-nums text-slate-400 line-through'
+              : 'font-semibold tabular-nums text-slate-900'
+          }
+        >
+          {formatearPesos(g.monto_centavos)}
+        </span>
+        {g.anulado ? <Chip>Anulado</Chip> : null}
       </span>
     ),
   },
 ];
 
-function TarjetaDeGasto({ g, sinOrigen }: { g: FilaDeGasto; sinOrigen?: boolean }) {
+function TarjetaDeGasto({ g, sinFrecuencia }: { g: FilaDeGasto; sinFrecuencia?: boolean }) {
   const { dia, mes } = fechaCorta(g.fecha);
-  const conOrigen = !sinOrigen && Boolean(g.frecuencia || esDeCaja(g));
-  // Sin nada que marcar no van chips: la fila queda como estaba.
-  const conChips = conOrigen || marcaDeDetalle(g) !== null;
+  const conFrecuencia = !sinFrecuencia && Boolean(g.frecuencia || esDeCaja(g));
   return (
     <Fila
       href={`/admin/gastos/${g.id}`}
       apagada={g.anulado}
-      ficha={<Ficha arriba={dia} abajo={mes} tono={g.anulado ? 'apagado' : 'violeta'} />}
+      className={filaPintada(g)}
+      ficha={
+        <Ficha
+          arriba={dia}
+          abajo={mes}
+          tono={g.anulado ? 'apagado' : g.mercaderia ? 'turquesa' : 'violeta'}
+        />
+      }
       titulo={nombreDelGasto(g)}
       detalle={detalleDelGasto(g)}
-      chips={
-        conChips ? (
-          <>
-            {conOrigen ? <Origen g={g} /> : null}
-            <ConDetalle g={g} />
-          </>
-        ) : undefined
-      }
+      chips={conFrecuencia ? <Frecuencia g={g} /> : undefined}
       derecha={<Monto valor={formatearPesos(g.monto_centavos)} tachado={g.anulado} />}
     />
   );
@@ -202,12 +174,12 @@ function TarjetaDeGasto({ g, sinOrigen }: { g: FilaDeGasto; sinOrigen?: boolean 
 type PropsDePagados = {
   filas: FilaDeGasto[];
   vacio: string;
-  /** Sin la columna Origen: en la ficha de un proveedor no dice nada (Santiago, 2026-11-24). */
-  sinOrigen?: boolean;
+  /** Sin la columna Frecuencia: en la ficha de un proveedor no dice nada (Santiago, 2026-11-24). */
+  sinFrecuencia?: boolean;
 };
 
 /** Los gastos pagados del mes: columnas en la computadora y filas en el celular. */
-export function TablaDePagados({ filas, vacio, sinOrigen }: PropsDePagados) {
+export function TablaDePagados({ filas, vacio, sinFrecuencia }: PropsDePagados) {
   if (filas.length === 0) {
     return (
       <p className="mx-6 mb-4 rounded-[20px] bg-slate-50 px-5 py-10 text-center text-sm text-slate-500 md:mx-7">
@@ -220,10 +192,11 @@ export function TablaDePagados({ filas, vacio, sinOrigen }: PropsDePagados) {
       etiqueta="Gastos pagados"
       filas={filas}
       clave={(g) => g.id}
-      columnas={sinOrigen ? COLUMNAS.filter((c) => c.titulo !== 'Origen') : COLUMNAS}
+      columnas={sinFrecuencia ? COLUMNAS.filter((c) => c.titulo !== 'Frecuencia') : COLUMNAS}
       enlace={(g) => `/admin/gastos/${g.id}`}
       apagada={(g) => g.anulado}
-      tarjeta={(g) => <TarjetaDeGasto g={g} sinOrigen={sinOrigen} />}
+      clase={filaPintada}
+      tarjeta={(g) => <TarjetaDeGasto g={g} sinFrecuencia={sinFrecuencia} />}
     />
   );
 }

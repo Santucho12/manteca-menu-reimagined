@@ -55,8 +55,6 @@ export const esquemaAnulacion = z.object({
 export const esquemaCategoria = z.object({
   nombre: z.string().trim().min(1, 'Escribí el nombre.').max(60, 'Usá hasta 60 caracteres.'),
   pideProveedor: z.boolean(),
-  /** Todo lo de la categoría cuenta como gasto fijo en el Balance (pedido 129). */
-  fija: z.boolean(),
 });
 export const esquemaId = z.object({ id: z.uuid() });
 export const esquemaClasificacion = z.object({

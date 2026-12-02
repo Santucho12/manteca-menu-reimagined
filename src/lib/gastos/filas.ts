@@ -32,9 +32,9 @@ export function detalleDelGasto(
     .join(' · ');
 }
 
-/** La mercaderia cargada con lo que vino (pedido 118); anulada, ya no trae nada que ver. */
-export function marcaDeDetalle(gasto: { conDetalle?: boolean; anulado: boolean }): string | null {
-  return gasto.conDetalle && !gasto.anulado ? 'Con detalle' : null;
+/** La mercadería se distingue con su color; anulada, queda apagada como el resto (pedido 180). */
+export function vaPintadoDeMercaderia(gasto: { mercaderia: boolean; anulado: boolean }): boolean {
+  return gasto.mercaderia && !gasto.anulado;
 }
 
 export function marcasDelGasto(gasto: {
