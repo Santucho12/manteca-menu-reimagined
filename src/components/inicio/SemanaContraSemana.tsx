@@ -46,7 +46,7 @@ export function SemanaContraSemana({ datos }: { datos: DiaDeLaSemana[] }) {
   return (
     <section
       aria-label="Esta semana vs la anterior"
-      className={`h-full rounded-2xl border border-border bg-card p-6 md:p-8 ${SOMBRA_DE_INICIO}`}
+      className={`flex h-full flex-col rounded-2xl border border-border bg-card p-6 md:p-8 ${SOMBRA_DE_INICIO}`}
     >
       <EncabezadoDeTarjeta
         titulo="Esta semana vs la anterior"
@@ -98,7 +98,8 @@ function GraficoAcumulado({ puntos }: { puntos: PuntoAcumulado[] }) {
       <g key={`punto-${index}`} />
     );
   return (
-    <figure aria-label="Ventas por día" className="h-52">
+    // Crece hasta el alto de la torta de al lado: con alto fijo dejaba un hueco abajo (pedido 206).
+    <figure aria-label="Ventas por día" className="min-h-52 flex-1">
       <ResponsiveContainer width="100%" height="100%">
         <ComposedChart data={puntos} margin={{ left: 0, right: 24, top: 8 }}>
           <defs>

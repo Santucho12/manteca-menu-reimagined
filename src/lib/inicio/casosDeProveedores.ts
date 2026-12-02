@@ -37,8 +37,11 @@ export type DatosDeProveedores = {
   conQueComprar: string[];
   vencidas: PagoVencido[];
   recibidos: PedidoRecibido[];
+  /** Las compras en las que te deben dinero o mercadería (pedido 197), la más vieja primero. */
+  teDeben: ATuFavor[];
 };
 
+export type ATuFavor = DelProveedor & { compraId: string; fecha: string };
 export type PosibleDoble = DelProveedor & { id: string; montoCentavos: number; diasEntre: number };
 export type Deudor = DelProveedor & { montoCentavos: number; dias: number };
 export type Faltante = DelProveedor & { compraId: string; faltaron: string[] };
@@ -50,6 +53,7 @@ export type CasosDeProveedores = {
   faltantes: Faltante[];
   raros: PagoRaro[];
   sinDetalle: SinDetalle[];
+  teDeben: ATuFavor[];
 };
 
 const diasEntre = (desde: string, hasta: string) =>
@@ -159,5 +163,7 @@ export function casosDeProveedores(datos: DatosDeProveedores, hoy: string): Caso
     faltantes: faltantes(datos.recibidos, novedad),
     raros: raros(datos.gastos, novedad),
     sinDetalle: sinDetalle(datos, desdeHace(hoy, DIAS_SIN_DETALLE)),
+    // Hasta que se resuelve, sin plazo: es plata o mercadería que falta.
+    teDeben: datos.teDeben,
   };
 }

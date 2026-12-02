@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gruposDeAvisos } from './gruposDeAvisos';
+import { gruposDeAvisos, pestanasDeAvisos } from './gruposDeAvisos';
 
 const aviso = (enlace: string, texto = enlace) => ({ texto, enlace });
 
@@ -13,8 +13,8 @@ describe('gruposDeAvisos', () => {
       aviso('/admin/ventas', 'v1'),
       aviso('/admin/usuarios?estado=pendientes', 'u1'),
     ]);
-    expect(grupos.map((g) => g.titulo)).toEqual(['Caja', 'Gastos', 'Ventas de hoy', 'Usuarios']);
-    expect(grupos[1]!.avisos.map((a) => a.texto)).toEqual(['g1', 'g2']);
+    expect(grupos.map((g) => g.titulo)).toEqual(['Ventas', 'Caja', 'Gastos', 'Usuarios']);
+    expect(grupos[2]!.avisos.map((a) => a.texto)).toEqual(['g1', 'g2']);
   });
 
   it('lo que no es de una sección conocida va al final, como Otros', () => {
@@ -27,5 +27,28 @@ describe('gruposDeAvisos', () => {
 
   it('sin avisos no hay grupos', () => {
     expect(gruposDeAvisos([])).toEqual([]);
+  });
+});
+
+describe('pestanasDeAvisos', () => {
+  it('muestra todos los módulos, con el nombre y el orden del menú lateral (pedido 134)', () => {
+    const pestanas = pestanasDeAvisos([aviso('/admin/gastos'), aviso('/admin/gastos?x=1')]);
+    expect(pestanas.map((p) => [p.titulo, p.cantidad])).toEqual([
+      ['Ventas', 0],
+      ['Caja', 0],
+      ['Gastos', 2],
+      ['Costos', 0],
+      ['Proveedores', 0],
+      ['Materia prima', 0],
+      ['Menú', 0],
+      ['Usuarios', 0],
+    ]);
+  });
+
+  it('Otros aparece solo si tiene algo', () => {
+    expect(pestanasDeAvisos([aviso('/admin/otra')]).at(-1)).toMatchObject({
+      titulo: 'Otros',
+      cantidad: 1,
+    });
   });
 });

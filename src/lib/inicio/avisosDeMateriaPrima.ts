@@ -1,9 +1,7 @@
 import type { Aviso } from './avisos';
 import {
-  DIAS_DE_PEDIDO,
   DIFERENCIA_ENTRE_PROVEEDORES,
   SUBA_FUERTE,
-  type Atrasado,
   type CasosDeMateriaPrima,
   type Desactivado,
   type Diferencia,
@@ -78,25 +76,6 @@ function deDiferencias(casos: Diferencia[]): Aviso[] {
   return [{ texto, enlace: LISTA, detalle, accion: 'Ver insumos' }];
 }
 
-const enSemanas = (dias: number) => (dias === 7 ? '1 semana' : `${dias} días`);
-
-const enDias = (p: Atrasado) => `${p.proveedor} (${p.dias} días)`;
-
-function dePedidos(casos: Atrasado[]): Aviso[] {
-  const [primero] = casos;
-  if (!primero) return [];
-  const unProveedor = casos.every((p) => p.proveedorId === primero.proveedorId);
-  const enlace = unProveedor ? `/admin/proveedores/${primero.proveedorId}` : '/admin/proveedores';
-  const uno = casos.length === 1;
-  const texto = uno
-    ? `El pedido a ${primero.proveedor} lleva ${primero.dias} días sin recibir.`
-    : `${casos.length} pedidos llevan ${enSemanas(DIAS_DE_PEDIDO)} o más sin recibir.`;
-  const detalle = uno
-    ? 'Si ya llegó, tocá Recibir; si no va a llegar, anulalo.'
-    : `${algunos(casos.map(enDias))}.`;
-  return [{ texto, enlace, detalle, accion: uno ? 'Ver el pedido' : 'Ver pedidos' }];
-}
-
 /** El aviso suma sus casos al numero de su seccion en la barra lateral, como los de Gastos. */
 const sumando = (seccion: SeccionDeAviso, casos: unknown[], avisos: Aviso[]): Aviso[] =>
   avisos.map((aviso) => ({ ...aviso, seccion, cantidad: casos.length }));
@@ -104,13 +83,12 @@ const sumando = (seccion: SeccionDeAviso, casos: unknown[], avisos: Aviso[]): Av
 /** Los avisos de Materia prima (pedido 120): uno por tipo, para que entren en la tarjeta. */
 export function avisosDeMateriaPrima(casos?: CasosDeMateriaPrima): Aviso[] {
   if (!casos) return [];
-  const { sinPrecio, subas, desactivados, diferencias, atrasados } = casos;
+  const { sinPrecio, subas, desactivados, diferencias } = casos;
   return [
     ...sumando('materia-prima', sinPrecio, deSinPrecio(sinPrecio)),
     ...sumando('materia-prima', subas, deSubas(subas)),
     ...sumando('materia-prima', desactivados, deDesactivados(desactivados)),
     ...sumando('materia-prima', diferencias, deDiferencias(diferencias)),
-    ...sumando('proveedores', atrasados, dePedidos(atrasados)),
   ];
 }
 

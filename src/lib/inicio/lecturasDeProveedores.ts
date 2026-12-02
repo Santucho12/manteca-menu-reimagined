@@ -4,6 +4,7 @@ import type { Cliente } from '../supabase/cliente';
 import {
   DIAS_DE_LO_HABITUAL,
   DIAS_DE_NOVEDAD,
+  type ATuFavor,
   type DatosDeProveedores,
   type GastoDeProveedor,
   type PagoVencido,
@@ -25,11 +26,11 @@ type GastoLeido = {
   compra_id: string | null;
   proveedores: { nombre: string };
   categoria: { es_mercaderia: boolean };
-  pago: { compra_id: string | null } | null;
+  pago: { compra_id: string | null; diferencia_de: string | null } | null;
 };
 
 const COLUMNAS_DE_GASTO =
-  'id, proveedor_id, monto_centavos, fecha, recurrente_id, compra_id, proveedores!inner(nombre), categoria:categorias_de_gasto!inner(es_mercaderia), pago:gastos_por_pagar(compra_id)';
+  'id, proveedor_id, monto_centavos, fecha, recurrente_id, compra_id, proveedores!inner(nombre), categoria:categorias_de_gasto!inner(es_mercaderia), pago:gastos_por_pagar(compra_id, diferencia_de)';
 
 const aGasto = (g: GastoLeido): GastoDeProveedor => ({
   id: g.id,
@@ -40,7 +41,8 @@ const aGasto = (g: GastoLeido): GastoDeProveedor => ({
   fijo: g.recurrente_id !== null,
   mercaderia: g.categoria.es_mercaderia,
   // El detalle puede estar en la compra o en lo por pagar que se pago (pedido 118).
-  conDetalle: Boolean(g.compra_id ?? g.pago?.compra_id),
+  // El de lo que quedó por pagar aparte lo tiene en su compra (pedido 190).
+  conDetalle: Boolean(g.compra_id ?? g.pago?.compra_id ?? g.pago?.diferencia_de),
 });
 
 async function gastos(cliente: Cliente, hoy: string): Promise<GastoDeProveedor[]> {
@@ -145,16 +147,47 @@ async function recibidos(cliente: Cliente, hoy: string): Promise<PedidoRecibido[
   return filas.map(aRecibido);
 }
 
+type ATuFavorLeido = {
+  id: string;
+  fecha: string;
+  proveedor_id: string;
+  proveedores: { nombre: string };
+};
+
+const aFavor = (c: ATuFavorLeido): ATuFavor => ({
+  compraId: c.id,
+  fecha: c.fecha,
+  proveedorId: c.proveedor_id,
+  proveedor: c.proveedores.nombre,
+});
+
+/** Las compras en las que te deben dinero o mercadería (pedido 197): avisan hasta resolverse. */
+export async function teDeben(cliente: Cliente): Promise<ATuFavor[]> {
+  const filas = await todas<ATuFavorLeido>((desde, hasta) =>
+    cliente
+      .from('compras')
+      .select('id, fecha, proveedor_id, proveedores!inner(nombre)')
+      .eq('diferencia', 'a_favor')
+      .eq('estado', 'recibida')
+      .eq('anulado', false)
+      .order('fecha')
+      .order('id')
+      .range(desde, hasta),
+  );
+  return filas.map(aFavor);
+}
+
 /** Todo a la vez: cada viaje a la base suma tiempo. */
 export async function leerProveedoresParaAvisar(
   cliente: Cliente,
   hoy: string,
 ): Promise<DatosDeProveedores> {
-  const [g, c, v, r] = await Promise.all([
+  const [g, c, v, r, t] = await Promise.all([
     gastos(cliente, hoy),
     conQueComprar(cliente),
     vencidas(cliente, hoy),
     recibidos(cliente, hoy),
+    teDeben(cliente),
   ]);
-  return { gastos: g, conQueComprar: c, vencidas: v, recibidos: r };
+  return { gastos: g, conQueComprar: c, vencidas: v, recibidos: r, teDeben: t };
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pagosParaAvisar, sinVencidosDeProveedores } from './pagos';
+import { numeroDeGastos, pagosParaAvisar } from './pagos';
 
 const HOY = '2026-11-14';
 const pago = (clave: string, fecha: string) => ({ clave, fecha });
@@ -39,20 +39,14 @@ describe('pagosParaAvisar', () => {
   });
 });
 
-// La deuda vencida con un proveedor la avisa Proveedores (pedido 125): aca no se repite.
-describe('sinVencidosDeProveedores', () => {
-  const pendiente = (id: string, vencimiento: string, proveedor: string | null) => ({
-    id,
-    vencimiento,
-    proveedor,
+// Pedido 201: lo que «Para atender» cuenta en Gastos es lo que dice el menú lateral.
+describe('numeroDeGastos', () => {
+  it('suma los gastos sin clasificar, lo vencido y lo de esta semana', () => {
+    const pagos = { vencidos: 2, estaSemana: 3, unico: null };
+    expect(numeroDeGastos(4, pagos)).toBe(9);
   });
 
-  it('saca lo vencido que es de un proveedor y deja el resto', () => {
-    const pendientes = [
-      pendiente('deuda', '2026-11-13', 'Molino'),
-      pendiente('luz', '2026-11-13', null),
-      pendiente('hoy', '2026-11-14', 'Molino'),
-    ];
-    expect(sinVencidosDeProveedores(pendientes, HOY).map((p) => p.id)).toEqual(['luz', 'hoy']);
+  it('sin nada de cada uno, es cero', () => {
+    expect(numeroDeGastos(0, { vencidos: 0, estaSemana: 0, unico: null })).toBe(0);
   });
 });

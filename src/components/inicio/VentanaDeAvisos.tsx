@@ -4,7 +4,11 @@ import { AlertTriangle, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
 import type { Aviso } from '@/lib/inicio/avisos';
 import { useBloquearElFondo } from '@/lib/panel/ventanas';
-import { gruposDeAvisos, type GrupoDeAvisos } from '@/lib/inicio/gruposDeAvisos';
+import {
+  gruposDeAvisos,
+  pestanasDeAvisos,
+  type PestanaDeAvisos,
+} from '@/lib/inicio/gruposDeAvisos';
 import { FilaDeAviso } from './FilaDeAviso';
 
 type Props = {
@@ -50,23 +54,23 @@ function BotonDeEliminarTodo({ total, si }: { total: number; si: () => void }) {
   );
 }
 
-// Los filtros por sección, con su cantidad: "Todos" y una pastilla por cada sección con avisos.
-function Filtros({ grupos, total, elegido, elegir }: FiltrosProps) {
+// Los filtros por sección, con su cantidad: "Todos" y una pastilla por cada módulo, aunque esté en 0.
+function Filtros({ pestanas, total, elegido, elegir }: FiltrosProps) {
   const pastilla = (activa: boolean) =>
     `h-9 rounded-full px-4 text-sm font-bold transition-colors ${activa ? 'bg-foreground text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`;
   return (
-    <div className="flex flex-wrap gap-2 border-b border-border px-8 pb-4">
+    <div className="flex flex-wrap gap-2 border-b border-border px-5 pb-4 sm:px-8">
       <button type="button" className={pastilla(elegido === null)} onClick={() => elegir(null)}>
         Todos · {total}
       </button>
-      {grupos.map((g) => (
+      {pestanas.map((p) => (
         <button
-          key={g.clave}
+          key={p.clave}
           type="button"
-          className={pastilla(elegido === g.clave)}
-          onClick={() => elegir(g.clave)}
+          className={`${pastilla(elegido === p.clave)} ${p.cantidad === 0 && elegido !== p.clave ? 'opacity-50' : ''}`}
+          onClick={() => elegir(p.clave)}
         >
-          {g.titulo} · {g.avisos.length}
+          {p.titulo} · {p.cantidad}
         </button>
       ))}
     </div>
@@ -74,7 +78,7 @@ function Filtros({ grupos, total, elegido, elegir }: FiltrosProps) {
 }
 
 type FiltrosProps = {
-  grupos: GrupoDeAvisos[];
+  pestanas: PestanaDeAvisos[];
   total: number;
   elegido: string | null;
   elegir: (clave: string | null) => void;
@@ -98,7 +102,9 @@ export function VentanaDeAvisos({ avisos, descartar, descartarTodos, cerrar }: P
         onClick={(e) => e.stopPropagation()}
         className="flex max-h-[90vh] w-full max-w-5xl flex-col rounded-3xl bg-white shadow-2xl"
       >
-        <div className="flex items-start gap-4 px-8 pb-5 pt-7">
+        {/* En el celular, Eliminar todos baja a su propio renglón: al lado del título lo dejaba
+            sin lugar (pedido 206). */}
+        <div className="flex flex-wrap items-start gap-x-4 gap-y-3 px-5 pb-5 pt-6 sm:px-8 sm:pt-7">
           <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-rose-50 text-rose-600">
             <AlertTriangle size={22} aria-hidden="true" />
           </span>
@@ -113,7 +119,9 @@ export function VentanaDeAvisos({ avisos, descartar, descartarTodos, cerrar }: P
               Lo que espera que lo revises hoy, ordenado por sección.
             </p>
           </div>
-          <BotonDeEliminarTodo total={avisos.length} si={() => descartarTodos(avisos)} />
+          <div className="max-sm:order-last max-sm:basis-full">
+            <BotonDeEliminarTodo total={avisos.length} si={() => descartarTodos(avisos)} />
+          </div>
           <button
             type="button"
             aria-label="Cerrar"
@@ -123,8 +131,19 @@ export function VentanaDeAvisos({ avisos, descartar, descartarTodos, cerrar }: P
             <X size={18} aria-hidden="true" />
           </button>
         </div>
-        <Filtros grupos={grupos} total={avisos.length} elegido={elegido} elegir={elegir} />
-        <div className="space-y-7 overflow-y-auto bg-slate-50/60 px-8 py-6">
+        <Filtros
+          pestanas={pestanasDeAvisos(avisos)}
+          total={avisos.length}
+          elegido={elegido}
+          elegir={elegir}
+        />
+        <div className="space-y-7 overflow-y-auto bg-slate-50/60 px-4 py-5 sm:px-8 sm:py-6">
+          {vistos.length === 0 && elegido !== null ? (
+            <p className="rounded-2xl bg-white px-6 py-10 text-center text-sm font-semibold text-slate-500 ring-1 ring-slate-100">
+              Nada para atender en{' '}
+              {pestanasDeAvisos(avisos).find((p) => p.clave === elegido)?.titulo}.
+            </p>
+          ) : null}
           {vistos.map((grupo) => (
             <section key={grupo.clave} aria-label={grupo.titulo}>
               <h3 className="mb-3 text-xs font-bold uppercase tracking-widest text-slate-500">

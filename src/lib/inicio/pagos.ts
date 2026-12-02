@@ -25,10 +25,6 @@ export function pagosParaAvisar(
   };
 }
 
-/** La deuda vencida con un proveedor la avisa Proveedores (pedido 125): aca no se repite. */
-export const sinVencidosDeProveedores = <
-  T extends { vencimiento: string; proveedor: string | null },
->(
-  pendientes: T[],
-  hoy: string,
-) => pendientes.filter((p) => p.proveedor === null || p.vencimiento >= hoy);
+/** El número de Gastos en el menú lateral: lo sin clasificar y los pagos que «Para atender» avisa. */
+export const numeroDeGastos = (sinClasificar: number, pagos: PagosParaAvisar): number =>
+  sinClasificar + pagos.vencidos + pagos.estaSemana;

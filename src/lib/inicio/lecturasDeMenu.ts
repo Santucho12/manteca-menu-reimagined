@@ -58,7 +58,7 @@ async function losMasVendidos(cliente: Cliente, hoy: string): Promise<string[]> 
 /** Todo a la vez: cada viaje a la base suma tiempo. */
 export async function leerMenuParaAvisar(cliente: Cliente, hoy: string): Promise<DatosDeMenu> {
   const [costos, margenes, leidos, categorias, top] = await Promise.all([
-    listarCostos(cliente, { filtro: 'todos', orden: 'nombre' }),
+    listarCostos(cliente, { filtro: 'todos', q: '' }),
     margenesDelLocal(cliente),
     productosLeidos(cliente),
     categoriasVisibles(cliente),

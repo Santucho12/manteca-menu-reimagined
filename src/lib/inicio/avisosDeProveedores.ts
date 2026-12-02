@@ -2,12 +2,12 @@ import { enlaceDeLaCompra } from '../compras/destino';
 import { formatearPesos } from '../plata';
 import type { Aviso } from './avisos';
 import type {
+  ATuFavor,
   CasosDeProveedores,
   Deudor,
   Faltante,
   PagoRaro,
   PosibleDoble,
-  SinDetalle,
 } from './casosDeProveedores';
 
 const PROVEEDORES = '/admin/proveedores';
@@ -86,23 +86,23 @@ function deRaros(casos: PagoRaro[]): Aviso[] {
   return [aviso(texto, gastoDe(c.id), detalle, 'Revisar el gasto')];
 }
 
-const pagosSinDetalle = (casos: SinDetalle[]) => casos.reduce((suma, c) => suma + c.cuantos, 0);
+// '2026-11-20' -> '20/11'
+const diaYMes = (dia: string) => dia.slice(5).split('-').reverse().join('/');
+// Se resuelve editando la compra, en Compras (pedido 199).
+const loQueVino = (compraId: string) => `/admin/compras/${compraId}/editar`;
 
-function deSinDetalle(casos: SinDetalle[]): Aviso[] {
+/** Lo que te deben de una compra (pedido 197): se resuelve editando lo que vino. */
+function deTeDeben(casos: ATuFavor[]): Aviso[] {
   const [c] = casos;
   if (!c) return [];
-  if (casos.length > 1) {
-    const texto = `${pagosSinDetalle(casos)} pagos de mercadería no tienen cargado lo que vino.`;
-    const cada = casos.map((s) => `${s.proveedor} (${s.cuantos})`);
-    const enlace = '/admin/gastos?tipo=mercaderia';
-    return [
-      aviso(texto, enlace, `${algunos(cada)}. Sus precios no se actualizaron.`, 'Ver gastos'),
-    ];
+  const detalle = 'Cuando lo traigan o te devuelvan el dinero, editá lo que vino.';
+  if (casos.length === 1) {
+    const texto = `${c.proveedor} te debe dinero o mercadería de la compra del ${diaYMes(c.fecha)}.`;
+    return [aviso(texto, loQueVino(c.compraId), detalle, 'Ver la compra')];
   }
-  const pagos = `${c.cuantos} ${c.cuantos === 1 ? 'pago' : 'pagos'}`;
-  const texto = `Tenés ${pagos} de mercadería a ${c.proveedor} sin cargar lo que vino.`;
-  const enlace = c.cuantos === 1 ? gastoDe(c.ids[0]!) : fichaDe(c.proveedorId);
-  return [aviso(texto, enlace, 'Sus precios no se actualizaron.', 'Completar')];
+  const texto = `Te deben dinero o mercadería de ${casos.length} compras.`;
+  const cada = casos.map((t) => `${t.proveedor} (${diaYMes(t.fecha)})`);
+  return [aviso(texto, loQueVino(c.compraId), `${algunos(cada)}. ${detalle}`, 'Ver la más vieja')];
 }
 
 // Todos suman en Proveedores aunque lleven a Gastos: la seccion manda en el grupo y la barra.
@@ -112,13 +112,13 @@ const sumando = (cuantos: number, avisos: Aviso[]): Aviso[] =>
 /** Los avisos de Proveedores (pedido 125): uno por tipo, para que entren en la tarjeta. */
 export function avisosDeProveedores(casos?: CasosDeProveedores): Aviso[] {
   if (!casos) return [];
-  const { dobles, deudas, faltantes, raros, sinDetalle } = casos;
+  const { dobles, deudas, faltantes, raros, teDeben } = casos;
   return [
     ...sumando(dobles.length, deDobles(dobles)),
     ...sumando(deudas.length, deDeudas(deudas)),
     ...sumando(faltantes.length, deFaltantes(faltantes)),
     ...sumando(raros.length, deRaros(raros)),
-    ...sumando(pagosSinDetalle(sinDetalle), deSinDetalle(sinDetalle)),
+    ...sumando(teDeben.length, deTeDeben(teDeben)),
   ];
 }
 

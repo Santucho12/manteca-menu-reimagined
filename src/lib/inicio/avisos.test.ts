@@ -66,6 +66,8 @@ describe('avisosDeInicio', () => {
         enlace: '/admin/gastos',
         detalle: 'Están en Próximos pagos, en Gastos.',
         accion: 'Ver pagos',
+        seccion: 'gastos',
+        cantidad: 2,
       },
     ]);
     expect(textosDe({ pagos: pagos(0, 1, 'x') })).toEqual(['Esta semana vence 1 pago.']);

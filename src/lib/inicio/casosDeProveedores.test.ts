@@ -25,6 +25,7 @@ const datos = (cambios: Partial<DatosDeProveedores>): DatosDeProveedores => ({
   conQueComprar: [],
   vencidas: [],
   recibidos: [],
+  teDeben: [],
   ...cambios,
 });
 const casos = (cambios: Partial<DatosDeProveedores>) => casosDeProveedores(datos(cambios), HOY);
@@ -146,5 +147,13 @@ describe('compras sin detalle', () => {
     ];
     expect(sinDetalle(gastos)).toEqual([]);
     expect(sinDetalle([merca('a')], [])).toEqual([]);
+  });
+});
+
+// Pedido 197: lo que te deben de una compra se avisa hasta que se resuelve.
+describe('lo que te deben', () => {
+  it('pasa tal cual, de la más vieja a la más nueva', () => {
+    const aFavor = { proveedorId: 'm', proveedor: 'Molino', compraId: 'c1', fecha: '2026-11-20' };
+    expect(casos({ teDeben: [aFavor] }).teDeben).toEqual([aFavor]);
   });
 });

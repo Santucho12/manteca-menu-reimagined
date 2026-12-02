@@ -40,7 +40,7 @@ describe('avisos de menu', () => {
     });
   });
 
-  it('un producto sin receta lleva a Costos; varios, al filtro Sin receta', () => {
+  it('un producto sin receta lleva a Costos; varios, al filtro Sin costo', () => {
     expect(uno({ sinReceta: [medialuna] })).toMatchObject({
       texto: 'Medialuna no tiene receta.',
       enlace: '/admin/costos/productos/m',
@@ -49,7 +49,7 @@ describe('avisos de menu', () => {
     const tres = ['Medialuna', 'Cañoncito', 'Vigilante'].map((n) => ({ id: n, nombre: n }));
     expect(uno({ sinReceta: tres })).toMatchObject({
       texto: '3 productos no tienen receta.',
-      enlace: '/admin/costos?filtro=sin_receta',
+      enlace: '/admin/costos?filtro=sin_costo',
       detalle: 'Medialuna, Cañoncito y 1 más. Sin receta no tienen costo.',
       cantidad: 3,
     });

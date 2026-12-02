@@ -48,7 +48,7 @@ function deSinReceta(casos: Nombrado[]): Aviso[] {
   }
   const texto = `${casos.length} productos no tienen receta.`;
   const detalle = `${algunos(casos.map((p) => p.nombre))}. Sin receta no tienen costo.`;
-  return [aviso(texto, '/admin/costos?filtro=sin_receta', detalle, 'Ver costos')];
+  return [aviso(texto, '/admin/costos?filtro=sin_costo', detalle, 'Ver costos')];
 }
 
 function dePocoMargen(casos: PocoMargen[], objetivo: number): Aviso[] {

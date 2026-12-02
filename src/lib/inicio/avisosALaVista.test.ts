@@ -4,12 +4,12 @@ import { avisosALaVista } from './avisosALaVista';
 const aviso = (n: number) => ({ texto: `a${n}`, enlace: '/' });
 
 describe('avisosALaVista', () => {
-  it('muestra los 5 primeros y cuenta los que quedan para "Ver todos"', () => {
+  it('muestra los 4 primeros y cuenta los que quedan para "Ver todos"', () => {
     const r = avisosALaVista([1, 2, 3, 4, 5, 6].map(aviso));
-    expect(r.visibles.map((a) => a.texto)).toEqual(['a1', 'a2', 'a3', 'a4', 'a5']);
-    expect(r.ocultos).toBe(1);
+    expect(r.visibles.map((a) => a.texto)).toEqual(['a1', 'a2', 'a3', 'a4']);
+    expect(r.ocultos).toBe(2);
   });
-  it('con 5 o menos no hay "Ver todos"', () => {
+  it('con 4 o menos no hay "Ver todos"', () => {
     expect(avisosALaVista([1, 2].map(aviso)).ocultos).toBe(0);
   });
 });

@@ -4,6 +4,7 @@ import { avisosDeProveedores, numeroDeProveedores } from './avisosDeProveedores'
 import type { CasosDeProveedores } from './casosDeProveedores';
 import { seccionDelAviso } from './colorDelAviso';
 import { gruposDeAvisos } from './gruposDeAvisos';
+import { AYUDAS } from '../panel/ayudas';
 
 const casos = (cambios: Partial<CasosDeProveedores>): CasosDeProveedores => ({
   dobles: [],
@@ -11,6 +12,7 @@ const casos = (cambios: Partial<CasosDeProveedores>): CasosDeProveedores => ({
   faltantes: [],
   raros: [],
   sinDetalle: [],
+  teDeben: [],
   ...cambios,
 });
 const uno = (cambios: Partial<CasosDeProveedores>) => avisosDeProveedores(casos(cambios))[0]!;
@@ -59,7 +61,7 @@ describe('avisos de proveedores', () => {
   it('lo que llego de menos lleva a lo que vino', () => {
     expect(uno({ faltantes: [falto] })).toMatchObject({
       texto: 'Del pedido a Molino faltaron 2 × Azúcar (Bolsa).',
-      enlace: '/admin/gastos/compra/c1',
+      enlace: '/admin/compras/c1',
     });
     expect(uno({ faltantes: [falto, { ...falto, compraId: 'c2' }] })).toMatchObject({
       texto: '2 pedidos llegaron incompletos.',
@@ -78,32 +80,20 @@ describe('avisos de proveedores', () => {
     );
   });
 
-  it('las compras sin detalle: un gasto lleva a el; varios, a la ficha o a Gastos', () => {
-    expect(uno({ sinDetalle: [sin] })).toMatchObject({
-      texto: 'Tenés 3 pagos de mercadería a Molino sin cargar lo que vino.',
-      detalle: 'Sus precios no se actualizaron.',
-      enlace: '/admin/proveedores/m',
-    });
-    expect(uno({ sinDetalle: [{ ...sin, cuantos: 1, ids: ['a'] }] })).toMatchObject({
-      texto: 'Tenés 1 pago de mercadería a Molino sin cargar lo que vino.',
-      enlace: '/admin/gastos/a',
-    });
-    expect(uno({ sinDetalle: [sin, { ...sin, proveedorId: 'x' }] })).toMatchObject({
-      texto: '6 pagos de mercadería no tienen cargado lo que vino.',
-      enlace: '/admin/gastos?tipo=mercaderia',
-    });
+  // Desde el pedido 199 Gastos no carga mercadería: la de la caja queda sin detalle, y no avisa.
+  it('las compras sin detalle ya no avisan', () => {
+    expect(avisosDeProveedores(casos({ sinDetalle: [sin] }))).toEqual([]);
   });
 
   it('todos suman en Proveedores, aunque lleven a Gastos', () => {
-    const todo = casos({ dobles: [doble], deudas: [deuda], sinDetalle: [sin] });
+    const todo = casos({ dobles: [doble], deudas: [deuda] });
     const avisos = avisosDeProveedores(todo);
     expect(avisos.map((a) => [a.seccion, a.cantidad])).toEqual([
       ['proveedores', 1],
       ['proveedores', 1],
-      ['proveedores', 3],
     ]);
-    expect(numeroDeProveedores(todo)).toBe(5);
-    expect(avisos.map(seccionDelAviso)).toEqual(['proveedores', 'proveedores', 'proveedores']);
+    expect(numeroDeProveedores(todo)).toBe(2);
+    expect(avisos.map(seccionDelAviso)).toEqual(['proveedores', 'proveedores']);
     expect(gruposDeAvisos(avisos).map((g) => g.titulo)).toEqual(['Proveedores']);
   });
 
@@ -116,6 +106,35 @@ describe('avisos de proveedores', () => {
       sinClasificar: { ...vacio, categoriaId: null },
       proveedores: casos({ faltantes: [falto] }),
     });
-    expect(avisos.map((a) => a.enlace)).toEqual(['/admin/gastos/compra/c1']);
+    expect(avisos.map((a) => a.enlace)).toEqual(['/admin/compras/c1']);
+  });
+});
+
+// Santiago, 2026-11-30 (pedido 197): lo que te deben queda en Inicio, para recordarlo.
+describe('lo que te deben de una compra', () => {
+  const aFavor = { ...molino, compraId: 'c1', fecha: '2026-11-20' };
+
+  it('lleva a editar lo que vino, donde se resuelve', () => {
+    expect(uno({ teDeben: [aFavor] })).toMatchObject({
+      texto: 'Molino te debe dinero o mercadería de la compra del 20/11.',
+      enlace: '/admin/compras/c1/editar',
+      accion: 'Ver la compra',
+      seccion: 'proveedores',
+      cantidad: 1,
+    });
+  });
+
+  it('con varias, una sola línea que lleva a la más vieja', () => {
+    const otra = { ...aFavor, compraId: 'c2', proveedor: 'Granja', fecha: '2026-11-25' };
+    expect(uno({ teDeben: [aFavor, otra] })).toMatchObject({
+      texto: 'Te deben dinero o mercadería de 2 compras.',
+      enlace: '/admin/compras/c1/editar',
+      cantidad: 2,
+    });
+  });
+
+  it('el «Cómo funciona» de Inicio lo cuenta', () => {
+    const puntos = AYUDAS.inicio.temas.flatMap((tema) => tema.puntos).join(' ');
+    expect(puntos).toContain('lo que te deben de una compra');
   });
 });

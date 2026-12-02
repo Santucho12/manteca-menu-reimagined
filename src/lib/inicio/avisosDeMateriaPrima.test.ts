@@ -86,23 +86,9 @@ describe('avisos de materia prima', () => {
     });
   });
 
-  it('un pedido atrasado lleva a su proveedor', () => {
-    expect(uno({ atrasados: [pedido('a', 'Molino A', 5)] })).toMatchObject({
-      texto: 'El pedido a Molino A lleva 5 días sin recibir.',
-      enlace: '/admin/proveedores/a',
-      accion: 'Ver el pedido',
-    });
-  });
-
-  it('varios pedidos: al proveedor si es uno solo; si no, a Proveedores', () => {
-    const delMismo = [pedido('a', 'Molino A', 5), pedido('a', 'Molino A', 5)];
-    expect(uno({ atrasados: delMismo }).enlace).toBe('/admin/proveedores/a');
-    const deDos = [pedido('a', 'Molino A', 5), pedido('b', 'Molino B', 5)];
-    expect(uno({ atrasados: deDos })).toMatchObject({
-      texto: '2 pedidos llevan 1 semana o más sin recibir.',
-      enlace: '/admin/proveedores',
-      detalle: 'Molino A (5 días) · Molino B (5 días).',
-    });
+  // Desde el pedido 199 la compra se carga al pedirla: no queda nada sin recibir que avisar.
+  it('un pedido viejo sin recibir ya no avisa', () => {
+    expect(avisosDeMateriaPrima(casos({ atrasados: [pedido('a', 'Molino A', 5)] }))).toEqual([]);
   });
 
   it('cada uno suma sus casos al numero de su seccion en la barra lateral', () => {
@@ -111,19 +97,17 @@ describe('avisos de materia prima', () => {
       casos({
         sinPrecio: [harina],
         diferencias: [diferencia, { ...diferencia, id: 'x' }, { ...diferencia, id: 'y' }],
-        atrasados: [pedido('a', 'Molino A', 6), pedido('b', 'Molino B', 5)],
       }),
     );
     expect(todos.map((a) => [a.seccion, a.cantidad])).toEqual([
       ['materia-prima', 1],
       ['materia-prima', 3],
-      ['proveedores', 2],
     ]);
   });
 
   it('numerosDeMateriaPrima suma lo de cada seccion', () => {
     const lo = casos({ sinPrecio: [harina], atrasados: [pedido('a', 'Molino A', 6)] });
-    expect(numerosDeMateriaPrima(lo)).toEqual({ 'materia-prima': 1, proveedores: 1 });
+    expect(numerosDeMateriaPrima(lo)).toEqual({ 'materia-prima': 1, proveedores: 0 });
     expect(numerosDeMateriaPrima(casos({}))).toEqual({ 'materia-prima': 0, proveedores: 0 });
   });
 
@@ -139,7 +123,7 @@ describe('avisos de materia prima', () => {
     expect(aviso).toMatchObject({ seccion: 'costos', cantidad: 2 });
   });
 
-  it('en Inicio van al final, en sus grupos', () => {
+  it('en Inicio van al final, en sus grupos y en el orden del menú lateral', () => {
     const vacio = { cantidad: 0, desde: null };
     const avisos = avisosDeInicio({
       conDiferencia: vacio,
@@ -152,12 +136,10 @@ describe('avisos de materia prima', () => {
     expect(avisos.map((a) => a.enlace)).toEqual([
       '/admin/costos?filtro=debajo',
       '/admin/materia-prima/h',
-      '/admin/proveedores/a',
     ]);
     expect(gruposDeAvisos(avisos).map((g) => g.titulo)).toEqual([
       'Costos',
       'Materia prima',
-      'Proveedores',
     ]);
   });
 });

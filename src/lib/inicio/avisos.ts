@@ -5,6 +5,8 @@ import { avisosDeMateriaPrima } from './avisosDeMateriaPrima';
 import type { CasosDeMateriaPrima } from './casosDeMateriaPrima';
 import { avisosDeMenu } from './avisosDeMenu';
 import type { CasosDeMenu } from './casosDeMenu';
+import { avisosDeRecetas } from './avisosDeRecetas';
+import type { CasosDeRecetas } from './casosDeRecetas';
 import { avisosDeProveedores } from './avisosDeProveedores';
 import type { CasosDeProveedores } from './casosDeProveedores';
 import { avisoDeFueraDeLoNormal, type FueraDeLoNormal } from './fueraDeLoNormal';
@@ -26,6 +28,8 @@ export type DatosDeAvisos = {
   debajoDelMinimo?: number;
   materiaPrima?: CasosDeMateriaPrima;
   menu?: CasosDeMenu;
+  /** Errores de carga en las recetas (pedido 141): suman en Costos. */
+  recetas?: CasosDeRecetas;
   proveedores?: CasosDeProveedores;
   /** Sale de Próximos pagos de Gastos, que Inicio lee aparte de los avisos. */
   pagos?: PagosParaAvisar;
@@ -155,7 +159,9 @@ function dePagos(pagos?: PagosParaAvisar): Aviso[] {
   const pagar = pagos.unico ? `?pagar=${encodeURIComponent(pagos.unico)}` : '';
   const detalle = pagos.detalle ?? 'Están en Próximos pagos, en Gastos.';
   const accion = 'Ver pagos';
-  return [{ texto: textoDePagos(pagos), enlace: `/admin/gastos${pagar}`, detalle, accion }];
+  const cantidad = pagos.vencidos + pagos.estaSemana;
+  const texto = textoDePagos(pagos);
+  return [{ texto, enlace: `/admin/gastos${pagar}`, detalle, accion, seccion: 'gastos', cantidad }];
 }
 
 function deCostos(cantidad = 0): Aviso[] {
@@ -221,6 +227,7 @@ export function avisosDeInicio(datos: DatosDeAvisos): Aviso[] {
     ...avisoDeFueraDeLoNormal(datos.fueraDeLoNormal),
     ...avisosDeMateriaPrima(datos.materiaPrima),
     ...avisosDeMenu(datos.menu),
+    ...avisosDeRecetas(datos.recetas),
     ...avisosDeProveedores(datos.proveedores),
   ];
 }

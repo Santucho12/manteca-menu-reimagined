@@ -22,7 +22,7 @@ import {
 import { avisosDeCaja } from './avisosDeCaja';
 import { avisosDeInicio, type ConFecha, type DatosDeAvisos } from './avisos';
 import { masVendidos, mesEnCurso, ultimosDoceMeses } from './meses';
-import { pagosParaAvisar, sinVencidosDeProveedores, type PagosParaAvisar } from './pagos';
+import { pagosParaAvisar, type PagosParaAvisar } from './pagos';
 import { casosDeProveedores } from './casosDeProveedores';
 import { leerProveedoresParaAvisar } from './lecturasDeProveedores';
 import { semanaContraSemana, rangoDeSemanas } from './semana';
@@ -31,6 +31,8 @@ import { casosDeMateriaPrima } from './casosDeMateriaPrima';
 import { leerMateriaPrima } from './lecturasDeMateriaPrima';
 import { casosDeMenu } from './casosDeMenu';
 import { leerMenuParaAvisar } from './lecturasDeMenu';
+import { casosDeRecetas } from './casosDeRecetas';
+import { leerRecetasParaAvisar } from './lecturasDeRecetas';
 import { ventasParaAvisar } from './ventasParaAvisar';
 
 type Respuesta = {
@@ -162,8 +164,8 @@ export async function pagosDelInicio(cliente: Cliente, hoy: string): Promise<Pag
     pagosPendientes(cliente),
     vencimientosTomados(cliente, hoy),
   ]);
-  const aca = sinVencidosDeProveedores(pendientes, hoy);
-  const items = itemsPorPagar(aca, proximosPagos(recurrentes, hoy, tomados));
+  // Todo lo vencido, también lo de un proveedor, que además avisa Proveedores (pedido 202).
+  const items = itemsPorPagar(pendientes, proximosPagos(recurrentes, hoy, tomados));
   const aviso = pagosParaAvisar(items, hoy);
   const dentro = items.filter((pago) => pago.fecha <= sumarDias(hoy, 6));
   return { ...aviso, detalle: detalleDePagos(dentro, hoy) };
@@ -171,17 +173,19 @@ export async function pagosDelInicio(cliente: Cliente, hoy: string): Promise<Pag
 
 /** Lo que avisan Costos, Materia prima, el Menu y Proveedores: lo usan Inicio y la barra. */
 export async function casosDelCatalogo(cliente: Cliente, hoy: string) {
-  const [debajoDelMinimo, materiaPrima, menu, proveedores] = await Promise.all([
+  const [debajoDelMinimo, materiaPrima, menu, proveedores, recetas] = await Promise.all([
     cuantosDebajoDelMinimo(cliente),
     leerMateriaPrima(cliente, hoy),
     leerMenuParaAvisar(cliente, hoy),
     leerProveedoresParaAvisar(cliente, hoy),
+    leerRecetasParaAvisar(cliente),
   ]);
   return {
     proveedores: casosDeProveedores(proveedores, hoy),
     debajoDelMinimo,
     materiaPrima: casosDeMateriaPrima(materiaPrima, hoy),
     menu: casosDeMenu(menu),
+    recetas: casosDeRecetas(recetas, hoy),
   };
 }
 

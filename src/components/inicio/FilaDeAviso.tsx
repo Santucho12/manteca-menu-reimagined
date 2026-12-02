@@ -90,11 +90,13 @@ export function FilaDeAviso({ aviso, descartar, conDetalle = false }: Props) {
         className={cn(
           'flex items-center gap-3 rounded-lg py-2.5 pl-2 pr-10 text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-50',
           conDetalle &&
-            'gap-4 rounded-2xl border border-slate-200 bg-white py-3.5 pl-4 pr-14 text-base font-bold shadow-xs hover:border-slate-300 hover:shadow-md',
+            'gap-4 rounded-2xl border border-slate-200 bg-white py-3.5 pl-4 pr-14 text-base font-bold shadow-xs hover:border-slate-300 hover:shadow-md max-sm:flex-wrap',
         )}
       >
         <IconoDelAviso aviso={aviso} grande={conDetalle} />
-        <span className="min-w-0 flex-1">
+        {/* En el celular, el botón del aviso baja debajo del texto: al lado lo dejaba sin lugar
+            (pedido 206). */}
+        <span className={cn('min-w-0 flex-1', conDetalle && 'max-sm:basis-[calc(100%-3.75rem)]')}>
           {aviso.texto}
           {conDetalle && aviso.detalle ? (
             <span className="mt-1 block text-sm font-medium text-muted-foreground">
@@ -103,7 +105,7 @@ export function FilaDeAviso({ aviso, descartar, conDetalle = false }: Props) {
           ) : null}
         </span>
         {conDetalle && aviso.accion ? (
-          <span className="w-36 shrink-0 rounded-full bg-rose-600 px-4 py-2 text-center text-sm font-bold text-white shadow-sm transition-colors group-hover:bg-rose-700">
+          <span className="w-36 shrink-0 rounded-full bg-rose-600 px-4 py-2 text-center text-sm font-bold text-white shadow-sm transition-colors group-hover:bg-rose-700 max-sm:ml-15">
             {aviso.accion}
           </span>
         ) : null}
