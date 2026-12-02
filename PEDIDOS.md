@@ -9,6 +9,9 @@ completan cuando se verificó el resultado, y se anota cómo.
 
 ## Todos los pedidos
 
+### 208. La auditoría no anota la búsqueda sin tildes
+Encontrado al poner al día los tests (pedido 207, 2026-12-02): la columna `busqueda`, que la base calcula desde el nombre (pedido 137), quedaba anotada en la auditoría de Cuentas, Materia prima y Proveedores como un dato más, al crear y al cambiar. En Gastos ya se había excluido (pedido 173: «la auditoría no la cuenta como un dato aparte»); ahora se excluye también en esas tres tablas.
+
 ### 207. Producción igual a `dev`: la base real y `main`
 Pedido de Santiago (2026-12-02): que las dos bases, la de pruebas y la real, tengan la misma estructura, y que `main` quede como `dev`. Las 51 migraciones escritas desde el 18/11 estaban solo en `mantecatest`. Se aplicaron en orden a la de pruebas (`dfyres…`), después de deshacer ahí el Costos viejo de `feat/costos`, y a la real. Las dos bases dan iguales las huellas de la lista de migraciones (82), columnas, funciones, policies, triggers, permisos e índices. En la real no se borró ninguna fila: se agregó el tipo de venta Local, las ventas y cierres viejos quedaron en el turno Noche, 5 formas sin precio quedaron apagadas en la carta y se fue la subida del Excel de Fudo.
 
@@ -802,6 +805,7 @@ La pestaña del navegador no muestra ningún ícono. Va la medialuna 🥐, como 
 
 | # | Pedido | Qué falta |
 |---|---|---|
+| 208 | La auditoría no anota la búsqueda sin tildes | En curso en `fix/pruebas-al-dia` |
 | 207 | Producción igual a `dev`: la base real y `main` | Publicado por excepción de Santiago (2026-12-02). Las dos bases quedaron iguales. Falta poner al día los tests de base y las pruebas en vivo que fallan, y correr `npm run verificar` y `npm run e2e` en verde |
 | 206 | Todo el sistema prolijo en la computadora y en el celular | Hecho con TDD en `dev`, sin commit. Recorridas con Playwright contra mantecatest las 54 pantallas del panel (admin), las 6 de Caja, la carta, el ingreso, el registro y el cambio de contraseña, en 1440, 1180, 820, 390 y 360 px, más 21 ventanas en la computadora y el celular: sin nada que se deslice de costado, se corte o se encime. Pasan tipos, lint, los puros (salvo la falla vieja de `Acceso.tsx`), los 20 tests de `e2e/prolijo.spec.ts` (28 corridas entre los dos tamaños, el 2026-12-01; el resto se saltea a propósito), los dos de la carta y los dos de `responsive.spec.ts` que se tocaron; Cobrar abre su ventana en los dos tamaños. Lo de la tablet y las tarjetas compactas del celular se miró además en capturas de 820 y 390 px, y en 1440 no cambió nada. Falta el `npm run e2e` entero. Fallaban desde antes de este pedido, por piezas que ya no existen: `e2e/vender.spec.ts` (busca un grupo «Categorías», que desde el 2026-11-22 es una navegación) y pruebas de `responsive.spec.ts` y `responsive-tablet.spec.ts` (paginación con «Ir a la página», «Fijo · Todos», «Ver los pagados», `.grid.grid-cols-2` en Ventas) |
 | 205 | Lo por pagar de una compra dice a quién y qué | Hecho con TDD en `dev`, sin commit. Pasan tipos, lint, los puros (salvo la falla vieja de `Acceso.tsx`) y la prueba de base de la lectura. Falta el e2e y verlo en el navegador |
