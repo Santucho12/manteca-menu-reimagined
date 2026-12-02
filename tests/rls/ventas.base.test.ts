@@ -5,16 +5,20 @@ import { clienteComo } from '../sesiones';
 import { borrarVentas, sembrarVenta, ventaDe } from '../ventas-de-prueba';
 
 const TABLAS = ['ventas', 'renglones_de_venta', 'pagos_de_venta', 'canales_de_venta'] as const;
-const SIN_PERMISO: RolDePrueba[] = ['invitado', 'caja', 'encargado', 'desactivado'];
+const SIN_PERMISO: RolDePrueba[] = ['invitado', 'encargado', 'desactivado'];
+// Cobradas hace mucho: Caja ve solo las de los últimos 30 minutos (pedido 102).
+const HACE_MUCHO = { fecha: '2026-10-05', cerradaEn: '2026-10-05T15:00:00Z' };
+const sembradas: string[] = [];
 let delLocal: { id: string };
 let deOtroLocal: { id: string };
 
 beforeAll(async () => {
-  delLocal = await sembrarVenta();
-  deOtroLocal = await sembrarVenta({ otroLocal: true });
+  delLocal = await sembrarVenta(HACE_MUCHO);
+  deOtroLocal = await sembrarVenta({ ...HACE_MUCHO, otroLocal: true });
+  sembradas.push(delLocal.id, deOtroLocal.id);
 });
 
-afterAll(() => borrarVentas([delLocal.id, deOtroLocal.id]));
+afterAll(() => borrarVentas(sembradas));
 
 // Con `solo` se piden esos ids: la lista entera topea en 1000 filas y la base de pruebas tiene mas.
 async function idsQueVe(rol: RolDePrueba, tabla: (typeof TABLAS)[number], solo?: string[]) {
@@ -34,6 +38,21 @@ describe('RLS de ventas: lectura', () => {
 
   it.each(SIN_PERMISO)('%s no ve nada', async (rol) => {
     for (const tabla of TABLAS) expect(await idsQueVe(rol, tabla), tabla).toEqual([]);
+  });
+
+  // Caja ve las ventas de los últimos 30 minutos de su local; la lista entera no sirve, porque
+  // cualquier venta recién cobrada en la base de pruebas entra en esa media hora.
+  it('caja no ve las ventas de hace más de media hora ni los tipos de venta', async () => {
+    expect(await idsQueVe('caja', 'ventas', [delLocal.id, deOtroLocal.id])).toEqual([]);
+    expect(await idsQueVe('caja', 'canales_de_venta')).toEqual([]);
+  });
+
+  it('caja ve la venta recién cobrada de su local, no la de otro local', async () => {
+    const ahora = { fecha: '2026-10-05', cerradaEn: new Date().toISOString() };
+    const propia = await sembrarVenta(ahora);
+    const ajena = await sembrarVenta({ ...ahora, otroLocal: true });
+    sembradas.push(propia.id, ajena.id);
+    expect(await idsQueVe('caja', 'ventas', [propia.id, ajena.id])).toEqual([propia.id]);
   });
 
   it('el visitante no puede leer', async () => {

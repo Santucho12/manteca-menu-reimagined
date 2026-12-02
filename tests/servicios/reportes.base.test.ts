@@ -83,6 +83,7 @@ describe('consultas de los reportes', () => {
     // $10.000 de fondo, sin ventas y $20.000 contados: sobran $10.000 de efectivo.
     expect(await cierresDelPeriodo(await clienteComo('admin'), PERIODO)).toEqual([
       {
+        id: cierre.id,
         fecha: '2018-05-12',
         turno: 2,
         personaId: await idDeCuentaDePrueba('caja'),
