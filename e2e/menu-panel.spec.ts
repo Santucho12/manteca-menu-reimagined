@@ -25,29 +25,36 @@ function tarjeta(page: Page, nombre: string) {
   return page.getByRole('region', { name: nombre });
 }
 
+// Cada categoría lleva sus productos en una tabla desde 1024 px y en tarjetas más angosto: lo
+// que no se ve no cuenta para getByRole, así que vale la que esté a la vista.
 function fila(page: Page, nombre: string) {
-  return page.getByRole('listitem').filter({ hasText: nombre });
+  return page.getByRole('row').or(page.getByRole('listitem')).filter({ hasText: nombre });
 }
 
-test('el panel muestra los precios con su origen, sin hablar de Fudo', async ({ page }) => {
+const filasDe = (page: Page, categoria: string) =>
+  tarjeta(page, categoria)
+    .getByRole('rowgroup')
+    .getByRole('row')
+    .or(tarjeta(page, categoria).getByRole('listitem'));
+
+// El origen del precio ya no se escribe: el propio va más marcado que el de la categoría.
+test('el panel muestra el precio de cada forma, sin hablar de Fudo', async ({ page }) => {
   const categoria = await sembrar({ compartidos: [300000] });
   const hereda = await sembrarProducto(categoria, { precios: [null] });
   const propio = await sembrarProducto(categoria, { precios: [350000] });
   await page.goto('/admin/menu');
   await expect(fila(page, hereda.nombre)).toBeVisible();
   await expect(page.getByText(/Fudo/)).toHaveCount(0);
-  await expect(fila(page, hereda.nombre)).toContainText(`Unidad $3.000 (de ${categoria.nombre})`);
-  await expect(fila(page, propio.nombre)).toContainText('Unidad $3.500 (propio)');
+  await expect(fila(page, hereda.nombre)).toContainText('Unidad $3.000');
+  await expect(fila(page, propio.nombre)).toContainText('Unidad $3.500');
 });
 
-test('la tarjeta rotula la categoria y cuenta sus productos', async ({ page }) => {
+test('el bloque de la categoria cuenta sus productos', async ({ page }) => {
   const categoria = await sembrar();
   await sembrarProducto(categoria);
   await sembrarProducto(categoria);
   await page.goto('/admin/menu');
-  const laTarjeta = tarjeta(page, categoria.nombre);
-  await expect(laTarjeta.getByText('Categoría', { exact: true })).toBeVisible();
-  await expect(laTarjeta.getByText('2 productos', { exact: true })).toBeVisible();
+  await expect(tarjeta(page, categoria.nombre)).toContainText('2 productos');
 });
 
 test('ocultar un producto lo saca del menu publico y mostrarlo lo vuelve a poner', async ({
@@ -91,7 +98,7 @@ test('las flechas cambian el orden de los productos', async ({ page }) => {
   await fila(page, segundo.nombre)
     .getByRole('button', { name: `Subir ${segundo.nombre}` })
     .click();
-  await expect(tarjeta(page, categoria.nombre).getByRole('listitem')).toHaveText([
+  await expect(filasDe(page, categoria.nombre)).toHaveText([
     new RegExp(segundo.nombre),
     new RegExp(primero.nombre),
   ]);
@@ -104,7 +111,11 @@ test('desactivar pide confirmar, y desde desactivados se reactiva oculto', async
   await fila(page, producto.nombre)
     .getByRole('button', { name: `Desactivar ${producto.nombre}` })
     .click();
-  await page.getByRole('button', { name: 'Confirmar' }).click();
+  // La ventana confirma con su propio «Desactivar».
+  await page
+    .getByRole('alertdialog')
+    .getByRole('button', { name: 'Desactivar', exact: true })
+    .click();
   await expect(page.getByText(producto.nombre)).toHaveCount(0);
   await page.getByRole('link', { name: 'Ver desactivados' }).click();
   await fila(page, producto.nombre)
@@ -123,7 +134,10 @@ test('una categoria con productos no se desactiva y dice cuales', async ({ page 
     .getByRole('button', { name: `Desactivar ${categoria.nombre}` })
     .first()
     .click();
-  await page.getByRole('button', { name: 'Confirmar' }).click();
+  await page
+    .getByRole('alertdialog')
+    .getByRole('button', { name: 'Desactivar', exact: true })
+    .click();
   await expect(aviso(page)).toHaveText(
     `Primero mové o desactivá estos productos: ${producto.nombre}.`,
   );

@@ -18,8 +18,9 @@ test('muestra el menu de hoy con sus precios', async ({ page }) => {
   const capuccino = seccion(page, 'Cafetería')
     .getByRole('listitem')
     .filter({ hasText: 'Capuccino' });
-  await expect(capuccino).toContainText('—');
+  // El mediano no tiene precio y quedó apagado (pedido 132): solo figura el grande, sin «—».
   await expect(capuccino).toContainText('$6.100');
+  await expect(capuccino).not.toContainText('—');
   await expect(
     seccion(page, 'Laminados').getByRole('listitem').filter({ hasText: 'Croissant relleno' }),
   ).toContainText('$7.000');

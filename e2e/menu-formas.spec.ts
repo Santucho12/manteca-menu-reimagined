@@ -22,7 +22,11 @@ test('apagar una forma de venta de un producto la saca del menú', async ({ page
   await expect(page.getByLabel('Precio de Mediano')).toHaveCount(0);
   await page.getByRole('button', { name: 'Guardar' }).click();
   await page.waitForURL('**/admin/menu');
-  const fila = page.getByRole('listitem').filter({ hasText: cafe.nombre });
+  // Tabla desde 1024 px y tarjetas más angosto: vale la que esté a la vista.
+  const fila = page
+    .getByRole('row')
+    .or(page.getByRole('listitem'))
+    .filter({ hasText: cafe.nombre });
   await expect(fila).toContainText('Grande');
   await expect(fila).not.toContainText('Mediano');
 });

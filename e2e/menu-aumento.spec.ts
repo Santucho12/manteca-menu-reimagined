@@ -36,9 +36,9 @@ test('muestra los cambios, ocultos incluidos, y los aplica', async ({ page }) =>
   // Sin Fudo no queda nada para pasar a mano (pedido 89).
   await expect(page.getByRole('table', { name: 'Pasalos a Fudo' })).toHaveCount(0);
   await page.goto('/admin/menu');
-  await expect(page.getByRole('listitem').filter({ hasText: oculto.nombre })).toContainText(
-    '$5.500',
-  );
+  // Tabla desde 1024 px y tarjetas más angosto: vale la que esté a la vista.
+  const fila = page.getByRole('row').or(page.getByRole('listitem'));
+  await expect(fila.filter({ hasText: oculto.nombre })).toContainText('$5.500');
 });
 
 test('un doble clic en aplicar aplica una sola vez y avisa que salio bien', async ({ page }) => {
