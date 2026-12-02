@@ -38,23 +38,25 @@ test('el cambio de un gasto se ve con nombres y pesos, y lleva al gasto', async 
   await esperarHidratacion(page.getByRole('combobox', { name: 'Categoría' }));
   await page.getByRole('combobox', { name: 'Categoría' }).selectOption({ label: despues.nombre });
   await page.getByLabel('Monto').fill('600');
-  await page.getByRole('button', { name: 'Guardar' }).click();
+  await page.getByRole('button', { name: 'Guardar cambios' }).click();
   await expect(page).toHaveURL(/\/admin\/gastos$/);
+  // Ya no hay filtro de acción: cada movimiento dice qué le pasó al dato («Gasto modificado»).
   await page.goto('/admin/auditoria');
   await page.getByRole('combobox', { name: 'Módulo' }).click();
   await page.getByRole('option', { name: 'Gastos', exact: true }).click();
-  await page.getByRole('combobox', { name: 'Acción' }).click();
-  await page.getByRole('option', { name: 'Cambio', exact: true }).click();
-  await expect(page).toHaveURL(/modulo=gastos&accion=cambio/);
-  const registro = page.getByRole('list', { name: 'Registros' }).getByRole('listitem').first();
-  await expect(registro).toContainText('Prueba Admin');
-  await expect(registro).toContainText('Gastos · Gasto');
-  await registro.getByRole('link', { name: 'Ver el detalle' }).click();
+  await expect(page).toHaveURL(/modulo=gastos/);
+  const registro = page
+    .getByRole('list', { name: 'Registros' })
+    .getByRole('listitem')
+    .filter({ hasText: 'Gasto modificado' })
+    .first();
+  await expect(registro).toContainText('Prueba Admin · Gastos');
+  await registro.getByRole('link', { name: 'Ver detalle' }).click();
   // El detalle resuelve nombres en la base: con la maquina cargada tarda mas que la espera comun.
   await expect(page).toHaveURL(/\/admin\/auditoria\/\d+$/, { timeout: 15_000 });
-  const cambios = page.getByRole('list', { name: 'Cambios' });
-  await expect(cambios).toContainText(`Categoría${antes.nombre}${despues.nombre}`);
-  await expect(cambios).toContainText('Monto$500,00$600,00');
+  const hecho = page.getByRole('region', { name: 'Qué se hizo' });
+  await expect(hecho).toContainText(`Categoría de ${antes.nombre} a ${despues.nombre}`);
+  await expect(hecho).toContainText('Monto de $500,00 a $600,00');
   await page.getByRole('link', { name: 'Ver el dato' }).click();
   await expect(page).toHaveURL(new RegExp(`/admin/gastos/${gasto.id}$`));
 });
@@ -63,12 +65,15 @@ test('filtra lo del sistema y explica que no hay nada', async ({ page }) => {
   const proveedor = await sembrarProveedor();
   proveedores.push(proveedor.id);
   await page.goto('/admin/auditoria?persona=sistema&modulo=proveedores');
-  const registro = page.getByRole('list', { name: 'Registros' }).getByRole('listitem').first();
-  await expect(registro).toContainText(`Proveedores · Proveedor · ${proveedor.nombre}`);
-  await expect(registro).toContainText('El sistema');
-  await expect(registro).toContainText('Alta');
+  const registro = page
+    .getByRole('list', { name: 'Registros' })
+    .getByRole('listitem')
+    .filter({ hasText: proveedor.nombre })
+    .first();
+  await expect(registro).toContainText('Proveedor cargado');
+  await expect(registro).toContainText('El sistema · Proveedores');
   await page.goto('/admin/auditoria?desde=2001-01-01&hasta=2001-01-02');
-  await expect(page.getByText('No hay registros para mostrar.')).toBeVisible();
+  await expect(page.getByText('No hay nada con esos filtros.')).toBeVisible();
 });
 
 test('las fichas dicen quien cargo el dato y cuando', async ({ page }) => {
@@ -105,10 +110,13 @@ test('guarda capturas de la lista y el detalle', async ({ page }, info) => {
   });
   await page
     .getByRole('list', { name: 'Registros' })
-    .getByRole('link', { name: 'Ver el detalle' })
+    .getByRole('link', { name: 'Ver detalle' })
     .first()
     .click();
-  await expect(page.getByRole('list', { name: 'Cambios' })).toBeVisible({ timeout: 15_000 });
+  // El detalle abre con «Quién y cuándo»; resuelve nombres en la base y puede tardar.
+  await expect(page.getByRole('region', { name: 'Quién y cuándo' })).toBeVisible({
+    timeout: 15_000,
+  });
   await page.screenshot({
     path: `e2e/capturas/auditoria-registro-${info.project.name}.png`,
     fullPage: true,

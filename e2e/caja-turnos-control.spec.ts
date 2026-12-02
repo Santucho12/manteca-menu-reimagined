@@ -49,13 +49,19 @@ test('el control muestra el turno de cada cierre y el turno pendiente', async ({
   cierres.push((await sembrarCierre({ fecha: DIA, turno: 2 })).id);
   await page.goto(control);
   await expect(page.getByText('1 turno pendiente')).toBeVisible();
-  await page.getByText('1 turno pendiente').click();
-  const pendientes = page.getByRole('list', { name: 'Turnos sin cierre' });
-  await expect(pendientes.getByRole('link', { name: /Mediodía/ })).toHaveAttribute(
+  // Cada turno sin cierre dice su turno y lleva su «Cargar cierre».
+  const mediodia = page
+    .getByRole('list', { name: 'Turnos sin cierre' })
+    .getByRole('listitem')
+    .filter({ hasText: 'Mediodía' });
+  await expect(mediodia.getByRole('link', { name: 'Cargar cierre' })).toHaveAttribute(
     'href',
     `/admin/caja?fecha=${DIA}&turno=1`,
   );
-  await expect(page.getByRole('main').getByText('Noche').first()).toBeVisible();
+  // En la computadora la tarjeta del celular está oculta: vale el que se ve.
+  await expect(
+    page.getByRole('main').getByText('Noche').locator('visible=true').first(),
+  ).toBeVisible();
 });
 
 test('el detalle del cierre cuenta las postergaciones', async ({ page }) => {
