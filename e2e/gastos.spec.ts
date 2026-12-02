@@ -42,12 +42,17 @@ test('el mes va con flechas y no pasa al que no llegó', async ({ page }) => {
   // En Pagados: Próximos pagos también nombra el mes en curso cuando hay algo que vence en él.
   const pagados = page.getByRole('region', { name: 'Pagados' });
   // El mes se nombra en el título del bloque y en su selector: basta con uno.
-  await expect(pagados.getByText(nombreDelMes(MES), { exact: true }).first()).toBeVisible();
+  await expect(
+    pagados.getByText(nombreDelMes(MES), { exact: true }).locator('visible=true').first(),
+  ).toBeVisible();
   await expect(page.getByRole('link', { name: 'Mes siguiente' })).toHaveCount(0);
   await page.getByRole('link', { name: 'Mes anterior' }).click();
   await expect(page).toHaveURL(new RegExp(`mes=${mesAnterior(MES)}`));
   await expect(
-    pagados.getByText(nombreDelMes(mesAnterior(MES)), { exact: true }).first(),
+    pagados
+      .getByText(nombreDelMes(mesAnterior(MES)), { exact: true })
+      .locator('visible=true')
+      .first(),
   ).toBeVisible();
   await page.getByRole('link', { name: 'Mes siguiente' }).click();
   await expect(page).toHaveURL(/\/admin\/gastos$/);
