@@ -81,7 +81,7 @@ test('con el mismo precio para todos pide un monto por forma de venta', async ({
 
 test('editar una categoria se lee simple: como se vende, con el precio al lado', async ({
   page,
-}) => {
+}, info) => {
   const categoria = await sembrarCategoria({ presentaciones: ['Docena'], compartidos: [2000000] });
   categorias.push(categoria.id);
   await page.goto(`/admin/menu/categorias/${categoria.id}`);
@@ -94,11 +94,14 @@ test('editar una categoria se lee simple: como se vende, con el precio al lado',
   const formas = page.getByRole('group', { name: 'Cómo se vende' });
   await expect(formas.getByText('Se vende por', { exact: true })).toBeVisible();
   await expect(formas.getByText('Precio para todos', { exact: true })).toBeVisible();
-  // La pantalla entra animada: se mide hasta que quedó quieta.
+  // La pantalla entra animada: se mide hasta que quedó quieta. Al lado desde 768 px; en el
+  // celular, el precio va debajo.
+  const alLado = info.project.name === 'computadora';
   await expect(async () => {
     const nombre = await seVendePor(page, 0).boundingBox();
     const precio = await precioParaTodos(page, 0).boundingBox();
-    expect(Math.abs(nombre!.y - precio!.y)).toBeLessThan(2);
+    if (alLado) expect(Math.abs(nombre!.y - precio!.y)).toBeLessThan(2);
+    else expect(precio!.y).toBeGreaterThan(nombre!.y + nombre!.height - 1);
     const titulo = await formas.getByText('Precio para todos', { exact: true }).boundingBox();
     expect(Math.abs(titulo!.x - precio!.x)).toBeLessThan(2);
   }).toPass();
