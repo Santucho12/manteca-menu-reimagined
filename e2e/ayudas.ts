@@ -78,35 +78,56 @@ export async function abrirSeccion(page: Page, nombre: string): Promise<void> {
 type FinDelCierre = { facturado?: Record<string, string>; comentario?: string };
 
 /**
- * Del formulario de la caja al guardado, por la ventana del cierre: cada tipo de venta sin
- * monto pedido va en cero. Termina con el clic en guardar (pedido 100).
+ * Termina el cierre en su pantalla, donde va todo a la vista: lo facturado de los tipos de venta
+ * que se piden (los demás quedan en 0, como arrancan), el comentario y guardar.
  */
 export async function terminarCierre(page: Page, fin: FinDelCierre = {}): Promise<void> {
-  await page.getByRole('button', { name: 'Siguiente', exact: true }).click();
-  const paso = page.getByRole('dialog');
-  // Todos los tipos de venta van en la misma ventana (Santiago, 2026-11-20).
-  for (const etiqueta of await paso
-    .locator('label', { hasText: /^Facturado en / })
-    .allInnerTexts()) {
-    const nombre = etiqueta.trim().replace(/^Facturado en /i, '');
-    await paso.getByLabel(etiqueta.trim()).fill(fin.facturado?.[nombre] ?? '0');
+  for (const [nombre, monto] of Object.entries(fin.facturado ?? {})) {
+    await page.getByLabel(`Facturado en ${nombre}`).fill(monto);
   }
-  if (fin.comentario) await paso.getByLabel('Comentario (opcional)').fill(fin.comentario);
-  await paso.getByRole('button', { name: /^Guardar (cierre|cambios)$/ }).click();
+  if (fin.comentario) await page.getByLabel('Comentario (opcional)').fill(fin.comentario);
+  await page.getByRole('button', { name: /^Guardar (cierre|cambios)$/ }).click();
 }
 
-/** Vender va en tres pasos (pedido 102): de los productos al cobro, dejando el tipo que esté. */
+/** Abre Vender y espera a que React tome las categorías. */
+export async function abrirVender(page: Page): Promise<void> {
+  await page.goto('/admin/vender');
+  await esperarHidratacion(
+    page.getByRole('navigation', { name: 'Categorías' }).getByRole('button').first(),
+  );
+}
+
+/** El botón de una forma de venta de un producto: dice la forma y el precio («Docena $18.000»). */
+export function formaDelProducto(page: Page, producto: string, forma: string): Locator {
+  return page
+    .getByRole('region', { name: 'Productos' })
+    .getByRole('listitem')
+    .filter({ hasText: producto })
+    .getByRole('button', { name: new RegExp(`^${forma}`) });
+}
+
+/** La cuenta del cliente: al costado del catálogo en la computadora, debajo en el celular. */
+export const cuenta = (page: Page): Locator =>
+  page.getByRole('complementary', { name: 'La cuenta' });
+
+export const ventanaDeCobro = (page: Page): Locator => page.getByRole('dialog', { name: 'Cobrar' });
+
+/** Un medio de «Cómo paga». Con dos medios, el segundo es el último que se llama así. */
+export const medioDePago = (page: Page, medio: string): Locator =>
+  ventanaDeCobro(page)
+    .getByRole('group', { name: 'Cómo paga' })
+    .getByRole('button', { name: medio, exact: true });
+
+/** Cobrar abre su ventana: el tipo de venta, cómo paga y «Confirmar cobro». */
 export async function irAlCobro(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Siguiente' }).click();
-  await page.getByRole('button', { name: 'Siguiente' }).click();
+  await cuenta(page).getByRole('button', { name: 'Cobrar', exact: true }).click();
+  await expect(ventanaDeCobro(page)).toBeVisible();
 }
 
-/** Vuelve al paso de los productos desde la barra de pasos. */
+/** Cierra la ventana de cobro: la cuenta queda como estaba. */
 export async function volverALosProductos(page: Page): Promise<void> {
-  await page
-    .getByRole('list', { name: 'Pasos de la venta' })
-    .getByRole('button', { name: /Productos/ })
-    .click();
+  await ventanaDeCobro(page).getByRole('button', { name: 'Cerrar' }).click();
+  await expect(ventanaDeCobro(page)).toHaveCount(0);
 }
 
 /** Elige en un desplegable del panel, que no es un select del navegador (pedido 183). */
@@ -126,21 +147,26 @@ export async function elegirOpcion(page: Page, nombre: string): Promise<void> {
 }
 
 /**
- * Las filas de Próximos pagos, en el botón que esté elegido: desde 1024 px son filas de una tabla
- * y más angosto, tarjetas de una lista. La tabla muestra 8 y esconde el resto detrás de
- * «Ver N más» (pedidos 171 y 176): se abre antes de buscar.
+ * Las filas de una tabla del panel, por su nombre: desde 1024 px son filas de una tabla y más
+ * angosto, tarjetas de una lista con el mismo nombre (pedido 206). Si su bloque esconde filas
+ * detrás de «Ver N más» (pedidos 171 y 176), las abre antes de buscar. Sin filas, la tabla no
+ * se muestra y no se encuentra ninguna.
  */
-export async function filasDeProximos(page: Page): Promise<Locator> {
-  const region = page.getByRole('region', { name: 'Próximos pagos' });
-  await expect(region.getByRole('heading', { name: 'Próximos pagos' })).toBeVisible();
-  const verMas = region.getByRole('button', { name: /^Ver \d+ más$/ });
+export async function filasDeLaTabla(page: Page, etiqueta: string): Promise<Locator> {
+  const enTabla = (page.viewportSize()?.width ?? 0) >= 1024;
+  const tabla = page.getByRole(enTabla ? 'table' : 'list', { name: etiqueta, exact: true });
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  const bloque = page.getByRole('region').filter({ has: tabla }).last();
+  const verMas = bloque.getByRole('button', { name: /^Ver \d+ más$/ });
   if (await verMas.isVisible()) {
     await esperarHidratacion(verMas);
     await verMas.click();
-    await expect(region.getByRole('button', { name: 'Ver menos' })).toBeVisible();
+    await expect(bloque.getByRole('button', { name: 'Ver menos' })).toBeVisible();
   }
-  const ancho = page.viewportSize()?.width ?? 0;
-  return ancho >= 1024
-    ? region.getByRole('table').getByRole('rowgroup').getByRole('row')
-    : region.getByRole('list').getByRole('listitem');
+  return enTabla ? tabla.getByRole('rowgroup').getByRole('row') : tabla.getByRole('listitem');
+}
+
+/** Las filas de Próximos pagos, en el botón que esté elegido (de entrada, Por vencer). */
+export function filasDeProximos(page: Page): Promise<Locator> {
+  return filasDeLaTabla(page, 'Próximos pagos');
 }

@@ -9,7 +9,7 @@ import {
   sembrarCategoriaDeGasto,
   sembrarRecurrente,
 } from '../tests/gastos-de-prueba';
-import { SESIONES } from './ayudas';
+import { SESIONES, esperarHidratacion, filasDeLaTabla } from './ayudas';
 
 test.use({ storageState: SESIONES.admin });
 
@@ -27,11 +27,11 @@ async function fijo(primerVencimiento: string) {
   return { id, nombre: categoria.nombre };
 }
 
-const fila = (page: Page, lista: string, texto: string) =>
-  page.getByRole('list', { name: lista }).getByRole('listitem').filter({ hasText: texto });
+const fila = async (page: Page, tabla: string, texto: string) =>
+  (await filasDeLaTabla(page, tabla)).filter({ hasText: texto });
 
 async function guardar(page: Page) {
-  await page.getByRole('button', { name: 'Guardar' }).click();
+  await page.getByRole('button', { name: 'Guardar cambios' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Gastos' })).toBeVisible();
 }
 
@@ -40,7 +40,7 @@ test('cambiar el monto se ve en el próximo pago', async ({ page }) => {
   await page.goto(`/admin/gastos/fijos/${id}`);
   await page.getByLabel('Monto').fill('600.000');
   await guardar(page);
-  await expect(fila(page, 'Próximos pagos', nombre)).toContainText('$600.000,00');
+  await expect(await fila(page, 'Próximos pagos', nombre)).toContainText('$600.000,00');
 });
 
 test('cambiar el monto no toca lo ya pagado', async ({ page }) => {
@@ -50,12 +50,12 @@ test('cambiar el monto no toca lo ya pagado', async ({ page }) => {
   await pagarLoDelFijo(id, HOY);
   await page.goto(`/admin/gastos/fijos/${id}`);
   await expect(page.getByRole('heading', { level: 1, name: 'Gasto fijo' })).toBeVisible();
-  await expect(page.getByRole('list', { name: 'Pagos' }).getByRole('listitem')).toHaveCount(1);
+  await expect(await filasDeLaTabla(page, 'Pagos del fijo')).toHaveCount(1);
   await page.getByLabel('Monto').fill('600.000');
   await guardar(page);
   await page.goto(`/admin/gastos/fijos/${id}`);
   await expect(page.getByLabel('Monto')).toHaveValue('600.000');
-  await expect(page.getByRole('list', { name: 'Pagos' })).toContainText('$500.000,00');
+  await expect(await filasDeLaTabla(page, 'Pagos del fijo')).toContainText('$500.000,00');
 });
 
 test('el próximo pago se cambia con el calendario', async ({ page }) => {
@@ -74,10 +74,14 @@ test('el próximo pago se cambia con el calendario', async ({ page }) => {
 test('se pausa y se reactiva', async ({ page }) => {
   const { id } = await fijo(sumarMeses(HOY, 1));
   await page.goto(`/admin/gastos/fijos/${id}`);
-  await page.getByRole('button', { name: 'Pausar' }).click();
-  await expect(page.getByText('Pausado', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Reactivar' }).click();
-  await expect(page.getByRole('button', { name: 'Pausar' })).toBeVisible();
+  // Se pausa con un interruptor (pedido 206): Activo o Pausado.
+  const activo = page.getByRole('switch', { name: 'Activo: se carga solo' });
+  await esperarHidratacion(activo);
+  await activo.click();
+  const pausado = page.getByRole('switch', { name: 'Pausado: no se carga' });
+  await expect(pausado).not.toBeChecked();
+  await pausado.click();
+  await expect(page.getByRole('switch', { name: 'Activo: se carga solo' })).toBeChecked();
 });
 
 test('guarda la captura del gasto fijo', async ({ page }, info) => {
