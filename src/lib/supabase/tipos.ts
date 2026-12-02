@@ -403,6 +403,7 @@ export type Database = {
           anulado_por: string | null
           clave: string | null
           creado_por: string | null
+          diferencia: string | null
           estado: Database["public"]["Enums"]["estado_de_compra"]
           factura: string | null
           fecha: string | null
@@ -423,6 +424,7 @@ export type Database = {
           anulado_por?: string | null
           clave?: string | null
           creado_por?: string | null
+          diferencia?: string | null
           estado: Database["public"]["Enums"]["estado_de_compra"]
           factura?: string | null
           fecha?: string | null
@@ -443,6 +445,7 @@ export type Database = {
           anulado_por?: string | null
           clave?: string | null
           creado_por?: string | null
+          diferencia?: string | null
           estado?: Database["public"]["Enums"]["estado_de_compra"]
           factura?: string | null
           fecha?: string | null
@@ -833,6 +836,7 @@ export type Database = {
           anotado_en_el_turno: boolean
           anulado: boolean
           anulado_por: string | null
+          busqueda: string | null
           categoria_id: string
           cierre_id: string | null
           clave: string | null
@@ -859,6 +863,7 @@ export type Database = {
           anotado_en_el_turno?: boolean
           anulado?: boolean
           anulado_por?: string | null
+          busqueda?: string | null
           categoria_id: string
           cierre_id?: string | null
           clave?: string | null
@@ -885,6 +890,7 @@ export type Database = {
           anotado_en_el_turno?: boolean
           anulado?: boolean
           anulado_por?: string | null
+          busqueda?: string | null
           categoria_id?: string
           cierre_id?: string | null
           clave?: string | null
@@ -983,6 +989,7 @@ export type Database = {
           comprobante: string | null
           creado_por: string | null
           descripcion: string | null
+          diferencia_de: string | null
           fecha_actualizacion: string
           fecha_anulacion: string | null
           fecha_creacion: string
@@ -1004,6 +1011,7 @@ export type Database = {
           comprobante?: string | null
           creado_por?: string | null
           descripcion?: string | null
+          diferencia_de?: string | null
           fecha_actualizacion?: string
           fecha_anulacion?: string | null
           fecha_creacion?: string
@@ -1025,6 +1033,7 @@ export type Database = {
           comprobante?: string | null
           creado_por?: string | null
           descripcion?: string | null
+          diferencia_de?: string | null
           fecha_actualizacion?: string
           fecha_anulacion?: string | null
           fecha_creacion?: string
@@ -1812,9 +1821,11 @@ export type Database = {
       recetas: {
         Row: {
           activo: boolean
+          cambio_de_costo_porcentaje: number | null
           desperdicio_porcentaje: number
           fecha_actualizacion: string
           fecha_creacion: string
+          fecha_del_cambio_de_costo: string | null
           id: string
           local_id: string
           presentacion_id: string | null
@@ -1824,9 +1835,11 @@ export type Database = {
         }
         Insert: {
           activo?: boolean
+          cambio_de_costo_porcentaje?: number | null
           desperdicio_porcentaje?: number
           fecha_actualizacion?: string
           fecha_creacion?: string
+          fecha_del_cambio_de_costo?: string | null
           id?: string
           local_id?: string
           presentacion_id?: string | null
@@ -1836,9 +1849,11 @@ export type Database = {
         }
         Update: {
           activo?: boolean
+          cambio_de_costo_porcentaje?: number | null
           desperdicio_porcentaje?: number
           fecha_actualizacion?: string
           fecha_creacion?: string
+          fecha_del_cambio_de_costo?: string | null
           id?: string
           local_id?: string
           presentacion_id?: string | null
@@ -2537,6 +2552,7 @@ export type Database = {
         Returns: undefined
       }
       compras_cambiar_pedido: { Args: { datos: Json }; Returns: string }
+      compras_cargar_varias: { Args: { datos: Json }; Returns: string[] }
       compras_cargar_renglones: {
         Args: { el_local: string; la_compra: string; renglones: Json }
         Returns: undefined
@@ -2550,6 +2566,7 @@ export type Database = {
         Returns: undefined
       }
       compras_desde_gasto: { Args: { datos: Json }; Returns: string }
+      compras_editar: { Args: { datos: Json }; Returns: string }
       compras_exigir_admin: { Args: never; Returns: undefined }
       compras_generar_pago: {
         Args: { la_compra: string; pago: Json }
@@ -2570,6 +2587,10 @@ export type Database = {
           insumo_id: string
           origen: string
         }[]
+      }
+      costo_de_los_renglones: {
+        Args: { el_desperdicio: number; el_rinde: number; la_receta: string }
+        Returns: number
       }
       costos_de_productos: {
         Args: never
@@ -2644,6 +2665,10 @@ export type Database = {
           la_categoria: string
           proveedor_anterior: string
         }
+        Returns: undefined
+      }
+      gastos_volver_a_por_pagar: {
+        Args: { el_por_pagar: string }
         Returns: undefined
       }
       generar_gastos_recurrentes: { Args: { hasta: string }; Returns: number }

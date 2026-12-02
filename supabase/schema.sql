@@ -8067,6 +8067,29 @@ grant execute on function
   public.reporte_productos_sin_ventas(date, date)
   to authenticated;
 
+-- Una categoria nueva arranca mostrandose en la carta (pedido 130). La carta no la muestra
+-- hasta que tenga un producto visible con precio. Las categorias que ya existen no cambian.
+alter table public.categorias alter column visible set default true;
+
+-- El desperdicio de una receta llega hasta el 100 %, que duplica su costo (Santiago, 2026-11-28).
+-- Antes el tope era 50 %.
+alter table public.recetas drop constraint if exists recetas_desperdicio_porcentaje_check;
+alter table public.recetas add constraint recetas_desperdicio_porcentaje_check
+  check (desperdicio_porcentaje between 0 and 100);
+
+-- Los buscadores encuentran «Café» escribiendo «cafe» (Santiago, 2026-11-28). Cada tabla con
+-- buscador lleva su texto sin tildes y en minuscula, calculado por la base; la busqueda compara
+-- contra esa columna. translate es inmutable: sirve para una columna generada.
+alter table public.insumos add column if not exists busqueda text generated always as (
+  lower(translate(nombre, 'áéíóúüñÁÉÍÓÚÜÑ', 'aeiouunAEIOUUN'))
+) stored;
+alter table public.proveedores add column if not exists busqueda text generated always as (
+  lower(translate(nombre, 'áéíóúüñÁÉÍÓÚÜÑ', 'aeiouunAEIOUUN'))
+) stored;
+alter table public.perfiles add column if not exists busqueda text generated always as (
+  lower(translate(nombre || ' ' || email, 'áéíóúüñÁÉÍÓÚÜÑ', 'aeiouunAEIOUUN'))
+) stored;
+
 -- 20261128120000_reportes_surtidas_y_productos_nuevos
 
 -- Revision de Reportes (pedido 129): las facturas surtidas no tienen producto, solo la forma de
@@ -8206,6 +8229,131 @@ grant execute on function
   public.reporte_productos_sin_ventas(date, date)
   to authenticated;
 
+-- Lo por pagar de una compra con lo que vino se paga por lo que suma la compra, y despues ese
+-- pago no cambia de monto: el gasto y su detalle no pueden quedar distintos (revision de Gastos,
+-- Santiago, 2026-11-28). pagos_pendientes suma la compra, para que No se paga la anule entera.
+
+create or replace function public.datos_del_por_pagar()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  pendiente public.gastos_por_pagar;
+begin
+  select * into pendiente from public.gastos_por_pagar p
+   where p.id = new.por_pagar_id and p.local_id = new.local_id and not p.anulado;
+  if not found then
+    raise exception 'Eso ya no esta por pagar' using errcode = 'PG209';
+  end if;
+  new.categoria_id := pendiente.categoria_id;
+  new.proveedor_id := pendiente.proveedor_id;
+  new.descripcion := pendiente.descripcion;
+  new.comprobante := pendiente.comprobante;
+  new.recurrente_id := pendiente.recurrente_id;
+  new.vencimiento := null;
+  new.cierre_id := null;
+  -- El monto de una compra sale de lo que vino.
+  if pendiente.compra_id is not null then
+    new.monto_centavos := pendiente.monto_centavos;
+  end if;
+  return new;
+end
+$$;
+
+create or replace function public.reglas_de_gastos()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if tg_op = 'UPDATE' and old.anulado then
+    raise exception 'Un gasto anulado no se cambia' using errcode = 'PG204';
+  end if;
+  if tg_op = 'UPDATE' and old.compra_id is not null
+     and (new.anulado or new.monto_centavos <> old.monto_centavos)
+     and coalesce(current_setting('manteca.desde_compras', true), '') <> 'si'
+     and coalesce(current_setting('manteca.anulando_cierre', true), '') <> 'si' then
+    raise exception 'Es el gasto de una compra: se anula la compra' using errcode = 'PG212';
+  end if;
+  -- El pago de lo por pagar de una compra tampoco cambia de monto: sale de lo que vino.
+  if tg_op = 'UPDATE' and old.por_pagar_id is not null
+     and new.monto_centavos <> old.monto_centavos
+     and coalesce(current_setting('manteca.desde_compras', true), '') <> 'si'
+     and exists (select 1 from public.gastos_por_pagar p
+                  where p.id = old.por_pagar_id and p.compra_id is not null) then
+    raise exception 'Es el gasto de una compra: se anula la compra' using errcode = 'PG212';
+  end if;
+  if tg_op = 'UPDATE' and (old.cierre_id is not null or old.anotado_en_el_turno) then
+    if (new.monto_centavos <> old.monto_centavos or new.fecha <> old.fecha
+        or new.medio_de_pago <> old.medio_de_pago or new.turno is distinct from old.turno)
+       and coalesce(current_setting('manteca.desde_caja', true), '') <> 'si' then
+      raise exception 'El monto de un gasto de caja se corrige anulando el cierre' using errcode = 'PC305';
+    end if;
+    if new.anulado and coalesce(current_setting('manteca.anulando_cierre', true), '') <> 'si'
+       and coalesce(current_setting('manteca.desde_caja', true), '') <> 'si' then
+      raise exception 'Un gasto de caja se anula anulando el cierre' using errcode = 'PC306';
+    end if;
+  end if;
+  if new.anulado then
+    if coalesce(trim(new.motivo_anulacion), '') = '' then
+      raise exception 'Escribi el motivo de la anulacion' using errcode = 'PG205';
+    end if;
+    new.anulado_por := (select auth.uid());
+    new.fecha_anulacion := now();
+    return new;
+  end if;
+  if new.cierre_id is null and not new.anotado_en_el_turno
+     and not (tg_op = 'INSERT' and new.recurrente_id is not null and new.por_pagar_id is null) then
+    perform public.gastos_exigir_medio(new.medio_de_pago::text,
+      case when tg_op = 'UPDATE' then old.medio_de_pago::text end);
+  end if;
+  if tg_op = 'INSERT' and (new.recurrente_id is not null or new.cierre_id is not null
+                           or new.por_pagar_id is not null or new.anotado_en_el_turno) then
+    return new;
+  end if;
+  if tg_op = 'UPDATE' and (coalesce(current_setting('manteca.desde_compras', true), '') = 'si'
+                           or coalesce(current_setting('manteca.desde_caja', true), '') = 'si') then
+    return new;
+  end if;
+  if tg_op = 'UPDATE' and new.categoria_id = old.categoria_id
+     and new.proveedor_id is not distinct from old.proveedor_id then
+    return new;
+  end if;
+  perform public.gastos_validar_categoria_y_proveedor(new.local_id, new.categoria_id, new.proveedor_id,
+    case when tg_op = 'UPDATE' then old.proveedor_id end);
+  return new;
+end
+$$;
+
+-- Cambia lo que devuelve: se borra y se vuelve a crear, con sus permisos.
+drop function if exists public.pagos_pendientes();
+create function public.pagos_pendientes()
+returns table (
+  id uuid, vencimiento date, descripcion text, monto_centavos bigint,
+  medio_de_pago public.medio_de_pago, recurrente_id uuid, categoria text, proveedor text,
+  frecuencia public.frecuencia_de_gasto, compra_id uuid
+)
+language sql
+stable
+set search_path = ''
+as $$
+  select p.id, p.vencimiento, p.descripcion, p.monto_centavos, p.medio_de_pago, p.recurrente_id,
+         c.nombre, pr.nombre, r.frecuencia, p.compra_id
+    from public.gastos_por_pagar p
+    join public.categorias_de_gasto c on c.id = p.categoria_id
+    left join public.proveedores pr on pr.id = p.proveedor_id
+    left join public.gastos_recurrentes r on r.id = p.recurrente_id
+   where not p.anulado
+     and not exists (select 1 from public.gastos g where g.por_pagar_id = p.id and not g.anulado)
+   order by p.vencimiento, p.id
+$$;
+
+revoke all on function public.pagos_pendientes() from public, anon;
+grant execute on function public.pagos_pendientes() to authenticated;
+
 -- 20261128140000_categorias_de_gasto_fijas
 
 -- Revision de Reportes (pedido 129): una categoria de gastos se puede marcar como fija (alquiler,
@@ -8243,6 +8391,360 @@ begin
       from g;
 end
 $$;
+
+-- Migracion 20261127233000_formas_apagadas (pedido 132). Va al final porque faltaba en este
+-- archivo; ninguna migracion posterior redefine sus funciones ni su vista.
+-- Un producto puede no venderse en alguna forma de su categoria: un cafe que va solo en Grande
+-- (Santiago, 2026-11-27, pedido 132). La forma apagada no se vende, no sale en la carta ni en
+-- Costos. Se apagan de entrada las formas sin precio de los productos que tienen alguno.
+
+create table if not exists public.formas_apagadas (
+  id uuid primary key default gen_random_uuid(),
+  local_id uuid not null references public.locales (id),
+  producto_id uuid not null references public.productos (id),
+  presentacion_id uuid not null references public.presentaciones (id),
+  activo boolean not null default true,
+  fecha_creacion timestamptz not null default now(),
+  fecha_actualizacion timestamptz not null default now(),
+  constraint formas_apagadas_unicas unique (producto_id, presentacion_id)
+);
+
+create index if not exists formas_apagadas_local on public.formas_apagadas (local_id);
+
+drop trigger if exists marcar_actualizacion on public.formas_apagadas;
+create trigger marcar_actualizacion before update on public.formas_apagadas
+  for each row execute function public.marcar_actualizacion();
+drop trigger if exists auditar on public.formas_apagadas;
+create trigger auditar after insert or update on public.formas_apagadas
+  for each row execute function public.auditar();
+
+alter table public.formas_apagadas enable row level security;
+revoke all on table public.formas_apagadas from anon, authenticated;
+-- Se escribe solo con menu_guardar_producto.
+grant select on table public.formas_apagadas to authenticated;
+
+drop policy if exists "formas_apagadas: el admin activo ve las de su local" on public.formas_apagadas;
+create policy "formas_apagadas: el admin activo ve las de su local" on public.formas_apagadas
+  for select to authenticated
+  using ((select public.es_admin_activo()) and local_id = (select public.local_del_usuario()));
+
+create or replace function public.forma_apagada(el_producto uuid, la_presentacion uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from public.formas_apagadas fa
+     where fa.producto_id = el_producto and fa.presentacion_id = la_presentacion and fa.activo
+  )
+$$;
+
+-- Tiene precio si alguna forma que vende tiene uno propio o el compartido.
+create or replace function public.tiene_precio(el_producto uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1
+      from public.productos p
+      join public.presentaciones pre on pre.categoria_id = p.categoria_id and pre.activo
+      join public.precios pr on pr.presentacion_id = pre.id and pr.activo
+       and (pr.producto_id = p.id or pr.producto_id is null)
+     where p.id = el_producto and not public.forma_apagada(p.id, pre.id)
+  )
+$$;
+
+-- Las que llegan quedan apagadas, sin su precio propio; las demas se vuelven a prender.
+create or replace function public.menu_escribir_formas_apagadas(
+  el_local uuid, el_producto uuid, lista jsonb
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  ids uuid[] := array(select (value #>> '{}')::uuid from jsonb_array_elements(coalesce(lista, '[]'::jsonb)));
+  la_presentacion uuid;
+begin
+  foreach la_presentacion in array ids loop
+    if not exists (
+      select 1 from public.presentaciones pre
+        join public.productos p on p.categoria_id = pre.categoria_id
+       where pre.id = la_presentacion and pre.activo and p.id = el_producto
+    ) then
+      raise exception 'Esa presentacion no es de la categoria del producto' using errcode = 'PM106';
+    end if;
+    insert into public.formas_apagadas (local_id, producto_id, presentacion_id)
+    values (el_local, el_producto, la_presentacion)
+    on conflict on constraint formas_apagadas_unicas do update set activo = true
+     where not public.formas_apagadas.activo;
+    perform public.menu_poner_precio(el_local, la_presentacion, el_producto, null);
+  end loop;
+  update public.formas_apagadas set activo = false
+   where producto_id = el_producto and activo and not (presentacion_id = any (ids));
+  if not exists (
+    select 1 from public.presentaciones pre
+      join public.productos p on p.categoria_id = pre.categoria_id
+     where p.id = el_producto and pre.activo and not (pre.id = any (ids))
+  ) then
+    raise exception 'El producto tiene que venderse en alguna forma' using errcode = 'PM107';
+  end if;
+end
+$$;
+
+create or replace function public.menu_guardar_producto(datos jsonb, confirmar boolean default false)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  el_local uuid := public.menu_exigir_admin();
+  el_producto uuid := public.menu_escribir_producto(el_local, datos);
+  pide_visible boolean := coalesce((datos ->> 'visible')::boolean, false);
+  ocultados jsonb := '[]'::jsonb;
+begin
+  perform public.menu_escribir_precios_del_producto(el_local, el_producto, datos -> 'precios');
+  -- Un llamado sin la lista no cambia las formas.
+  if datos ? 'apagadas' then
+    perform public.menu_escribir_formas_apagadas(el_local, el_producto, datos -> 'apagadas');
+  end if;
+  if pide_visible and not public.tiene_precio(el_producto) then
+    if not confirmar then
+      raise exception 'El producto queda sin precio'
+        using errcode = 'PM101', detail = jsonb_build_array(datos ->> 'nombre')::text;
+    end if;
+    ocultados := jsonb_build_array(datos ->> 'nombre');
+  end if;
+  update public.productos set visible = pide_visible and public.tiene_precio(el_producto)
+   where id = el_producto;
+  return jsonb_build_object('id', el_producto, 'ocultados', ocultados);
+end
+$$;
+
+revoke all on function public.menu_escribir_formas_apagadas(uuid, uuid, jsonb) from public, anon, authenticated;
+-- Piezas internas: solo las llaman funciones de la base.
+revoke all on function public.forma_apagada(uuid, uuid) from public, anon, authenticated;
+
+create or replace function public.catalogo_para_vender()
+returns table (
+  categoria_id uuid, categoria text, producto_id uuid, producto text, presentacion_id uuid,
+  presentacion text, precio_centavos bigint, unidades integer, gramos integer, compartido boolean
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  if not (public.es_caja_activa() or public.es_admin_activo()) then
+    raise exception 'No tenes permiso para vender' using errcode = '42501';
+  end if;
+  return query
+  select c.id, c.nombre, p.id, p.nombre, pre.id, pre.nombre,
+         coalesce(propio.monto_centavos, comun.monto_centavos), pre.unidades, pre.gramos,
+         propio.monto_centavos is null
+    from public.categorias c
+    join public.productos p on p.categoria_id = c.id and p.activo
+    join public.presentaciones pre on pre.categoria_id = c.id and pre.activo
+    left join public.precios propio
+      on propio.presentacion_id = pre.id and propio.producto_id = p.id and propio.activo
+    left join public.precios comun
+      on comun.presentacion_id = pre.id and comun.producto_id is null and comun.activo
+   where c.local_id = public.local_del_usuario() and c.activo
+     and coalesce(propio.monto_centavos, comun.monto_centavos) is not null
+     and not public.forma_apagada(p.id, pre.id)
+   order by c.orden, c.id, p.orden, p.id, pre.orden, pre.id;
+end
+$$;
+
+-- Una forma apagada no se puede vender: el renglon no sale y la venta no se guarda.
+create or replace function public.ventas_renglones_del_mostrador(el_local uuid, datos jsonb)
+returns table (
+  orden bigint, producto_id uuid, presentacion_id uuid, categoria_id uuid, descripcion text,
+  cantidad numeric, precio_centavos bigint, mandado_centavos bigint, unidades integer,
+  gramos integer, compartido boolean, solo_centavos bigint, surtida boolean,
+  precio_cambiado boolean
+)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select x.orden, x.producto_id, x.presentacion_id, x.categoria_id, x.descripcion, x.cantidad,
+         coalesce(x.especial, x.del_menu),
+         case when x.especial is null then x.mandado else x.especial end,
+         x.unidades, x.gramos, x.compartido and x.especial is null,
+         case when x.gramos_forma is null then (x.cantidad * coalesce(x.especial, x.del_menu))::bigint
+              else round(coalesce(x.especial, x.del_menu) * x.gramos::numeric / x.gramos_forma)::bigint end,
+         false, x.especial is not null
+    from (
+      select r.orden, p.id producto_id, pre.id presentacion_id, p.categoria_id,
+             p.nombre || ' · ' || pre.nombre
+               || case when pre.gramos is null then '' else ' (' || (r.dato ->> 'gramos') || ' g)' end descripcion,
+             case when pre.gramos is null then (r.dato ->> 'cantidad')::numeric
+                  else (r.dato ->> 'gramos')::numeric / pre.gramos end cantidad,
+             coalesce(propio.monto_centavos, comun.monto_centavos) del_menu,
+             (r.dato ->> 'precio_centavos')::bigint mandado,
+             (r.dato ->> 'precio_especial')::bigint especial,
+             pre.unidades, pre.gramos gramos_forma,
+             case when pre.gramos is null then null else (r.dato ->> 'gramos')::integer end gramos,
+             propio.monto_centavos is null compartido
+        from jsonb_array_elements(datos -> 'renglones') with ordinality as r (dato, orden)
+        join public.productos p
+          on p.id = (r.dato ->> 'producto_id')::uuid and p.local_id = el_local and p.activo
+        join public.categorias c on c.id = p.categoria_id and c.activo
+        join public.presentaciones pre
+          on pre.id = (r.dato ->> 'presentacion_id')::uuid and pre.categoria_id = p.categoria_id and pre.activo
+        left join public.precios propio
+          on propio.presentacion_id = pre.id and propio.producto_id = p.id and propio.activo
+        left join public.precios comun
+          on comun.presentacion_id = pre.id and comun.producto_id is null and comun.activo
+       where not coalesce((r.dato ->> 'surtida')::boolean, false)
+         and coalesce(propio.monto_centavos, comun.monto_centavos) is not null
+         and not public.forma_apagada(p.id, pre.id)
+    ) x
+  union all
+  select r.orden, null, pre.id, c.id, c.nombre || ' surtidas · ' || pre.nombre,
+         (r.dato ->> 'cantidad')::numeric, comun.monto_centavos, (r.dato ->> 'precio_centavos')::bigint,
+         pre.unidades, null, true, ((r.dato ->> 'cantidad')::numeric * comun.monto_centavos)::bigint, true, false
+    from jsonb_array_elements(datos -> 'renglones') with ordinality as r (dato, orden)
+    join public.presentaciones pre
+      on pre.id = (r.dato ->> 'presentacion_id')::uuid and pre.activo and pre.unidades is not null
+         and pre.gramos is null
+    join public.categorias c on c.id = pre.categoria_id and c.activo and c.local_id = el_local
+    join public.precios comun
+      on comun.presentacion_id = pre.id and comun.producto_id is null and comun.activo
+   where coalesce((r.dato ->> 'surtida')::boolean, false)
+$$;
+
+create or replace function public.costos_de_productos_del_local(el_local uuid)
+returns table (producto_id uuid, presentacion_id uuid, costo_centavos bigint, estado text)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  with insumo_costo as (
+    select c.insumo_id, c.costo_por_unidad from public.costo_de_insumos() c
+  ), receta_costo as (
+    select r.id, r.producto_id, r.presentacion_id,
+           sum(rr.cantidad * ic.costo_por_unidad) * (1 + r.desperdicio_porcentaje / 100) / r.rinde
+             as costo,
+           bool_or(ic.costo_por_unidad is null) as falta
+      from public.recetas r
+      join public.renglones_de_receta rr on rr.receta_id = r.id and rr.activo
+      left join insumo_costo ic on ic.insumo_id = rr.insumo_id
+     where r.local_id = el_local and r.activo
+     group by r.id
+  ), con_unidades as (
+    -- En estas categorias la receta del producto rinde en unidades, no en gramos.
+    select distinct pr.categoria_id
+      from public.presentaciones pr
+     where pr.local_id = el_local and pr.activo and pr.unidades is not null
+  )
+  select p.id, pr.id,
+         case when calculo.estado = 'ok' then round(calculo.valor)::bigint end,
+         calculo.estado
+    from public.productos p
+    join public.presentaciones pr on pr.categoria_id = p.categoria_id and pr.activo
+    left join receta_costo propia on propia.producto_id = p.id and propia.presentacion_id = pr.id
+    left join receta_costo base on base.producto_id = p.id and base.presentacion_id is null
+    left join public.costos_de_presentacion cp on cp.presentacion_id = pr.id
+    cross join lateral (
+      select case
+               when pr.unidades is not null then pr.unidades
+               when pr.gramos is not null and not exists (
+                      select 1 from con_unidades cu where cu.categoria_id = pr.categoria_id)
+                 then pr.gramos
+             end as medida
+    ) forma
+    cross join lateral (
+      select case
+               when propia.id is not null then
+                 case when propia.falta then 'insumo_sin_precio' else 'ok' end
+               when base.id is null then 'sin_receta'
+               when forma.medida is null then 'sin_unidades'
+               when base.falta then 'insumo_sin_precio'
+               else 'ok'
+             end as estado,
+             case
+               when propia.id is not null then propia.costo + coalesce(cp.agregado_centavos, 0)
+               else base.costo * forma.medida + coalesce(cp.agregado_centavos, 0)
+             end as valor
+    ) calculo
+   where p.local_id = el_local and p.activo and not public.forma_apagada(p.id, pr.id);
+$$;
+
+-- La carta no llama funciones (corre con los permisos de su duenio): el filtro va escrito.
+create or replace view public.menu_publico
+with (security_invoker = false)
+as
+select c.id as categoria_id,
+       c.nombre as categoria,
+       c.subtitulo,
+       c.foto,
+       c.icono,
+       c.orden as orden_categoria,
+       comun.lista as compartidos,
+       p.id as producto_id,
+       p.nombre,
+       p.descripcion,
+       p.etiqueta,
+       p.orden,
+       vigentes.lista as precios
+  from public.categorias c
+  join public.productos p on p.categoria_id = c.id and p.visible and p.activo
+  cross join lateral (
+    select coalesce(
+             jsonb_agg(jsonb_build_object('presentacion', pre.nombre, 'monto_centavos', pr.monto_centavos)
+                       order by pre.orden, pre.id),
+             '[]'::jsonb) as lista
+      from public.presentaciones pre
+      join public.precios pr on pr.presentacion_id = pre.id and pr.producto_id is null and pr.activo
+     where pre.categoria_id = c.id and pre.activo
+  ) comun
+  cross join lateral (
+    select jsonb_agg(jsonb_build_object(
+             'presentacion', pre.nombre,
+             'monto_centavos', coalesce(propio.monto_centavos, compartido.monto_centavos),
+             'compartido', propio.monto_centavos is null)
+           order by pre.orden, pre.id) as lista,
+           count(coalesce(propio.monto_centavos, compartido.monto_centavos)) as con_precio
+      from public.presentaciones pre
+      left join public.precios propio
+        on propio.presentacion_id = pre.id and propio.producto_id = p.id and propio.activo
+      left join public.precios compartido
+        on compartido.presentacion_id = pre.id and compartido.producto_id is null and compartido.activo
+     where pre.categoria_id = c.id and pre.activo
+       and not exists (
+         select 1 from public.formas_apagadas fa
+          where fa.producto_id = p.id and fa.presentacion_id = pre.id and fa.activo)
+  ) vigentes
+ where c.visible and c.activo and vigentes.con_precio > 0
+   -- El local principal. Con un segundo local se suma el filtro por dominio.
+   and c.local_id = (select l.id from public.locales l order by l.fecha_creacion, l.id limit 1);
+
+revoke all on table public.menu_publico from anon, authenticated;
+grant select on table public.menu_publico to anon, authenticated;
+
+-- Las formas sin precio de un producto que se vende en otra quedan apagadas.
+insert into public.formas_apagadas (local_id, producto_id, presentacion_id)
+select p.local_id, p.id, pre.id
+  from public.productos p
+  join public.presentaciones pre on pre.categoria_id = p.categoria_id and pre.activo
+ where p.activo
+   and not exists (select 1 from public.precios x
+                    where x.presentacion_id = pre.id and x.activo
+                      and (x.producto_id = p.id or x.producto_id is null))
+   and public.tiene_precio(p.id)
+on conflict on constraint formas_apagadas_unicas do nothing;
 
 -- 20261128160000_precio_del_menu_al_cobrar
 
@@ -8342,6 +8844,94 @@ begin
      where ve.anulado or ve.editada or ve.descuento_centavos > 0 or coalesce(b.bajado, 0) > 0
      order by ve.fecha desc, ve.cerrada_en desc nulls last, ve.id;
 end
+$$;
+
+-- 20261128170000_cambio_de_costo_de_receta
+
+-- Al guardar una receta, la base anota cuanto movio el costo el cambio (pedido 141): el costo
+-- de antes y el de despues, con los mismos precios de insumos, para que Inicio avise un cambio
+-- de 30 % o mas. Una receta nueva o sin costo antes queda sin cambio. Nadie lo escribe a mano.
+
+alter table public.recetas add column if not exists cambio_de_costo_porcentaje numeric(10, 2);
+alter table public.recetas add column if not exists fecha_del_cambio_de_costo timestamptz;
+grant select (cambio_de_costo_porcentaje, fecha_del_cambio_de_costo) on public.recetas
+  to authenticated;
+
+-- El costo de una unidad de lo que rinde la receta, con su desperdicio y los precios de hoy;
+-- nulo si no lleva insumos o alguno no tiene precio.
+create or replace function public.costo_de_los_renglones(
+  la_receta uuid, el_rinde numeric, el_desperdicio numeric)
+returns numeric
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select case when count(*) = 0 or bool_or(c.costo_por_unidad is null) then null
+              else sum(rr.cantidad * c.costo_por_unidad) * (1 + el_desperdicio / 100) / el_rinde end
+    from public.renglones_de_receta rr
+    left join public.costo_de_insumos() c on c.insumo_id = rr.insumo_id
+   where rr.receta_id = la_receta and rr.activo;
+$$;
+
+revoke all on function public.costo_de_los_renglones(uuid, numeric, numeric)
+  from public, anon, authenticated;
+
+create or replace function public.recetas_guardar(datos jsonb)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  el_local uuid := public.local_del_usuario();
+  el_producto uuid := (datos ->> 'producto_id')::uuid;
+  la_presentacion uuid := nullif(datos ->> 'presentacion_id', '')::uuid;
+  el_rinde numeric := coalesce((datos ->> 'rinde')::numeric, 1);
+  el_desperdicio numeric := coalesce((datos ->> 'desperdicio_porcentaje')::numeric, 0);
+  la_receta uuid;
+  antes numeric;
+  despues numeric;
+begin
+  if not public.es_admin_activo() then
+    raise exception 'No tenes permiso para hacer esto' using errcode = 'PK300';
+  end if;
+  perform public.recetas_controlar(el_local, datos);
+  select r.id, case when r.activo
+                    then public.costo_de_los_renglones(r.id, r.rinde, r.desperdicio_porcentaje) end
+    into la_receta, antes
+    from public.recetas r
+   where r.producto_id = el_producto and r.presentacion_id is not distinct from la_presentacion;
+  if la_receta is null then
+    insert into public.recetas (local_id, producto_id, presentacion_id)
+    values (el_local, el_producto, la_presentacion) returning id into la_receta;
+  end if;
+  if exists (select 1 from jsonb_array_elements(datos -> 'renglones') e
+               join public.insumos i on i.id = (e ->> 'insumo_id')::uuid
+              where not i.activo and not exists (
+                select 1 from public.renglones_de_receta rr
+                 where rr.receta_id = la_receta and rr.insumo_id = i.id)) then
+    raise exception 'Reactiva primero el insumo' using errcode = 'PK302';
+  end if;
+  insert into public.renglones_de_receta (local_id, receta_id, insumo_id, cantidad)
+  select el_local, la_receta, (e ->> 'insumo_id')::uuid, (e ->> 'cantidad')::numeric
+    from jsonb_array_elements(datos -> 'renglones') e
+  on conflict (receta_id, insumo_id)
+  do update set cantidad = excluded.cantidad, activo = true;
+  update public.renglones_de_receta set activo = false
+   where receta_id = la_receta and activo
+     and insumo_id not in (select (e ->> 'insumo_id')::uuid
+                             from jsonb_array_elements(datos -> 'renglones') e);
+  despues := public.costo_de_los_renglones(la_receta, el_rinde, el_desperdicio);
+  -- En un solo update, para que la auditoria anote un cambio por guardado.
+  update public.recetas set rinde = el_rinde, desperdicio_porcentaje = el_desperdicio,
+         activo = true,
+         cambio_de_costo_porcentaje = case when antes > 0 and despues is not null
+                                           then round((despues - antes) * 100 / antes, 2) end,
+         fecha_del_cambio_de_costo = now()
+   where id = la_receta;
+  return la_receta;
+end;
 $$;
 
 -- Lo que encontro la verificacion de Costos (pedido 147, hallazgos 30 a 33): el contenido de una
@@ -8556,3 +9146,559 @@ begin
   return jsonb_build_object('id', la_venta, 'total_centavos', el_total);
 end
 $function$;
+
+-- 20261129180000_busqueda_de_gastos
+-- El buscador de Pagados encuentra un gasto por su descripcion o su comprobante, con o sin
+-- tildes (Santiago, 2026-11-29, pedido 173). Como en insumos y proveedores, la base guarda ese
+-- texto sin tildes y en minuscula; la auditoria no lo cuenta como un dato aparte.
+alter table public.gastos add column if not exists busqueda text generated always as (
+  lower(translate(coalesce(descripcion, '') || ' ' || coalesce(comprobante, ''),
+    'áéíóúüñÁÉÍÓÚÜÑ', 'aeiouunAEIOUUN'))
+) stored;
+
+drop trigger if exists auditar on public.gastos;
+create trigger auditar after insert or update on public.gastos
+  for each row execute function public.auditar('anulado_por', 'fecha_anulacion', 'busqueda');
+
+-- 20261129181000_volver_a_por_pagar
+-- Lo quitado con "No se paga" vuelve a por pagar (Santiago, 2026-11-29, pedido 172): el pago
+-- de un fijo quitado por error no se podia volver a cargar como fijo. Solo el admin, y no lo de
+-- una compra, que se vuelve a cargar con lo que vino.
+create or replace function public.reglas_de_por_pagar()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  fijo public.gastos_recurrentes;
+  hoy date := (now() at time zone 'America/Argentina/Buenos_Aires')::date;
+begin
+  if tg_op = 'UPDATE' then
+    if old.anulado then
+      -- Lo quitado vuelve a por pagar solo con gastos_volver_a_por_pagar (pedido 172).
+      if coalesce(current_setting('manteca.volviendo_a_por_pagar', true), '') = 'si'
+         and not new.anulado then
+        return new;
+      end if;
+      raise exception 'Lo anulado no se cambia' using errcode = 'PG204';
+    end if;
+    if old.compra_id is not null
+       and (new.anulado or new.monto_centavos <> old.monto_centavos)
+       and coalesce(current_setting('manteca.desde_compras', true), '') <> 'si' then
+      raise exception 'Es lo por pagar de una compra: se anula la compra' using errcode = 'PG212';
+    end if;
+    if new.anulado then
+      if coalesce(trim(new.motivo_anulacion), '') = '' then
+        raise exception 'Escribi el motivo de la anulacion' using errcode = 'PG205';
+      end if;
+      if exists (select 1 from public.gastos g where g.por_pagar_id = new.id and not g.anulado) then
+        raise exception 'Ya esta pagado: se anula el pago' using errcode = 'PG210';
+      end if;
+      new.anulado_por := (select auth.uid());
+      new.fecha_anulacion := now();
+    end if;
+    return new;
+  end if;
+  if new.recurrente_id is null then
+    if new.medio_de_pago is not null then
+      perform public.gastos_exigir_medio(new.medio_de_pago::text, null);
+    end if;
+    perform public.gastos_validar_categoria_y_proveedor(new.local_id, new.categoria_id,
+      new.proveedor_id, null);
+    return new;
+  end if;
+  select * into fijo from public.gastos_recurrentes r
+   where r.id = new.recurrente_id and r.local_id = new.local_id;
+  if not found or ((select auth.uid()) is not null and not (
+       fijo.activo and new.vencimiento > hoy
+       and new.vencimiento >= coalesce(fijo.generar_desde, fijo.primer_vencimiento)
+       and public.es_vencimiento_del_fijo(fijo.primer_vencimiento, fijo.frecuencia,
+                                          new.vencimiento))) then
+    raise exception 'Esa fecha no es un proximo pago del fijo' using errcode = 'PG211';
+  end if;
+  new.categoria_id := fijo.categoria_id;
+  new.proveedor_id := fijo.proveedor_id;
+  new.descripcion := fijo.descripcion;
+  new.monto_centavos := fijo.monto_centavos;
+  new.medio_de_pago := fijo.medio_de_pago;
+  return new;
+end
+$$;
+
+create or replace function public.gastos_volver_a_por_pagar(el_por_pagar uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  fila public.gastos_por_pagar;
+begin
+  if not public.es_admin_activo() then
+    raise exception 'No tenes permiso para cambiar los gastos' using errcode = '42501';
+  end if;
+  select * into fila from public.gastos_por_pagar p
+   where p.id = el_por_pagar and p.local_id = public.local_del_usuario();
+  if not found or not fila.anulado then
+    raise exception 'Eso no esta quitado' using errcode = 'PG214';
+  end if;
+  if fila.compra_id is not null then
+    raise exception 'Lo de una compra se vuelve a cargar con lo que vino' using errcode = 'PG215';
+  end if;
+  perform set_config('manteca.volviendo_a_por_pagar', 'si', true);
+  update public.gastos_por_pagar
+     set anulado = false, motivo_anulacion = null, anulado_por = null, fecha_anulacion = null
+   where id = el_por_pagar;
+  perform set_config('manteca.volviendo_a_por_pagar', '', true);
+end
+$$;
+
+revoke all on function public.gastos_volver_a_por_pagar(uuid) from public, anon;
+grant execute on function public.gastos_volver_a_por_pagar(uuid) to authenticated;
+
+-- Lo por pagar se puede editar (Santiago, 2026-11-30, pedido 185). De un fijo, solo el monto, la
+-- descripcion y el medio de ese pago; de una compra, no lo que sale de lo que vino; y lo pagado
+-- se corrige en su pago. El alta y los cambios ya quedan en la auditoria.
+
+create or replace function public.reglas_de_edicion_de_por_pagar()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  -- Los procesos y las compras tienen sus propias reglas.
+  if (select auth.uid()) is null
+     or coalesce(current_setting('manteca.desde_compras', true), '') = 'si' then
+    return new;
+  end if;
+  if exists (select 1 from public.gastos g where g.por_pagar_id = new.id and not g.anulado) then
+    raise exception 'Ya esta pagado: se corrige el pago' using errcode = 'PG216';
+  end if;
+  -- Con otra fecha, el proceso volveria a cargar el vencimiento original del fijo.
+  if old.recurrente_id is not null
+     and (new.vencimiento <> old.vencimiento or new.categoria_id <> old.categoria_id
+          or new.proveedor_id is distinct from old.proveedor_id) then
+    raise exception 'La fecha, la categoria y el proveedor son los del fijo'
+      using errcode = 'PG217';
+  end if;
+  if new.categoria_id <> old.categoria_id
+     or new.proveedor_id is distinct from old.proveedor_id then
+    if old.compra_id is not null then
+      raise exception 'Es lo por pagar de una compra: se anula la compra' using errcode = 'PG212';
+    end if;
+    perform public.gastos_validar_categoria_y_proveedor(new.local_id, new.categoria_id,
+      new.proveedor_id, old.proveedor_id);
+  end if;
+  if new.medio_de_pago is not null and new.medio_de_pago is distinct from old.medio_de_pago then
+    perform public.gastos_exigir_medio(new.medio_de_pago::text, old.medio_de_pago::text);
+  end if;
+  return new;
+end
+$$;
+
+revoke all on function public.reglas_de_edicion_de_por_pagar() from public, anon, authenticated;
+
+-- Corre despues de "reglas" (orden alfabetico), que ya frena lo anulado.
+drop trigger if exists reglas_de_edicion on public.gastos_por_pagar;
+create trigger reglas_de_edicion before update on public.gastos_por_pagar
+  for each row when (
+    (old.vencimiento, old.categoria_id, old.monto_centavos, old.descripcion, old.proveedor_id,
+     old.medio_de_pago) is distinct from
+    (new.vencimiento, new.categoria_id, new.monto_centavos, new.descripcion, new.proveedor_id,
+     new.medio_de_pago))
+  execute function public.reglas_de_edicion_de_por_pagar();
+
+grant update (vencimiento, categoria_id, monto_centavos, descripcion, proveedor_id, medio_de_pago)
+  on table public.gastos_por_pagar to authenticated;
+
+-- Lo que vino se edita (Santiago, 2026-11-30, pedido 190): la version anterior queda anulada y la
+-- nueva toma su lugar. Por pagar, lo que se debe sigue a lo que vino; ya pagada, lo pagado no cambia
+-- solo y la diferencia se nombra (a favor, perdida, devuelta, pagada o por pagar aparte). Agregar
+-- que vino usa la misma regla: lo que falta ya no va solo a otros cargos.
+
+alter table public.compras
+  add column if not exists diferencia text check (diferencia in ('a_favor', 'perdida'));
+
+-- Sin clave foranea a gastos: PostgREST veria dos caminos entre gastos y lo por pagar (este y
+-- por_pagar_id) y dejaria de saber cual unir en las consultas que ya los unen. Lo escribe solo
+-- compras_dejar_por_pagar, con el id del pago.
+alter table public.gastos_por_pagar add column if not exists diferencia_de uuid;
+create index if not exists gastos_por_pagar_diferencia_de
+  on public.gastos_por_pagar (diferencia_de) where diferencia_de is not null;
+
+-- Los articulos de la edicion: los que ya tenia la compra, aunque hoy no se le compren, o los que
+-- hoy se le compran a ese proveedor.
+create or replace function public.compras_controlar_edicion(c public.compras, renglones jsonb)
+returns void
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  if jsonb_array_length(coalesce(renglones, '[]'::jsonb)) = 0 then
+    raise exception 'La compra necesita al menos un renglon' using errcode = 'PU303';
+  end if;
+  if exists (select 1 from jsonb_array_elements(renglones) e
+              where not exists (select 1 from public.renglones_de_compra r
+                                 where r.compra_id = c.id
+                                   and r.forma_de_compra_id = (e ->> 'forma_de_compra_id')::uuid)
+                and not exists (select 1 from public.formas_de_compra f
+                                  join public.proveedores_de_formas pf
+                                    on pf.forma_de_compra_id = f.id
+                                 where f.id = (e ->> 'forma_de_compra_id')::uuid
+                                   and f.local_id = c.local_id and f.activo
+                                   and pf.proveedor_id = c.proveedor_id and pf.activo)) then
+    raise exception 'Esa forma de compra no es de este proveedor' using errcode = 'PU304';
+  end if;
+  if exists (select 1 from jsonb_array_elements(renglones) e
+              where coalesce((e ->> 'cantidad')::numeric, 0) <= 0) then
+    raise exception 'Cada renglon lleva una cantidad' using errcode = 'PU310';
+  end if;
+end;
+$$;
+
+-- Lo pedido sigue igual: el aviso de pedido incompleto compara lo que llego con lo pedido, y lo
+-- pedido que se saca queda en cero.
+create or replace function public.compras_copiar_renglones(la_vieja uuid, la_nueva uuid,
+                                                           renglones jsonb)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  el_local uuid := (select c.local_id from public.compras c where c.id = la_nueva);
+begin
+  perform public.compras_cargar_renglones(el_local, la_nueva, renglones);
+  update public.renglones_de_compra n set cantidad_pedida = v.cantidad_pedida
+    from public.renglones_de_compra v
+   where n.compra_id = la_nueva and v.compra_id = la_vieja
+     and v.forma_de_compra_id = n.forma_de_compra_id;
+  insert into public.renglones_de_compra (local_id, compra_id, forma_de_compra_id, cantidad_pedida)
+  select v.local_id, la_nueva, v.forma_de_compra_id, v.cantidad_pedida
+    from public.renglones_de_compra v
+   where v.compra_id = la_vieja and v.cantidad_pedida is not null
+     and not exists (select 1 from public.renglones_de_compra n
+                      where n.compra_id = la_nueva
+                        and n.forma_de_compra_id = v.forma_de_compra_id);
+end;
+$$;
+
+-- Me devolvieron la plata o ya se la pague: el pago dice lo que vino. Lo de la caja no se toca.
+create or replace function public.compras_corregir_lo_pagado(g public.gastos, el_monto bigint)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if g.cierre_id is not null or g.anotado_en_el_turno then
+    raise exception 'Lo que pago la caja se corrige desde la caja' using errcode = 'PU314';
+  end if;
+  if el_monto <= 0 then
+    raise exception 'El pago quedaria en cero' using errcode = 'PU316';
+  end if;
+  update public.gastos set monto_centavos = el_monto where id = g.id;
+  -- Lo por pagar que pago dice lo mismo, por si se anula el pago y vuelve a quedar por pagar.
+  update public.gastos_por_pagar set monto_centavos = el_monto where id = g.por_pagar_id;
+end;
+$$;
+
+-- Vino de mas y se paga despues: un por pagar aparte, a ese proveedor, unido al pago.
+create or replace function public.compras_dejar_por_pagar(g public.gastos, la_compra uuid,
+                                                          el_monto bigint, vence text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  c public.compras;
+begin
+  if coalesce(vence, '') !~ '^\d{4}-\d{2}-\d{2}$' then
+    raise exception 'Elegi cuando vence lo que falta pagar' using errcode = 'PU315';
+  end if;
+  select * into c from public.compras where id = la_compra;
+  insert into public.gastos_por_pagar (local_id, vencimiento, categoria_id, monto_centavos,
+                                       descripcion, proveedor_id, comprobante, diferencia_de)
+  values (c.local_id, vence::date, public.compras_mercaderia(c.local_id), el_monto,
+          'Diferencia de la compra' || coalesce(' ' || c.factura, ''), c.proveedor_id,
+          c.factura, g.id);
+end;
+$$;
+
+-- La diferencia entre lo pagado (mas lo pagado aparte) y lo que vino: se nombra o se resuelve.
+create or replace function public.compras_resolver_diferencia(g public.gastos, la_compra uuid,
+                                                              el_valor bigint, diferencia jsonb)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  como text := nullif(diferencia ->> 'como', '');
+  saldo bigint;
+begin
+  -- Lo que quedo aparte y no se pago se vuelve a calcular.
+  update public.gastos_por_pagar p set anulado = true, motivo_anulacion = 'Se corrigió lo que vino'
+   where p.diferencia_de = g.id and not p.anulado
+     and not exists (select 1 from public.gastos pa where pa.por_pagar_id = p.id and not pa.anulado);
+  select g.monto_centavos + coalesce(sum(p.monto_centavos), 0) - el_valor into saldo
+    from public.gastos_por_pagar p
+   where p.diferencia_de = g.id and not p.anulado;
+  if saldo = 0 then
+    return;
+  elsif saldo > 0 and como in ('a_favor', 'perdida') then
+    update public.compras set diferencia = como where id = la_compra;
+  elsif (saldo > 0 and como = 'devuelta') or (saldo < 0 and como = 'pagada') then
+    perform public.compras_corregir_lo_pagado(g, g.monto_centavos - saldo);
+  elsif saldo < 0 and como = 'por_pagar' then
+    perform public.compras_dejar_por_pagar(g, la_compra, -saldo, diferencia ->> 'vencimiento');
+  else
+    raise exception 'Elegi que paso con la diferencia' using errcode = 'PU313';
+  end if;
+end;
+$$;
+
+-- La nueva version toma el lugar de la vieja; sin pagar, lo que se debe es lo que vino.
+create or replace function public.compras_ajustar_lo_pagado(c public.compras, la_nueva uuid,
+                                                            el_valor bigint, diferencia jsonb)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  g public.gastos;
+begin
+  if c.por_pagar_id is not null then
+    update public.gastos_por_pagar set compra_id = la_nueva where id = c.por_pagar_id;
+    select * into g from public.gastos where por_pagar_id = c.por_pagar_id and not anulado;
+    if not found then
+      update public.gastos_por_pagar set monto_centavos = el_valor where id = c.por_pagar_id;
+      return;
+    end if;
+  else
+    update public.gastos set compra_id = la_nueva where id = c.gasto_id and not anulado
+    returning * into g;
+    if not found then
+      raise exception 'Esa compra ya no esta disponible' using errcode = 'PU308';
+    end if;
+  end if;
+  perform public.compras_resolver_diferencia(g, la_nueva, el_valor, diferencia);
+end;
+$$;
+
+create or replace function public.compras_editar(datos jsonb)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  el_local uuid := public.local_del_usuario();
+  otros bigint := coalesce((datos ->> 'otros_cargos_centavos')::bigint, 0);
+  c public.compras;
+  la_nueva uuid;
+  el_valor bigint;
+begin
+  perform public.compras_exigir_admin();
+  la_nueva := public.compras_ya_cargada(el_local, datos);
+  if la_nueva is not null then
+    return la_nueva;
+  end if;
+  select * into c from public.compras
+   where id = (datos ->> 'compra_id')::uuid and local_id = el_local
+     and estado = 'recibida' and not anulado;
+  if not found then
+    raise exception 'Esa compra ya no esta disponible' using errcode = 'PU308';
+  end if;
+  perform public.compras_controlar_edicion(c, datos -> 'renglones');
+  update public.compras set anulado = true, motivo_anulacion = 'Se corrigió lo que vino',
+         anulado_por = (select auth.uid()), fecha_anulacion = now()
+   where id = c.id;
+  -- Con la fecha de carga de la vieja: el costo de cada insumo sigue saliendo del mismo orden.
+  insert into public.compras (local_id, proveedor_id, estado, fecha, otros_cargos_centavos, factura,
+                              gasto_id, por_pagar_id, clave, fecha_creacion)
+  values (el_local, c.proveedor_id, 'recibida', c.fecha, otros, c.factura, c.gasto_id,
+          c.por_pagar_id, nullif(datos ->> 'clave', '')::uuid, c.fecha_creacion)
+  returning id into la_nueva;
+  perform public.compras_copiar_renglones(c.id, la_nueva, datos -> 'renglones');
+  select coalesce(sum(r.subtotal_centavos), 0) + otros into el_valor
+    from public.renglones_de_compra r where r.compra_id = la_nueva;
+  if el_valor <= 0 then
+    raise exception 'La compra no puede ser de cero' using errcode = 'PU305';
+  end if;
+  update public.compras set total_centavos = el_valor where id = la_nueva;
+  perform set_config('manteca.desde_compras', 'si', true);
+  perform public.compras_ajustar_lo_pagado(c, la_nueva, el_valor,
+                                           coalesce(datos -> 'diferencia', '{}'::jsonb));
+  perform set_config('manteca.desde_compras', '', true);
+  return la_nueva;
+end;
+$$;
+
+-- Agregar que vino: los otros cargos se escriben y la diferencia con lo pagado se nombra, como al
+-- editar. Al pago de lo que quedo por pagar aparte no se le agrega: lo que vino esta en su compra.
+create or replace function public.compras_desde_gasto(datos jsonb)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  el_local uuid := public.local_del_usuario();
+  el_proveedor uuid := (datos ->> 'proveedor_id')::uuid;
+  otros bigint := coalesce((datos ->> 'otros_cargos_centavos')::bigint, 0);
+  g public.gastos;
+  la_compra uuid;
+  el_valor bigint;
+begin
+  perform public.compras_exigir_admin();
+  la_compra := public.compras_ya_cargada(el_local, datos);
+  if la_compra is not null then
+    return la_compra;
+  end if;
+  select ga.* into g from public.gastos ga
+   where ga.id = (datos ->> 'gasto_id')::uuid and ga.local_id = el_local
+     and not ga.anulado and ga.compra_id is null
+     and ga.categoria_id in (public.compras_mercaderia(el_local),
+                             public.compras_categoria(el_local, 'Sin clasificar'))
+     and not exists (select 1 from public.gastos_por_pagar p
+                      where p.id = ga.por_pagar_id
+                        and (p.compra_id is not null or p.diferencia_de is not null));
+  if not found then
+    raise exception 'Ese gasto no se puede detallar' using errcode = 'PU312';
+  end if;
+  perform public.compras_controlar(el_local, el_proveedor, datos -> 'renglones');
+  insert into public.compras (local_id, proveedor_id, estado, fecha, otros_cargos_centavos, factura,
+                              gasto_id, clave)
+  values (el_local, el_proveedor, 'recibida', g.fecha, otros, nullif(trim(datos ->> 'factura'), ''),
+          g.id, nullif(datos ->> 'clave', '')::uuid)
+  returning id into la_compra;
+  perform public.compras_cargar_renglones(el_local, la_compra, datos -> 'renglones');
+  select coalesce(sum(r.subtotal_centavos), 0) + otros into el_valor
+    from public.renglones_de_compra r where r.compra_id = la_compra;
+  if el_valor <= 0 then
+    raise exception 'La compra no puede ser de cero' using errcode = 'PU305';
+  end if;
+  update public.compras set total_centavos = el_valor where id = la_compra;
+  update public.gastos set categoria_id = public.compras_mercaderia(el_local),
+         proveedor_id = el_proveedor, compra_id = la_compra
+   where id = g.id
+  returning * into g;
+  perform set_config('manteca.desde_compras', 'si', true);
+  perform public.compras_resolver_diferencia(g, la_compra, el_valor,
+                                             coalesce(datos -> 'diferencia', '{}'::jsonb));
+  perform set_config('manteca.desde_compras', '', true);
+  return la_compra;
+end;
+$$;
+
+revoke all on function public.compras_controlar_edicion(public.compras, jsonb)
+  from public, anon, authenticated;
+revoke all on function public.compras_copiar_renglones(uuid, uuid, jsonb)
+  from public, anon, authenticated;
+revoke all on function public.compras_corregir_lo_pagado(public.gastos, bigint)
+  from public, anon, authenticated;
+revoke all on function public.compras_dejar_por_pagar(public.gastos, uuid, bigint, text)
+  from public, anon, authenticated;
+revoke all on function public.compras_resolver_diferencia(public.gastos, uuid, bigint, jsonb)
+  from public, anon, authenticated;
+revoke all on function public.compras_ajustar_lo_pagado(public.compras, uuid, bigint, jsonb)
+  from public, anon, authenticated;
+revoke all on function public.compras_editar(jsonb) from public, anon;
+grant execute on function public.compras_editar(jsonb) to authenticated;
+
+-- Compras vuelve a ser una seccion (Santiago, 2026-11-30, pedido 199): una carga con uno o mas
+-- proveedores deja una compra por proveedor, todas o ninguna. Lo cargado queda como lo pedido,
+-- para que editarlo a menos avise que llego incompleto.
+
+create or replace function public.compras_cargar_varias(datos jsonb)
+returns uuid[]
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  una jsonb;
+  la_compra uuid;
+  ids uuid[] := '{}';
+begin
+  perform public.compras_exigir_admin();
+  if jsonb_typeof(datos -> 'compras') is distinct from 'array'
+     or jsonb_array_length(datos -> 'compras') = 0 then
+    raise exception 'Agrega al menos un proveedor' using errcode = 'PU317';
+  end if;
+  for una in select value from jsonb_array_elements(datos -> 'compras') loop
+    -- Sin pedido: la compra se carga entera al pedirla.
+    la_compra := public.compras_recibir(una - 'compra_id');
+    update public.renglones_de_compra r set cantidad_pedida = r.cantidad
+     where r.compra_id = la_compra and r.cantidad_pedida is null;
+    ids := ids || la_compra;
+  end loop;
+  return ids;
+end;
+$$;
+
+revoke all on function public.compras_cargar_varias(jsonb) from public, anon;
+grant execute on function public.compras_cargar_varias(jsonb) to authenticated;
+
+-- Compras (Santiago, 2026-11-30, pedido 199): al pedir todavia no hay factura; llega con la
+-- mercaderia y se anota al editar la compra. compras_editar toma la factura si viene.
+
+create or replace function public.compras_editar(datos jsonb)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  el_local uuid := public.local_del_usuario();
+  otros bigint := coalesce((datos ->> 'otros_cargos_centavos')::bigint, 0);
+  c public.compras;
+  la_nueva uuid;
+  el_valor bigint;
+  la_factura text;
+begin
+  perform public.compras_exigir_admin();
+  la_nueva := public.compras_ya_cargada(el_local, datos);
+  if la_nueva is not null then
+    return la_nueva;
+  end if;
+  select * into c from public.compras
+   where id = (datos ->> 'compra_id')::uuid and local_id = el_local
+     and estado = 'recibida' and not anulado;
+  if not found then
+    raise exception 'Esa compra ya no esta disponible' using errcode = 'PU308';
+  end if;
+  perform public.compras_controlar_edicion(c, datos -> 'renglones');
+  -- La factura llega con la mercaderia: si viene, se anota; si no, queda la que tenia.
+  la_factura := case when datos ? 'factura' then nullif(trim(datos ->> 'factura'), '')
+                     else c.factura end;
+  update public.compras set anulado = true, motivo_anulacion = 'Se corrigió lo que vino',
+         anulado_por = (select auth.uid()), fecha_anulacion = now()
+   where id = c.id;
+  -- Con la fecha de carga de la vieja: el costo de cada insumo sigue saliendo del mismo orden.
+  insert into public.compras (local_id, proveedor_id, estado, fecha, otros_cargos_centavos, factura,
+                              gasto_id, por_pagar_id, clave, fecha_creacion)
+  values (el_local, c.proveedor_id, 'recibida', c.fecha, otros, la_factura, c.gasto_id,
+          c.por_pagar_id, nullif(datos ->> 'clave', '')::uuid, c.fecha_creacion)
+  returning id into la_nueva;
+  perform public.compras_copiar_renglones(c.id, la_nueva, datos -> 'renglones');
+  select coalesce(sum(r.subtotal_centavos), 0) + otros into el_valor
+    from public.renglones_de_compra r where r.compra_id = la_nueva;
+  if el_valor <= 0 then
+    raise exception 'La compra no puede ser de cero' using errcode = 'PU305';
+  end if;
+  update public.compras set total_centavos = el_valor where id = la_nueva;
+  perform set_config('manteca.desde_compras', 'si', true);
+  perform public.compras_ajustar_lo_pagado(c, la_nueva, el_valor,
+                                           coalesce(datos -> 'diferencia', '{}'::jsonb));
+  perform set_config('manteca.desde_compras', '', true);
+  return la_nueva;
+end;
+$$;

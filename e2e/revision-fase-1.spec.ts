@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { borrarCierres, sembrarCierre } from '../tests/cierres-de-prueba';
 import { clienteSecretoDePruebas } from '../tests/clientes';
 import { borrarCategoriasConSusGastos, sembrarCategoriaDeGasto } from '../tests/gastos-de-prueba';
-import { SESIONES, esperarHidratacion } from './ayudas';
+import { SESIONES, esperarHidratacion, elegirEnLaLista } from './ayudas';
 
 test.use({ storageState: SESIONES.admin });
 
@@ -60,7 +60,7 @@ test.describe('cargar dos gastos seguidos volviendo atras', () => {
     await page.getByLabel('Categoría').selectOption({ label: categoria.nombre });
     await page.getByLabel('Monto').fill('100');
     await page.getByLabel('Descripción').fill(descripcion);
-    await page.getByLabel('Medio de pago').selectOption({ label: 'Transferencia' });
+    await elegirEnLaLista(page.getByLabel('Medio de pago'), 'Transferencia');
     await page.getByRole('button', { name: 'Guardar' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Gastos' })).toBeVisible();
   }
@@ -82,6 +82,8 @@ test.describe('cargar dos gastos seguidos volviendo atras', () => {
 test('cargar gasto no ofrece el efectivo de la caja', async ({ page }) => {
   await page.goto('/admin/gastos/nuevo');
   const medio = page.getByLabel('Medio de pago');
-  await expect(medio.locator('option', { hasText: 'Transferencia' })).toHaveCount(1);
-  await expect(medio.locator('option', { hasText: 'Efectivo de la caja' })).toHaveCount(0);
+  await esperarHidratacion(medio);
+  await medio.click();
+  await expect(page.getByRole('option', { name: 'Transferencia' })).toHaveCount(1);
+  await expect(page.getByRole('option', { name: 'Efectivo de la caja' })).toHaveCount(0);
 });

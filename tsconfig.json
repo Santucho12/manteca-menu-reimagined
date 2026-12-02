@@ -38,7 +38,11 @@
     ".next-e2e/types/**/*.ts",
     ".next-e2e/dev/types/**/*.ts",
     ".next-local/types/**/*.ts",
-    ".next-local/dev/types/**/*.ts"
+    ".next-local/dev/types/**/*.ts",
+    ".next-verificar/types/**/*.ts",
+    ".next-verificar/dev/types/**/*.ts",
+    ".next-diagnostico/types/**/*.ts",
+    ".next-diagnostico/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"
