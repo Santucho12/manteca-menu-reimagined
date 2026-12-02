@@ -6,7 +6,7 @@ import {
   sembrarCategoria,
   sembrarProducto,
 } from '../tests/menu-de-prueba';
-import { SESIONES, aviso, esperarNoEncontrado, esperarHidratacion } from './ayudas';
+import { SESIONES, aviso, elegirOpcion, esperarNoEncontrado, esperarHidratacion } from './ayudas';
 
 test.use({ storageState: SESIONES.admin });
 
@@ -22,7 +22,7 @@ async function completarCategoria(page: Page, nombre: string) {
   await page.goto('/admin/menu/categorias/nueva');
   await page.getByLabel('Nombre', { exact: true }).fill(nombre);
   await page.getByLabel('Subtítulo').fill('Hecho hoy');
-  await page.getByRole('radio', { name: '☕' }).check();
+  await elegirOpcion(page, '☕');
   // Exacto: "Subir la forma de venta 1" y los otros botones de la fila tambien lo contienen.
   await page.getByLabel('Forma de venta 1', { exact: true }).fill('Mediano');
   await page.getByRole('button', { name: 'Agregar otra forma de venta' }).click();

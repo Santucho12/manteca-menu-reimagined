@@ -114,3 +114,33 @@ export async function elegirEnLaLista(campo: Locator, opcion: string): Promise<v
   await campo.click();
   await campo.page().getByRole('option', { name: opcion, exact: true }).click();
 }
+
+/**
+ * Las opciones en pastilla esconden su radio (sr-only, recortado a cero): Playwright no lo puede
+ * tocar. Se toca la pastilla que lo contiene, como una persona, y se comprueba que quedó elegida.
+ */
+export async function elegirOpcion(page: Page, nombre: string): Promise<void> {
+  const opcion = page.getByRole('radio', { name: nombre });
+  await page.locator('label').filter({ has: opcion }).click();
+  await expect(opcion).toBeChecked();
+}
+
+/**
+ * Las filas de Próximos pagos, en el botón que esté elegido: desde 1024 px son filas de una tabla
+ * y más angosto, tarjetas de una lista. La tabla muestra 8 y esconde el resto detrás de
+ * «Ver N más» (pedidos 171 y 176): se abre antes de buscar.
+ */
+export async function filasDeProximos(page: Page): Promise<Locator> {
+  const region = page.getByRole('region', { name: 'Próximos pagos' });
+  await expect(region.getByRole('heading', { name: 'Próximos pagos' })).toBeVisible();
+  const verMas = region.getByRole('button', { name: /^Ver \d+ más$/ });
+  if (await verMas.isVisible()) {
+    await esperarHidratacion(verMas);
+    await verMas.click();
+    await expect(region.getByRole('button', { name: 'Ver menos' })).toBeVisible();
+  }
+  const ancho = page.viewportSize()?.width ?? 0;
+  return ancho >= 1024
+    ? region.getByRole('table').getByRole('rowgroup').getByRole('row')
+    : region.getByRole('list').getByRole('listitem');
+}

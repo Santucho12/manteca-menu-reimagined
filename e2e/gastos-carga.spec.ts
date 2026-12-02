@@ -12,7 +12,13 @@ import {
   sembrarRecurrente,
 } from '../tests/gastos-de-prueba';
 import { borrarProveedores, sembrarProveedor } from '../tests/proveedores-de-prueba';
-import { SESIONES, esperarHidratacion, elegirEnLaLista } from './ayudas';
+import {
+  SESIONES,
+  elegirEnLaLista,
+  elegirOpcion,
+  esperarHidratacion,
+  filasDeProximos,
+} from './ayudas';
 
 test.use({ storageState: SESIONES.admin });
 
@@ -39,7 +45,7 @@ async function completar(page: Page, nombre: string) {
 }
 
 async function guardar(page: Page) {
-  await page.getByRole('button', { name: 'Guardar' }).click();
+  await page.getByRole('button', { name: 'Cargar gasto' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Gastos' })).toBeVisible();
 }
 
@@ -76,7 +82,7 @@ test('carga un gasto con Ayer', async ({ page }) => {
 test('¿Se repite? dice qué va a pasar, y ya no pide comprobante', async ({ page }) => {
   await page.goto('/admin/gastos/nuevo');
   await expect(page.getByLabel('Comprobante')).toHaveCount(0);
-  await page.getByRole('radio', { name: 'Todos los meses' }).check();
+  await elegirOpcion(page, 'Todos los meses');
   const dia = Number(HOY.slice(8));
   await expect(page.getByText(`Vence hoy y después todos los meses, el día ${dia}.`)).toBeVisible();
 });
@@ -101,7 +107,7 @@ test('sin repetición no deja elegir un día futuro; con repetición sí', async
   await abrirElMesSiguiente(page);
   await expect(page.getByRole('button', { name: fechaParaMostrar(dia) })).toBeDisabled();
   await page.keyboard.press('Escape');
-  await page.getByRole('radio', { name: 'Todos los meses' }).check();
+  await elegirOpcion(page, 'Todos los meses');
   await abrirElMesSiguiente(page);
   await page.getByRole('button', { name: fechaParaMostrar(dia) }).click();
   await expect(page.getByLabel('Fecha')).toHaveText(fechaParaMostrar(dia));
@@ -117,16 +123,13 @@ test('sin repetición no deja elegir un día futuro; con repetición sí', async
 test('un fijo de hoy se guarda y su pago queda por pagar', async ({ page }) => {
   const { id, nombre } = await categoria();
   await page.goto('/admin/gastos/nuevo');
-  await page.getByRole('radio', { name: 'Todos los meses' }).check();
+  await elegirOpcion(page, 'Todos los meses');
   await completar(page, nombre);
   await guardar(page);
   const { gastos, fijos } = await cargados(id);
   expect(fijos).toHaveLength(1);
   expect(gastos).toEqual([]);
-  const fila = page
-    .getByRole('list', { name: 'Próximos pagos' })
-    .getByRole('listitem')
-    .filter({ hasText: nombre });
+  const fila = (await filasDeProximos(page)).filter({ hasText: nombre });
   await expect(fila.filter({ hasText: 'Vence hoy' })).toHaveCount(1);
 });
 
@@ -170,7 +173,7 @@ test('avisa un gasto posiblemente repetido y deja cargarlo igual', async ({ page
   await esperarHidratacion(page.getByLabel('Categoría'));
   await completar(page, nombre);
   await page.getByLabel('Proveedor').selectOption({ label: proveedor.nombre });
-  await page.getByRole('button', { name: 'Guardar' }).click();
+  await page.getByRole('button', { name: 'Cargar gasto' }).click();
   await expect(
     page.getByText('Ya hay un gasto igual: mismo proveedor, monto y día.'),
   ).toBeVisible();

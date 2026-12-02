@@ -9,7 +9,7 @@ import {
   sembrarPorPagar,
   sembrarRecurrente,
 } from '../tests/gastos-de-prueba';
-import { SESIONES, esperarHidratacion, elegirEnLaLista } from './ayudas';
+import { SESIONES, elegirEnLaLista, elegirOpcion, esperarHidratacion } from './ayudas';
 
 test.use({ storageState: SESIONES.admin });
 
@@ -53,7 +53,7 @@ test('anotar algo por pagar: queda en Próximos pagos y no en Pagados', async ({
   const { id, nombre } = await categoria();
   const vence = sumarDias(HOY, 3);
   await page.goto('/admin/gastos/nuevo');
-  await page.getByRole('radio', { name: 'Todavía no' }).check();
+  await elegirOpcion(page, 'Todavía no');
   await elegirFecha(page, 'Fecha en que vence', vence);
   await esperarHidratacion(page.getByLabel('Categoría'));
   await page.getByLabel('Categoría').selectOption({ label: nombre });
@@ -75,7 +75,7 @@ test('si ya lo pagaste, la fecha no puede ser futura', async ({ page }) => {
   await page.goto('/admin/gastos/nuevo');
   await expect(page.getByRole('radio', { name: 'Sí' })).toBeChecked();
   await expect(page.getByLabel('Fecha')).toBeVisible();
-  await page.getByRole('radio', { name: 'Todos los meses' }).check();
+  await elegirOpcion(page, 'Todos los meses');
   await expect(page.getByRole('radio', { name: 'Todavía no' })).toHaveCount(0);
 });
 
