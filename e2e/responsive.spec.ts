@@ -8,7 +8,7 @@ import {
   sembrarRecurrente,
 } from '../tests/gastos-de-prueba';
 import { borrarVentas, sembrarVentasParaPaginar } from '../tests/ventas-de-prueba';
-import { SESIONES } from './ayudas';
+import { SESIONES, filasDeProximos } from './ayudas';
 
 test.use({ storageState: SESIONES.admin });
 test.beforeEach(({}, info) => {
@@ -87,8 +87,9 @@ test('la paginación se toca sin errarle', async ({ page }) => {
   const ventas = await sembrarVentasParaPaginar(fecha);
   try {
     await page.goto(`/admin/ventas?desde=${fecha}&hasta=${fecha}`);
-    const salto = page.getByLabel('Ir a la página');
-    expect(await salto.evaluate((n) => (n as HTMLElement).offsetHeight)).toBeGreaterThanOrEqual(40);
+    // Sin «Ir a la página» desde el rediseño: anterior y siguiente, con la página en el medio.
+    const siguiente = page.getByRole('link', { name: 'Página siguiente' });
+    expect(await altoSinEscala(siguiente)).toBeGreaterThanOrEqual(40);
   } finally {
     await borrarVentas(ventas);
   }
@@ -96,9 +97,11 @@ test('la paginación se toca sin errarle', async ({ page }) => {
 
 test.describe('con un fijo en Próximos pagos', () => {
   let categoria = '';
+  let nombreDeCategoria = '';
   test.beforeEach(async () => {
     const sembrada = await sembrarCategoriaDeGasto();
     categoria = sembrada.id;
+    nombreDeCategoria = sembrada.nombre;
     const vencimiento = sumarDias(diaEnArgentina(new Date()), 3);
     await sembrarRecurrente({ categoria: sembrada.nombre, primerVencimiento: vencimiento });
   });
@@ -118,10 +121,10 @@ test.describe('con un fijo en Próximos pagos', () => {
   test('en Próximos pagos, la etiqueta de un fijo entra en un renglón', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 800 });
     await page.goto('/admin/gastos');
-    const etiqueta = page
-      .getByText(/^Fijo · Todos/i)
-      .locator('visible=true')
-      .first();
+    // En la tarjeta del celular, cuándo vence y la frecuencia van juntos en un renglón. Si hay
+    // muchos, el fijo queda detrás de «Ver N más».
+    const fila = (await filasDeProximos(page)).filter({ hasText: nombreDeCategoria });
+    const etiqueta = fila.getByText('En 3 días · Todos los meses', { exact: true });
     await expect(etiqueta).toBeVisible();
     expect(await altoDe(etiqueta)).toBeLessThan(30);
   });
@@ -135,27 +138,18 @@ test('las flechas de las formas de venta se tocan sin errarle', async ({ page })
 
 test('en el celular todo se ve un poco más chico y con más aire', async ({ page }) => {
   await page.goto('/admin/ventas');
+  // La escena del rediseño: el aire bajo el título y entre bloques es el de su space-y-7, y
+  // las cifras de arriba van en una grilla (sin la grilla de tarjetas de antes).
   const medidas = await page.evaluate(() => {
     const principal = document.querySelector('main')!;
     const encabezado = principal.querySelector('header')!;
-    const bloques = encabezado.nextElementSibling!;
-    const tarjetas = principal.querySelector('.grid.grid-cols-2')!;
     return {
       zoom: getComputedStyle(document.documentElement).zoom,
       costado: getComputedStyle(principal).paddingLeft,
       bajoElTitulo: getComputedStyle(encabezado).marginBottom,
-      // Las tarjetas: el primer bloque, los filtros, lleva su propio margen (piezas.md).
-      entreBloques: getComputedStyle(bloques.children[1]!).marginBottom,
-      entreTarjetas: getComputedStyle(tarjetas).columnGap,
     };
   });
-  expect(medidas).toEqual({
-    zoom: '0.9',
-    costado: '20px',
-    bajoElTitulo: '36px',
-    entreBloques: '32px',
-    entreTarjetas: '16px',
-  });
+  expect(medidas).toEqual({ zoom: '0.9', costado: '20px', bajoElTitulo: '28px' });
 });
 
 test('los botones de arriba bajan de renglón en vez de cortarse', async ({ page }) => {

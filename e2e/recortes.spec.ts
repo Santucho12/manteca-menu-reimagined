@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { SESIONES } from './ayudas';
+import { SESIONES, filasDeLaTabla } from './ayudas';
 import {
   borrarNombresLargos,
   borrarReportesDeMillones,
@@ -101,7 +101,8 @@ test.describe('en un celular angosto', () => {
     const siembra = await sembrarNombresLargos();
     try {
       await page.goto(`/admin/gastos?mes=2026-02&categoria=${siembra.categoria.id}`);
-      await expect(page.getByRole('list', { name: 'Gastos' }).getByRole('listitem')).toHaveCount(1);
+      // Pagados es una tabla desde 1024 px y tarjetas más angosto (pedido 206).
+      await expect(await filasDeLaTabla(page, 'Gastos pagados')).toHaveCount(1);
       expect(await cortados(page), 'gastos').toEqual([]);
       const tarjeta = page
         .getByRole('list', { name: 'Categorías del mes' })
@@ -111,7 +112,7 @@ test.describe('en un celular angosto', () => {
       await expect(page.getByRole('dialog', { name: siembra.categoria.nombre })).toBeVisible();
       expect(await cortados(page), 'ventana de la categoría').toEqual([]);
       await page.goto(`/admin/proveedores/${siembra.proveedor.id}`);
-      await expect(page.getByRole('list', { name: 'Gastos' }).getByRole('listitem')).toHaveCount(1);
+      await expect(await filasDeLaTabla(page, 'Gastos pagados')).toHaveCount(1);
       expect(await cortados(page), 'proveedor').toEqual([]);
     } finally {
       await borrarNombresLargos(siembra);
