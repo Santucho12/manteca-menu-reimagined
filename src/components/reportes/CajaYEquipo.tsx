@@ -3,7 +3,10 @@ import { Cifra } from '@/components/bento/Cifra';
 import { Fila } from '@/components/bento/Filas';
 import { Chip } from '@/components/bento/Pildoras';
 import { Tabla, type Columna } from '@/components/bento/Tabla';
+import { colorDePersona } from '@/lib/panel/coloresDelSistema';
 import { formatearPesos } from '@/lib/plata';
+import { conDiferencia, tonoSiHay } from '@/lib/reportes/coloresDeCaja';
+import { cn } from '@/lib/utils';
 import { cifrasDeCaja, porTurno, type CierreDelReporte } from '@/lib/reportes/caja';
 import type { FilaDePersona } from '@/lib/reportes/personas';
 import { BloqueDeReporte } from './Partes';
@@ -15,6 +18,29 @@ const pesos = (c: number | null) => (
 /** Lo que faltó o sobró: en rojo si hay, en gris si no. */
 const Diferencia = ({ centavos }: { centavos: number }) =>
   centavos ? <Chip tono="mal">{formatearPesos(centavos)}</Chip> : <Chip>—</Chip>;
+
+/** La persona con su inicial en un círculo de su color, siempre el mismo para el mismo nombre. */
+export function PersonaConInicial({ nombre }: { nombre: string }) {
+  return (
+    <span className="flex w-44 max-w-full items-center justify-start gap-2 text-left">
+      <span
+        aria-hidden="true"
+        className={cn(
+          'grid size-7 shrink-0 place-items-center rounded-full border text-[11px] font-bold uppercase',
+          colorDePersona(nombre),
+        )}
+      >
+        {nombre.charAt(0)}
+      </span>
+      <span className="truncate">{nombre}</span>
+    </span>
+  );
+}
+
+/** Una cuenta que importa si no es cero: en una pastilla de su color; en cero, gris. */
+const Cuenta = ({ n, tono }: { n: number; tono: 'mal' | 'azul' | 'naranja' | 'bien' }) => (
+  <Chip tono={tonoSiHay(n, tono)}>{n}</Chip>
+);
 
 /** Las cifras de arriba: cuántos cierres no cerraron, lo que faltó y sobró, y lo que salió. */
 export function CifrasDeCaja({ cierres }: { cierres: CierreDelReporte[] }) {
@@ -54,9 +80,18 @@ export function CifrasDeCaja({ cierres }: { cierres: CierreDelReporte[] }) {
 
 type Turno = ReturnType<typeof porTurno>[number];
 const COLUMNAS_DE_TURNO: Columna<Turno>[] = [
-  { titulo: 'Turno', celda: (t) => t.nombre },
+  {
+    titulo: 'Turno',
+    celda: (t) => <span className="font-semibold text-slate-900">{t.nombre}</span>,
+  },
   { titulo: 'Cierres', celda: (t) => numero(t.cierres) },
-  { titulo: 'Con diferencia', celda: (t) => numero(t.conDiferencia) },
+  {
+    titulo: 'Con diferencia',
+    celda: (t) => {
+      const d = conDiferencia(t.cierres, t.conDiferencia);
+      return <Chip tono={d.tono}>{d.texto}</Chip>;
+    },
+  },
   { titulo: 'Faltó', celda: (t) => <Diferencia centavos={t.faltanteCentavos} /> },
   { titulo: 'Sobró', celda: (t) => <Diferencia centavos={t.sobranteCentavos} /> },
 ];
@@ -64,7 +99,12 @@ const COLUMNAS_DE_TURNO: Columna<Turno>[] = [
 /** Mediodía contra Noche: en cuál de los dos turnos no cierra. */
 export function CajaPorTurno({ cierres }: { cierres: CierreDelReporte[] }) {
   return (
-    <BloqueDeReporte titulo="Por turno" icono={SunMoon} tono="violeta">
+    <BloqueDeReporte
+      titulo="Por turno"
+      nota="Los cierres de cada turno y lo que faltó o sobró en ellos."
+      icono={SunMoon}
+      tono="naranja"
+    >
       <Tabla
         etiqueta="Por turno"
         filas={porTurno(cierres)}
@@ -88,13 +128,32 @@ export function CajaPorTurno({ cierres }: { cierres: CierreDelReporte[] }) {
 }
 
 const COLUMNAS_DE_PERSONA: Columna<FilaDePersona>[] = [
-  { titulo: 'Persona', ancho: 'minmax(0,1.4fr)', celda: (p) => p.persona },
+  {
+    titulo: 'Persona',
+    ancho: 'minmax(0,1.4fr)',
+    celda: (p) => <PersonaConInicial nombre={p.persona} />,
+  },
   { titulo: 'Ventas', celda: (p) => numero(p.ventas) },
-  { titulo: 'Cobró', celda: (p) => pesos(p.montoCentavos) },
-  { titulo: 'Ticket', celda: (p) => pesos(p.ticketCentavos) },
-  { titulo: 'Descontó', celda: (p) => pesos(p.descuentoCentavos) },
-  { titulo: 'Anuladas', celda: (p) => numero(p.anuladas) },
-  { titulo: 'Editó', celda: (p) => numero(p.editadas) },
+  {
+    titulo: 'Cobró',
+    celda: (p) => (
+      <span className="font-semibold tabular-nums text-slate-900">
+        {formatearPesos(p.montoCentavos)}
+      </span>
+    ),
+  },
+  { titulo: 'Ticket promedio', celda: (p) => pesos(p.ticketCentavos) },
+  {
+    titulo: 'Descontó',
+    celda: (p) =>
+      p.descuentoCentavos ? (
+        <Chip tono="naranja">{formatearPesos(p.descuentoCentavos)}</Chip>
+      ) : (
+        <Chip>—</Chip>
+      ),
+  },
+  { titulo: 'Anuladas', celda: (p) => <Cuenta n={p.anuladas} tono="mal" /> },
+  { titulo: 'Editó', celda: (p) => <Cuenta n={p.editadas} tono="azul" /> },
   { titulo: 'Cierres', celda: (p) => numero(p.cierres) },
   { titulo: 'Faltó', celda: (p) => <Diferencia centavos={p.faltanteCentavos} /> },
   { titulo: 'Sobró', celda: (p) => <Diferencia centavos={p.sobranteCentavos} /> },

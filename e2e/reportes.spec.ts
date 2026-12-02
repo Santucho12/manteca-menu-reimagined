@@ -108,7 +108,8 @@ test.describe('en la computadora', () => {
   test('productos: ventas y ganancia por producto, por categoría y lo que no se vendió', async ({
     page,
   }) => {
-    await abrir(page, 'productos');
+    // Productos arranca por categoría (pedido 157): la tabla por producto se pide.
+    await page.goto(`/admin/reportes/productos?${DE_ABRIL}&vista=productos`);
     // a: $3.000 del martes a las 10 y $1.500 de la noche menos su parte del descuento ($375).
     const a = fila(page, 'Por producto', nombreDe(siembra.a));
     await expect(a).toContainText('$4.125,00');
@@ -116,15 +117,18 @@ test.describe('en la computadora', () => {
     // Nada de lo sembrado tiene receta: la ganancia no dice «ventas menos costo».
     await expect(page.getByRole('main')).toContainText('Nada de lo vendido tiene costo cargado');
     // La siembra deja once sin ventas en 2018: se abre el bloque entero.
-    await page.goto(`/admin/reportes/productos?${DE_ABRIL}&abrir=sin-ventas`);
+    await page.goto(`/admin/reportes/productos?${DE_ABRIL}&vista=productos&abrir=sin-ventas`);
     await expect(page.getByRole('region', { name: 'Lo que no se vendió' })).toContainText(
       siembra.sinVender.nombre,
     );
     await expect(page.getByRole('region', { name: 'Lo que no se vendió' })).not.toContainText(
       nombreDe(siembra.a),
     );
-    await page.getByRole('link', { name: 'Por categoría' }).click();
-    await expect(page).toHaveURL(/vista=categorias/);
+    await page
+      .getByRole('navigation', { name: 'Ver por producto o por categoría' })
+      .getByRole('link', { name: 'Por categoría' })
+      .click();
+    await expect(page).not.toHaveURL(/vista=productos/);
     await expect(page.getByRole('table', { name: 'Por categoría' })).toBeVisible();
     await expect(page).toHaveURL(new RegExp(DE_ABRIL));
   });
@@ -144,7 +148,9 @@ test.describe('en la computadora', () => {
   }) => {
     const julio = await sembrarJulio();
     try {
-      await page.goto('/admin/reportes/productos?desde=2018-07-01&hasta=2018-07-31');
+      await page.goto(
+        '/admin/reportes/productos?desde=2018-07-01&hasta=2018-07-31&vista=productos',
+      );
       // $1.000 sin productos, como una venta vieja del Excel de Fudo.
       await expect(page.getByRole('main')).toContainText(
         '$1.000,00 vendidos no tienen el detalle de sus productos',
@@ -154,13 +160,16 @@ test.describe('en la computadora', () => {
       );
       // Los once de abril también están sin ventas en julio: se abre el bloque entero.
       await page.goto(
-        '/admin/reportes/productos?desde=2018-07-01&hasta=2018-07-31&abrir=sin-ventas',
+        '/admin/reportes/productos?desde=2018-07-01&hasta=2018-07-31&vista=productos&abrir=sin-ventas',
       );
       const sinVender = page.getByRole('region', { name: 'Lo que no se vendió' });
       await expect(
         sinVender.getByRole('row').filter({ hasText: julio.hermano.nombre }),
       ).toContainText('Su categoría vendió surtidas');
-      await page.getByRole('link', { name: 'Por categoría' }).click();
+      await page
+        .getByRole('navigation', { name: 'Ver por producto o por categoría' })
+        .getByRole('link', { name: 'Por categoría' })
+        .click();
       // $500 del producto y $1.000 de las surtidas, en la misma categoría.
       await expect(fila(page, 'Por categoría', julio.categoria.nombre)).toContainText('$1.500,00');
       await expect(page.getByRole('table', { name: 'Por categoría' })).not.toContainText(
@@ -171,10 +180,15 @@ test.describe('en la computadora', () => {
     }
   });
 
-  test('gastos: el total, cada día, cada categoría y cada proveedor', async ({ page }) => {
+  test('gastos: el total, cada categoría en torta y cada proveedor (pedido 158)', async ({
+    page,
+  }) => {
     await abrir(page, 'gastos');
     await expect(page.getByRole('main')).toContainText('$2.000,00');
-    await expect(fila(page, 'Por día', /04\/04\/2018/)).toContainText('$700,00');
+    // La tabla Por día se sacó: lo de cada día está en el gráfico Día a día.
+    await expect(page.getByRole('table', { name: 'Por día' })).toHaveCount(0);
+    const torta = page.getByRole('figure', { name: 'Gráfico por categoría' });
+    await expect(torta.locator('.recharts-pie-sector').first()).toBeVisible();
     await expect(fila(page, 'Por categoría', siembra.categorias[0]!.nombre)).toContainText(
       '$1.000,00',
     );
@@ -184,7 +198,9 @@ test.describe('en la computadora', () => {
     await expect(fila(page, 'Por proveedor', 'Sin proveedor')).toContainText('$1.000,00');
   });
 
-  test('caja y equipo: cada cierre, cada persona y lo que se dejó de cobrar', async ({ page }) => {
+  test('caja y equipo: cada cierre y cada persona (sin Lo que se dejó de cobrar, pedido 160)', async ({
+    page,
+  }) => {
     await abrir(page, 'caja');
     const cierre = fila(page, 'Cierres por día', /10\/04\/2018/);
     await expect(cierre).toContainText('Prueba Caja');
@@ -194,10 +210,7 @@ test.describe('en la computadora', () => {
     await expect(caja).toContainText('$3.500,00');
     await expect(caja).toContainText('$20.000,00');
     await expect(fila(page, 'Por persona', 'Prueba Admin')).toContainText('$500,00');
-    const noCobrado = page.getByRole('region', { name: 'Lo que se dejó de cobrar' });
-    await expect(noCobrado).toContainText('Descuento de $500,00: Cliente frecuente');
-    await expect(noCobrado).toContainText('Precio bajado $500,00: Promo');
-    await expect(noCobrado).toContainText('Anulada por Prueba Admin: Cargada dos veces');
+    await expect(page.getByRole('region', { name: 'Lo que se dejó de cobrar' })).toHaveCount(0);
   });
 
   test('caja: el día sin cierre, y "No abrió" en un día que el admin marcó', async ({ page }) => {
@@ -224,23 +237,15 @@ test.describe('en la computadora', () => {
     await expect(main).toContainText('$5.000,00');
     await expect(main).toContainText('$2.000,00');
     await expect(main).toContainText('$3.000,00');
-    // $300 de fijos, $1.700 de variables y $5.000 de ventas: 300 × 5.000 / 3.300.
-    await expect(page.getByRole('region', { name: 'Fijos y variables' })).toContainText('$454,55');
     await expect(page.getByText(/margen/i)).toHaveCount(0);
+    // La cuenta del dueño (pedido 163): $3.000 de $5.000 vendidos son $60 de cada $100.
+    await expect(main).toContainText('De cada $100 que vendiste, te quedaron $60,00');
+    await expect(page.getByRole('region', { name: 'Además' })).toContainText(
+      'Retiraste de la caja',
+    );
+    await expect(page.getByRole('table', { name: 'Día por día' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Mes a mes' })).toBeVisible();
   });
-});
-
-test('en el celular, lo que se dejó de cobrar se lee entero', async ({ page }, info) => {
-  test.skip(info.project.name !== 'celular', 'Es el ancho del celular');
-  await abrir(page, 'caja');
-  const bloque = page.getByRole('region', { name: 'Lo que se dejó de cobrar' });
-  await expect(bloque).toContainText('Precio bajado $500,00: Promo');
-  const cortados = await bloque.evaluate((b) =>
-    [...b.querySelectorAll<HTMLElement>('li *')]
-      .filter((e) => e.scrollWidth > e.clientWidth + 1)
-      .map((e) => e.textContent),
-  );
-  expect(cortados).toEqual([]);
 });
 
 test('balance: sin gastos cargados no lo calcula', async ({ page }) => {
@@ -257,8 +262,11 @@ test('un período sin ventas lo dice', async ({ page }) => {
 
 test('los reportes que se juntaron llevan a su apartado con el mismo período', async ({ page }) => {
   for (const [vieja, nueva] of [
-    ['ganancia', /\/admin\/reportes\/productos\?desde=2018-04-01&hasta=2018-04-30$/],
-    ['categorias', /\/admin\/reportes\/productos\?.*vista=categorias/],
+    [
+      'ganancia',
+      /\/admin\/reportes\/productos\?desde=2018-04-01&hasta=2018-04-30&vista=productos$/,
+    ],
+    ['categorias', /\/admin\/reportes\/productos\?desde=2018-04-01&hasta=2018-04-30$/],
     ['tipos', /\/admin\/reportes\/cobros\?desde=2018-04-01/],
     ['gastos-por-periodo', /\/admin\/reportes\/gastos\?desde=2018-04-01/],
   ] as const) {
@@ -267,14 +275,13 @@ test('los reportes que se juntaron llevan a su apartado con el mismo período', 
   }
 });
 
-test('el período se cambia desde la píldora, con 3 meses y año', async ({ page }) => {
+test('el período se cambia desde la píldora: Hoy, Semana o Mes (pedido 152)', async ({ page }) => {
   await page.goto('/admin/reportes/cobros');
   const grupo = page.getByRole('group', { name: 'Período' });
-  await expect(grupo.getByRole('button')).toHaveText(['Hoy', 'Semana', 'Mes', '3 meses', 'Año']);
-  const anio = grupo.getByRole('button', { name: 'Año' });
-  await anio.click();
-  await expect(page).toHaveURL(/desde=\d{4}-01-01/);
-  await expect(anio).toHaveAttribute('aria-pressed', 'true');
+  await expect(grupo.getByRole('button')).toHaveText(['Hoy', 'Semana', 'Mes']);
+  const hoy = grupo.getByRole('button', { name: 'Hoy' });
+  await hoy.click();
+  await expect(hoy).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('guarda capturas de los seis apartados', async ({ page }, info) => {
@@ -282,10 +289,10 @@ test('guarda capturas de los seis apartados', async ({ page }, info) => {
     await abrir(page, ruta);
     await page.evaluate(() => document.fonts.ready);
     // El gráfico se dibuja recién después de cargar la página: la captura espera a que esté. El
-    // Balance de un solo mes no tiene gráfico: espera a fijos y variables.
+    // Balance de un solo mes no tiene gráfico: espera a Además.
     const listo =
       ruta === 'resultado'
-        ? page.getByRole('region', { name: 'Fijos y variables' })
+        ? page.getByRole('region', { name: 'Además' })
         : page.locator('figure svg').first();
     await expect(listo).toBeVisible();
     // La entrada de la pantalla se anima: la captura espera a que termine (sin las que no terminan).

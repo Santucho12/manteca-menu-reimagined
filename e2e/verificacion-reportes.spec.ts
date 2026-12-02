@@ -23,7 +23,8 @@ const DE_ABRIL = `desde=${PERIODO_E2E.desde}&hasta=${PERIODO_E2E.hasta}`;
 const UN_ID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/;
 
 for (const [reporte, lista] of [
-  ['productos', 'Por producto'],
+  // Productos arranca por categoría (pedido 157).
+  ['productos', 'Por categoría'],
   ['cobros', 'Por tipo de venta'],
 ] as const) {
   test(`#12 · en el celular, ${reporte} muestra el nombre y no el id`, async ({

@@ -1,18 +1,24 @@
-import { BarChart3, PackageX, Table2 } from 'lucide-react';
+import { BarChart3, Croissant, LayoutGrid, PackageX, Table2 } from 'lucide-react';
 import Link from 'next/link';
 import { Fila } from '@/components/bento/Filas';
 import { Chip } from '@/components/bento/Pildoras';
 import { Tabla, type Columna } from '@/components/bento/Tabla';
+import { FLOTA } from '@/components/bento/tonos';
 import { textoDelPorcentaje } from '@/lib/costos/calculo';
 import { formatearPesos } from '@/lib/plata';
 import { filasDelBloque } from '@/lib/reportes/bloques';
-import { COLOR_DE_REPORTE } from '@/lib/reportes/coloresDeGraficos';
+import { COLOR_DE_REPORTE, COLORES_DE_LOS_DIEZ } from '@/lib/reportes/coloresDeGraficos';
 import { paginaDe } from '@/lib/reportes/paginas';
 import type { SinVentasLeido } from '@/lib/reportes/consultas';
 import { enlaceDeReporte, type PeriodosDelReporte } from '@/lib/reportes/periodos';
-import type { CategoriaConGanancia, ProductoConGanancia } from '@/lib/reportes/productos';
-import { cantidadParaMostrar } from '@/lib/ventas/renglones';
+import { extraDeLaVista, opcionesDeLaVista } from '@/lib/reportes/vista';
 import { cn } from '@/lib/utils';
+import {
+  anchoDeLoQueDeja,
+  formasDelProducto,
+  type CategoriaConGanancia,
+  type ProductoConGanancia,
+} from '@/lib/reportes/productos';
 import { GraficoDeBarras } from './Graficos';
 import { BloqueDeReporte, PaginasDeReporte, VerTodos } from './Partes';
 
@@ -20,41 +26,68 @@ type ConGanancia = Pick<
   ProductoConGanancia,
   'ventasCentavos' | 'costoCentavos' | 'gananciaCentavos' | 'porcentaje'
 >;
-const pesos = (c: number) => <span className="tabular-nums">{formatearPesos(c)}</span>;
 
-const Deja = ({ fila }: { fila: ConGanancia }) =>
-  fila.porcentaje === null ? (
-    <Chip tono="apagado">Sin costo</Chip>
-  ) : (
-    <Chip tono="bien">{textoDelPorcentaje(fila.porcentaje)}</Chip>
+/** Lo que deja: una barrita verde con su porcentaje, como Representa en Cobros; sin costo, gris. */
+function Deja({ fila }: { fila: ConGanancia }) {
+  if (fila.porcentaje === null) return <Chip tono="apagado">Sin costo</Chip>;
+  return (
+    <span className="flex w-full max-w-[150px] items-center gap-2">
+      <span className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
+        <span
+          className="block h-full rounded-full bg-emerald-500"
+          style={{ width: `${anchoDeLoQueDeja(fila.porcentaje)}%` }}
+        />
+      </span>
+      <span className="w-12 text-right text-[12px] font-bold tabular-nums text-emerald-700">
+        {textoDelPorcentaje(fila.porcentaje)}
+      </span>
+    </span>
   );
+}
 
+// Ventas en negro, el costo en gris y la ganancia en verde: se lee de un vistazo qué entra y qué queda.
 const columnasDeGanancia = <T extends ConGanancia>(): Columna<T>[] => [
-  { titulo: 'Ventas', celda: (f) => pesos(f.ventasCentavos) },
-  { titulo: 'Costo', celda: (f) => pesos(f.costoCentavos) },
+  {
+    titulo: 'Ventas',
+    celda: (f) => (
+      <span className="font-semibold tabular-nums text-slate-900">
+        {formatearPesos(f.ventasCentavos)}
+      </span>
+    ),
+  },
+  {
+    titulo: 'Costo',
+    celda: (f) => (
+      <span className="tabular-nums text-slate-400">{formatearPesos(f.costoCentavos)}</span>
+    ),
+  },
   {
     titulo: 'Ganancia',
     celda: (f) => (
-      <span className="font-semibold tabular-nums text-slate-900">
+      <span className="font-semibold tabular-nums text-emerald-700">
         {formatearPesos(f.gananciaCentavos)}
       </span>
     ),
   },
-  { titulo: 'Deja', celda: (f) => <Deja fila={f} /> },
+  { titulo: 'Deja', ancho: 'minmax(0,1.2fr)', celda: (f) => <Deja fila={f} /> },
 ];
 
-/** El producto y, debajo, cuánto se vendió de cada forma. */
+/** El producto y, debajo, una pastilla por forma vendida; el monto de cada una, al pasar el mouse. */
 function Nombre({ producto }: { producto: ProductoConGanancia }) {
-  const formas = producto.presentaciones
-    .map(
-      (p) =>
-        `${cantidadParaMostrar(p.cantidad)} × ${p.nombre || 'Sin presentación'} · ${formatearPesos(p.montoCentavos)}`,
-    )
-    .join(' · ');
   return (
-    <span className="min-w-0 leading-tight">
-      <span className="block font-semibold text-slate-900">{producto.nombre}</span>
-      <span className="block text-[11px] font-normal text-slate-400">{formas}</span>
+    <span className="flex min-w-0 flex-col items-center gap-1.5">
+      <span className="font-semibold text-slate-900">{producto.nombre}</span>
+      <span className="flex flex-wrap justify-center gap-1">
+        {formasDelProducto(producto.presentaciones).map((f) => (
+          <span
+            key={f.texto}
+            title={f.monto}
+            className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600"
+          >
+            {f.texto}
+          </span>
+        ))}
+      </span>
     </span>
   );
 }
@@ -85,7 +118,11 @@ export function TablaDeProductos({ filas }: { filas: ProductoConGanancia[] }) {
 
 export function TablaDeCategorias({ filas }: { filas: CategoriaConGanancia[] }) {
   const columnas: Columna<CategoriaConGanancia>[] = [
-    { titulo: 'Categoría', ancho: 'minmax(0,1.6fr)', celda: (c) => c.nombre },
+    {
+      titulo: 'Categoría',
+      ancho: 'minmax(0,1.6fr)',
+      celda: (c) => <span className="font-semibold text-slate-900">{c.nombre}</span>,
+    },
     {
       titulo: 'Ventas que la incluyen',
       celda: (c) => <span className="tabular-nums">{c.ventas}</span>,
@@ -103,34 +140,37 @@ export function TablaDeCategorias({ filas }: { filas: CategoriaConGanancia[] }) 
   );
 }
 
-const PILDORA = 'rounded-full px-4 py-1.5 text-[13px] font-semibold transition-colors';
+type PropsDelSelector = { ruta: string; periodos: PeriodosDelReporte; categorias: boolean };
 
-/** Por producto o por categoría: dos píldoras que cambian la tabla sin perder el período. */
-export function SelectorDeVista({
-  ruta,
-  periodos,
-  categorias,
-}: {
-  ruta: string;
-  periodos: PeriodosDelReporte;
-  categorias: boolean;
-}) {
-  const opcion = (texto: string, activa: boolean, extra?: Record<string, string>) => (
-    <Link
-      href={enlaceDeReporte(ruta, { actual: periodos.actual, extra })}
-      aria-current={activa ? 'page' : undefined}
-      className={cn(
-        PILDORA,
-        activa ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100',
-      )}
-    >
-      {texto}
-    </Link>
-  );
+/**
+ * Por producto o por categoría, entre las cifras y el gráfico: las cifras no cambian con la vista;
+ * el gráfico y la tabla de abajo, sí (Santiago, 2026-11-28, pedido 157).
+ */
+export function SelectorDeVista({ ruta, periodos, categorias }: PropsDelSelector) {
   return (
-    <nav aria-label="Ver la tabla" className="flex shrink-0 gap-1 rounded-full bg-slate-100/70 p-1">
-      {opcion('Por producto', !categorias)}
-      {opcion('Por categoría', categorias, { vista: 'categorias' })}
+    <nav
+      aria-label="Ver por producto o por categoría"
+      className={cn('grid grid-cols-2 gap-1.5 rounded-[28px] bg-white p-1.5', FLOTA)}
+    >
+      {opcionesDeLaVista(categorias).map((o, i) => {
+        const Icono = i === 0 ? LayoutGrid : Croissant;
+        return (
+          <Link
+            key={o.texto}
+            href={enlaceDeReporte(ruta, { actual: periodos.actual, extra: o.extra })}
+            aria-current={o.activa ? 'page' : undefined}
+            className={cn(
+              'flex h-11 items-center justify-center gap-2 rounded-[22px] text-sm font-semibold transition-colors',
+              o.activa
+                ? 'bg-slate-900 text-white shadow-sm'
+                : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900',
+            )}
+          >
+            <Icono size={16} aria-hidden="true" />
+            {o.texto}
+          </Link>
+        );
+      })}
     </nav>
   );
 }
@@ -143,11 +183,10 @@ type PropsDeLaVista = {
   categorias: CategoriaConGanancia[] | null;
 };
 
-/** El gráfico de los diez primeros y la tabla principal, por producto o por categoría. */
+/** El gráfico de los diez que más vendieron y la tabla principal, de mayor a menor venta. */
 export function VistaDeProductos({ ruta, periodos, productos, categorias }: PropsDeLaVista) {
   const filas = categorias ?? productos;
   const pagina = paginaDe<ConGanancia & { clave: string; nombre: string }>(filas, periodos.pagina);
-  const extra = categorias ? { vista: 'categorias' } : undefined;
   return (
     <>
       <BloqueDeReporte
@@ -158,6 +197,7 @@ export function VistaDeProductos({ ruta, periodos, productos, categorias }: Prop
         <GraficoDeBarras
           datos={filas.map((f) => ({ nombre: f.nombre, montoCentavos: f.ventasCentavos }))}
           color={COLOR_DE_REPORTE.productos}
+          colores={COLORES_DE_LOS_DIEZ}
         />
       </BloqueDeReporte>
       <BloqueDeReporte
@@ -165,9 +205,6 @@ export function VistaDeProductos({ ruta, periodos, productos, categorias }: Prop
         nota="Ventas es lo cobrado; el costo y la ganancia, de lo que tiene receta con precio."
         icono={Table2}
         tono="apagado"
-        accion={
-          <SelectorDeVista ruta={ruta} periodos={periodos} categorias={Boolean(categorias)} />
-        }
       >
         {categorias ? (
           <TablaDeCategorias filas={paginaDe(categorias, periodos.pagina).filas} />
@@ -179,7 +216,7 @@ export function VistaDeProductos({ ruta, periodos, productos, categorias }: Prop
           periodos={periodos}
           pagina={pagina.pagina}
           paginas={pagina.paginas}
-          extra={extra}
+          extra={extraDeLaVista(Boolean(categorias))}
         />
       </BloqueDeReporte>
     </>

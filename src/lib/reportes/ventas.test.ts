@@ -4,6 +4,7 @@ import {
   cuantas,
   categoriasDelReporte,
   esProducto,
+  NOTA_DE_TIPOS,
   parteDelTotal,
   productosDelReporte,
   puntosDeVentas,
@@ -132,5 +133,13 @@ describe('las ventas por tipo', () => {
     expect(parteDelTotal(900000, 1000000)).toBe(90);
     expect(parteDelTotal(1, 3)).toBe(33);
     expect(parteDelTotal(0, 0)).toBeNull();
+  });
+});
+
+describe('la nota de Por tipo de venta', () => {
+  it('dice que el tipo se elige al cobrar, sin la carga a mano que se sacó (pedido 102)', () => {
+    expect(NOTA_DE_TIPOS).toContain('al cobrar');
+    expect(NOTA_DE_TIPOS).toContain('Tipos de venta');
+    expect(NOTA_DE_TIPOS).not.toMatch(/a mano|encargos|comercios/);
   });
 });

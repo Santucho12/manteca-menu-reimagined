@@ -75,7 +75,27 @@ export function notaDeLaHora({ ventas }: { ventas: number }): string {
   return `${ventas} ventas cargadas otro día que el de su cobro no tienen hora y no están acá.`;
 }
 
-/** El Mediodía y la Noche, con su ticket y su parte del total. */
+type Hora = ReturnType<typeof porHora>[number];
+
+// Más ventas gana; con las mismas, más plata; y si empatan, queda la más temprana (vienen en orden).
+const masMovida = (a: Hora, b: Hora) =>
+  b.ventas > a.ventas || (b.ventas === a.ventas && b.montoCentavos > a.montoCentavos) ? b : a;
+
+/** La hora en que más se vende, sumando todos los días: «10 a 11 h». Sin hora, nada. */
+export function horaPico(filas: MomentoLeido[]): string | null {
+  const horas = porHora(filas);
+  if (horas.length === 0) return null;
+  const { hora } = horas.reduce(masMovida);
+  const dosCifras = (h: number) => String(h).padStart(2, '0');
+  return `${dosCifras(hora)} a ${dosCifras((hora + 1) % 24)} h`;
+}
+
+// Los colores de los turnos en todo el sistema (Santiago, 2026-11-21): el Mediodía en amarillo,
+// como el sol, y la Noche en violeta.
+export const COLOR_DEL_MEDIODIA = '#eab308';
+export const COLOR_DE_LA_NOCHE = '#8b5cf6';
+
+/** El Mediodía y la Noche, con su ticket, lo que representa, su hora pico y su color. */
 export function porTurnoDeVentas(filas: MomentoLeido[]) {
   const total = sumarDonde(filas, () => true).montoCentavos;
   return ([1, 2] as const).map((turno) => {
@@ -86,6 +106,8 @@ export function porTurnoDeVentas(filas: MomentoLeido[]) {
       ...suma,
       ticketCentavos: ticketPromedio(suma.montoCentavos, suma.ventas),
       parte: parteDelTotal(suma.montoCentavos, total),
+      horaPico: horaPico(filas.filter((f) => f.turno === turno)),
+      color: turno === 1 ? COLOR_DEL_MEDIODIA : COLOR_DE_LA_NOCHE,
     };
   });
 }

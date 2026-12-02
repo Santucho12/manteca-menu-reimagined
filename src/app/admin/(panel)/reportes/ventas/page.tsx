@@ -69,6 +69,7 @@ export default async function ReporteDeVentas({
             puntos={puntosDeVentas(dias)}
             color={COLOR_DE_REPORTE.ventas}
             tono="bien"
+            conVentas
           />
           <PorDiaDeLaSemana filas={momentos} diasConVentas={dias.map((d) => d.dia)} />
           <PorHora filas={momentos} />

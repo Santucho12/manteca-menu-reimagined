@@ -19,10 +19,10 @@ describe('rutaNueva', () => {
 
   it('cada reporte que se fue lleva a su apartado con el mismo período', () => {
     expect(rutaNueva('ganancia', fechas)).toBe(
-      '/admin/reportes/productos?desde=2026-10-01&hasta=2026-10-31',
+      '/admin/reportes/productos?desde=2026-10-01&hasta=2026-10-31&vista=productos',
     );
     expect(rutaNueva('categorias', fechas)).toBe(
-      '/admin/reportes/productos?desde=2026-10-01&hasta=2026-10-31&vista=categorias',
+      '/admin/reportes/productos?desde=2026-10-01&hasta=2026-10-31',
     );
     expect(rutaNueva('tipos', fechas)).toBe(
       '/admin/reportes/cobros?desde=2026-10-01&hasta=2026-10-31',

@@ -1,6 +1,5 @@
 import { variacion, type Variacion } from './comparacion';
 import { gastosPorCategoria, totalDeGastos, type FilaDeGasto, type GastoDelDia } from './gastos';
-import type { Periodo } from './periodos';
 import type { VentaDelDia } from './ventas';
 
 export type ResultadoDelPeriodo = {
@@ -16,10 +15,6 @@ export type ResultadoDelMes = {
   gastosCentavos: number;
   resultadoCentavos: number | null;
 };
-
-/** «Mes a mes» solo si el período toca más de un mes: con uno solo repite las tarjetas. */
-export const muestraMesAMes = (periodo: Periodo) =>
-  periodo.desde.slice(0, 7) !== periodo.hasta.slice(0, 7);
 
 const totalDeVentas = (dias: VentaDelDia[]) => dias.reduce((s, d) => s + d.monto_centavos, 0);
 

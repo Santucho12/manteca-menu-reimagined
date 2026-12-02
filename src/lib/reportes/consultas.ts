@@ -1,11 +1,9 @@
 import type { Cliente } from '../supabase/cliente';
 import { cierreDelReporte, type CierreDelReporte, type CierreLeido } from './caja';
-import type { FijosLeidos } from './fijos';
 import type { GananciaLeida } from './ganancia';
 import type { GastoDelDia } from './gastos';
 import type { MedioLeido } from './medios';
 import type { MomentoLeido } from './momentos';
-import type { NoCobradoLeido } from './noCobrado';
 import type { Periodo } from './periodos';
 import type { PersonaLeida } from './personas';
 import type { ProveedorLeido } from './proveedores';
@@ -54,9 +52,7 @@ type Reporte =
   | 'reporte_ventas_por_momento'
   | 'reporte_ventas_por_medio'
   | 'reporte_ventas_por_persona'
-  | 'reporte_lo_que_no_se_cobro'
   | 'reporte_gastos_por_proveedor'
-  | 'reporte_gastos_fijos'
   | 'reporte_productos_sin_ventas';
 
 const reporte = <T>(cliente: Cliente, funcion: Reporte, p: Periodo) =>
@@ -81,18 +77,10 @@ export const ventasPorMedio = (cliente: Cliente, p: Periodo) =>
   reporte<MedioLeido>(cliente, 'reporte_ventas_por_medio', p);
 export const ventasPorPersona = (cliente: Cliente, p: Periodo) =>
   reporte<PersonaLeida>(cliente, 'reporte_ventas_por_persona', p);
-export const loQueNoSeCobro = (cliente: Cliente, p: Periodo) =>
-  reporte<NoCobradoLeido>(cliente, 'reporte_lo_que_no_se_cobro', p);
 export const gastosPorProveedor = (cliente: Cliente, p: Periodo) =>
   reporte<ProveedorLeido>(cliente, 'reporte_gastos_por_proveedor', p);
 export const productosSinVentas = (cliente: Cliente, p: Periodo) =>
   reporte<SinVentasLeido>(cliente, 'reporte_productos_sin_ventas', p);
-
-/** Fijos y variables del período: la base devuelve siempre una sola fila. */
-export async function gastosFijos(cliente: Cliente, p: Periodo): Promise<FijosLeidos> {
-  const [fila] = await reporte<FijosLeidos>(cliente, 'reporte_gastos_fijos', p);
-  return fila ?? { fijos_centavos: 0, variables_centavos: 0 };
-}
 
 /** Los cierres sin anular del periodo, contra las ventas de cada dia. La base deja leer todos solo al admin. */
 export async function cierresDelPeriodo(cliente: Cliente, p: Periodo): Promise<CierreDelReporte[]> {

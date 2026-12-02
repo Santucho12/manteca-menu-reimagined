@@ -94,27 +94,22 @@ export function PorHora({ filas }: { filas: MomentoLeido[] }) {
   );
 }
 
-/** El Mediodía y la Noche, con su ticket y su parte del total. */
+/** El Mediodía y la Noche en su color, con su ticket, su hora pico y lo que representa. */
 export function PorTurno({ filas }: { filas: MomentoLeido[] }) {
   const turnos = porTurnoDeVentas(filas).map((t) => ({
     clave: String(t.turno),
     texto: t.nombre,
-    nombre: (
-      <span className="leading-tight">
-        <span className="block font-semibold text-slate-900">{t.nombre}</span>
-        <span className="block text-[11px] font-normal text-slate-400">
-          ticket {pesos(t.ticketCentavos)}
-        </span>
-      </span>
-    ),
     cantidad: t.ventas,
     montoCentavos: t.montoCentavos,
+    ticketCentavos: t.ticketCentavos,
+    horaPico: t.horaPico,
     parte: t.parte,
+    color: t.color,
   }));
   return (
     <BloqueDeReporte
       titulo="Por turno"
-      nota="El turno de la caja en que entró cada venta."
+      nota="El turno de la caja en que entró cada venta. La hora pico es la hora con más ventas, sumando todos los días."
       icono={SunMoon}
       tono="violeta"
     >
@@ -123,6 +118,7 @@ export function PorTurno({ filas }: { filas: MomentoLeido[] }) {
         titulo="Turno"
         tituloDeCantidad="Ventas"
         filas={turnos}
+        anchoDelNombre="minmax(0,1fr)"
       />
     </BloqueDeReporte>
   );

@@ -2,7 +2,12 @@ import { diasDe, sumarDias, type Periodo } from './periodos';
 
 export type Escala = 'dia' | 'mes';
 export type Punto = { clave: string; montoCentavos: number; cantidad: number };
-export type PuntoDeLaSerie = { etiqueta: string; montoCentavos: number | null };
+/** Un punto del gráfico; monto y cantidad son null en lo que todavía no llegó. */
+export type PuntoDeLaSerie = {
+  etiqueta: string;
+  montoCentavos: number | null;
+  cantidad: number | null;
+};
 
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 
@@ -78,9 +83,13 @@ export function serieDelPeriodo(
   escala: Escala,
   hoy?: string,
 ): PuntoDeLaSerie[] {
-  const montos = new Map(agrupar(puntos, escala).map((p) => [p.clave, p.montoCentavos]));
-  return clavesDe(periodo, escala).map((clave) => ({
-    etiqueta: etiquetaDe(clave, escala),
-    montoCentavos: yaPaso(clave, hoy) ? (montos.get(clave) ?? 0) : null,
-  }));
+  const hay = new Map(agrupar(puntos, escala).map((p) => [p.clave, p]));
+  return clavesDe(periodo, escala).map((clave) => {
+    const paso = yaPaso(clave, hoy);
+    return {
+      etiqueta: etiquetaDe(clave, escala),
+      montoCentavos: paso ? (hay.get(clave)?.montoCentavos ?? 0) : null,
+      cantidad: paso ? (hay.get(clave)?.cantidad ?? 0) : null,
+    };
+  });
 }

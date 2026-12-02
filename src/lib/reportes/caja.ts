@@ -9,6 +9,7 @@ import type { Periodo } from './periodos';
 
 /** Lo que devuelve cierres_con_resultado de cada cierre. */
 export type CierreLeido = FilaConVentas & {
+  id: string;
   fecha: string;
   turno: number;
   cargado_por: string;
@@ -17,6 +18,7 @@ export type CierreLeido = FilaConVentas & {
 };
 export type DiferenciaDelMedio = { medio: Medio; diferenciaCentavos: number; fuera: boolean };
 export type CierreDelReporte = {
+  id: string;
   fecha: string;
   turno: Turno;
   personaId: string;
@@ -61,6 +63,7 @@ const mediosConDiferencia = (c: CierreLeido) =>
 export function cierreDelReporte(c: CierreLeido): CierreDelReporte {
   const medios = mediosConDiferencia(c);
   return {
+    id: c.id,
     fecha: c.fecha,
     turno: c.turno === 1 ? 1 : 2,
     personaId: c.cargado_por,
@@ -161,6 +164,10 @@ export function filasDeCaja(
     ...diasQueNoAbrio({ conCierre, sinAbrir }).map(noAbrio),
   ].sort((a, b) => orden(b).localeCompare(orden(a)));
 }
+
+/** Un cierre abre su detalle en Caja; un turno sin cierre o un día sin abrir, nada. */
+export const enlaceDeLaFila = (fila: FilaDeCaja) =>
+  fila.cierre ? `/admin/caja/cierres/${fila.cierre.id}` : undefined;
 
 /** Cuántas barras lleva el gráfico de Caja como mucho: un mes con dos turnos por día. */
 export const MAXIMO_DE_DIFERENCIAS = 31;

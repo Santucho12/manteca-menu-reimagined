@@ -120,6 +120,10 @@ export type TipoDelReporte = CategoriaDelReporte;
 
 const SIN_TIPO = 'sin-tipo';
 
+/** La nota de Por tipo de venta, en Cobros. Desde el pedido 102 no hay carga a mano. */
+export const NOTA_DE_TIPOS =
+  'El tipo que se eligió al cobrar cada venta: Local, Pedidos Ya o los que tengas en Ventas, Tipos de venta.';
+
 export const tiposDelReporte = (filas: VentaDeTipo[]): TipoDelReporte[] =>
   filas.map((f) => ({
     clave: f.canal_id ?? SIN_TIPO,

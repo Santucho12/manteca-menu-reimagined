@@ -4,6 +4,7 @@ import {
   cierreDelReporte,
   cifrasDeCaja,
   diferenciasDelGrafico,
+  enlaceDeLaFila,
   filasDeCaja,
   MAXIMO_DE_DIFERENCIAS,
   porTurno,
@@ -13,6 +14,7 @@ import {
 
 // Un cierre leído de la base: $10.000 de fondo, todo en cero y $500 de tolerancia.
 const leido = (cambios: Partial<CierreLeido> = {}): CierreLeido => ({
+  id: 'cierre-1',
   fecha: '2026-10-02',
   turno: 2,
   cargado_por: 'id-ana',
@@ -199,5 +201,17 @@ describe('diferenciasDelGrafico', () => {
     expect(barras).toHaveLength(MAXIMO_DE_DIFERENCIAS);
     expect(barras.filter((b) => b.montoCentavos === -900000)).toHaveLength(9);
     expect(barras[0]!.nombre).toBe('01/01 Noche · Efectivo');
+  });
+});
+
+describe('enlaceDeLaFila', () => {
+  it('un cierre abre su detalle en Caja, donde se ve por qué no cerró', () => {
+    const [fila] = filasDeCaja([cierreDelReporte(compensado)], []);
+    expect(enlaceDeLaFila(fila!)).toBe('/admin/caja/cierres/cierre-1');
+  });
+
+  it('un turno sin cierre o un día que no abrió no lleva a ningún lado', () => {
+    const [fila] = filasDeCaja([], [{ fecha: '2026-10-04', turno: 1 }]);
+    expect(enlaceDeLaFila(fila!)).toBeUndefined();
   });
 });

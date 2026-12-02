@@ -11,7 +11,7 @@ import {
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Escena } from '@/components/bento/Escena';
-import { Grilla, IconoDeBloque } from '@/components/bento/Grilla';
+import { IconoDeBloque } from '@/components/bento/Grilla';
 import { FLOTA, type Tono } from '@/components/bento/tonos';
 import { exigirPagina } from '@/lib/acceso/servidor';
 import { REPORTES } from '@/lib/reportes/lista';
@@ -38,7 +38,9 @@ export default async function Reportes() {
       icono={BarChart3}
       ayuda="reportes"
     >
-      <Grilla>
+      {/* Tres filas de dos (Santiago, 2026-11-28, pedido 162), apenas más bajas que el alto de la
+          pantalla (2026-11-29). */}
+      <div className="grid gap-5 md:grid-cols-2">
         {REPORTES.map((r) => {
           const { icono, tono } = DE_CADA[r.ruta] ?? { icono: BarChart3, tono: 'apagado' as Tono };
           return (
@@ -46,28 +48,28 @@ export default async function Reportes() {
               key={r.ruta}
               href={r.ruta}
               className={cn(
-                'group flex min-w-0 flex-col gap-4 rounded-[28px] bg-white p-6 transition-all hover:-translate-y-0.5 md:col-span-3 xl:col-span-4',
+                'group flex min-h-[160px] min-w-0 flex-col justify-between gap-5 rounded-[28px] bg-white p-6 transition-all hover:-translate-y-0.5 xl:min-h-[calc((100dvh-20rem)/3)] xl:p-7',
                 FLOTA,
               )}
             >
               <div className="flex items-center justify-between">
                 <IconoDeBloque icono={icono} tono={tono} />
                 <ChevronRight
-                  size={18}
+                  size={20}
                   aria-hidden="true"
                   className="text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-slate-500"
                 />
               </div>
               <div>
-                <h2 className="font-display text-lg font-bold tracking-tight text-slate-900">
+                <h2 className="font-display text-2xl font-bold tracking-tight text-slate-900">
                   {r.titulo}
                 </h2>
-                <p className="mt-1 text-[13px] text-slate-500">{r.pregunta}</p>
+                <p className="mt-1.5 max-w-md text-[14px] text-slate-500">{r.pregunta}</p>
               </div>
             </Link>
           );
         })}
-      </Grilla>
+      </div>
     </Escena>
   );
 }

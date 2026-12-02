@@ -2,10 +2,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   cierresDelPeriodo,
   datosDelResultado,
-  gastosFijos,
   gastosPorDia,
   gastosPorProveedor,
-  loQueNoSeCobro,
   productosSinVentas,
   ventasPorCategoria,
   ventasPorDia,
@@ -101,15 +99,13 @@ describe('consultas de los reportes', () => {
     ]);
   });
 
-  it('las lecturas nuevas devuelven filas, y fijos y variables una sola', async () => {
+  it('las lecturas nuevas devuelven filas', async () => {
     const admin = await clienteComo('admin');
     const vacio = { desde: '2016-01-01', hasta: '2016-01-31' };
     expect(await ventasPorMedio(admin, vacio)).toEqual([]);
     expect(await ventasPorMomento(admin, vacio)).toEqual([]);
     expect(await ventasPorPersona(admin, vacio)).toEqual([]);
-    expect(await loQueNoSeCobro(admin, vacio)).toEqual([]);
     expect(await gastosPorProveedor(admin, vacio)).toEqual([]);
-    expect(await gastosFijos(admin, vacio)).toEqual({ fijos_centavos: 0, variables_centavos: 0 });
     expect(Array.isArray(await productosSinVentas(admin, vacio))).toBe(true);
   });
 

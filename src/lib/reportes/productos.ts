@@ -1,3 +1,4 @@
+import { cantidadParaMostrar } from '../ventas/renglones';
 import { formatearPesos } from '../plata';
 import { porcentajeDe, type GananciaLeida } from './ganancia';
 import {
@@ -71,11 +72,20 @@ export function totalesDeProductos(productos: ProductoConGanancia[]) {
  * que «ventas menos costo» solo vale si todo tiene costo.
  */
 export function notaDeLaGanancia(t: ReturnType<typeof totalesDeProductos>): string {
-  if (t.sinCosto === 0) return 'Ventas menos lo que costó hacerlas';
+  if (t.sinCosto === 0) return 'Ventas menos el costo de los productos, falta restarle los gastos';
   const conCosto = t.gananciaCentavos + t.costoCentavos;
   if (conCosto === 0) return 'Nada de lo vendido tiene costo cargado';
   return `De los ${formatearPesos(conCosto)} vendidos con costo; el resto no tiene`;
 }
+
+/**
+ * Las tarjetas de arriba de Productos: el costo es el de los productos vendidos; la nota de la
+ * ganancia dice que falta restarle los gastos, que están en Balance (Santiago, pedido 155).
+ */
+export const ETIQUETAS_DE_PRODUCTOS = {
+  costo: 'Costo de los productos',
+  ganancia: 'Ganancia',
+} as const;
 
 /** Lo vendido que no tiene el detalle de sus productos: lo que le falta a la tabla para Ventas. */
 export function ventasSinDetalle(ventasCentavos: number, deProductosCentavos: number) {
@@ -120,3 +130,15 @@ export function categoriasConGanancia(
     ...conGanancia(c.montoCentavos, costos.get(c.clave) ?? SIN_COSTO),
   }));
 }
+
+type Forma = { nombre: string; cantidad: number; montoCentavos: number };
+
+/** Cada forma vendida de un producto, para su pastilla: «62 × Docena», con el monto aparte. */
+export const formasDelProducto = (presentaciones: Forma[]) =>
+  presentaciones.map((p) => ({
+    texto: `${cantidadParaMostrar(p.cantidad)} × ${p.nombre || 'Sin presentación'}`,
+    monto: formatearPesos(p.montoCentavos),
+  }));
+
+/** El ancho de la barrita de Deja: de 0 a 100, aunque la ganancia sea negativa. */
+export const anchoDeLoQueDeja = (porcentaje: number) => Math.min(100, Math.max(0, porcentaje));

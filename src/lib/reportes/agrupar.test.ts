@@ -74,10 +74,10 @@ describe('agrupar', () => {
 
   it('arma la serie del período, con cero donde no hubo', () => {
     const periodo = { desde: '2026-10-01', hasta: '2026-10-03' };
-    expect(serieDelPeriodo(periodo, [punto('2026-10-02', 500)], 'dia')).toEqual([
-      { etiqueta: '01/10', montoCentavos: 0 },
-      { etiqueta: '02/10', montoCentavos: 500 },
-      { etiqueta: '03/10', montoCentavos: 0 },
+    expect(serieDelPeriodo(periodo, [punto('2026-10-02', 500, 3)], 'dia')).toEqual([
+      { etiqueta: '01/10', montoCentavos: 0, cantidad: 0 },
+      { etiqueta: '02/10', montoCentavos: 500, cantidad: 3 },
+      { etiqueta: '03/10', montoCentavos: 0, cantidad: 0 },
     ]);
   });
 
@@ -85,6 +85,13 @@ describe('agrupar', () => {
     const periodo = { desde: '2026-10-01', hasta: '2026-10-03' };
     const serie = serieDelPeriodo(periodo, [punto('2026-10-01', 500)], 'dia', '2026-10-02');
     expect(serie.map((p) => p.montoCentavos)).toEqual([500, 0, null]);
+    expect(serie.map((p) => p.cantidad)).toEqual([1, 0, null]);
+  });
+
+  it('por mes, la cantidad suma la de cada día del mes', () => {
+    const periodo = { desde: '2026-10-01', hasta: '2026-11-30' };
+    const puntos = [punto('2026-10-02', 500, 2), punto('2026-10-20', 700, 5)];
+    expect(serieDelPeriodo(periodo, puntos, 'mes').map((p) => p.cantidad)).toEqual([7, 0]);
   });
 
   it('por mes, el mes que todavia no empezo no tiene punto', () => {

@@ -5,6 +5,9 @@ import {
   porDiaDeLaSemana,
   porHora,
   porTurnoDeVentas,
+  COLOR_DE_LA_NOCHE,
+  COLOR_DEL_MEDIODIA,
+  horaPico,
   sinHora,
   vecesDeCadaDia,
   type MomentoLeido,
@@ -102,8 +105,49 @@ describe('porTurnoDeVentas', () => {
         montoCentavos: 100,
         ticketCentavos: 100,
         parte: 22,
+        horaPico: '09 a 10 h',
+        color: COLOR_DEL_MEDIODIA,
       },
-      { turno: 2, nombre: 'Noche', ventas: 3, montoCentavos: 351, ticketCentavos: 117, parte: 78 },
+      {
+        turno: 2,
+        nombre: 'Noche',
+        ventas: 3,
+        montoCentavos: 351,
+        ticketCentavos: 117,
+        parte: 78,
+        horaPico: '20 a 21 h',
+        color: COLOR_DE_LA_NOCHE,
+      },
     ]);
+  });
+
+  it('el Mediodía en amarillo y la Noche en violeta, como en el resto del sistema', () => {
+    expect([COLOR_DEL_MEDIODIA, COLOR_DE_LA_NOCHE]).toEqual(['#eab308', '#8b5cf6']);
+  });
+});
+
+describe('horaPico', () => {
+  const fila = (hora: number | null, ventas: number, monto: number): MomentoLeido => ({
+    dia_semana: 1,
+    hora,
+    turno: 1,
+    ventas,
+    monto_centavos: monto,
+  });
+
+  it('es la hora con más ventas, sumando todos los días de la semana', () => {
+    const filas = [fila(9, 3, 300), fila(10, 2, 900), { ...fila(10, 2, 100), dia_semana: 2 }];
+    expect(horaPico(filas)).toBe('10 a 11 h');
+  });
+
+  it('con las mismas ventas, la que más vendió en plata; y si no, la más temprana', () => {
+    expect(horaPico([fila(9, 2, 100), fila(11, 2, 500)])).toBe('11 a 12 h');
+    expect(horaPico([fila(11, 2, 100), fila(9, 2, 100)])).toBe('09 a 10 h');
+  });
+
+  it('las 23 terminan a las 00, y sin ventas con hora no hay hora pico', () => {
+    expect(horaPico([fila(23, 1, 100)])).toBe('23 a 00 h');
+    expect(horaPico([fila(null, 4, 100)])).toBeNull();
+    expect(horaPico([])).toBeNull();
   });
 });

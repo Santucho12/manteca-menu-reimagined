@@ -4,7 +4,6 @@ import { Escena } from '@/components/bento/Escena';
 import { Filtros } from '@/components/bento/Filtros';
 import { PildoraDePeriodo } from '@/components/bento/Periodo';
 import { Volver } from '@/components/bento/Pildoras';
-import { PERIODOS_DE_REPORTES } from '@/lib/panel/periodoRapido';
 import { textoDePeriodo, type PeriodosDelReporte } from '@/lib/reportes/periodos';
 
 type Props = {
@@ -13,6 +12,8 @@ type Props = {
   ruta: string;
   periodos: PeriodosDelReporte;
   hoy: string;
+  /** Lo propio del apartado que se conserva al cambiar el período, como la vista de Productos. */
+  conserva?: Record<string, string>;
   children: ReactNode;
 };
 
@@ -20,7 +21,7 @@ type Props = {
  * El encabezado de todos los reportes: título y período. Los atajos sueltos de abajo
  * (Este mes, Mes pasado, Últimos 7 días) se sacaron: repetían Hoy, Semana y Mes (pedido 122).
  */
-export function EscenaDeReporte({ titulo, icono, ruta, periodos, hoy, children }: Props) {
+export function EscenaDeReporte({ titulo, icono, ruta, periodos, hoy, conserva, children }: Props) {
   return (
     <Escena
       titulo={titulo}
@@ -30,13 +31,8 @@ export function EscenaDeReporte({ titulo, icono, ruta, periodos, hoy, children }
       ayuda="reportes"
     >
       <div className="space-y-5">
-        <Filtros accion={ruta}>
-          <PildoraDePeriodo
-            desde={periodos.actual.desde}
-            hasta={periodos.actual.hasta}
-            hoy={hoy}
-            periodos={PERIODOS_DE_REPORTES}
-          />
+        <Filtros accion={ruta} ocultos={conserva}>
+          <PildoraDePeriodo desde={periodos.actual.desde} hasta={periodos.actual.hasta} hoy={hoy} />
         </Filtros>
         {children}
       </div>

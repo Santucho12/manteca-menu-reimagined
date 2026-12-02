@@ -11,7 +11,7 @@ import { COLOR_DE_REPORTE } from '@/lib/reportes/coloresDeGraficos';
 import { ventasPorMedio, ventasPorTipo } from '@/lib/reportes/consultas';
 import { mediosDelReporte } from '@/lib/reportes/medios';
 import { periodosDelReporte, type ParametrosDeReporte } from '@/lib/reportes/periodos';
-import { parteDelTotal, tiposDelReporte } from '@/lib/reportes/ventas';
+import { NOTA_DE_TIPOS, parteDelTotal, tiposDelReporte } from '@/lib/reportes/ventas';
 
 export const metadata: Metadata = { title: 'Cobros' };
 
@@ -56,10 +56,11 @@ export default async function ReporteDeCobros({
             tituloDeCantidad="Ventas"
             filas={medios.map((m) => ({ ...m, texto: m.nombre, cantidad: m.ventas }))}
             donde={donde('medios')}
+            torta
           />
           <BloqueDeReparto
             titulo="Por tipo de venta"
-            nota="El mostrador y lo que se carga a mano: encargos, comercios y los demás."
+            nota={NOTA_DE_TIPOS}
             icono={Store}
             tono="naranja"
             color={COLOR_DE_REPORTE.tipos}
@@ -74,6 +75,7 @@ export default async function ReporteDeCobros({
               parte: parteDelTotal(t.montoCentavos, total),
             }))}
             donde={donde('tipos')}
+            torta
           />
         </Grilla>
       )}

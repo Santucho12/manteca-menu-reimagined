@@ -4,10 +4,15 @@ import { Fila } from '@/components/bento/Filas';
 import { Grilla } from '@/components/bento/Grilla';
 import { Chip } from '@/components/bento/Pildoras';
 import { Tabla, type Columna } from '@/components/bento/Tabla';
-import { CajaPorTurno, CifrasDeCaja, PorPersona } from '@/components/reportes/CajaYEquipo';
+import {
+  CajaPorTurno,
+  CifrasDeCaja,
+  PersonaConInicial,
+  PorPersona,
+} from '@/components/reportes/CajaYEquipo';
+import { colorDeLaDiferencia } from '@/lib/reportes/coloresDeCaja';
 import { EscenaDeReporte, SinDatos } from '@/components/reportes/EscenaDeReporte';
 import { GraficoDeBarras } from '@/components/reportes/Graficos';
-import { LoQueNoSeCobro } from '@/components/reportes/NoCobrado';
 import { BloqueDeReporte, PaginasDeReporte } from '@/components/reportes/Partes';
 import { exigirPaginaYLeer } from '@/lib/acceso/servidor';
 import { turnosPendientes } from '@/lib/caja/consultasDeTurnos';
@@ -19,13 +24,14 @@ import { formatearPesos } from '@/lib/plata';
 import {
   cajaPorPersona,
   diferenciasDelGrafico,
+  enlaceDeLaFila,
   filasDeCaja,
   MAXIMO_DE_DIFERENCIAS,
   textoDelCierre,
   type FilaDeCaja,
 } from '@/lib/reportes/caja';
 import { COLOR_DE_REPORTE } from '@/lib/reportes/coloresDeGraficos';
-import { cierresDelPeriodo, loQueNoSeCobro, ventasPorPersona } from '@/lib/reportes/consultas';
+import { cierresDelPeriodo, ventasPorPersona } from '@/lib/reportes/consultas';
 import { paginaDe } from '@/lib/reportes/paginas';
 import {
   periodosDelReporte,
@@ -52,12 +58,25 @@ const COLUMNAS: Columna<FilaDeCaja>[] = [
     celda: (f) => <span className="tabular-nums">{fechaParaMostrar(f.fecha)}</span>,
   },
   { titulo: 'Turno', celda: (f) => (f.turno ? nombreDelTurno(f.turno) : '—') },
-  { titulo: 'Cargó', celda: (f) => f.cierre?.persona ?? '—' },
+  {
+    titulo: 'Cargó',
+    celda: (f) => (f.cierre ? <PersonaConInicial nombre={f.cierre.persona} /> : '—'),
+  },
   {
     titulo: 'Declarado',
     celda: (f) =>
       f.cierre ? (
         <span className="tabular-nums">{formatearPesos(f.cierre.declaradoCentavos)}</span>
+      ) : (
+        '—'
+      ),
+  },
+  // Lo que se sacó de la caja en el turno: el dueño lo sigue día por día (pedido 163).
+  {
+    titulo: 'Retiros',
+    celda: (f) =>
+      f.cierre ? (
+        <span className="tabular-nums">{formatearPesos(f.cierre.retirosCentavos)}</span>
       ) : (
         '—'
       ),
@@ -69,7 +88,7 @@ function DondeNoCierra({ diferencias }: { diferencias: ReturnType<typeof diferen
   return (
     <BloqueDeReporte
       titulo="Dónde no cierra"
-      nota={`Cada medio que pasa la tolerancia en cada cierre; si son muchos, los ${MAXIMO_DE_DIFERENCIAS} más grandes. Negativo es faltante; positivo, sobrante.`}
+      nota={`Cada medio que pasa la tolerancia en cada cierre; si son muchos, los ${MAXIMO_DE_DIFERENCIAS} más grandes. En rojo lo que faltó; en naranja lo que sobró.`}
       icono={BarChart3}
       tono="mal"
     >
@@ -82,8 +101,11 @@ function DondeNoCierra({ diferencias }: { diferencias: ReturnType<typeof diferen
           datos={diferencias}
           etiqueta="Gráfico de dónde no cierra"
           color={COLOR_DE_REPORTE.caja}
+          colores={diferencias.map((d) => colorDeLaDiferencia(d.montoCentavos))}
           limite={diferencias.length}
-          altoDeBarra={24}
+          altoDeBarra={44}
+          anchoDeEtiquetas={190}
+          conCero
         />
       )}
     </BloqueDeReporte>
@@ -100,17 +122,19 @@ function CierresPorDia({
   return (
     <BloqueDeReporte
       titulo="Cierres por día"
-      nota="Del más nuevo al más viejo, con los turnos sin cierre."
+      nota="Del más nuevo al más viejo, con los turnos sin cierre. Tocá un cierre para ver su detalle."
       icono={Table2}
-      tono="apagado"
+      tono="azul"
     >
       <Tabla
         etiqueta="Cierres por día"
         filas={pagina.filas}
         clave={(f) => `${f.fecha}-${f.turno ?? 0}`}
         columnas={COLUMNAS}
+        enlace={enlaceDeLaFila}
         tarjeta={(f) => (
           <Fila
+            href={enlaceDeLaFila(f)}
             ficha={null}
             titulo={fechaParaMostrar(f.fecha)}
             detalle={[f.turno ? nombreDelTurno(f.turno) : null, f.cierre?.persona]
@@ -136,7 +160,6 @@ const leer = (c: Cliente, p: Periodo) =>
     turnosPendientes(c, p.desde, p.hasta),
     diasSinAbrir(c, p.desde, p.hasta),
     ventasPorPersona(c, p),
-    loQueNoSeCobro(c, p),
   ]);
 
 export default async function ReporteDeCajaYEquipo({
@@ -147,10 +170,10 @@ export default async function ReporteDeCajaYEquipo({
   const hoy = diaEnArgentina(new Date());
   const periodos = periodosDelReporte(await searchParams, hoy);
   const { datos } = await exigirPaginaYLeer('admin', (c) => leer(c, periodos.actual));
-  const [cierres, pendientes, sinAbrir, ventas, noCobrado] = datos;
+  const [cierres, pendientes, sinAbrir, ventas] = datos;
   const filas = filasDeCaja(cierres, pendientes, sinAbrir);
   const personas = filasPorPersona(ventas, cajaPorPersona(cierres));
-  const vacio = filas.length === 0 && personas.length === 0 && noCobrado.length === 0;
+  const vacio = filas.length === 0 && personas.length === 0;
   return (
     <EscenaDeReporte
       titulo="Caja y equipo"
@@ -165,10 +188,9 @@ export default async function ReporteDeCajaYEquipo({
         <Grilla>
           <CifrasDeCaja cierres={cierres} />
           <DondeNoCierra diferencias={diferenciasDelGrafico(cierres, periodos.actual)} />
-          <CierresPorDia pagina={paginaDe(filas, periodos.pagina)} periodos={periodos} />
           <CajaPorTurno cierres={cierres} />
           <PorPersona filas={personas} />
-          <LoQueNoSeCobro filas={noCobrado} ruta={RUTA} periodos={periodos} />
+          <CierresPorDia pagina={paginaDe(filas, periodos.pagina)} periodos={periodos} />
         </Grilla>
       )}
     </EscenaDeReporte>

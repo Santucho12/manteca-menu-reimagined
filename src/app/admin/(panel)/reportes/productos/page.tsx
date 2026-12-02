@@ -4,7 +4,7 @@ import { Cifra } from '@/components/bento/Cifra';
 import { Grilla } from '@/components/bento/Grilla';
 import { Aviso } from '@/components/bento/Pildoras';
 import { EscenaDeReporte, SinDatos } from '@/components/reportes/EscenaDeReporte';
-import { SinVentas, VistaDeProductos } from '@/components/reportes/Productos';
+import { SelectorDeVista, SinVentas, VistaDeProductos } from '@/components/reportes/Productos';
 import { exigirPaginaYLeer } from '@/lib/acceso/servidor';
 import { diaEnArgentina } from '@/lib/fechas';
 import { formatearPesos } from '@/lib/plata';
@@ -16,9 +16,11 @@ import {
   ventasPorProducto,
 } from '@/lib/reportes/consultas';
 import { periodosDelReporte, type ParametrosDeReporte } from '@/lib/reportes/periodos';
+import { enCategorias, extraDeLaVista } from '@/lib/reportes/vista';
 import {
   avisoSinDetalle,
   categoriasConGanancia,
+  ETIQUETAS_DE_PRODUCTOS,
   notaDeLaGanancia,
   productosConGanancia,
   totalesDeProductos,
@@ -77,13 +79,13 @@ function Cifras({ totales }: { totales: Totales }) {
         tono="bien"
       />
       <Cifra
-        etiqueta="Costo"
+        etiqueta={ETIQUETAS_DE_PRODUCTOS.costo}
         valor={formatearPesos(totales.costoCentavos)}
         icono={Package}
         tono="naranja"
       />
       <Cifra
-        etiqueta="Ganancia"
+        etiqueta={ETIQUETAS_DE_PRODUCTOS.ganancia}
         valor={formatearPesos(totales.gananciaCentavos)}
         nota={notaDeLaGanancia(totales)}
         icono={Coins}
@@ -101,15 +103,22 @@ export default async function ReporteDeProductos({
   const parametros = await searchParams;
   const hoy = diaEnArgentina(new Date());
   const periodos = periodosDelReporte(parametros, hoy);
-  const categorias = unValor(parametros.vista) === 'categorias';
-  const extra = categorias ? { vista: 'categorias' } : undefined;
+  const categorias = enCategorias(unValor(parametros.vista));
+  const extra = extraDeLaVista(categorias);
   const { datos } = await exigirPaginaYLeer('admin', (c) => leer(c, periodos.actual));
   const [renglones, ganancia, deCategorias, sinVentas, dias] = datos;
   const productos = productosConGanancia(renglones, ganancia);
   const totales = totalesDeProductos(productos);
   const sinDetalle = ventasSinDetalle(totalesDeVentas(dias).montoCentavos, totales.ventasCentavos);
   return (
-    <EscenaDeReporte titulo="Productos" icono={BarChart3} ruta={RUTA} periodos={periodos} hoy={hoy}>
+    <EscenaDeReporte
+      titulo="Productos"
+      icono={BarChart3}
+      ruta={RUTA}
+      periodos={periodos}
+      hoy={hoy}
+      conserva={extra}
+    >
       {productos.length === 0 ? (
         <SinDatos>
           {sinDetalle ? avisoSinDetalle(sinDetalle) : 'No hay ventas en este período.'}
@@ -119,6 +128,9 @@ export default async function ReporteDeProductos({
           <Avisos sinCosto={totales.sinCosto} sinDetalle={sinDetalle} />
           <Grilla>
             <Cifras totales={totales} />
+          </Grilla>
+          <SelectorDeVista ruta={RUTA} periodos={periodos} categorias={categorias} />
+          <Grilla>
             <VistaDeProductos
               ruta={RUTA}
               periodos={periodos}

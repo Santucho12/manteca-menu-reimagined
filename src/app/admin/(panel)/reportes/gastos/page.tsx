@@ -2,7 +2,7 @@ import { Hash, PieChart, Truck, Wallet } from 'lucide-react';
 import type { Metadata } from 'next';
 import { Cifra } from '@/components/bento/Cifra';
 import { Grilla } from '@/components/bento/Grilla';
-import { BloqueDeReparto, GraficoDelPeriodo, TablaDelPeriodo } from '@/components/reportes/Bloques';
+import { BloqueDeReparto, GraficoDelPeriodo } from '@/components/reportes/Bloques';
 import { EscenaDeReporte, SinDatos } from '@/components/reportes/EscenaDeReporte';
 import { exigirPaginaYLeer } from '@/lib/acceso/servidor';
 import { diaEnArgentina } from '@/lib/fechas';
@@ -70,6 +70,7 @@ export default async function ReporteDeGastos({
               parte: parteDelTotal(c.montoCentavos, total),
             }))}
             donde={donde('categorias')}
+            torta
           />
           <BloqueDeReparto
             titulo="Por proveedor"
@@ -82,12 +83,7 @@ export default async function ReporteDeGastos({
             tituloDeCantidad="Gastos"
             filas={proveedores.map((p) => ({ ...p, texto: p.nombre, cantidad: p.gastos }))}
             donde={donde('proveedores')}
-          />
-          <TablaDelPeriodo
-            ruta={RUTA}
-            periodos={periodos}
-            hoy={hoy}
-            puntos={puntosDeGastos(dias)}
+            colorido
           />
         </Grilla>
       )}

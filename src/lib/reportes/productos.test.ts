@@ -3,6 +3,9 @@ import type { GananciaLeida } from './ganancia';
 import {
   avisoSinDetalle,
   categoriasConGanancia,
+  anchoDeLoQueDeja,
+  ETIQUETAS_DE_PRODUCTOS,
+  formasDelProducto,
   notaDeLaGanancia,
   productosConGanancia,
   totalesDeProductos,
@@ -159,9 +162,9 @@ describe('las facturas surtidas', () => {
 describe('notaDeLaGanancia', () => {
   const totales = { ventasCentavos: 500000, costoCentavos: 100000, gananciaCentavos: 200000 };
 
-  it('sin nada sin costo, la ganancia es ventas menos costo', () => {
+  it('sin nada sin costo, dice que resta los insumos y no los gastos (pedido 155)', () => {
     expect(notaDeLaGanancia({ ...totales, sinCosto: 0 })).toBe(
-      'Ventas menos lo que costó hacerlas',
+      'Ventas menos el costo de los productos, falta restarle los gastos',
     );
   });
 
@@ -218,5 +221,33 @@ describe('categoriasConGanancia', () => {
     expect(filas[1]).toMatchObject({ clave: 'caf', sinCosto: 2, porcentaje: null });
     expect(filas[2]).toMatchObject({ clave: 'sin-vincular', sinCosto: 1 });
     expect(suma(filas)).toBe(suma(productosConGanancia(RENGLONES, GANANCIA)));
+  });
+});
+
+describe('las tarjetas de Productos (pedido 155)', () => {
+  it('dicen que el costo y la ganancia son de los insumos, para no confundirlos con Balance', () => {
+    expect(ETIQUETAS_DE_PRODUCTOS).toEqual({
+      costo: 'Costo de los productos',
+      ganancia: 'Ganancia',
+    });
+  });
+});
+
+describe('la tabla de Productos (pedido 157)', () => {
+  it('cada forma vendida en una pastilla: cuántas y de qué forma, con su monto aparte', () => {
+    const presentaciones = [
+      { nombre: 'Docena', cantidad: 62, montoCentavos: 124000000 },
+      { nombre: '', cantidad: 1.5, montoCentavos: 300 },
+    ];
+    expect(formasDelProducto(presentaciones)).toEqual([
+      { texto: '62 × Docena', monto: '$1.240.000,00' },
+      { texto: '1,5 × Sin presentación', monto: '$3,00' },
+    ]);
+  });
+
+  it('la barrita de Deja va de 0 a 100, aunque la ganancia sea negativa', () => {
+    expect(anchoDeLoQueDeja(85.6)).toBe(85.6);
+    expect(anchoDeLoQueDeja(-20)).toBe(0);
+    expect(anchoDeLoQueDeja(120)).toBe(100);
   });
 });
