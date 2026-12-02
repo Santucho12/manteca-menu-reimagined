@@ -1,9 +1,9 @@
-import { Package } from 'lucide-react';
+import { Cookie } from 'lucide-react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { CargadoPor } from '@/components/panel/CargadoPor';
-import { Pantalla } from '@/components/panel/Pantalla';
-import { Seccion } from '@/components/panel/Seccion';
+import { Escena } from '@/components/bento/Escena';
+import { Volver } from '@/components/bento/Pildoras';
+import { altaDe } from '@/lib/auditoria/consultas';
 import { exigirPaginaYLeer } from '@/lib/acceso/servidor';
 import { leerPanel } from '@/lib/menu/consultas';
 import { productoParaEditar } from '@/lib/menu/panel';
@@ -11,31 +11,34 @@ import { FormularioDeProducto } from '../FormularioDeProducto';
 
 export const metadata: Metadata = { title: 'Editar producto' };
 
-export default async function PaginaEditarProducto({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+export default async function EditarProducto({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { cliente, datos: panel } = await exigirPaginaYLeer('admin', leerPanel);
-  const inicial = productoParaEditar(panel, id);
+  const { datos } = await exigirPaginaYLeer('admin', (cliente) =>
+    Promise.all([leerPanel(cliente), altaDe(cliente, 'productos', id)]),
+  );
+  const [menu, alta] = datos;
+  const inicial = productoParaEditar(menu, id);
   if (!inicial) notFound();
-  const opciones = panel.map(({ id, nombre, presentaciones, compartidos }) => ({
+  const opciones = menu.map(({ id, nombre, presentaciones, compartidos }) => ({
     id,
     nombre,
     presentaciones,
     compartidos,
   }));
+  const pie = alta ? (
+    <p className="mt-4 text-center text-xs text-slate-400">
+      Cargado por {alta.persona} el {alta.fecha}
+    </p>
+  ) : null;
   return (
-    <Pantalla
-      titulo={`Editar ${inicial.nombre}`}
+    <Escena
+      titulo={inicial.nombre}
       subtitulo="Cambiá sus datos y sus precios."
+      icono={Cookie}
+      arriba={<Volver href="/admin/menu">Menú</Volver>}
       ayuda="menu"
     >
-      <CargadoPor cliente={cliente} tabla="productos" id={id} />
-      <Seccion icono={<Package className="text-primary" size={24} />}>
-        <FormularioDeProducto inicial={inicial} opciones={opciones} />
-      </Seccion>
-    </Pantalla>
+      <FormularioDeProducto inicial={inicial} opciones={opciones} pie={pie} />
+    </Escena>
   );
 }

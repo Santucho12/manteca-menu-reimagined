@@ -10,6 +10,12 @@ export const MODULOS = {
     tablas: ['categorias', 'presentaciones', 'productos', 'precios', 'aumentos'],
   },
   proveedores: { nombre: 'Proveedores', tablas: ['proveedores'] },
+  materia_prima: { nombre: 'Materia prima', tablas: ['insumos', 'formas_de_compra'] },
+  compras: { nombre: 'Compras', tablas: ['compras', 'renglones_de_compra'] },
+  costos: {
+    nombre: 'Costos',
+    tablas: ['recetas', 'renglones_de_receta', 'costos_de_presentacion', 'configuracion_de_costos'],
+  },
   gastos: {
     nombre: 'Gastos',
     tablas: ['gastos', 'gastos_recurrentes', 'gastos_por_pagar', 'categorias_de_gasto'],
@@ -20,11 +26,21 @@ export const MODULOS = {
   },
   caja: {
     nombre: 'Caja',
-    tablas: ['cierres_de_caja', 'retiros_de_caja', 'configuracion_de_caja', 'dias_sin_abrir'],
+    tablas: [
+      'cierres_de_caja',
+      'retiros_de_caja',
+      'ingresos_de_caja',
+      'movimientos_de_caja',
+      'configuracion_de_caja',
+      'controles_de_cierre',
+      'dias_sin_abrir',
+      'postergaciones_de_cierre',
+    ],
   },
 } as const;
 
 export type Modulo = keyof typeof MODULOS;
+
 export type FiltrosDeAuditoria = {
   desde: string;
   hasta: string;

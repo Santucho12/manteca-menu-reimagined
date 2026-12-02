@@ -29,9 +29,9 @@ De cada registro se guarda:
 | Antes y después | En un cambio, el valor anterior y el nuevo de lo que cambió |
 | Motivo | En una anulación |
 
-La subida del Excel de Fudo es la excepción a "cada alta": deja un solo registro con el
-resumen, no uno por cada venta y cada pago (pedido 84). Se lee "Ventas · Ventas de Fudo" con
-el período, la acción "Subida del Excel", y lleva a Ventas filtrada por ese período.
+Mientras existió, la subida del Excel de Fudo fue la excepción a "cada alta": dejaba un solo
+registro con el resumen (pedido 84). Se sacó en el pedido 89; los registros de subidas que haya
+siguen leyéndose como "Ventas · Ventas de Fudo", con el período y la acción "Subida del Excel".
 
 El detalle de qué registra cada módulo está en su propio archivo de `docs/modulos/`.
 
@@ -42,8 +42,15 @@ No se registran los ingresos al sistema ni las consultas. Nunca se guarda una co
 ### Auditoría (`/admin/auditoria`)
 
 - Lista de lo que pasó, de lo más nuevo a lo más viejo.
-- Filtros por persona, fechas, módulo y tipo de acción. La lista está paginada.
-- Al abrir un registro se ve el valor anterior y el nuevo.
+- Lo que se carga junto es una sola tarjeta: una venta con lo que llevó y cómo se pagó, un cierre
+  con sus retiros, ingresos, gastos y tipos de venta. El alta de esas partes no se lista aparte (se
+  siguen guardando); sus cambios y anulaciones sí se ven. Los cambios de un mismo movimiento se
+  cuentan en una sola frase.
+- Filtros por persona, fechas y módulo (el de tipo de acción se sacó, 2026-11-22). La lista está paginada.
+- Al abrir un registro se ve una frase que dice qué pasó («Ana anuló: Venta. Motivo: error de carga»), el
+  valor anterior y el nuevo de cada campo, y el motivo si lo hay (2026-11-22, pedido 107).
+- Cada movimiento de la lista lleva debajo sus datos: lo cargado o de qué a qué cambió. El detalle
+  tiene un bloque «Qué hizo» que lo cuenta en frases con los datos (pedido 107).
 - Desde un registro se puede ir al dato afectado.
 
 ### En cada ficha del sistema
@@ -64,13 +71,12 @@ entrar a Auditoría. La historia completa de ese dato se ve en Auditoría, filtr
 
 - Un aumento masivo de precios genera un registro por cada precio cambiado, además del
   registro del aumento.
-- Una sincronización con Fudo genera un solo registro con el resumen, no uno por venta.
 - Un cambio que no modifica ningún valor no genera registro.
 
 ## Fuera de alcance
 
 - Registrar ingresos, salidas y consultas.
-- Historial propio dentro de cada ficha.
+- Historial propio dentro de cada ficha (salvo el de ediciones de una venta).
 - Exportar la auditoría.
 - Deshacer un cambio desde la auditoría.
 
@@ -80,6 +86,11 @@ entrar a Auditoría. La historia completa de ese dato se ve en Auditoría, filtr
 |---|---|
 | Cómo se consulta | Una pantalla con todo, filtrable |
 | Ingresos al sistema | No se registran |
+
+## Diccionario (pedido 107)
+
+El diccionario cubre todas las tablas que audita un trigger, con su módulo en el filtro, y todas
+sus columnas con nombre en español; hay un test que lo comprueba.
 
 ## Parte técnica
 
@@ -107,3 +118,12 @@ se construyó el 2026-10-09 (pedido 29); el detalle está en
   `datoDelRegistro`, `nombreDelDato` y `enlaceDe` (`src/lib/auditoria/textos.ts`) la tratan
   aparte. Pruebas: `tests/servicios/excel-en-el-sistema.base.test.ts`, los puros de
   `src/lib/auditoria` y `e2e/auditoria.spec.ts`.
+
+## Ideas de avisos (pedido 126)
+
+Ofrecidas el 2026-11-26 en la revisión del módulo, sin elegir todavía:
+
+1. Un cierre editado por el admin después de cargado (últimos 7 días).
+2. Un cambio de rol, una desactivación o un reseteo de contraseña hoy.
+3. Un cambio de la tolerancia o de las horas de cierre de caja.
+4. Un cambio de precio del menú de 30 % o más.

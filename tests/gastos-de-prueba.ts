@@ -45,17 +45,29 @@ export async function idDeCategoria(nombre: string, otroLocal = false): Promise<
   return data!.id;
 }
 
+type SemillaDeCategoria = {
+  otroLocal?: boolean;
+  activo?: boolean;
+  pideProveedor?: boolean;
+  nombre?: string;
+  /** Todo lo de la categoría cuenta como gasto fijo en el Balance. */
+  fija?: boolean;
+};
+
+const filaDeCategoria = async (secreto: Cliente, semilla: SemillaDeCategoria) => ({
+  local_id: await localDe(secreto, semilla.otroLocal),
+  nombre: semilla.nombre ?? `Categoria ${randomUUID().slice(0, 8)}`,
+  pide_proveedor: semilla.pideProveedor ?? false,
+  activo: semilla.activo ?? true,
+  es_fija: semilla.fija ?? false,
+});
+
 /** Una categoria de prueba con nombre unico. */
 export async function sembrarCategoriaDeGasto(
-  semilla: { otroLocal?: boolean; activo?: boolean; pideProveedor?: boolean; nombre?: string } = {},
+  semilla: SemillaDeCategoria = {},
 ): Promise<{ id: string; nombre: string }> {
   const secreto = clienteSecretoDePruebas();
-  const fila = {
-    local_id: await localDe(secreto, semilla.otroLocal),
-    nombre: semilla.nombre ?? `Categoria ${randomUUID().slice(0, 8)}`,
-    pide_proveedor: semilla.pideProveedor ?? false,
-    activo: semilla.activo ?? true,
-  };
+  const fila = await filaDeCategoria(secreto, semilla);
   const { data, error } = await secreto
     .from('categorias_de_gasto')
     .insert(fila)

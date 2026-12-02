@@ -1,0 +1,13 @@
+/* El ingreso, el registro y el cambio de contraseña llevan el dorado del logo de Manteca, con la
+   letra oscura (el blanco sobre el dorado no se lee). El resto del panel no usa dorado
+   (Santiago, 2026-11-20). */
+.ingreso-dorado {
+  --color-primary: #bfa042;
+  --color-primary-foreground: #1a1a1a;
+  --color-ring: #bfa042;
+}
+
+/* El celular pinta de celeste lo que autocompleta: acá el campo queda blanco. */
+.ingreso-dorado input:autofill {
+  box-shadow: inset 0 0 0 100px #ffffff;
+}

@@ -1,7 +1,7 @@
 'use client';
 
-import { AvisoDeError } from '@/components/formularios/AvisoDeError';
-import { Interruptor } from '@/components/panel/Interruptor';
+import { ErrorDeEnvio } from '@/components/bento/Campos';
+import { Interruptor } from '@/components/bento/Interruptor';
 import type { Rol } from '@/lib/acceso/estados';
 import type { CuentaDeLaLista } from '@/lib/usuarios/pantalla';
 import { repartirAcciones, type AccionDeUsuario } from '@/lib/usuarios/presentacion';
@@ -36,28 +36,25 @@ export function AccionesDeUsuario({ cuenta, rol, acciones }: Props) {
     );
   }
   return (
-    <div className="space-y-4">
-      {mensaje ? <AvisoDeError mensaje={mensaje} /> : null}
+    <div className="space-y-3">
+      <ErrorDeEnvio mensaje={mensaje} />
       {panel.tipo === 'temporal' ? (
         <ContrasenaTemporal nombre={cuenta.nombre} contrasena={panel.contrasena} />
       ) : null}
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         {roles.length > 0 ? (
           <SelectorDeRol rol={rol} deshabilitado={enviando} alElegir={elegir} />
         ) : (
           <span />
         )}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2">
           {interruptor ? (
-            <label className="flex items-center gap-2.5 text-xs font-bold text-foreground">
-              Cuenta activa
-              <Interruptor
-                activo={interruptor === 'desactivar'}
-                etiqueta="Cuenta activa"
-                deshabilitado={enviando}
-                alCambiar={() => elegir(interruptor)}
-              />
-            </label>
+            <Interruptor
+              prendido={interruptor === 'desactivar'}
+              texto="Cuenta activa"
+              deshabilitado={enviando}
+              cambiar={() => elegir(interruptor)}
+            />
           ) : null}
           {enMenu.length > 0 ? (
             <MenuDeAcciones acciones={enMenu} deshabilitado={enviando} alElegir={elegir} />

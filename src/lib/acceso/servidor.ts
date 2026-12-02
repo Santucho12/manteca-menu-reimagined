@@ -15,7 +15,22 @@ import {
   type PerfilDeAcceso,
 } from './estados';
 import { diaEnArgentina } from '../fechas';
-import { cierresConDiferencia, gastosSinClasificar } from '../inicio/consultas';
+import { numerosDeMateriaPrima } from '../inicio/avisosDeMateriaPrima';
+import { numerosDeMenu } from '../inicio/avisosDeMenu';
+import { numeroDeRecetas } from '../inicio/avisosDeRecetas';
+import { numeroDeProveedores } from '../inicio/avisosDeProveedores';
+import { avisosDeCaja } from '../inicio/avisosDeCaja';
+import { numeroDeCaja } from '../inicio/cierresParaAvisar';
+import {
+  ayerSinCierre,
+  cierresConDiferencia,
+  gastosSinClasificar,
+  casosDelCatalogo,
+  pagosDelInicio,
+} from '../inicio/consultas';
+import { numeroDeGastos } from '../inicio/pagos';
+import { avisosNuevosDeVentas } from '../inicio/lecturasDeVentas';
+import { ventasParaAvisar } from '../inicio/ventasParaAvisar';
 import { enlacesDelMarco, type EnlaceDelMarco, type PendientesDelMarco } from './marco';
 import { accesoYDatos, accesoYLectura } from './enParalelo';
 
@@ -101,15 +116,70 @@ export async function datosDelMarco({ cliente, perfil, estado }: Acceso): Promis
   return { nombre: perfil.nombre, enlaces: enlacesDelMarco(estado, pendientes) };
 }
 
-const SIN_PENDIENTES: PendientesDelMarco = { usuarios: 0, caja: 0, gastos: 0 };
+const SIN_PENDIENTES: PendientesDelMarco = {
+  usuarios: 0,
+  caja: 0,
+  gastos: 0,
+  ventas: 0,
+  costos: 0,
+  menu: 0,
+  'materia-prima': 0,
+  proveedores: 0,
+};
+
+// Lo mismo que suman los avisos de Ventas de hoy (pedido 104).
+async function ventasPendientes(cliente: Cliente, hoy: string): Promise<number> {
+  const [ventas, nuevos] = await Promise.all([
+    ventasParaAvisar(cliente, hoy),
+    avisosNuevosDeVentas(cliente, hoy),
+  ]);
+  const { preciosBajados, fueraDeLoNormal } = nuevos;
+  const deHoy = ventas.descuentosGrandes + ventas.editadasHoy;
+  return deHoy + preciosBajados.length + fueraDeLoNormal.ventas.length;
+}
+
+// Lo de Costos, Materia prima, Proveedores y Menu (pedidos 120, 121 y 125).
+async function pendientesDelCatalogo(cliente: Cliente, hoy: string) {
+  const casos = await casosDelCatalogo(cliente, hoy);
+  const delMenu = numerosDeMenu(casos.menu);
+  const deMateria = numerosDeMateriaPrima(casos.materiaPrima);
+  return {
+    costos: casos.debajoDelMinimo + delMenu.costos + numeroDeRecetas(casos.recetas),
+    menu: delMenu.menu,
+    'materia-prima': deMateria['materia-prima'],
+    // Los pedidos atrasados vienen con Materia prima; lo demas es de Proveedores.
+    proveedores: deMateria.proveedores + numeroDeProveedores(casos.proveedores),
+  };
+}
+
+// Lo sin clasificar y los pagos vencidos o de la semana: lo que «Para atender» cuenta en Gastos.
+async function pendientesDeGastos(cliente: Cliente, hoy: string): Promise<number> {
+  const [sinClasificar, pagos] = await Promise.all([
+    gastosSinClasificar(cliente),
+    pagosDelInicio(cliente, hoy),
+  ]);
+  return numeroDeGastos(sinClasificar.cantidad, pagos);
+}
+
+// Las tres cosas que Inicio avisa de la caja y suman en su numero.
+async function pendientesDeCaja(cliente: Cliente, hoy: string): Promise<number> {
+  const [diferencias, deCaja, ayer] = await Promise.all([
+    cierresConDiferencia(cliente, hoy),
+    avisosDeCaja(cliente, hoy),
+    ayerSinCierre(cliente, hoy),
+  ]);
+  return numeroDeCaja(diferencias, deCaja.datos.fondoDistinto, ayer);
+}
 
 // Los mismos casos que los avisos de Inicio, para que la sidebar y el Inicio digan lo mismo.
 async function pendientesDelAdmin(cliente: Cliente): Promise<PendientesDelMarco> {
   const hoy = diaEnArgentina(new Date());
-  const [usuarios, caja, gastos] = await Promise.all([
+  const [usuarios, caja, gastos, ventas, catalogo] = await Promise.all([
     pendientesActuales(cliente),
-    cierresConDiferencia(cliente, hoy),
-    gastosSinClasificar(cliente),
+    pendientesDeCaja(cliente, hoy),
+    pendientesDeGastos(cliente, hoy),
+    ventasPendientes(cliente, hoy),
+    pendientesDelCatalogo(cliente, hoy),
   ]);
-  return { usuarios, caja: caja.cantidad, gastos: gastos.cantidad };
+  return { usuarios, caja, gastos, ventas, ...catalogo };
 }

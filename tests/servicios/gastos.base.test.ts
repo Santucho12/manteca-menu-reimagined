@@ -218,7 +218,10 @@ describe('categorias', () => {
     });
     const sinClasificar = await idDeCategoria('Sin clasificar');
     expect(
-      await editarCategoria(cliente, sinClasificar, { nombre: 'Otra', pideProveedor: false }),
+      await editarCategoria(cliente, sinClasificar, {
+        nombre: 'Otra',
+        pideProveedor: false,
+      }),
     ).toEqual({
       ok: false,
       mensaje: MENSAJES_DE_GASTOS.deSistema,

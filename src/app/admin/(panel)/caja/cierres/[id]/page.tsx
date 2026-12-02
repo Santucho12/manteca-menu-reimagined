@@ -1,76 +1,126 @@
 import type { Metadata } from 'next';
-import { Pencil } from 'lucide-react';
-import Link from 'next/link';
+import { Calculator, MessageCircleWarning, Pencil, Scale, Wallet } from 'lucide-react';
 import { notFound } from 'next/navigation';
-import { FranjaDeAviso } from '@/components/panel/Avisos';
-import { ACCESO_SECUNDARIO, ICONO_DE_ACCESO_SUAVE } from '@/components/panel/estilos';
-import { EnlaceDeVolver } from '@/components/panel/EnlaceDeVolver';
-import { BotonDeAnular } from '@/components/panel/BotonDeAnular';
-import { Pantalla } from '@/components/panel/Pantalla';
+import { Anular } from '@/components/bento/Anular';
+import { BotonEnlace } from '@/components/bento/Botones';
+import { Cifra } from '@/components/bento/Cifra';
+import { Escena } from '@/components/bento/Escena';
+import { Grilla } from '@/components/bento/Grilla';
+import { Aviso, Volver } from '@/components/bento/Pildoras';
 import { exigirPaginaYLeer } from '@/lib/acceso/servidor';
 import { cierreConFondoAnterior, type Cierre } from '@/lib/caja/consultas';
-import { fechaParaMostrar } from '@/lib/gastos/pantalla';
+import { anotadoYSacadoDelTurno, postergacionesDelCierre } from '@/lib/caja/consultasDeTurnos';
+import { textoDePostergaciones } from '@/lib/caja/turnos';
+import { totalesDelCierre } from '@/lib/caja/vistaDelCierre';
+import { formatearPesos } from '@/lib/plata';
+import type { Cliente } from '@/lib/supabase/cliente';
 import { anularCierreDesdeElPanel } from '../../acciones';
-import { DetalleDelCierre } from './DetalleDelCierre';
-import { ResumenDelCierre } from './ResumenDelCierre';
+import { canalesDeVenta, ventasDelTurno } from '@/lib/ventas/consultas';
+import { DatosDelCierre, MedioPorMedio, Resultado, TiposDelCierre } from './FichaDelCierre';
+import { SacadoDelCierre } from './SacadoDelCierre';
+import { VentasDelTurno } from './VentasDelTurno';
 
 export const metadata: Metadata = { title: 'Cierre de caja' };
 
-function Marcas({ cierre }: { cierre: Cierre }) {
-  if (!cierre.anulado) return null;
+// El cierre y, con su fecha y su turno, cuántas veces se postergó.
+async function leerElCierre(cliente: Cliente, id: string) {
+  const datos = await cierreConFondoAnterior(cliente, id);
+  if (!datos) return null;
+  const postergaciones = await postergacionesDelCierre(
+    cliente,
+    datos.cierre.fecha,
+    datos.cierre.turno,
+  );
+  return { ...datos, postergaciones: textoDePostergaciones(postergaciones) };
+}
+
+// Las ventas del turno del cierre y los tipos de venta prendidos, para pintar cada tipo.
+async function ventasConSusTipos(cliente: Cliente, cierre: Cierre) {
+  const [filas, tipos] = await Promise.all([
+    ventasDelTurno(cliente, cierre.fecha, cierre.turno),
+    canalesDeVenta(cliente),
+  ]);
+  return { filas, tipos: tipos.filter((t) => t.activo).map((t) => t.nombre) };
+}
+
+// Lo que solo ve el admin: las ventas del turno (Caja cuenta a ciegas) y lo que se anotó y se sacó.
+async function paraElAdmin(cliente: Cliente, cierre: Cierre) {
+  const [ventas, sacado] = await Promise.all([
+    ventasConSusTipos(cliente, cierre),
+    anotadoYSacadoDelTurno(cliente, cierre.fecha, cierre.turno),
+  ]);
+  return { ventas, sacado };
+}
+
+// Solo el admin corrige o anula un cierre guardado.
+function Acciones({ cierre, admin }: { cierre: Cierre; admin: boolean }) {
+  if (!admin || cierre.anulado) return null;
   return (
-    <FranjaDeAviso>
-      <p>Anulado: {cierre.motivoDeAnulacion}</p>
-    </FranjaDeAviso>
+    <>
+      <BotonEnlace href={`/admin/caja/cierres/${cierre.id}/editar`} icono={Pencil}>
+        Editar
+      </BotonEnlace>
+      <Anular id={cierre.id} anular={anularCierreDesdeElPanel} titulo="Anular el cierre" />
+    </>
   );
 }
 
-// Solo el admin corrige o anula un cierre guardado: a Caja se le dice a quien avisarle.
-function AccionesDelCierre({ cierre, esAdmin }: { cierre: Cierre; esAdmin: boolean }) {
-  if (!esAdmin) {
-    return (
-      <p className="text-sm text-muted-foreground">
-        ¿Algo está mal? Avisale a un administrador: lo corrige desde el control de cierres.
-      </p>
-    );
-  }
-  return (
-    <div className="flex flex-wrap items-start gap-3">
-      <Link href={`/admin/caja/cierres/${cierre.id}/editar`} className={ACCESO_SECUNDARIO}>
-        <span className={ICONO_DE_ACCESO_SUAVE}>
-          <Pencil size={15} aria-hidden="true" />
-        </span>
-        Editar cierre
-      </Link>
-      <BotonDeAnular id={cierre.id} anular={anularCierreDesdeElPanel} titulo="Anular el cierre" />
-    </div>
-  );
-}
-
-export default async function FichaDeCierre({ params }: { params: Promise<{ id: string }> }) {
+export default async function DetalleDelCierre({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   // RLS decide: Caja lee solo los suyos; uno ajeno no existe para ella.
-  const { estado, datos } = await exigirPaginaYLeer('caja', (cliente) =>
-    cierreConFondoAnterior(cliente, id),
-  );
+  const { cliente, estado, datos } = await exigirPaginaYLeer('caja', (c) => leerElCierre(c, id));
   if (!datos) notFound();
+  const admin = estado === 'admin';
   const { cierre } = datos;
-  const esAdmin = estado === 'admin';
-  // Solo el admin ve con que se compara el fondo: Caja no lee los cierres de los demas.
-  const anterior = esAdmin ? datos.fondoAnteriorCentavos : null;
+  const totales = totalesDelCierre(cierre.medios);
+  const delAdmin = admin ? await paraElAdmin(cliente, cierre) : null;
   return (
-    <Pantalla
-      titulo={`Cierre del ${fechaParaMostrar(cierre.fecha)}`}
-      subtitulo={`Cargado por ${cierre.persona}`}
-      ayuda={esAdmin ? 'control' : 'caja'}
+    <Escena
+      titulo="Cierre de caja"
+      subtitulo="El resultado del turno, medio por medio."
+      icono={Calculator}
+      arriba={
+        <Volver href={admin ? '/admin/caja/control' : '/admin/caja/mis-cierres'}>
+          {admin ? 'Control de cierres' : 'Mis cierres'}
+        </Volver>
+      }
+      acciones={<Acciones cierre={cierre} admin={admin} />}
+      ayuda={admin ? 'control' : 'caja'}
     >
-      <ResumenDelCierre cierre={cierre} />
-      <Marcas cierre={cierre} />
-      <DetalleDelCierre cierre={cierre} fondoAnterior={anterior} />
-      {cierre.anulado ? null : <AccionesDelCierre cierre={cierre} esAdmin={esAdmin} />}
-      <EnlaceDeVolver href={esAdmin ? '/admin/caja/control' : '/admin/caja/mis-cierres'}>
-        {esAdmin ? 'Volver al control' : 'Volver a mis cierres'}
-      </EnlaceDeVolver>
-    </Pantalla>
+      {admin ? null : (
+        <Aviso icono={MessageCircleWarning}>
+          ¿Algo está mal? Avisale a un administrador: lo corrige desde el control de cierres.
+        </Aviso>
+      )}
+      <Grilla>
+        <Resultado cierre={cierre} />
+        <Cifra
+          ancho="cuarto"
+          etiqueta="Contado"
+          valor={formatearPesos(totales.contadoCentavos)}
+          nota="Lo que se contó"
+          icono={Wallet}
+          tono="violeta"
+        />
+        <Cifra
+          ancho="cuarto"
+          etiqueta="Esperado"
+          valor={formatearPesos(totales.esperadoCentavos)}
+          nota="Según las ventas"
+          icono={Scale}
+        />
+        <MedioPorMedio cierre={cierre} />
+        <DatosDelCierre
+          cierre={cierre}
+          fondoAnteriorCentavos={datos.fondoAnteriorCentavos}
+          postergaciones={datos.postergaciones}
+        />
+        <TiposDelCierre cierre={cierre} />
+        {delAdmin ? <SacadoDelCierre filas={delAdmin.sacado} /> : null}
+        {delAdmin ? (
+          <VentasDelTurno filas={delAdmin.ventas.filas} tipos={delAdmin.ventas.tipos} />
+        ) : null}
+      </Grilla>
+    </Escena>
   );
 }

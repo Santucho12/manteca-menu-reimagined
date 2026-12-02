@@ -1,8 +1,8 @@
 import {
-  BarChart3,
   Banknote,
-  CalendarDays,
-  Layers,
+  BarChart3,
+  ChevronRight,
+  CreditCard,
   PieChart,
   Receipt,
   TrendingUp,
@@ -10,53 +10,66 @@ import {
 } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ICONO_DE_TARJETA, TARJETA_DE_SECCION } from '@/components/panel/estilos';
-import { Pantalla } from '@/components/panel/Pantalla';
+import { Escena } from '@/components/bento/Escena';
+import { IconoDeBloque } from '@/components/bento/Grilla';
+import { FLOTA, type Tono } from '@/components/bento/tonos';
 import { exigirPagina } from '@/lib/acceso/servidor';
 import { REPORTES } from '@/lib/reportes/lista';
+import { cn } from '@/lib/utils';
 
 export const metadata: Metadata = { title: 'Reportes' };
 
-const ICONOS: Record<string, LucideIcon> = {
-  '/admin/reportes/ventas': TrendingUp,
-  '/admin/reportes/productos': BarChart3,
-  '/admin/reportes/categorias': Layers,
-  '/admin/reportes/gastos': PieChart,
-  '/admin/reportes/gastos-por-periodo': CalendarDays,
-  '/admin/reportes/caja': Banknote,
-  '/admin/reportes/resultado': Receipt,
+// Cada reporte con su ícono y el color de lo que muestra: ventas en verde, gastos en rojo.
+const DE_CADA: Record<string, { icono: LucideIcon; tono: Tono }> = {
+  '/admin/reportes/ventas': { icono: TrendingUp, tono: 'bien' },
+  '/admin/reportes/cobros': { icono: CreditCard, tono: 'violeta' },
+  '/admin/reportes/productos': { icono: BarChart3, tono: 'bien' },
+  '/admin/reportes/gastos': { icono: PieChart, tono: 'mal' },
+  '/admin/reportes/caja': { icono: Banknote, tono: 'naranja' },
+  '/admin/reportes/resultado': { icono: Receipt, tono: 'azul' },
 };
 
-export default async function PaginaDeReportes() {
+export default async function Reportes() {
   await exigirPagina('admin');
   return (
-    <Pantalla
+    <Escena
       titulo="Reportes"
-      subtitulo="Para entender por qué un mes fue mejor o peor."
+      subtitulo="Para entender cómo se vende, en qué se fue la plata, dónde no cierra la caja y cómo terminó el período."
+      icono={BarChart3}
       ayuda="reportes"
     >
-      <ul className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      {/* Tres filas de dos (Santiago, 2026-11-28, pedido 162), apenas más bajas que el alto de la
+          pantalla (2026-11-29). */}
+      <div className="grid gap-5 md:grid-cols-2">
         {REPORTES.map((r) => {
-          const Icono = ICONOS[r.ruta] ?? BarChart3;
+          const { icono, tono } = DE_CADA[r.ruta] ?? { icono: BarChart3, tono: 'apagado' as Tono };
           return (
-            <li
+            <Link
               key={r.ruta}
-              className={`${TARJETA_DE_SECCION} relative space-y-3 hover:shadow-xl transition-all`}
+              href={r.ruta}
+              className={cn(
+                'group flex min-h-[160px] min-w-0 flex-col justify-between gap-5 rounded-[28px] bg-white p-6 transition-all hover:-translate-y-0.5 xl:min-h-[calc((100dvh-20rem)/3)] xl:p-7',
+                FLOTA,
+              )}
             >
-              <div className={ICONO_DE_TARJETA}>
-                <Icono className="text-primary" size={24} aria-hidden="true" />
+              <div className="flex items-center justify-between">
+                <IconoDeBloque icono={icono} tono={tono} />
+                <ChevronRight
+                  size={20}
+                  aria-hidden="true"
+                  className="text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-slate-500"
+                />
               </div>
-              <Link
-                href={r.ruta}
-                className="block text-lg font-bold tracking-tight text-slate-800 after:absolute after:inset-0"
-              >
-                {r.titulo}
-              </Link>
-              <p className="text-sm text-muted-foreground">{r.pregunta}</p>
-            </li>
+              <div>
+                <h2 className="font-display text-2xl font-bold tracking-tight text-slate-900">
+                  {r.titulo}
+                </h2>
+                <p className="mt-1.5 max-w-md text-[14px] text-slate-500">{r.pregunta}</p>
+              </div>
+            </Link>
           );
         })}
-      </ul>
-    </Pantalla>
+      </div>
+    </Escena>
   );
 }

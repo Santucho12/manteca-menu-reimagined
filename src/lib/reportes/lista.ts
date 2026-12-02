@@ -1,38 +1,40 @@
-/** Los reportes, en el orden en que se muestran, con la pregunta que responde cada uno. */
+/**
+ * Los seis apartados de Reportes, en el orden en que se muestran, con lo que responde cada uno.
+ * De lo general a lo particular, en tres filas de dos (Santiago, 2026-11-28, pedido 162): cómo
+ * terminó (Balance y Ventas), cómo se vende (Cobros y Productos) y la plata que sale con el
+ * control de la caja (Gastos y Caja y equipo).
+ */
 export const REPORTES = [
-  {
-    ruta: '/admin/reportes/ventas',
-    titulo: 'Ventas por período',
-    pregunta: 'Cuánto se vendió cada día, cuántas ventas y el ticket promedio.',
-  },
-  {
-    ruta: '/admin/reportes/productos',
-    titulo: 'Ventas por producto',
-    pregunta: 'Qué productos dejaron más plata y cuántos se vendieron.',
-  },
-  {
-    ruta: '/admin/reportes/categorias',
-    titulo: 'Ventas por categoría',
-    pregunta: 'Cuánto dejó cada categoría del menú.',
-  },
-  {
-    ruta: '/admin/reportes/gastos',
-    titulo: 'Gastos por categoría',
-    pregunta: 'En qué se fue la plata.',
-  },
-  {
-    ruta: '/admin/reportes/gastos-por-periodo',
-    titulo: 'Gastos por período',
-    pregunta: 'Cuánto se gastó cada día o cada mes.',
-  },
-  {
-    ruta: '/admin/reportes/caja',
-    titulo: 'Caja',
-    pregunta: 'Los cierres de cada día, quién los cargó y dónde no cierra.',
-  },
   {
     ruta: '/admin/reportes/resultado',
     titulo: 'Balance',
-    pregunta: 'Ventas menos gastos, con los gastos abiertos por categoría.',
+    pregunta:
+      'Lo que vendiste, lo que gastaste y lo que te quedó; lo que retiraste, lo que debés y cada día.',
+  },
+  {
+    ruta: '/admin/reportes/ventas',
+    titulo: 'Ventas',
+    pregunta:
+      'Cuánto se vendió, cada día o cada mes, qué día de la semana, a qué hora y en qué turno.',
+  },
+  {
+    ruta: '/admin/reportes/cobros',
+    titulo: 'Cobros',
+    pregunta: 'Cuánto entró por cada medio de pago y por cada tipo de venta.',
+  },
+  {
+    ruta: '/admin/reportes/productos',
+    titulo: 'Productos',
+    pregunta: 'Qué categorías y productos se vendieron, cuánto dejaron y cuáles no se vendieron.',
+  },
+  {
+    ruta: '/admin/reportes/gastos',
+    titulo: 'Gastos',
+    pregunta: 'En qué se fue la plata: cada día o cada mes, por categoría y por proveedor.',
+  },
+  {
+    ruta: '/admin/reportes/caja',
+    titulo: 'Caja y equipo',
+    pregunta: 'Dónde no cierra la caja, lo de cada turno y de cada persona, y cada cierre.',
   },
 ] as const;

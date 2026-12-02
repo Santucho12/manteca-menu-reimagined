@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { centavosDeMonto, montoParaEditar } from './plata';
+import { centavosDeMonto, conPuntosDeMiles, montoParaEditar } from './plata';
 
 describe('centavosDeMonto', () => {
   it.each([
@@ -37,5 +37,17 @@ describe('montoParaEditar', () => {
     expect(montoParaEditar(1234550)).toBe('12.345,50');
     expect(montoParaEditar(8000)).toBe('80');
     expect(centavosDeMonto(montoParaEditar(123456789))).toBe(123456789);
+  });
+});
+
+describe('conPuntosDeMiles', () => {
+  it('pone los puntos de miles mientras se escribe', () => {
+    expect(conPuntosDeMiles('2500000')).toBe('2.500.000');
+    expect(conPuntosDeMiles('1.0000')).toBe('10.000');
+    expect(conPuntosDeMiles('1234,567')).toBe('1.234,56');
+    expect(conPuntosDeMiles('12a')).toBe('12');
+    expect(conPuntosDeMiles('')).toBe('');
+    expect(conPuntosDeMiles('0,5')).toBe('0,5');
+    expect(conPuntosDeMiles('5,')).toBe('5,');
   });
 });

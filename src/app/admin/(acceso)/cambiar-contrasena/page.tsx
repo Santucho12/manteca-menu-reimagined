@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { TituloDeAcceso } from '@/components/formularios/Acceso';
+import { PILDORA_SECUNDARIA, TituloDeAcceso } from '@/components/formularios/Acceso';
 import { exigirPagina } from '@/lib/acceso/servidor';
 import { FormularioCambioObligado } from './FormularioCambioObligado';
 
@@ -16,11 +16,8 @@ export default async function PaginaCambioObligado() {
         subtitulo={`${perfil.nombre}, entraste con una contraseña temporal. Elegí una nueva para seguir.`}
       />
       <FormularioCambioObligado />
-      <form action="/admin/salir" method="post" className="mt-3">
-        <button
-          type="submit"
-          className="w-full h-12 px-4 rounded-xl text-muted-foreground font-bold text-[10px] uppercase tracking-widest hover:bg-secondary"
-        >
+      <form action="/admin/salir" method="post" className="mt-[22px]">
+        <button type="submit" className={PILDORA_SECUNDARIA}>
           Salir
         </button>
       </form>

@@ -3,11 +3,17 @@ import {
   cierresDelPeriodo,
   datosDelResultado,
   gastosPorDia,
+  gastosPorProveedor,
+  productosSinVentas,
   ventasPorCategoria,
   ventasPorDia,
+  ventasPorMedio,
+  ventasPorMomento,
+  ventasPorPersona,
   ventasPorProducto,
 } from '../../src/lib/reportes/consultas';
 import { borrarCierres, sembrarCierre } from '../cierres-de-prueba';
+import { idDeCuentaDePrueba } from '../consultas-de-prueba';
 import {
   borrarCategoriasConSusGastos,
   sembrarCategoriaDeGasto,
@@ -73,15 +79,34 @@ describe('consultas de los reportes', () => {
     ]);
   });
 
-  it('lee los cierres con quien los cargo, lo declarado y su diferencia con las ventas del dia', async () => {
+  it('lee los cierres con quien los cargo, lo declarado y la diferencia de cada medio', async () => {
+    // $10.000 de fondo, sin ventas y $20.000 contados: sobran $10.000 de efectivo.
     expect(await cierresDelPeriodo(await clienteComo('admin'), PERIODO)).toEqual([
       {
         fecha: '2018-05-12',
+        turno: 2,
+        personaId: await idDeCuentaDePrueba('caja'),
         persona: 'Prueba Caja',
         declaradoCentavos: 2000000,
-        diferenciaCentavos: 1000000,
+        estado: 'con_diferencia',
+        faltanteCentavos: 0,
+        sobranteCentavos: 1000000,
+        medios: [{ medio: 'efectivo', diferenciaCentavos: 1000000, fuera: true }],
+        retirosCentavos: 0,
+        ingresosCentavos: 0,
+        gastosCentavos: 0,
       },
     ]);
+  });
+
+  it('las lecturas nuevas devuelven filas', async () => {
+    const admin = await clienteComo('admin');
+    const vacio = { desde: '2016-01-01', hasta: '2016-01-31' };
+    expect(await ventasPorMedio(admin, vacio)).toEqual([]);
+    expect(await ventasPorMomento(admin, vacio)).toEqual([]);
+    expect(await ventasPorPersona(admin, vacio)).toEqual([]);
+    expect(await gastosPorProveedor(admin, vacio)).toEqual([]);
+    expect(Array.isArray(await productosSinVentas(admin, vacio))).toBe(true);
   });
 
   it('junta ventas y gastos y calcula el resultado', async () => {

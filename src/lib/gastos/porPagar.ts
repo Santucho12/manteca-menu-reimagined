@@ -17,6 +17,10 @@ export type Pendiente = {
   categoria: string;
   proveedor: string | null;
   frecuencia: Frecuencia | null;
+  /** La compra que lo dejó por pagar, si vino de una compra con lo que vino. */
+  compra_id?: string | null;
+  /** De una compra: la factura y algunos artículos (pedido 205). */
+  productos?: string | null;
 };
 
 /** Una fila de Próximos pagos: lo ya cargado por pagar, o el próximo pago de un fijo. */
@@ -34,6 +38,14 @@ export type ItemPorPagar = {
   fecha: string;
   montoCentavos: number;
   medio: MedioDePago | null;
+  /** De una compra: se paga por lo que vino y «No se paga» la anula entera. */
+  compraId: string | null;
+  /** Un fijo pausado: va al final de Gastos fijos, sin fecha ni pago (pedido 171). */
+  pausado?: boolean;
+  /** Quitado con «No se paga» en los últimos 30 días: se ofrece Volver a por pagar (pedido 172). */
+  quitado?: boolean;
+  /** De una compra: la factura y algunos artículos, debajo del nombre (pedido 205). */
+  productos?: string | null;
 };
 
 const detalleDe = (pendiente: Pendiente) =>
@@ -48,11 +60,13 @@ function deLoCargado(pendiente: Pendiente): ItemPorPagar {
     fijoId: pendiente.recurrente_id,
     vencimiento: pendiente.vencimiento,
     nombre: nombreDelGasto(pendiente),
-    detalle: detalleDe(pendiente),
+    detalle: pendiente.productos || detalleDe(pendiente),
+    productos: pendiente.productos ?? null,
     frecuencia: pendiente.frecuencia,
     fecha: pendiente.vencimiento,
     montoCentavos: pendiente.monto_centavos,
     medio: pendiente.medio_de_pago,
+    compraId: pendiente.compra_id ?? null,
   };
 }
 
@@ -68,8 +82,13 @@ function deUnFijo(proximo: ProximoPago): ItemPorPagar {
     fecha: proximo.fecha,
     montoCentavos: proximo.montoCentavos,
     medio: proximo.medio,
+    compraId: null,
   };
 }
+
+/** Lo quitado con «No se paga»: va al final de su vista, con Volver a por pagar (pedido 172). */
+export const itemsQuitados = (quitados: Pendiente[]): ItemPorPagar[] =>
+  quitados.map((pendiente) => ({ ...deLoCargado(pendiente), quitado: true }));
 
 /** Lo por pagar y los próximos pagos de los fijos, juntos: lo vencido primero. */
 export function itemsPorPagar(pendientes: Pendiente[], proximos: ProximoPago[]): ItemPorPagar[] {

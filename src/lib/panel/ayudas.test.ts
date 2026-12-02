@@ -23,8 +23,7 @@ describe('ayudas', () => {
       'pagos vencidos',
       'No abrió',
       'en pesos',
-      'Excel de Fudo',
-      'barra de avance',
+      'La barra dice',
       'Ventas:',
       'Gastos:',
       'Balance:',
@@ -42,19 +41,6 @@ describe('ayudas', () => {
   });
 
   it.each([
-    [
-      'proveedores',
-      [
-        'Buscar por nombre',
-        'Pagado este mes',
-        'WhatsApp',
-        '549',
-        'mes y del año',
-        'mismo nombre',
-        'gastos fijos',
-        'Observaciones',
-      ],
-    ],
     [
       'gastos',
       [
@@ -81,6 +67,11 @@ describe('ayudas', () => {
         'Efectivo de la caja',
         'monto, la fecha ni el medio',
         '12.345,50',
+        'Cargar igual',
+        'no sale de la caja',
+        'Filtrá por categoría',
+        'se cargan en Compras',
+        'Ver la compra',
       ],
     ],
     [
@@ -99,17 +90,10 @@ describe('ayudas', () => {
     ],
     [
       'ventas',
-      [
-        'todavía no está conectado',
-        'cancelado',
-        'Tipos de venta',
-        'precio del menú',
-        'efectivo',
-        'motivo',
-        'futuro',
-      ],
+      // Sin carga a mano desde el pedido 102: se vende solo en Vender.
+      ['mostrador', 'Vender', 'tipo de venta', 'motivo', 'quién la cobró'],
     ],
-    ['canales', ['Cheaf', 'Encargo', 'Venta a comercios', 'desactivado']],
+    ['canales', ['Vender', 'PedidosYa', 'desactivado']],
     [
       'caja',
       [
@@ -117,8 +101,9 @@ describe('ayudas', () => {
         'Efectivo contado',
         'a ciegas',
         'Retiros',
-        'Sin clasificar',
-        'un cierre por día',
+        // El gasto de la caja lleva su categoría desde el pedido 105.
+        'su categoría',
+        'un cierre por turno',
         'día anterior',
         'Avisale a un administrador',
         'Mis cierres',
@@ -153,7 +138,6 @@ describe('ayudas', () => {
         'foto',
         'Ocultar',
         'Desactivar',
-        'Fudo',
         'al guardar',
       ],
     ],
@@ -172,13 +156,22 @@ describe('ayudas', () => {
     [
       'reportes',
       [
-        'Este mes',
-        'Mes pasado',
-        'Últimos 7 días',
-        'mismos días del mes anterior',
-        'mismo largo',
-        'Comparar',
-        'Sin vincular',
+        'Hoy, Semana o Mes',
+        'Personalizado',
+        'seis apartados',
+        'Cobros',
+        'medio de pago',
+        'día de la semana',
+        'Por categoría',
+        'Lo que no se vendió',
+        'proveedor',
+        'Caja y equipo',
+        'no compensa',
+        'tolerancia',
+        'surtidas suman a su categoría',
+        'creó después del período',
+        'sin el detalle de sus productos',
+        'Ver todos',
         'Balance',
         'por mes',
         'Inicio',
@@ -219,6 +212,12 @@ describe('ayudas', () => {
     for (const parte of partes) expect(texto).toContain(parte);
   });
 
+  it('Reportes no compara contra otro período (pedido 127)', () => {
+    const { temas } = AYUDAS.reportes;
+    const texto = temas.flatMap((t) => [t.titulo, ...t.puntos]).join(' ');
+    expect(texto).not.toMatch(/compar/i);
+  });
+
   it('Inicio ya no ata el aviso de ayer a las ventas, y Caja no edita', () => {
     const inicio = AYUDAS.inicio.temas.flatMap((t) => t.puntos).join(' ');
     expect(inicio).not.toContain('no hubo ventas');
@@ -226,9 +225,35 @@ describe('ayudas', () => {
     expect(caja).not.toContain('tocá Editar');
   });
 
+  it('la ayuda de Vender cuenta cómo se arma el ticket y cómo se cobra', () => {
+    const ayuda = AYUDAS.vender;
+    const texto = [ayuda.introduccion, ...ayuda.temas.flatMap((t) => t.puntos)].join(' ');
+    for (const parte of ['Tocá', 'dos medios', 'precio del menú', 'a ciegas', 'admin']) {
+      expect(texto).toContain(parte);
+    }
+  });
+
+  it('Vender, Caja y el control cuentan los turnos y la traba del cierre (pedido 98)', () => {
+    const texto = (clave: 'vender' | 'caja' | 'control') =>
+      AYUDAS[clave].temas.flatMap((t) => t.puntos).join(' ');
+    expect(texto('vender')).toContain('Postergar 10 min');
+    expect(texto('caja')).toContain('un cierre por turno');
+    expect(texto('caja')).not.toContain('un cierre por día');
+    expect(texto('control')).toContain('Horas de cierre');
+  });
+
+  it('ninguna ayuda habla de Fudo: Manteca lo dejó (pedido 89)', () => {
+    for (const ayuda of Object.values(AYUDAS)) {
+      const texto = [ayuda.introduccion, ...ayuda.temas.flatMap((t) => [t.titulo, ...t.puntos])];
+      expect(texto.join(' ')).not.toContain('Fudo');
+    }
+  });
+
   it('Reportes no ofrece atajos que la pantalla no tiene', () => {
     const texto = AYUDAS.reportes.temas.flatMap((t) => t.puntos).join(' ');
     expect(texto).not.toContain('esta semana');
+    expect(texto).not.toContain('Mes pasado');
+    expect(texto).not.toContain('Últimos 7 días');
   });
 
   it('cada pantalla del panel tiene su ayuda', () => {
@@ -236,8 +261,12 @@ describe('ayudas', () => {
       'inicio',
       'cuenta',
       'proveedores',
+      'compras',
+      'materia-prima',
+      'costos',
       'gastos',
       'fijos',
+      'vender',
       'ventas',
       'canales',
       'caja',

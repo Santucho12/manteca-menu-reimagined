@@ -1,108 +1,84 @@
-import { EnlaceDeVolver } from '@/components/panel/EnlaceDeVolver';
 import type { Metadata } from 'next';
+import { Ban, Pencil, Receipt } from 'lucide-react';
 import { notFound } from 'next/navigation';
-import { FranjaDeAviso } from '@/components/panel/Avisos';
-import { BotonDeAnular } from '@/components/panel/BotonDeAnular';
+import { Anular } from '@/components/bento/Anular';
+import { BotonEnlace } from '@/components/bento/Botones';
+import { Escena } from '@/components/bento/Escena';
+import { Grilla } from '@/components/bento/Grilla';
+import { Aviso, Volver } from '@/components/bento/Pildoras';
 import { CargadoPor } from '@/components/panel/CargadoPor';
-import { InsigniaDeEstado } from '@/components/panel/Insignias';
-import { Pantalla } from '@/components/panel/Pantalla';
-import { Dato, Datos, Seccion } from '@/components/panel/Seccion';
 import { exigirPaginaYLeer } from '@/lib/acceso/servidor';
 import { fechaParaMostrar } from '@/lib/gastos/pantalla';
-import { formatearPesos } from '@/lib/plata';
-import { ventaPorId, type Venta } from '@/lib/ventas/consultas';
-import { estadoDeVenta, horaDeVenta, tonoDeEstado } from '@/lib/ventas/pantalla';
-import { cantidadParaMostrar } from '@/lib/ventas/renglones';
+import { ediciones, ventaPorId, type Venta } from '@/lib/ventas/consultas';
+import { puedeEditar } from '@/lib/ventas/edicion';
+import { horaDeVenta, subtituloDeVenta } from '@/lib/ventas/pantalla';
 import { anularVentaDesdeElPanel } from '../acciones';
-import { MediosDePago, OrigenDeVenta } from '../OrigenYMedio';
+import { DatosDeLaVenta, LoQueLlevo, TotalDeLaVenta } from './PartesDeLaVenta';
 
 export const metadata: Metadata = { title: 'Venta' };
 
-function Renglones({ venta }: { venta: Venta }) {
-  if (venta.renglones.length === 0) {
-    return (
-      <p className="text-sm text-muted-foreground">
-        Esta venta no tiene detalle de productos: Fudo trae solo el total.
-      </p>
-    );
-  }
+// Editarla (admin siempre, Caja en sus 30 minutos) y, el admin, anularla. Las de Fudo no se tocan.
+function Acciones({ venta, estado }: { venta: Venta; estado: string }) {
+  if (venta.anulado) return null;
+  const editar = puedeEditar(venta, estado, new Date());
+  const anular = estado === 'admin' && venta.origen !== 'fudo';
   return (
-    <ul aria-label="Productos" className="divide-y divide-border">
-      {venta.renglones.map((renglon) => (
-        <li key={renglon.id} className="flex items-start justify-between gap-3 py-3">
-          <div className="min-w-0 space-y-1">
-            <p className="text-sm font-bold break-words">{renglon.descripcion}</p>
-            <p className="text-xs text-muted-foreground">
-              {cantidadParaMostrar(renglon.cantidad)} ×{' '}
-              {formatearPesos(renglon.precio_unitario_centavos)}
-            </p>
-          </div>
-          <span className="text-sm font-bold whitespace-nowrap">
-            {formatearPesos(renglon.subtotal_centavos)}
-          </span>
-        </li>
-      ))}
-    </ul>
+    <>
+      {editar ? (
+        <BotonEnlace href={`/admin/ventas/${venta.id}/editar`} icono={Pencil}>
+          Editar
+        </BotonEnlace>
+      ) : null}
+      {anular ? (
+        <Anular id={venta.id} anular={anularVentaDesdeElPanel} titulo="Anular la venta" />
+      ) : null}
+    </>
   );
-}
-
-function Resumen({ venta }: { venta: Venta }) {
-  const hora = horaDeVenta(venta.fecha, venta.cerrada_en);
-  return (
-    <Seccion titulo="Lo vendido" forma="lista">
-      <Renglones venta={venta} />
-      <p className="text-lg font-bold">Total: {formatearPesos(venta.total_centavos)}</p>
-      <Datos>
-        <Dato titulo="Origen" valor={<OrigenDeVenta origen={venta.origen} />} />
-        <Dato titulo="Tipo de venta" valor={venta.canal} />
-        <Dato titulo="Hora" valor={hora} />
-        <Dato
-          titulo="Cobrado con"
-          valor={<MediosDePago medios={venta.pagos.map((p) => p.medio)} />}
-        />
-      </Datos>
-      {venta.comentario ? <p className="text-sm whitespace-pre-line">{venta.comentario}</p> : null}
-    </Seccion>
-  );
-}
-
-// Lo que se puede hacer con la venta: anular la de a mano; la de Fudo se corrige alla.
-function Acciones({ venta }: { venta: Venta }) {
-  if (venta.anulado)
-    return (
-      <FranjaDeAviso>
-        <p>Anulada: {venta.motivo_anulacion}</p>
-      </FranjaDeAviso>
-    );
-  if (venta.origen === 'fudo') {
-    return (
-      <FranjaDeAviso>
-        <p>Las ventas de Fudo se corrigen en Fudo.</p>
-      </FranjaDeAviso>
-    );
-  }
-  return <BotonDeAnular id={venta.id} anular={anularVentaDesdeElPanel} titulo="Anular la venta" />;
 }
 
 export default async function FichaDeVenta({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { cliente, datos: venta } = await exigirPaginaYLeer('admin', (cliente) =>
-    ventaPorId(cliente, id),
-  );
+  // A Caja la base le muestra solo las de los últimos 30 minutos (pedido 102).
+  const {
+    cliente,
+    estado,
+    datos: [venta, historial],
+  } = await exigirPaginaYLeer('caja', (c) => Promise.all([ventaPorId(c, id), ediciones(c, id)]));
   if (!venta) notFound();
+  const hora = horaDeVenta(venta.fecha, venta.cerrada_en);
   return (
-    <Pantalla
+    <Escena
       titulo={`Venta del ${fechaParaMostrar(venta.fecha)}`}
-      subtitulo="El detalle de lo que se vendió."
+      subtitulo={subtituloDeVenta({ hora, canal: venta.canal })}
+      icono={Receipt}
+      arriba={<Volver href="/admin/ventas">Ventas</Volver>}
+      acciones={<Acciones venta={venta} estado={estado} />}
       ayuda="ventas"
     >
-      <div>
-        <InsigniaDeEstado tono={tonoDeEstado(venta)}>{estadoDeVenta(venta)}</InsigniaDeEstado>
-      </div>
-      <CargadoPor cliente={cliente} tabla="ventas" id={venta.id} />
-      <Resumen venta={venta} />
-      <Acciones venta={venta} />
-      <EnlaceDeVolver href="/admin/ventas">Volver a ventas</EnlaceDeVolver>
-    </Pantalla>
+      {venta.anulado ? (
+        <Aviso tono="mal" icono={Ban}>
+          <strong>Anulada:</strong> {venta.motivo_anulacion}. No cuenta en los totales ni en la
+          caja.
+        </Aviso>
+      ) : null}
+      {venta.origen === 'fudo' && estado === 'admin' ? (
+        <Aviso>Vino de Fudo, antes de dejarlo: no se anula.</Aviso>
+      ) : null}
+      <Grilla>
+        <LoQueLlevo venta={venta} />
+        <div className="space-y-5 md:col-span-6 xl:col-span-4">
+          <TotalDeLaVenta venta={venta} />
+          <DatosDeLaVenta
+            venta={venta}
+            ediciones={historial}
+            pie={
+              <div className="mt-4 border-t border-slate-100 pt-4 text-[13px]">
+                <CargadoPor cliente={cliente} tabla="ventas" id={venta.id} />
+              </div>
+            }
+          />
+        </div>
+      </Grilla>
+    </Escena>
   );
 }

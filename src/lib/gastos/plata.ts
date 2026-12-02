@@ -19,3 +19,15 @@ export function centavosDeMonto(texto: string): number | undefined {
 export function montoParaEditar(centavos: number): string {
   return formatearPesos(centavos).slice(1).replace(/,00$/, '');
 }
+
+/**
+ * Lo que se escribe en un campo de monto, con los puntos de miles puestos solos mientras se
+ * tipea: 2500000 queda 2.500.000 y 1234,5 queda 1.234,5. Solo deja dígitos y una coma con hasta
+ * dos decimales (Santiago, 2026-11-21).
+ */
+export function conPuntosDeMiles(texto: string): string {
+  const [enteros = '', ...resto] = texto.replace(/[^\d,]/g, '').split(',');
+  const pesos = enteros.replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  if (resto.length === 0) return pesos;
+  return `${pesos},${resto.join('').slice(0, 2)}`;
+}

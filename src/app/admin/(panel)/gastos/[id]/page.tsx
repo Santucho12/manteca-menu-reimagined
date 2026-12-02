@@ -1,14 +1,12 @@
-import { EnlaceDeVolver } from '@/components/panel/EnlaceDeVolver';
-import { Receipt } from 'lucide-react';
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import { Receipt } from 'lucide-react';
 import { notFound } from 'next/navigation';
-import { ENLACE_EN_TEXTO, FranjaDeAviso } from '@/components/panel/Avisos';
-import { BotonDeAnular } from '@/components/panel/BotonDeAnular';
+import { Anular } from '@/components/bento/Anular';
+import { Escena } from '@/components/bento/Escena';
+import { Volver } from '@/components/bento/Pildoras';
 import { CargadoPor } from '@/components/panel/CargadoPor';
-import { Pantalla } from '@/components/panel/Pantalla';
-import { Dato, Datos, Seccion } from '@/components/panel/Seccion';
 import { exigirPaginaYLeer } from '@/lib/acceso/servidor';
+import { detalleDelGasto } from '@/lib/compras/detalle';
 import { diaEnArgentina } from '@/lib/fechas';
 import {
   gastoPorId,
@@ -17,79 +15,25 @@ import {
   type Gasto,
   type OpcionDeCategoria,
 } from '@/lib/gastos/consultas';
+import { esDeCaja } from '@/lib/gastos/deCaja';
 import { datosDeGastoParaEditar } from '@/lib/gastos/esquemas';
-import { fechaParaMostrar, nombreDeMedio } from '@/lib/gastos/pantalla';
+import { fechaParaMostrar } from '@/lib/gastos/pantalla';
 import type { Cliente } from '@/lib/supabase/cliente';
-import { formatearPesos } from '@/lib/plata';
 import { anularGastoDesdeElPanel } from '../acciones';
+import { anularCompraDesdeElPanel } from '../../compras/acciones';
 import { FormularioDeGasto } from '../FormularioDeGasto';
+import { categoriasSinMercaderia } from '@/lib/gastos/sinMercaderia';
+import { LoQueVino } from './LoQueVino';
+import { Avisos, GastoAnulado, type FijoDelGasto } from './PartesDelGasto';
 
 export const metadata: Metadata = { title: 'Gasto' };
 
-function GastoAnulado({ gasto }: { gasto: Gasto }) {
-  return (
-    <Seccion forma="lista">
-      <p className="font-bold">Anulado: {gasto.motivo_anulacion}</p>
-      <Datos>
-        <Dato titulo="Fecha" valor={fechaParaMostrar(gasto.fecha)} />
-        <Dato titulo="Monto" valor={formatearPesos(gasto.monto_centavos)} />
-        <Dato titulo="Medio de pago" valor={nombreDeMedio(gasto.medio_de_pago)} />
-        <Dato titulo="Descripción" valor={gasto.descripcion} />
-      </Datos>
-    </Seccion>
-  );
-}
-
-// La plata de este gasto la declaro Caja: aca solo se clasifica.
-function DeCaja({ cierreId }: { cierreId: string }) {
-  return (
-    <FranjaDeAviso>
-      <p>
-        Salió de un cierre de caja. Elegí la categoría y, si hace falta, el proveedor. El monto y la
-        fecha se corrigen anulando{' '}
-        <Link href={`/admin/caja/cierres/${cierreId}`} className={ENLACE_EN_TEXTO}>
-          el cierre
-        </Link>
-        .
-      </p>
-    </FranjaDeAviso>
-  );
-}
-
-const VUELVE = 'Si lo anulás, vuelve a Próximos pagos.';
-
-function DeUnFijo({ id, nombre, vuelve }: { id: string; nombre: string; vuelve: boolean }) {
-  return (
-    <FranjaDeAviso>
-      <p>
-        Es un pago del gasto fijo «{nombre}». Si cambió para los próximos meses,{' '}
-        <Link href={`/admin/gastos/fijos/${id}`} className={ENLACE_EN_TEXTO}>
-          editá el gasto fijo
-        </Link>
-        .{vuelve ? ` ${VUELVE}` : null}
-      </p>
-    </FranjaDeAviso>
-  );
-}
-
-// Lo que se pagó de lo anotado por pagar: anularlo lo deja por pagar otra vez.
-function DePorPagar() {
-  return (
-    <FranjaDeAviso>
-      <p>Es el pago de algo que estaba por pagar. {VUELVE}</p>
-    </FranjaDeAviso>
-  );
-}
-
-function Franjas({ gasto, fijo }: { gasto: Gasto; fijo: { id: string; nombre: string } | null }) {
-  const vuelve = gasto.por_pagar_id !== null;
-  if (gasto.cierre_id) return <DeCaja cierreId={gasto.cierre_id} />;
-  if (fijo) return <DeUnFijo id={fijo.id} nombre={fijo.nombre} vuelve={vuelve} />;
-  return vuelve ? <DePorPagar /> : null;
-}
-
 /** El nombre del fijo que cargó el gasto: su descripción, o su categoría. */
-async function fijoDelGasto(cliente: Cliente, gasto: Gasto, categorias: OpcionDeCategoria[]) {
+async function fijoDelGasto(
+  cliente: Cliente,
+  gasto: Gasto,
+  categorias: OpcionDeCategoria[],
+): Promise<FijoDelGasto> {
   if (!gasto.recurrente_id) return null;
   const fijo = await recurrentePorId(cliente, gasto.recurrente_id);
   if (!fijo) return null;
@@ -97,16 +41,17 @@ async function fijoDelGasto(cliente: Cliente, gasto: Gasto, categorias: OpcionDe
   return { id: fijo.id, nombre: fijo.descripcion ?? categoria };
 }
 
+const leer = (id: string) => (cliente: Cliente) =>
+  Promise.all([gastoPorId(cliente, id), opcionesDeGasto(cliente), detalleDelGasto(cliente, id)]);
+
 export default async function FichaDeGasto({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { cliente, datos: leidos } = await exigirPaginaYLeer('admin', (cliente) =>
-    Promise.all([gastoPorId(cliente, id), opcionesDeGasto(cliente)]),
-  );
-  const [gasto, opciones] = leidos;
+  const { cliente, datos: leidos } = await exigirPaginaYLeer('admin', leer(id));
+  const [gasto, opciones, detalle] = leidos;
   if (!gasto) notFound();
   const fijo = await fijoDelGasto(cliente, gasto, opciones.categorias);
   const datos = datosDeGastoParaEditar(gasto);
-  // Sin clasificar no se ofrece: el selector arranca vacio y pide elegir una categoria.
+  // Sin clasificar no se ofrece: el selector arranca vacío y pide elegir una categoría.
   const seOfrece = opciones.categorias.some((categoria) => categoria.id === datos.categoriaId);
   const inicial = {
     ...datos,
@@ -114,33 +59,49 @@ export default async function FichaDeGasto({ params }: { params: Promise<{ id: s
     seRepite: 'no' as const,
     yaPagado: 'si' as const,
   };
-  return (
-    <Pantalla titulo="Gasto" subtitulo="Corregilo o anulalo con un motivo." ayuda="gastos">
+  const pie = (
+    <div className="mt-5 border-t border-slate-100 pt-4 text-[13px]">
       <CargadoPor cliente={cliente} tabla="gastos" id={gasto.id} />
+    </div>
+  );
+  // Lo que salió de un cierre se corrige anulando el cierre; lo anotado en el turno, desde Caja.
+  const anulable = !gasto.anulado && !esDeCaja(gasto);
+  return (
+    <Escena
+      titulo={`Gasto del ${fechaParaMostrar(gasto.fecha)}`}
+      subtitulo={
+        gasto.anulado ? 'Anulado: no cuenta en los totales.' : 'Corregilo o anulalo con un motivo.'
+      }
+      icono={Receipt}
+      arriba={<Volver href="/admin/gastos">Gastos</Volver>}
+      acciones={
+        anulable ? (
+          <Anular
+            id={detalle ? detalle.compraId : gasto.id}
+            anular={detalle ? anularCompraDesdeElPanel : anularGastoDesdeElPanel}
+            titulo={detalle ? 'Anular el gasto y lo que vino' : 'Anular el gasto'}
+            aviso="Gasto anulado"
+          />
+        ) : null
+      }
+      ayuda="gastos"
+    >
+      <Avisos gasto={gasto} fijo={fijo} />
+      <LoQueVino detalle={detalle} pagadoCentavos={gasto.monto_centavos} />
       {gasto.anulado ? (
-        <GastoAnulado gasto={gasto} />
+        <GastoAnulado gasto={gasto} pie={pie} {...opciones} />
       ) : (
-        <>
-          <Franjas gasto={gasto} fijo={fijo} />
-          <Seccion icono={<Receipt className="text-primary" size={24} />}>
-            <FormularioDeGasto
-              inicial={inicial}
-              id={gasto.id}
-              deCaja={gasto.cierre_id !== null}
-              hoy={diaEnArgentina(new Date())}
-              {...opciones}
-            />
-          </Seccion>
-          {gasto.cierre_id ? null : (
-            <BotonDeAnular
-              id={gasto.id}
-              anular={anularGastoDesdeElPanel}
-              titulo="Anular el gasto"
-            />
-          )}
-        </>
+        <FormularioDeGasto
+          inicial={inicial}
+          id={gasto.id}
+          deCaja={esDeCaja(gasto)}
+          deCompra={detalle !== null}
+          hoy={diaEnArgentina(new Date())}
+          pie={pie}
+          {...opciones}
+          categorias={categoriasSinMercaderia(opciones.categorias, datos.categoriaId)}
+        />
       )}
-      <EnlaceDeVolver href="/admin/gastos">Volver a gastos</EnlaceDeVolver>
-    </Pantalla>
+    </Escena>
   );
 }

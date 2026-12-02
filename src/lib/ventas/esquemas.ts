@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { centavosDeCaja } from '../caja/esquemas';
-import { MEDIOS } from '../caja/resultado';
+import { MEDIOS_DE_VENTA as MEDIOS } from '../caja/resultado';
 import { esFechaValida } from '../gastos/vencimientos';
 import { cantidadDe } from './renglones';
 
@@ -33,6 +33,10 @@ export const esquemaVenta = z.object({
   canalId: z.uuid('Elegí el canal.'),
   medio: z.enum(MEDIOS, 'Elegí cómo se cobró.'),
   comentario: z.string().trim().max(500, 'Usá hasta 500 caracteres.'),
+  // Marcada, suma a lo esperado del cierre de ese día (pedido 89).
+  enLaCaja: z.boolean(),
+  // El turno en que se vendió: cuenta para la caja y para el control de su tipo (pedido 99).
+  turno: z.enum(['1', '2'], 'Elegí el turno.'),
   renglones: z.array(renglon).min(1, 'Sumá al menos un producto.'),
 });
 
@@ -65,6 +69,8 @@ export function ventaParaLaBase(datos: DatosDeVenta) {
     canal_id: datos.canalId,
     medio: datos.medio,
     comentario: datos.comentario.trim() || null,
+    en_la_caja: datos.enLaCaja,
+    turno: Number(datos.turno),
     renglones: datos.renglones.map(renglonParaLaBase),
   };
 }

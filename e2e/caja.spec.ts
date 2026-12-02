@@ -7,8 +7,8 @@ import {
   idsDeCierresDe,
   sembrarCierre,
 } from '../tests/cierres-de-prueba';
-import { borrarVentas, sembrarVenta, sembrarVentaConPago } from '../tests/ventas-de-prueba';
-import { SESIONES, aviso, esperarHidratacion, esperarNoEncontrado } from './ayudas';
+import { borrarVentas, sembrarVentaConPago } from '../tests/ventas-de-prueba';
+import { SESIONES, aviso, esperarHidratacion, esperarNoEncontrado, terminarCierre } from './ayudas';
 
 test.use({ storageState: SESIONES.caja });
 
@@ -32,6 +32,9 @@ async function completar(page: Page, fecha: string) {
   await page.goto('/admin/caja');
   await esperarHidratacion(page.getByLabel('Fecha'));
   await page.getByLabel('Fecha').fill(fecha);
+  // Otra fecha vuelve a pedir la pagina, con el turno y el fondo de ese dia.
+  await expect(page).toHaveURL(new RegExp(`fecha=${fecha}`));
+  await esperarHidratacion(page.getByLabel('Fondo inicial'));
   await page.getByLabel('Fondo inicial').fill('10.000');
   await page.getByLabel('Efectivo contado').fill('25.000,50');
   await page.getByLabel('Queda en la caja').fill('8.000');
@@ -49,8 +52,7 @@ test('carga el cierre a ciegas y despues ve su resultado completo', async ({ pag
   await page.getByRole('button', { name: 'Sumar gasto' }).click();
   await page.getByLabel('Monto del gasto 1').fill('1.200');
   await page.getByLabel('En qué se gastó 1').fill('Hielo');
-  await page.getByLabel('Comentario').fill('Todo normal');
-  await page.getByRole('button', { name: 'Guardar cierre' }).click();
+  await terminarCierre(page, { comentario: 'Todo normal' });
   await expect(page).toHaveURL(/\/admin\/caja\/cierres\//);
   await expect(page.getByText('Con diferencia', { exact: true })).toBeVisible();
   await expect(page.getByText('$25.000,50').first()).toBeVisible();
@@ -79,15 +81,15 @@ test('avisa de que dia viene el fondo si ayer no se cargo cierre', async ({ page
 test('no deja cargar dos cierres del mismo dia', async ({ page }) => {
   const { fecha } = await sembrarCierre({ fecha: dia() });
   await completar(page, fecha);
-  await page.getByRole('button', { name: 'Guardar cierre' }).click();
+  await terminarCierre(page);
   await expect(aviso(page)).toHaveText(
-    'Ya hay un cierre cargado para ese día. Si está mal, lo corrige un administrador desde el control de cierres.',
+    'Ya hay un cierre cargado para ese turno. Si está mal, lo corrige un administrador desde el control de cierres.',
   );
 });
 
 test('explica lo que falta', async ({ page }) => {
   await page.goto('/admin/caja');
-  await page.getByRole('button', { name: 'Guardar cierre' }).click();
+  await page.getByRole('button', { name: 'Siguiente', exact: true }).click();
   await expect(page.getByLabel('Efectivo contado')).toHaveAccessibleDescription(
     'Escribí cuánto efectivo hay en la caja.',
   );
@@ -96,7 +98,7 @@ test('explica lo que falta', async ({ page }) => {
 test('no deja que quede en la caja mas de lo que se conto', async ({ page }) => {
   await completar(page, dia());
   await page.getByLabel('Queda en la caja').fill('250.000');
-  await page.getByRole('button', { name: 'Guardar cierre' }).click();
+  await page.getByRole('button', { name: 'Siguiente', exact: true }).click();
   await expect(page.getByLabel('Queda en la caja')).toHaveAccessibleDescription(
     'No puede quedar más efectivo del que contaste.',
   );
@@ -129,31 +131,13 @@ test.describe('con la sesion de invitado', () => {
   });
 });
 
-// Un dia posterior a la ultima venta de Fudo: sus ventas todavia no se cargaron.
-const SIN_VENTAS_CARGADAS = '2099-04-15';
-
-test('un cierre sin las ventas del dia cargadas las espera, sin faltantes', async ({ page }) => {
-  fechas.push(SIN_VENTAS_CARGADAS);
-  const { id } = await sembrarCierre({ fecha: SIN_VENTAS_CARGADAS });
-  await page.goto(`/admin/caja/cierres/${id}`);
-  await expect(page.getByText('Esperando las ventas del día')).toBeVisible();
-  await expect(
-    page.getByText('Guardado. El resultado va a estar cuando se carguen las ventas del día.'),
-  ).toBeVisible();
-  await expect(page.getByText(/^(Faltan|Sobran) /)).toHaveCount(0);
-  await expect(page.getByText('Esperado', { exact: true })).toHaveCount(0);
-  await page.goto('/admin/caja/mis-cierres');
-  await expect(page.getByText('Esperando ventas', { exact: true }).first()).toBeVisible();
-});
-
-test('cuando llegan las ventas de Fudo de ese dia, el cierre muestra su diferencia', async ({
-  page,
-}) => {
-  fechas.push(SIN_VENTAS_CARGADAS);
-  const { id } = await sembrarCierre({ fecha: SIN_VENTAS_CARGADAS });
-  ventas.push((await sembrarVenta({ origen: 'fudo', fecha: SIN_VENTAS_CARGADAS })).id);
+// Las ventas se cargan al cobrar (pedido 89): un cierre ya no espera las de Fudo.
+test('un cierre se compara con las ventas del dia desde que se guarda', async ({ page }) => {
+  const { id } = await sembrarCierre({ fecha: dia() });
   await page.goto(`/admin/caja/cierres/${id}`);
   await expect(page.getByText('Con diferencia', { exact: true })).toBeVisible();
+  await expect(page.getByText('Esperado', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText('Esperando las ventas del día')).toHaveCount(0);
 });
 
 test('un cierre que coincide con las ventas del dia cierra', async ({ page }) => {
@@ -161,7 +145,7 @@ test('un cierre que coincide con las ventas del dia cierra', async ({ page }) =>
   ventas.push(await sembrarVentaConPago({ fecha, medio: 'efectivo', centavos: 1500000 }));
   await completar(page, fecha);
   await page.getByLabel('Efectivo contado').fill('25.000');
-  await page.getByRole('button', { name: 'Guardar cierre' }).click();
+  await terminarCierre(page);
   await expect(page.getByText('Cierra', { exact: true })).toBeVisible();
 });
 

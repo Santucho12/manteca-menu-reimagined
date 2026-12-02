@@ -8,9 +8,12 @@ import {
   sembrarCierre,
 } from '../cierres-de-prueba';
 import { clienteComo } from '../sesiones';
+import { borrarVentas, sembrarVenta } from '../ventas-de-prueba';
 
 const fechas: string[] = [];
+const ventas: string[] = [];
 afterAll(async () => {
+  await borrarVentas(ventas);
   await borrarCierres(await idsDeCierresDe(fechas));
   await borrarDiasSinAbrir(fechas);
 });
@@ -36,6 +39,20 @@ describe('dias que el local no abrio', () => {
     await sembrarCierre({ fecha });
     const resultado = await marcarSinAbrir(await clienteComo('admin'), fecha, true);
     expect(resultado).toEqual({ ok: false, mensaje: MENSAJES_DE_SIN_ABRIR.conCierre });
+  });
+
+  it('un dia con ventas no se marca (pedido 102), y si entra una venta la marca se desactiva', async () => {
+    const fecha = dia();
+    const admin = await clienteComo('admin');
+    ventas.push((await sembrarVenta({ fecha })).id);
+    expect(await marcarSinAbrir(admin, fecha, true)).toEqual({
+      ok: false,
+      mensaje: MENSAJES_DE_SIN_ABRIR.conVentas,
+    });
+    const libre = dia();
+    await marcarSinAbrir(admin, libre, true);
+    ventas.push((await sembrarVenta({ fecha: libre })).id);
+    expect(await diasSinAbrir(admin, libre, libre)).toEqual([]);
   });
 
   it('un dia que todavia no llego no se marca, y explica por que', async () => {

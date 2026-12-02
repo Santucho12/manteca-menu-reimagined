@@ -24,8 +24,8 @@ export function CartelDelMes({ active, payload, label, titulo }: Props) {
               className="h-2 w-2 rounded-full"
               style={{ background: serie.color }}
             />
-            <span className="flex-1 font-semibold text-muted-foreground">{serie.name}</span>
-            <span className="font-bold text-foreground">
+            <span className="flex-1 font-semibold text-slate-500">{serie.name}</span>
+            <span className="font-bold text-slate-900">
               {formatearPesos(Math.round(Number(serie.value)))}
             </span>
           </li>

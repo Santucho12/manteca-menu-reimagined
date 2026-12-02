@@ -4,17 +4,24 @@ import { z } from 'zod';
 import { ejecutarAccion } from '@/lib/acceso/servidor';
 import { exito } from '@/lib/resultado';
 import { esquemaIdDeProveedor, esquemaProveedor } from '@/lib/proveedores/esquemas';
+import { crearProveedorConLoQueLeCompras } from '@/lib/proveedores/alta';
+import { cambiarEstadoDeProveedor, editarProveedor } from '@/lib/proveedores/escritura';
 import {
-  cambiarEstadoDeProveedor,
-  crearProveedor,
-  editarProveedor,
-} from '@/lib/proveedores/escritura';
+  esquemaAltaDeProveedor,
+  esquemaPrecioDeUnion,
+  esquemaUnionesNuevas,
+  unionesElegidas,
+} from '@/lib/proveedores/loQueLeCompras';
+import { cambiarEstadoDeUnion, crearUniones, editarPrecioDeUnion } from '@/lib/proveedores/uniones';
 
+// Al cargarlo se elige de Materia prima qué se le compra (Santiago, 2026-11-24).
 export async function crearProveedorDesdeElPanel(datos: unknown) {
-  const esquema = esquemaProveedor.extend({ confirmar: z.boolean() });
-  return ejecutarAccion('admin', esquema, datos, ({ cliente }, { confirmar, ...proveedor }) =>
-    crearProveedor(cliente, proveedor, confirmar),
-  );
+  const esquema = esquemaAltaDeProveedor.extend({ confirmar: z.boolean() });
+  return ejecutarAccion('admin', esquema, datos, ({ cliente }, datos) => {
+    const { confirmar, uniones, ...proveedor } = datos;
+    const elegidas = unionesElegidas({ uniones });
+    return crearProveedorConLoQueLeCompras(cliente, proveedor, elegidas, confirmar);
+  });
 }
 
 // Editar responde igual que crear: asi el formulario lleva a la ficha en los dos casos.
@@ -30,5 +37,30 @@ export async function cambiarEstadoDesdeElPanel(datos: unknown) {
   const esquema = esquemaIdDeProveedor.extend({ activo: z.boolean() });
   return ejecutarAccion('admin', esquema, datos, ({ cliente }, { id, activo }) =>
     cambiarEstadoDeProveedor(cliente, id, activo),
+  );
+}
+
+// Lo que se le compra a un proveedor (pedido 114): se une desde su ficha.
+const conProveedor = z.object({ proveedorId: z.uuid() });
+const deUnion = z.object({ id: z.uuid() });
+
+export async function crearUnionesDesdeElPanel(datos: unknown) {
+  const esquema = esquemaUnionesNuevas.extend(conProveedor.shape);
+  return ejecutarAccion('admin', esquema, datos, ({ cliente }, { proveedorId, ...uniones }) =>
+    crearUniones(cliente, proveedorId, uniones),
+  );
+}
+
+export async function editarPrecioDeUnionDesdeElPanel(datos: unknown) {
+  const esquema = esquemaPrecioDeUnion.extend(deUnion.shape);
+  return ejecutarAccion('admin', esquema, datos, ({ cliente }, { id, ...precio }) =>
+    editarPrecioDeUnion(cliente, id, precio),
+  );
+}
+
+export async function cambiarEstadoDeUnionDesdeElPanel(datos: unknown) {
+  const esquema = deUnion.extend({ activo: z.boolean() });
+  return ejecutarAccion('admin', esquema, datos, ({ cliente }, { id, activo }) =>
+    cambiarEstadoDeUnion(cliente, id, activo),
   );
 }

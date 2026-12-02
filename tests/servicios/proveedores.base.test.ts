@@ -23,14 +23,18 @@ import { clienteComo } from '../sesiones';
 const creados: string[] = [];
 afterAll(() => borrarProveedores(creados));
 
-const TODOS: FiltrosDeProveedores = { busqueda: null, desactivados: false, pagina: 1 };
+const TODOS: FiltrosDeProveedores = {
+  busqueda: null,
+  desactivados: false,
+  pagina: 1,
+  insumo: null,
+};
 
 function datos(nombre: string): DatosDeProveedor {
   return {
     nombre,
     telefono: '11 2345 6789',
     ubicacion: '',
-    queCompra: 'Harina',
     observaciones: '',
   };
 }
@@ -89,6 +93,13 @@ describe('listarProveedores', () => {
     );
     const conPunto = proveedor.nombre.replace('_', '.');
     expect(await nombresQueVe({ busqueda: conPunto })).toEqual([]);
+  });
+
+  it('busca con y sin acentos (Santiago, 2026-11-28)', async () => {
+    const proveedor = await sembrar({ nombre: `Panadería ${nombreDeProveedor()}` });
+    expect(await nombresQueVe({ busqueda: `panaderia ${proveedor.nombre.slice(10)}` })).toEqual([
+      proveedor.nombre,
+    ]);
   });
 
   it('los desactivados aparecen solo con el filtro', async () => {

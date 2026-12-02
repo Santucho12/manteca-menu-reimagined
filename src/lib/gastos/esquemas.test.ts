@@ -280,4 +280,11 @@ describe('otros esquemas', () => {
       esquemaCategoria.safeParse({ nombre: 'x'.repeat(61), pideProveedor: false }).success,
     ).toBe(false);
   });
+
+  it('la categoria no pide decir si es un gasto fijo (pedido 193)', () => {
+    expect(esquemaCategoria.parse({ nombre: 'Alquiler', pideProveedor: false })).toEqual({
+      nombre: 'Alquiler',
+      pideProveedor: false,
+    });
+  });
 });

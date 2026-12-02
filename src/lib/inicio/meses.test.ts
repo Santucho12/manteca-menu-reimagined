@@ -40,6 +40,11 @@ describe('meses del inicio', () => {
     expect(masVendidos([producto('a', 1)])).toHaveLength(1);
   });
 
+  it('las facturas surtidas no son un producto: tampoco entran', () => {
+    const elegidos = masVendidos([producto('surtidas-fac', 9999), producto('a', 1)]);
+    expect(elegidos.map((p) => p.clave)).toEqual(['a']);
+  });
+
   it('muestra la cantidad de cada presentacion', () => {
     const medialuna: ProductoDelReporte = {
       clave: 'm',
@@ -61,14 +66,4 @@ describe('mesesVisibles', () => {
   it('ampliado muestra todo el año', () => expect(mesesVisibles(doce, true)).toEqual(doce));
   it('con menos de 4 meses muestra los que hay', () =>
     expect(mesesVisibles([1, 2], false)).toEqual([1, 2]));
-});
-
-describe('masVendidos y las ventas sin detalle', () => {
-  it('no las cuenta como un producto', () => {
-    const elegidos = masVendidos([
-      { clave: 'sin-detalle', nombre: 'Sin detalle', montoCentavos: 9999, presentaciones: [] },
-      { clave: 'a', nombre: 'A', montoCentavos: 1, presentaciones: [] },
-    ]);
-    expect(elegidos.map((p) => p.clave)).toEqual(['a']);
-  });
 });

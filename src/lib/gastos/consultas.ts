@@ -1,6 +1,9 @@
 import type { Cliente } from '../supabase/cliente';
 import { POR_PAGINA, cantidadDePaginas } from '../usuarios/presentacion';
+import { FILTRO_DE_CAJA } from './deCaja';
 import type { MedioDePago } from './esquemas';
+import { filtroDeBusqueda, proveedoresBuscados, TODOS_LOS_MESES } from './busqueda';
+import { conLaMercaderia } from './mercaderia';
 import type { TipoDeGasto } from './pantalla';
 import type { Frecuencia } from './vencimientos';
 
@@ -13,10 +16,16 @@ export type FilaDeGasto = {
   anulado: boolean;
   recurrente_id: string | null;
   cierre_id: string | null;
+  turno?: number | null;
+  anotado_en_el_turno?: boolean;
   categoria: string;
   proveedor: string | null;
   /** La frecuencia del fijo que lo cargó, o null si no lo cargó un fijo. */
   frecuencia: Frecuencia | null;
+  /** De la categoría marcada como mercadería, por su marca y no por el nombre (pedido 180). */
+  mercaderia: boolean;
+  /** Trae lo que vino, él o lo por pagar que pagó (pedido 118). */
+  conDetalle: boolean;
 };
 /** Qué gastos leer: Pagados manda el mes; la ficha de un proveedor, el año y el proveedor. */
 export type ConsultaDeGastos = {
@@ -26,6 +35,9 @@ export type ConsultaDeGastos = {
   categoriaId?: string | null;
   proveedorId?: string | null;
   pagina: number;
+  busqueda?: string | null;
+  /** Los proveedores cuyo nombre coincide con lo buscado. */
+  proveedoresBuscados?: string[];
 };
 export type ListaDeGastos = {
   filas: FilaDeGasto[];
@@ -34,22 +46,30 @@ export type ListaDeGastos = {
   totalCentavos: number;
 };
 export type Opcion = { id: string; nombre: string; activo: boolean };
-export type OpcionDeCategoria = Opcion & { pide_proveedor: boolean };
+export type OpcionDeCategoria = Opcion & { pide_proveedor: boolean; es_mercaderia: boolean };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const COLUMNAS_DE_FILA =
   'id, fecha, monto_centavos, descripcion, medio_de_pago, anulado, recurrente_id, cierre_id, ' +
-  'categoria:categorias_de_gasto(nombre), proveedor:proveedores(nombre), ' +
-  'recurrente:gastos_recurrentes(frecuencia)';
+  'turno, anotado_en_el_turno, compra_id, ' +
+  'categoria:categorias_de_gasto(nombre, es_mercaderia), proveedor:proveedores(nombre), ' +
+  'recurrente:gastos_recurrentes(frecuencia), pago:gastos_por_pagar(compra_id)';
 
-type FilaLeida = Omit<FilaDeGasto, 'categoria' | 'proveedor' | 'frecuencia'> & {
-  categoria: { nombre: string } | null;
+type Armados = 'categoria' | 'proveedor' | 'frecuencia' | 'conDetalle' | 'mercaderia';
+
+type FilaLeida = Omit<FilaDeGasto, Armados> & {
+  categoria: { nombre: string; es_mercaderia?: boolean } | null;
   proveedor: { nombre: string } | null;
   recurrente: { frecuencia: Frecuencia } | null;
+  compra_id: string | null;
+  pago: { compra_id: string | null } | null;
 };
 
-function aFilaDeGasto({ recurrente, ...fila }: FilaLeida): FilaDeGasto {
-  return { ...aplanar(fila), frecuencia: recurrente?.frecuencia ?? null };
+function aFilaDeGasto({ recurrente, compra_id, pago, ...fila }: FilaLeida): FilaDeGasto {
+  const conDetalle = Boolean(compra_id ?? pago?.compra_id);
+  const mercaderia = Boolean(fila.categoria?.es_mercaderia);
+  const frecuencia = recurrente?.frecuencia ?? null;
+  return { ...aplanar(fila), frecuencia, conDetalle, mercaderia };
 }
 
 type ConNombres = Pick<FilaLeida, 'categoria' | 'proveedor'>;
@@ -85,7 +105,10 @@ function consultaDeGastos(
   if (filtros.categoriaId) consulta = consulta.eq('categoria_id', filtros.categoriaId);
   if (filtros.proveedorId) consulta = consulta.eq('proveedor_id', filtros.proveedorId);
   if (filtros.tipo === 'fijos') consulta = consulta.not('recurrente_id', 'is', null);
-  if (filtros.tipo === 'caja') consulta = consulta.not('cierre_id', 'is', null);
+  if (filtros.tipo === 'caja') consulta = consulta.or(FILTRO_DE_CAJA);
+  if (filtros.busqueda) {
+    consulta = consulta.or(filtroDeBusqueda(filtros.busqueda, filtros.proveedoresBuscados ?? []));
+  }
   return consulta;
 }
 
@@ -109,8 +132,34 @@ async function contarGastos(cliente: Cliente, filtros: ConsultaDeGastos): Promis
 /** Una pagina de gastos del local, los ultimos primero, con el total sin anulados. */
 export async function listarGastos(
   cliente: Cliente,
-  filtros: ConsultaDeGastos,
+  pedidos: ConsultaDeGastos,
 ): Promise<ListaDeGastos> {
+  return paginaDeGastos(
+    cliente,
+    await conLaMercaderia(cliente, await conLaBusqueda(cliente, pedidos)),
+  );
+}
+
+/** Con una búsqueda, la lista mira todos los meses y suma los proveedores que coinciden. */
+async function conLaBusqueda(
+  cliente: Cliente,
+  pedidos: ConsultaDeGastos,
+): Promise<ConsultaDeGastos> {
+  if (!pedidos.busqueda) return pedidos;
+  const proveedores = await proveedoresBuscados(cliente, pedidos.busqueda);
+  return { ...pedidos, ...TODOS_LOS_MESES, proveedoresBuscados: proveedores };
+}
+
+// El total de la base no sabe buscar: con una búsqueda, se suma lo encontrado sin lo anulado.
+async function totalBuscado(cliente: Cliente, filtros: ConsultaDeGastos): Promise<number> {
+  const respuesta = await consultaDeGastos(cliente, filtros, 'monto_centavos')
+    .eq('anulado', false)
+    .limit(5000);
+  const filas = comprobar(respuesta, 'el total') as unknown as { monto_centavos: number }[];
+  return filas.reduce((total, fila) => total + Number(fila.monto_centavos), 0);
+}
+
+async function paginaDeGastos(cliente: Cliente, filtros: ConsultaDeGastos): Promise<ListaDeGastos> {
   const total = await contarGastos(cliente, filtros);
   const pagina = Math.min(filtros.pagina, cantidadDePaginas(total));
   const desde = (pagina - 1) * POR_PAGINA;
@@ -124,7 +173,9 @@ export async function listarGastos(
     filas: filas.map(aFilaDeGasto),
     total,
     pagina,
-    totalCentavos: await totalDe(cliente, filtros),
+    totalCentavos: filtros.busqueda
+      ? await totalBuscado(cliente, filtros)
+      : await totalDe(cliente, filtros),
   };
 }
 
@@ -143,6 +194,15 @@ export type Gasto = {
   cierre_id: string | null;
   /** Lo por pagar que pagó: anulado el gasto, vuelve a Próximos pagos. */
   por_pagar_id: string | null;
+  /** La compra que lo generó, directo o por lo por pagar que pagó (pedido 96). */
+  compra_id: string | null;
+  turno?: number | null;
+  anotado_en_el_turno?: boolean;
+};
+
+type GastoLeido = Omit<Gasto, 'compra_id'> & {
+  compra_id: string | null;
+  pago: { compra_id: string | null } | null;
 };
 
 /** Un id mal escrito en la URL no es un error: no hay gasto, y la pantalla da 404. */
@@ -152,11 +212,15 @@ export async function gastoPorId(cliente: Cliente, id: string): Promise<Gasto | 
     .from('gastos')
     .select(
       'id, fecha, categoria_id, monto_centavos, descripcion, proveedor_id, medio_de_pago, ' +
-        'comprobante, anulado, motivo_anulacion, recurrente_id, cierre_id, por_pagar_id',
+        'comprobante, anulado, motivo_anulacion, recurrente_id, cierre_id, por_pagar_id, ' +
+        'compra_id, turno, anotado_en_el_turno, pago:gastos_por_pagar(compra_id)',
     )
     .eq('id', id)
     .maybeSingle();
-  return comprobar(respuesta, 'el gasto') as unknown as Gasto | null;
+  const leido = comprobar(respuesta, 'el gasto') as unknown as GastoLeido | null;
+  if (!leido) return null;
+  const { pago, ...gasto } = leido;
+  return { ...gasto, compra_id: gasto.compra_id ?? pago?.compra_id ?? null };
 }
 
 /** Categorias (sin las del sistema) y proveedores, activos o no: el formulario elige. */
@@ -166,7 +230,7 @@ export async function opcionesDeGasto(
   const [categorias, proveedores] = await Promise.all([
     cliente
       .from('categorias_de_gasto')
-      .select('id, nombre, activo, pide_proveedor')
+      .select('id, nombre, activo, pide_proveedor, es_mercaderia')
       .eq('de_sistema', false)
       .order('nombre'),
     cliente.from('proveedores').select('id, nombre, activo').order('nombre').limit(1000),
@@ -256,66 +320,11 @@ export async function pagosDelRecurrente(
   return comprobar(respuesta, 'los pagos del fijo');
 }
 
-export type FilaDeCategoria = OpcionDeCategoria & { de_sistema: boolean };
-
-export async function listarCategorias(cliente: Cliente): Promise<FilaDeCategoria[]> {
-  const respuesta = await cliente
-    .from('categorias_de_gasto')
-    .select('id, nombre, activo, pide_proveedor, de_sistema')
-    .order('activo', { ascending: false })
-    .order('nombre');
-  return comprobar(respuesta, 'las categorias');
-}
-
-export type FilaParaClasificar = {
-  id: string;
-  fecha: string;
-  descripcion: string | null;
-  monto_centavos: number;
-};
-
-async function idDeSinClasificar(cliente: Cliente): Promise<string | null> {
-  const categoria = await cliente
-    .from('categorias_de_gasto')
-    .select('id')
-    .eq('de_sistema', true)
-    .maybeSingle();
-  return comprobar(categoria, 'la categoria sin clasificar')?.id ?? null;
-}
-
-/** Los gastos de caja que esperan categoría, de cualquier mes, el más viejo primero. */
-export async function paraClasificar(
-  cliente: Cliente,
-): Promise<{ categoriaId: string | null; gastos: FilaParaClasificar[] }> {
-  const categoriaId = await idDeSinClasificar(cliente);
-  if (!categoriaId) return { categoriaId, gastos: [] };
-  const respuesta = await cliente
-    .from('gastos')
-    .select('id, fecha, descripcion, monto_centavos')
-    .eq('categoria_id', categoriaId)
-    .eq('anulado', false)
-    .order('fecha')
-    .order('id')
-    .limit(100);
-  return { categoriaId, gastos: comprobar(respuesta, 'los gastos para clasificar') };
-}
-
-/** Cuantos gastos de caja esperan categoria, y la categoria del sistema donde estan. */
-export async function sinClasificar(
-  cliente: Cliente,
-): Promise<{ cantidad: number; categoriaId: string | null }> {
-  const categoria = await cliente
-    .from('categorias_de_gasto')
-    .select('id')
-    .eq('de_sistema', true)
-    .maybeSingle();
-  const categoriaId = comprobar(categoria, 'la categoria sin clasificar')?.id ?? null;
-  if (!categoriaId) return { cantidad: 0, categoriaId };
-  const { count, error } = await cliente
-    .from('gastos')
-    .select('id', { count: 'exact', head: true })
-    .eq('categoria_id', categoriaId)
-    .eq('anulado', false);
-  if (error) throw new Error(`No pudimos contar los gastos sin clasificar: ${error.message}`);
-  return { cantidad: count ?? 0, categoriaId };
-}
+// Las categorias y lo que espera categoria viven en categorias.ts.
+export {
+  listarCategorias,
+  paraClasificar,
+  sinClasificar,
+  type FilaDeCategoria,
+  type FilaParaClasificar,
+} from './categorias';

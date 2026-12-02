@@ -6,7 +6,17 @@ import {
   sembrarProveedor,
 } from '../tests/proveedores-de-prueba';
 import { diaEnArgentina } from '../src/lib/fechas';
-import { borrarGastos, sembrarGasto, sembrarRecurrente } from '../tests/gastos-de-prueba';
+import {
+  borrarGastos,
+  sembrarGasto,
+  sembrarPorPagar,
+  sembrarRecurrente,
+} from '../tests/gastos-de-prueba';
+import {
+  borrarInsumos,
+  sembrarFormaDeCompra,
+  sembrarInsumo,
+} from '../tests/materia-prima-de-prueba';
 import { SESIONES } from './ayudas';
 
 test.use({ storageState: SESIONES.admin });
@@ -14,12 +24,17 @@ test.use({ storageState: SESIONES.admin });
 let nombres: string[] = [];
 let gastos: string[] = [];
 let recurrentes: string[] = [];
+let porPagar: string[] = [];
+let insumos: string[] = [];
 test.afterEach(async () => {
-  await borrarGastos({ gastos, recurrentes });
+  await borrarGastos({ gastos, recurrentes, porPagar });
   gastos = [];
   recurrentes = [];
+  porPagar = [];
   await borrarProveedores(await idsDeProveedoresLlamados(nombres));
   nombres = [];
+  await borrarInsumos(insumos);
+  insumos = [];
 });
 
 function nuevoNombre(): string {
@@ -32,7 +47,6 @@ async function completar(page: Page, nombre: string, telefono = '11 2345-6789') 
   await page.goto('/admin/proveedores/nuevo');
   await page.getByLabel('Nombre').fill(nombre);
   await page.getByLabel('Teléfono de WhatsApp').fill(telefono);
-  await page.getByLabel('Qué le comprás').fill('Harina 000');
   await page.getByLabel('Observaciones').fill('Alias: molino.sur');
   await page.getByRole('button', { name: 'Guardar' }).click();
 }
@@ -51,6 +65,26 @@ test('carga un proveedor y se ve en la ficha con su WhatsApp', async ({ page }) 
     'href',
     'https://wa.me/5491123456789',
   );
+});
+
+// Qué le comprás se elige de Materia prima, no se escribe (Santiago, 2026-11-24).
+test('al cargarlo elige de Materia prima lo que le compra', async ({ page }) => {
+  const insumo = await sembrarInsumo();
+  insumos.push(insumo.id);
+  const sinProveedor = { proveedorId: null, precioCentavos: null };
+  await sembrarFormaDeCompra({ insumoId: insumo.id, localId: insumo.local_id, ...sinProveedor });
+  const nombre = nuevoNombre();
+  await page.goto('/admin/proveedores/nuevo');
+  await page.getByLabel('Nombre').fill(nombre);
+  await page
+    .getByLabel('Qué le comprás')
+    .selectOption({ label: `${insumo.nombre} · Bolsa de 25 kg` });
+  await page.getByLabel('Precio de referencia').fill('32.000');
+  await expect(page.getByText('Le comprás 1 cosa')).toBeVisible();
+  await page.getByRole('button', { name: 'Cargar proveedor' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: nombre })).toBeVisible();
+  const suyas = page.getByRole('list', { name: 'Qué le comprás' }).getByRole('listitem');
+  await expect(suyas.filter({ hasText: insumo.nombre })).toContainText('$32.000,00');
 });
 
 test('un nombre repetido avisa y deja cargarlo igual', async ({ page }) => {
@@ -175,3 +209,14 @@ for (const rol of ['caja', 'invitado'] as const) {
     });
   });
 }
+
+test('lo por pagar se ve en la lista, en la ficha y al desactivar', async ({ page }) => {
+  const proveedor = await sembrarProveedor({ nombre: nuevoNombre() });
+  porPagar.push((await sembrarPorPagar({ proveedorId: proveedor.id })).id);
+  await page.goto(`/admin/proveedores?q=${encodeURIComponent(proveedor.nombre)}`);
+  await expect(page.getByText('Por pagar').first()).toBeVisible();
+  await expect(page.getByText('$8.000,00').first()).toBeVisible();
+  await page.goto(`/admin/proveedores/${proveedor.id}`);
+  await expect(page.getByText('Por pagar: $8.000,00')).toBeVisible();
+  await expect(page.getByText('Tiene $8.000,00 por pagar.')).toBeVisible();
+});

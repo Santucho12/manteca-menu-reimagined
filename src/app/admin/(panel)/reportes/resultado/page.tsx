@@ -1,90 +1,89 @@
+import { BarChart3, Receipt, Scale } from 'lucide-react';
 import type { Metadata } from 'next';
-import { PantallaDeReporte } from '@/components/reportes/PantallaDeReporte';
+import { Grilla } from '@/components/bento/Grilla';
+import { Aviso } from '@/components/bento/Pildoras';
+import { Ademas, AvisosDeConfianza, LaCuenta } from '@/components/reportes/CuentaDelDueno';
+import { DiaPorDiaDelDueno } from '@/components/reportes/DiaPorDiaDelDueno';
+import { EscenaDeReporte, SinDatos } from '@/components/reportes/EscenaDeReporte';
 import { GraficoPorMes } from '@/components/reportes/GraficoPorMes';
-import { SinDatos } from '@/components/reportes/SinDatos';
-import { TablaComparada } from '@/components/reportes/TablaComparada';
-import { Totales } from '@/components/reportes/Totales';
+import { BloqueDeReporte } from '@/components/reportes/Partes';
 import { exigirPaginaYLeer } from '@/lib/acceso/servidor';
 import { diaEnArgentina } from '@/lib/fechas';
-import { formatearPesos } from '@/lib/plata';
-import { compararFilas } from '@/lib/reportes/comparacion';
-import { datosDelResultado } from '@/lib/reportes/consultas';
-import { periodosDelReporte, type ParametrosDeReporte } from '@/lib/reportes/periodos';
+import { escalaDe } from '@/lib/reportes/agrupar';
+import { balanceDelDueno, type BalanceDelDueno } from '@/lib/reportes/balance';
+import { leerElBalance } from '@/lib/reportes/lecturasDelBalance';
 import {
-  comparacionDelResultado,
-  resultadoPorMes,
-  type ResultadoDelPeriodo,
-} from '@/lib/reportes/resultado';
+  periodosDelReporte,
+  type ParametrosDeReporte,
+  type PeriodosDelReporte,
+} from '@/lib/reportes/periodos';
 
 export const metadata: Metadata = { title: 'Balance' };
+
 const RUTA = '/admin/reportes/resultado';
 
-type Props = { actual: ResultadoDelPeriodo; anterior: ResultadoDelPeriodo | null };
+// Balance contesta lo que quiere saber el dueño (Santiago, 2026-11-29, pedido 163): la cuenta, en
+// qué se fue cada $100, lo retirado, lo que se debe, lo que faltó, si los números son reales,
+// cada día y cómo viene mes a mes.
 
-function TotalesDelResultado({ actual, anterior }: Props) {
-  const c = comparacionDelResultado(actual, anterior);
-  const resultado = actual.resultadoCentavos;
+/** Mes a mes siempre: los últimos seis meses hasta el del período. */
+function MesAMes({ meses, hoy }: { meses: BalanceDelDueno['meses']; hoy: string }) {
   return (
-    <Totales
-      items={[
-        { etiqueta: 'Ventas', valor: formatearPesos(actual.ventasCentavos), variacion: c.ventas },
-        { etiqueta: 'Gastos', valor: formatearPesos(actual.gastosCentavos), variacion: c.gastos },
-        {
-          etiqueta: 'Balance',
-          valor: resultado === null ? 'Sin calcular' : formatearPesos(resultado),
-          variacion: c.resultado,
-        },
-      ]}
-    />
+    <BloqueDeReporte
+      titulo="Mes a mes"
+      nota="Los últimos seis meses hasta el del período: ventas, gastos y lo que quedó."
+      icono={BarChart3}
+      tono="azul"
+    >
+      <div className="px-4 pb-4">
+        <GraficoPorMes datos={meses} mesEnCurso={hoy.slice(0, 7)} />
+      </div>
+    </BloqueDeReporte>
   );
 }
 
-function GastosPorCategoria({ actual, anterior }: Props) {
-  const filas = compararFilas(
-    actual.categorias,
-    anterior?.categorias ?? null,
-    (c) => c.clave,
-    (c) => c.montoCentavos,
-  );
+type PropsDelContenido = { b: BalanceDelDueno; periodos: PeriodosDelReporte; hoy: string };
+
+function Contenido({ b, periodos, hoy }: PropsDelContenido) {
   return (
-    <TablaComparada
-      titulo="Gastos por categoría"
-      filas={filas.map(({ fila, variacion }) => ({ ...fila, variacion }))}
-    />
+    <div className="space-y-4">
+      {b.cuenta.teQuedoCentavos === null ? (
+        <Aviso tono="naranja" icono={Scale}>
+          Sin gastos cargados en el período: el balance no se calcula.
+        </Aviso>
+      ) : null}
+      <AvisosDeConfianza avisos={b.avisos} periodos={periodos} />
+      <Grilla>
+        <LaCuenta cuenta={b.cuenta} tramos={b.tramos} />
+        <Ademas ademas={b.ademas} periodos={periodos} />
+        {b.meses.length ? <MesAMes meses={b.meses} hoy={hoy} /> : null}
+        <DiaPorDiaDelDueno
+          filas={b.dias}
+          porMes={escalaDe(periodos.actual) === 'mes'}
+          ruta={RUTA}
+          periodos={periodos}
+        />
+      </Grilla>
+    </div>
   );
 }
 
-export default async function ReporteDeResultado({
+export default async function ReporteDeBalance({
   searchParams,
 }: {
   searchParams: Promise<ParametrosDeReporte>;
 }) {
   const hoy = diaEnArgentina(new Date());
   const periodos = periodosDelReporte(await searchParams, hoy);
-  const { datos } = await exigirPaginaYLeer('admin', (cliente) =>
-    Promise.all([
-      datosDelResultado(cliente, periodos.actual),
-      datosDelResultado(cliente, periodos.comparacion),
-    ]),
-  );
-  const [actual, anterior] = datos;
-  const otro = anterior.vacio ? null : anterior.resultado;
+  const { datos } = await exigirPaginaYLeer('admin', (c) => leerElBalance(c, periodos.actual, hoy));
+  const b = balanceDelDueno(datos, periodos.actual, hoy);
   return (
-    <PantallaDeReporte titulo="Balance" ruta={RUTA} periodos={periodos} hoy={hoy}>
-      {actual.vacio ? (
+    <EscenaDeReporte titulo="Balance" icono={Receipt} ruta={RUTA} periodos={periodos} hoy={hoy}>
+      {b.vacio ? (
         <SinDatos>No hay ventas ni gastos en este período.</SinDatos>
       ) : (
-        <>
-          <TotalesDelResultado actual={actual.resultado} anterior={otro} />
-          {actual.resultado.resultadoCentavos === null ? (
-            <SinDatos>Sin gastos cargados: el balance no se calcula.</SinDatos>
-          ) : null}
-          <GraficoPorMes datos={resultadoPorMes(actual.ventas, actual.gastos)} />
-          {actual.gastos.length ? (
-            <GastosPorCategoria actual={actual.resultado} anterior={otro} />
-          ) : null}
-        </>
+        <Contenido b={b} periodos={periodos} hoy={hoy} />
       )}
-    </PantallaDeReporte>
+    </EscenaDeReporte>
   );
 }

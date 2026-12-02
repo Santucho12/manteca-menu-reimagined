@@ -13,7 +13,11 @@ export type SemillaConRenglones = {
   fecha: string;
   estado?: 'cerrada' | 'cancelada';
   anulado?: boolean;
+  /** El tipo de venta; sin él, como las viejas de Fudo. */
+  canalId?: string;
   renglones: RenglonSembrado[];
+  /** El descuento de la venta, que se resta del total y no de los renglones. */
+  descuentoCentavos?: number;
 };
 
 const subtotalDe = (r: RenglonSembrado) => Math.round(r.cantidad * r.precioCentavos);
@@ -27,7 +31,11 @@ async function insertarVenta(semilla: SemillaConRenglones, local: string): Promi
       estado: semilla.estado ?? 'cerrada',
       anulado: semilla.anulado ?? false,
       motivo_anulacion: semilla.anulado ? 'Prueba de reportes' : null,
-      total_centavos: semilla.renglones.reduce((suma, r) => suma + subtotalDe(r), 0),
+      total_centavos:
+        semilla.renglones.reduce((suma, r) => suma + subtotalDe(r), 0) -
+        (semilla.descuentoCentavos ?? 0),
+      descuento_centavos: semilla.descuentoCentavos ?? 0,
+      canal_id: semilla.canalId ?? null,
     })
     .select('id')
     .single();

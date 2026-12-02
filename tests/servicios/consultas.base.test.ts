@@ -70,6 +70,13 @@ describe('listarUsuarios', () => {
     expect(total).toBeGreaterThanOrEqual(filas.length);
   });
 
+  it('busca el nombre con y sin acentos (Santiago, 2026-11-28)', async () => {
+    await ponerNombre(rechazada.id, `José Pérez ${rechazada.id.slice(0, 6)}`);
+    expect(await emailsQueVe({ busqueda: `jose perez ${rechazada.id.slice(0, 6)}` })).toEqual([
+      rechazada.email.toLowerCase(),
+    ]);
+  });
+
   it('los que esperan un rol van primero', async () => {
     const { filas } = await listarUsuarios(await clienteComo('admin'), TODOS);
     const esperan = filas.map((fila) => fila.rol === 'invitado' && fila.activo);

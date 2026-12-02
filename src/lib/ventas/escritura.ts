@@ -11,9 +11,11 @@ export const MENSAJES_DE_VENTAS = {
   productoNoDisponible: 'Uno de los productos ya no está disponible. Revisá la venta.',
   anulada: 'Esta venta está anulada y ya no se puede cambiar.',
   sinMotivo: 'Escribí el motivo de la anulación.',
-  deFudo: 'Las ventas de Fudo se corrigen en Fudo: el cambio llega solo.',
+  deFudo: 'Esta venta vino de Fudo, antes de dejarlo: no se anula.',
   canalRepetido: 'Ya hay un tipo de venta con ese nombre.',
   canalConVentas: 'Ese tipo de venta ya tiene ventas: desactivalo en lugar de borrarlo.',
+  canalDelSistema:
+    'Local es el tipo de venta del mostrador: no se renombra, no se desactiva ni se borra.',
   generico: 'No pudimos guardarlo. Revisá los datos e intentá de nuevo.',
 } as const;
 
@@ -27,6 +29,9 @@ const POR_CODIGO: Record<string, string> = {
   PV306: MENSAJES_DE_VENTAS.sinMotivo,
   PV307: MENSAJES_DE_VENTAS.deFudo,
   PV309: MENSAJES_DE_VENTAS.canalConVentas,
+  PV312: MENSAJES_DE_VENTAS.canalDelSistema,
+  // Local no se controla: lo frena una restriccion de la tabla.
+  '23514': MENSAJES_DE_VENTAS.canalDelSistema,
   '23505': MENSAJES_DE_VENTAS.canalRepetido,
 };
 
@@ -80,6 +85,23 @@ export async function editarCanal(cliente: Cliente, id: string, { nombre }: { no
     await cliente
       .from('canales_de_venta')
       .update({ nombre: nombre.trim() })
+      .eq('id', id)
+      .select('id'),
+  );
+}
+
+/** Guarda el orden de los tipos de venta: los ids van en el orden nuevo. */
+export async function ordenarCanales(cliente: Cliente, ids: string[]): Promise<Resultado> {
+  const { error } = await cliente.rpc('ventas_ordenar_canales', { los_ids: ids });
+  return error ? fallo(mensajeDe(error)) : exito(undefined);
+}
+
+/** Si el cierre pide, o no, lo facturado de ese tipo de venta. No toca los cierres ya guardados. */
+export async function cambiarControlDeCanal(cliente: Cliente, id: string, seControla: boolean) {
+  return alCambiar(
+    await cliente
+      .from('canales_de_venta')
+      .update({ se_controla_en_el_cierre: seControla })
       .eq('id', id)
       .select('id'),
   );

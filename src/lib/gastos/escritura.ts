@@ -4,8 +4,8 @@ import { recurrentePorId } from './consultas';
 import {
   fijoParaLaBase,
   gastoParaLaBase,
+  MENSAJE_DE_REPETIDO,
   porPagarParaLaBase,
-  quedaPorPagar,
   recurrenteParaLaBase,
   type DatosDeCarga,
   type DatosDeCategoria,
@@ -15,6 +15,7 @@ import {
   type MedioDePago,
 } from './esquemas';
 import { cambiaLaSerie } from './fijos';
+import { tipoDeLaCarga } from './tablero';
 
 export const MENSAJES_DE_GASTOS = {
   sinPermiso: 'No tenés permiso para hacer esto.',
@@ -35,7 +36,15 @@ export const MENSAJES_DE_GASTOS = {
   yaPagado: 'Ese pago ya estaba anotado.',
   yaNoPorPagar: 'Eso ya no está por pagar. Recargá la página.',
   yaEstaPagado: 'Ya está pagado: si no corresponde, anulá el pago desde Pagados.',
+  deUnaCompra:
+    'Es el gasto de una compra con lo que vino: se anula con «Anular el gasto y lo que vino» y su monto se corrige editando lo que vino.',
+  mercaderiaFija: 'La Mercadería no se desactiva: es la de las compras.',
   noEsDelFijo: 'Esa fecha no es un próximo pago del fijo.',
+  noEstaQuitado: 'Eso ya está por pagar. Recargá la página.',
+  quitadoDeCompra: 'Lo de una compra no vuelve: cargala de nuevo con lo que vino.',
+  pagadoNoSeEdita: 'Ya está pagado: corregilo desde Pagados.',
+  delFijoNoSeEdita: 'La fecha, la categoría y el proveedor son los del gasto fijo.',
+  posibleRepetido: MENSAJE_DE_REPETIDO,
   generico: 'No pudimos guardarlo. Revisá los datos e intentá de nuevo.',
 } as const;
 
@@ -55,6 +64,12 @@ const POR_CODIGO: Record<string, string> = {
   PG209: MENSAJES_DE_GASTOS.yaNoPorPagar,
   PG210: MENSAJES_DE_GASTOS.yaEstaPagado,
   PG211: MENSAJES_DE_GASTOS.noEsDelFijo,
+  PG212: MENSAJES_DE_GASTOS.deUnaCompra,
+  PG214: MENSAJES_DE_GASTOS.noEstaQuitado,
+  PG215: MENSAJES_DE_GASTOS.quitadoDeCompra,
+  PG216: MENSAJES_DE_GASTOS.pagadoNoSeEdita,
+  PG217: MENSAJES_DE_GASTOS.delFijoNoSeEdita,
+  PG213: MENSAJES_DE_GASTOS.mercaderiaFija,
 };
 
 type Respuesta = {
@@ -62,7 +77,7 @@ type Respuesta = {
   error: { code?: string } | null;
 };
 
-const mensajeDe = (error: { code?: string }) =>
+export const mensajeDe = (error: { code?: string }) =>
   POR_CODIGO[error.code ?? ''] ?? MENSAJES_DE_GASTOS.generico;
 
 export function alCrear({ data, error }: Respuesta): Resultado<{ id: string }> {
@@ -141,10 +156,8 @@ export async function crearPorPagar(cliente: Cliente, datos: DatosDeCarga) {
 
 export type TipoDeCarga = 'gasto' | 'fijo' | 'porPagar';
 
-function tipoDeCarga(datos: DatosDeCarga): TipoDeCarga {
-  if (datos.seRepite !== 'no') return 'fijo';
-  return quedaPorPagar(datos) ? 'porPagar' : 'gasto';
-}
+// La misma regla que muestra el resumen al costado de la carga.
+const tipoDeCarga = (datos: DatosDeCarga): TipoDeCarga => tipoDeLaCarga(datos);
 
 const CARGAR: Record<TipoDeCarga, typeof crearRecurrente> = {
   fijo: crearRecurrente,
@@ -154,12 +167,35 @@ const CARGAR: Record<TipoDeCarga, typeof crearRecurrente> = {
     crearGasto(cliente, { ...datos, medioDePago: datos.medioDePago as MedioDePago }),
 };
 
+/**
+ * Otro gasto vigente del mismo proveedor, monto y día. El de la misma clave no cuenta: es el
+ * mismo formulario mandado dos veces, y crearGasto devuelve ese gasto.
+ */
+async function hayOtroIgual(cliente: Cliente, datos: DatosDeCarga): Promise<boolean> {
+  const fila = gastoParaLaBase({ ...datos, medioDePago: datos.medioDePago as MedioDePago });
+  if (!fila.proveedor_id) return false;
+  const consulta = cliente
+    .from('gastos')
+    .select('id', { count: 'exact', head: true })
+    .eq('proveedor_id', fila.proveedor_id)
+    .eq('monto_centavos', fila.monto_centavos)
+    .eq('fecha', fila.fecha)
+    .eq('anulado', false);
+  const { count } = await (datos.clave
+    ? consulta.or(`clave.is.null,clave.neq.${datos.clave}`)
+    : consulta);
+  return (count ?? 0) > 0;
+}
+
 /** Cargar gasto: pagado, por pagar, o un fijo que deja cada pago por pagar en su fecha. */
 export async function cargarGasto(
   cliente: Cliente,
   datos: DatosDeCarga,
 ): Promise<Resultado<{ id: string; tipo: TipoDeCarga }>> {
   const tipo = tipoDeCarga(datos);
+  if (tipo === 'gasto' && !datos.cargarIgual && (await hayOtroIgual(cliente, datos))) {
+    return fallo(MENSAJES_DE_GASTOS.posibleRepetido);
+  }
   const resultado = await CARGAR[tipo](cliente, datos);
   return resultado.ok ? exito({ id: resultado.datos.id, tipo }) : resultado;
 }

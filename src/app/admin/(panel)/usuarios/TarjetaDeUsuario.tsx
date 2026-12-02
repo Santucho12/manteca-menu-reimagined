@@ -1,54 +1,53 @@
-import { Avatar, InsigniaDeEstado, type Tono } from '@/components/panel/Insignias';
+import { Chip } from '@/components/bento/Pildoras';
+import { TONOS } from '@/components/bento/tonos';
+import { tonoDeEstadoDeCuenta, tonoDeRol } from '@/lib/panel/tonosDeLaRegla';
 import {
   accionesDisponibles,
   estadoDeCuenta,
-  type EstadoDeCuenta,
   type FilaDeUsuario,
 } from '@/lib/usuarios/presentacion';
+import { cn } from '@/lib/utils';
 import { AccionesDeUsuario } from './AccionesDeUsuario';
 
-const TONOS: Record<EstadoDeCuenta, Tono> = {
-  Pendiente: 'ambar',
-  Activa: 'esmeralda',
-  Desactivada: 'pizarra',
-  Rechazada: 'rosa',
-};
-
-// La franja del costado dice el estado de un vistazo, antes de leer la insignia.
-const FRANJAS: Record<EstadoDeCuenta, string> = {
-  Pendiente: 'border-l-amber-400',
-  Activa: 'border-l-emerald-400',
-  Desactivada: 'border-l-slate-300',
-  Rechazada: 'border-l-rose-400',
-};
-
 const TARJETA =
-  'flex flex-col sm:min-h-[12rem] gap-4 rounded-3xl border border-l-4 border-border bg-white p-5 shadow-sm shadow-slate-900/5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-slate-900/10';
+  'flex flex-col gap-4 rounded-[24px] bg-white p-5 ring-1 ring-slate-200/80 transition-all hover:-translate-y-0.5 hover:shadow-[0_18px_40px_-22px_rgba(15,23,42,0.35)]';
 
 export function TarjetaDeUsuario({ fila, yo }: { fila: FilaDeUsuario; yo: string }) {
   const cuenta = { id: fila.id, nombre: fila.nombre, email: fila.email };
   const estado = estadoDeCuenta(fila);
+  const tono = tonoDeEstadoDeCuenta(estado);
+  // La inicial lleva el color del rol; la etiqueta, el del estado: los dos se leen de un vistazo.
+  const deRol = TONOS[tonoDeRol(fila.rol)];
   return (
-    <li className={`${TARJETA} ${FRANJAS[estado]}`}>
-      <div className="flex items-center gap-3.5">
-        <Avatar nombre={fila.nombre} grande />
+    <li className={TARJETA}>
+      <div className="flex items-start gap-3.5">
+        <span
+          aria-hidden="true"
+          className={cn(
+            'grid size-12 shrink-0 place-items-center rounded-2xl font-display text-[15px] font-bold uppercase',
+            deRol.suave,
+            deRol.texto,
+          )}
+        >
+          {fila.nombre.charAt(0)}
+        </span>
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <p className="font-display text-base font-extrabold tracking-tight text-foreground">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <p className="font-display text-base font-bold tracking-tight text-slate-900">
               {fila.nombre}
             </p>
             {fila.id === yo ? (
-              <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+              <span className="rounded-full bg-slate-900 px-2 py-0.5 text-[11px] font-semibold text-white">
                 Vos
               </span>
             ) : null}
           </div>
           {/* Un email no tiene espacios: se parte donde haga falta para leerse entero. */}
-          <p className="wrap-anywhere text-xs text-neutral-500">{fila.email}</p>
+          <p className="wrap-anywhere text-[13px] text-slate-500">{fila.email}</p>
         </div>
-        <InsigniaDeEstado tono={TONOS[estado]}>{estado}</InsigniaDeEstado>
+        <Chip tono={tono}>{estado}</Chip>
       </div>
-      <div className="mt-auto">
+      <div className="mt-auto border-t border-slate-100 pt-4">
         <AccionesDeUsuario
           cuenta={cuenta}
           rol={fila.rol}

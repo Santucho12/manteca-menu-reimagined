@@ -1,0 +1,145 @@
+import { Calculator } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { Ficha, Fila } from '@/components/bento/Filas';
+import { Chip } from '@/components/bento/Pildoras';
+import { Tabla, type Columna } from '@/components/bento/Tabla';
+import { textoDelPorcentaje } from '@/lib/costos/calculo';
+import { porCategoria } from '@/lib/costos/lista';
+import { detalleDelProducto } from '@/lib/costos/resumenDeReceta';
+import type { PresentacionConCosto, ProductoConCosto } from '@/lib/costos/consultas';
+import { formatearPesos } from '@/lib/plata';
+
+const pesos = (centavos: number | null) =>
+  centavos === null ? <span className="text-slate-300">—</span> : formatearPesos(centavos);
+const enlaceDe = (p: ProductoConCosto) => `/admin/costos/productos/${p.productoId}`;
+
+/** Lo que deja: rojo debajo del mínimo, verde si llega; sin costo, por qué falta. */
+export function Deja({ fila }: { fila: PresentacionConCosto }) {
+  if (fila.porcentaje === null) return <Chip tono="naranja">{fila.motivo ?? 'Sin costo'}</Chip>;
+  return <Chip tono={fila.debajo ? 'mal' : 'bien'}>{textoDelPorcentaje(fila.porcentaje)}</Chip>;
+}
+
+/**
+ * Una línea por forma de venta dentro de la fila del producto: la receta es una sola, pero cada
+ * forma tiene su precio y deja distinto (pedido 131).
+ */
+function PorForma({
+  producto,
+  celda,
+}: {
+  producto: ProductoConCosto;
+  celda: (p: PresentacionConCosto) => ReactNode;
+}) {
+  return (
+    <div className="flex w-full flex-col divide-y divide-slate-100 tabular-nums">
+      {producto.presentaciones.map((p) => (
+        <div key={p.presentacionId} className="flex min-h-10 items-center justify-center py-1">
+          {celda(p)}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function porForma(celda: (p: PresentacionConCosto) => ReactNode) {
+  return function CeldaPorForma(producto: ProductoConCosto) {
+    return <PorForma producto={producto} celda={celda} />;
+  };
+}
+
+// Con varias formas, el nombre dice cuántas: así se ve que las líneas son del mismo producto.
+function NombreDelProducto({ producto }: { producto: ProductoConCosto }) {
+  const formas = producto.presentaciones.length;
+  return (
+    <span className="flex flex-col items-center gap-1">
+      <span>{producto.producto}</span>
+      {formas > 1 ? (
+        <span className="rounded-full bg-violet-50 px-2 py-0.5 text-[11px] font-semibold text-violet-700">
+          {formas} formas de venta
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
+const COLUMNAS: Columna<ProductoConCosto>[] = [
+  {
+    titulo: 'Producto',
+    ancho: 'minmax(0,1.4fr)',
+    celda: (p) => <NombreDelProducto producto={p} />,
+  },
+  { titulo: 'Presentación', celda: porForma((p) => p.nombre) },
+  { titulo: 'Costo', celda: porForma((p) => pesos(p.costo)) },
+  { titulo: 'Precio', celda: porForma((p) => pesos(p.precio)) },
+  {
+    titulo: 'Ganancia',
+    celda: porForma((p) => (
+      <span className="font-semibold text-slate-900">{pesos(p.ganancia)}</span>
+    )),
+  },
+  { titulo: 'Deja', ancho: 'minmax(0,1.2fr)', celda: porForma((p) => <Deja fila={p} />) },
+  {
+    titulo: 'Sugerido',
+    celda: porForma((p) => <span className="text-slate-500">{pesos(p.sugerido)}</span>),
+  },
+];
+
+// En el celular, cada etiqueta lleva el nombre de su forma: si no, «Falta la receta» se repetía
+// sin decir de cuál.
+const DejaDeLaForma = ({ fila }: { fila: PresentacionConCosto }) => (
+  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500">
+    {fila.nombre}
+    <Deja fila={fila} />
+  </span>
+);
+
+function TarjetaDeCosto({ producto }: { producto: ProductoConCosto }) {
+  const debajo = producto.presentaciones.some((p) => p.debajo);
+  return (
+    <Fila
+      href={enlaceDe(producto)}
+      ficha={<Ficha icono={Calculator} tono={debajo ? 'mal' : 'violeta'} />}
+      titulo={producto.producto}
+      detalle={detalleDelProducto(producto.presentaciones)}
+      chips={producto.presentaciones.map((p) => (
+        <DejaDeLaForma key={p.presentacionId} fila={p} />
+      ))}
+    />
+  );
+}
+
+function TablaDeUnaCategoria({
+  categoria,
+  filas,
+}: {
+  categoria: string;
+  filas: ProductoConCosto[];
+}) {
+  return (
+    <section aria-label={categoria} className="mt-2">
+      <h3 className="mx-6 mb-1 flex items-center gap-2 border-b border-slate-100 pb-2 font-display text-base font-bold text-slate-900 md:mx-7">
+        {categoria}
+        <span className="text-[12px] font-semibold text-slate-400">{filas.length}</span>
+      </h3>
+      <Tabla
+        etiqueta={`Costos de ${categoria}`}
+        filas={filas}
+        clave={(p) => p.productoId}
+        columnas={COLUMNAS}
+        enlace={enlaceDe}
+        tarjeta={(p) => <TarjetaDeCosto producto={p} />}
+      />
+    </section>
+  );
+}
+
+/** Los productos por categoría, como en el menú; cada uno con sus formas de venta adentro. */
+export function TablaDeCostos({ filas }: { filas: ProductoConCosto[] }) {
+  return (
+    <div className="space-y-6 pb-2">
+      {porCategoria(filas).map((g) => (
+        <TablaDeUnaCategoria key={g.categoria} categoria={g.categoria} filas={g.productos} />
+      ))}
+    </div>
+  );
+}

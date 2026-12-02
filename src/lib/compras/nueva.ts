@@ -1,0 +1,126 @@
+import { mesDeLaUrl } from '../gastos/meses';
+import { fechaParaMostrar } from '../gastos/pantalla';
+import { centavosDeMonto } from '../gastos/plata';
+import { contenidoDeTexto, contenidoParaEditar } from '../materia-prima/esquemas';
+import { enlaceDeLaCompra } from './destino';
+import type { DatosDeCompras } from './esquemas';
+import type { FormaParaComprar } from './formas';
+import {
+  formasDelProveedor,
+  inicialDeLaCompra,
+  precioPropuesto,
+  totalDeLaCompra,
+} from './pantalla';
+
+// Compras vuelve a ser una sección (Santiago, 2026-11-30, pedido 199).
+
+type CompraNueva = DatosDeCompras['compras'][number];
+
+/** Lo que trae el enlace: el proveedor (desde su ficha) y el artículo (desde Materia prima). */
+export type Elegidos = { proveedorId?: string | undefined; formaId?: string | undefined };
+
+/**
+ * Un proveedor más en la compra: de hoy, con lo que trae el enlace. El pago arranca sin elegir:
+ * que quede pagada o por pagar lo decide quien carga.
+ */
+export function compraNueva(
+  hoy: string,
+  formas: FormaParaComprar[],
+  clave: string,
+  elegidos: Elegidos = {},
+): CompraNueva {
+  const proveedorId = elegidos.proveedorId ?? '';
+  const forma = formasDelProveedor(formas, proveedorId).find((f) => f.id === elegidos.formaId);
+  const renglones = forma
+    ? [{ formaId: forma.id, cantidad: '', precio: precioPropuesto(forma) }]
+    : [];
+  const pago = '' as CompraNueva['pago'];
+  return { ...inicialDeLaCompra(hoy, null, formas), proveedorId, renglones, pago, clave };
+}
+
+type ParaSumar = { renglones: { cantidad: string; precio: string }[]; otrosCargos: string };
+
+const totalDeUna = (compra: ParaSumar) =>
+  totalDeLaCompra(
+    compra.renglones.map((r) => ({
+      cantidad: contenidoDeTexto(r.cantidad) ?? 0,
+      precioCentavos: centavosDeMonto(r.precio) ?? 0,
+    })),
+    centavosDeMonto(compra.otrosCargos) ?? 0,
+  );
+
+/** Lo que suman todas las compras de la carga, mientras se escribe: la base lo calcula igual. */
+export const totalDeLasCompras = (compras: ParaSumar[]) =>
+  compras.reduce((suma, compra) => suma + totalDeUna(compra), 0);
+
+/** Con una compra, a su ficha (ahí se le manda el pedido); con varias, a la lista. */
+export const adondeIrAlCargar = (ids: string[]) =>
+  ids.length === 1 ? enlaceDeLaCompra(ids[0]!) : '/admin/compras';
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export type FiltrosDeLaLista = { mes: string; proveedorId: string | null };
+
+/** El mes (no el futuro) y el proveedor de la URL; lo que no vale, no filtra. */
+export function filtrosDeCompras(
+  parametros: { mes?: string | undefined; proveedor?: string | undefined },
+  hoy: string,
+): FiltrosDeLaLista {
+  const proveedor = parametros.proveedor ?? '';
+  return {
+    mes: mesDeLaUrl(parametros.mes, hoy),
+    proveedorId: UUID.test(proveedor) ? proveedor : null,
+  };
+}
+
+/** El enlace de la lista: el mes de hoy y todos los proveedores no hace falta escribirlos. */
+export function enlaceDeCompras(filtros: FiltrosDeLaLista, hoy: string): string {
+  const parametros = new URLSearchParams();
+  if (filtros.mes !== hoy.slice(0, 7)) parametros.set('mes', filtros.mes);
+  if (filtros.proveedorId) parametros.set('proveedor', filtros.proveedorId);
+  const texto = parametros.toString();
+  return texto ? `/admin/compras?${texto}` : '/admin/compras';
+}
+
+type Anterior = {
+  proveedorId: string;
+  renglones: { formaId: string; cantidad: number; cantidadPedida: number | null }[];
+};
+
+/**
+ * Volver a pedir (Santiago, 2026-11-30, pedido 203): el mismo proveedor y lo que se le pidió, al
+ * precio de hoy. Lo que ese proveedor ya no vende, o no se pidió, no se repite.
+ */
+export function compraRepetida(
+  hoy: string,
+  formas: FormaParaComprar[],
+  clave: string,
+  anterior: Anterior,
+): CompraNueva {
+  const suyas = formasDelProveedor(formas, anterior.proveedorId);
+  const renglones = anterior.renglones.flatMap((r) => {
+    const forma = suyas.find((f) => f.id === r.formaId);
+    const pedida = r.cantidadPedida ?? r.cantidad;
+    if (!forma || pedida <= 0) return [];
+    return [
+      { formaId: forma.id, cantidad: contenidoParaEditar(pedida), precio: precioPropuesto(forma) },
+    ];
+  });
+  return { ...compraNueva(hoy, formas, clave, { proveedorId: anterior.proveedorId }), renglones };
+}
+
+/** Una compra en la que el proveedor te debe dinero o mercadería (pedido 197). */
+export type Debe = { compraId: string; proveedorId: string; fecha: string };
+
+/** Lo que te debe el proveedor elegido, para recordarlo al pedirle (pedido 203). */
+export const loQueTeDebe = <T extends Debe>(aFavor: T[], proveedorId: string) =>
+  aFavor.filter((deuda) => deuda.proveedorId === proveedorId);
+
+export function textoDeLoQueTeDebe(casos: Debe[]): string | null {
+  const [primera] = casos;
+  if (!primera) return null;
+  const dia = fechaParaMostrar(primera.fecha).slice(0, 5);
+  const de =
+    casos.length === 1 ? `la compra del ${dia}` : `${casos.length} compras, desde la del ${dia}`;
+  return `Te debe dinero o mercadería de ${de}: aprovechá para reclamarlo.`;
+}

@@ -1,0 +1,193 @@
+import { todas } from '../reportes/consultas';
+import { sumarDias } from '../reportes/periodos';
+import type { Cliente } from '../supabase/cliente';
+import {
+  DIAS_DE_LO_HABITUAL,
+  DIAS_DE_NOVEDAD,
+  type ATuFavor,
+  type DatosDeProveedores,
+  type GastoDeProveedor,
+  type PagoVencido,
+  type PedidoRecibido,
+} from './casosDeProveedores';
+
+// Lo que Inicio lee para avisar de Proveedores (pedido 125). Todo con la sesion: se pide el
+// proveedor con !inner, que solo lee el admin. Por tandas, porque Supabase corta en 1000 filas.
+
+// Lo habitual se mira antes de un pago de los ultimos dias.
+const DIAS_DE_GASTOS = DIAS_DE_LO_HABITUAL + DIAS_DE_NOVEDAD;
+
+type GastoLeido = {
+  id: string;
+  proveedor_id: string;
+  monto_centavos: number;
+  fecha: string;
+  recurrente_id: string | null;
+  compra_id: string | null;
+  proveedores: { nombre: string };
+  categoria: { es_mercaderia: boolean };
+  pago: { compra_id: string | null; diferencia_de: string | null } | null;
+};
+
+const COLUMNAS_DE_GASTO =
+  'id, proveedor_id, monto_centavos, fecha, recurrente_id, compra_id, proveedores!inner(nombre), categoria:categorias_de_gasto!inner(es_mercaderia), pago:gastos_por_pagar(compra_id, diferencia_de)';
+
+const aGasto = (g: GastoLeido): GastoDeProveedor => ({
+  id: g.id,
+  proveedorId: g.proveedor_id,
+  proveedor: g.proveedores.nombre,
+  montoCentavos: g.monto_centavos,
+  fecha: g.fecha,
+  fijo: g.recurrente_id !== null,
+  mercaderia: g.categoria.es_mercaderia,
+  // El detalle puede estar en la compra o en lo por pagar que se pago (pedido 118).
+  // El de lo que quedó por pagar aparte lo tiene en su compra (pedido 190).
+  conDetalle: Boolean(g.compra_id ?? g.pago?.compra_id ?? g.pago?.diferencia_de),
+});
+
+async function gastos(cliente: Cliente, hoy: string): Promise<GastoDeProveedor[]> {
+  const filas = await todas<GastoLeido>((desde, hasta) =>
+    cliente
+      .from('gastos')
+      .select(COLUMNAS_DE_GASTO)
+      .eq('anulado', false)
+      .gte('fecha', sumarDias(hoy, -DIAS_DE_GASTOS))
+      .order('id')
+      .range(desde, hasta),
+  );
+  return filas.map(aGasto);
+}
+
+// Solo lo que se puede cargar: la base pide proveedor, union y forma activos.
+async function conQueComprar(cliente: Cliente): Promise<string[]> {
+  const filas = await todas<{ proveedor_id: string }>((desde, hasta) =>
+    cliente
+      .from('proveedores_de_formas')
+      .select('proveedor_id, proveedores!inner(activo), formas_de_compra!inner(activo)')
+      .eq('activo', true)
+      .eq('proveedores.activo', true)
+      .eq('formas_de_compra.activo', true)
+      .order('id')
+      .range(desde, hasta),
+  );
+  return [...new Set(filas.map((f) => f.proveedor_id))];
+}
+
+type VencidoLeido = {
+  proveedor_id: string;
+  monto_centavos: number;
+  vencimiento: string;
+  proveedores: { nombre: string };
+};
+
+const aVencido = (v: VencidoLeido): PagoVencido => ({
+  proveedorId: v.proveedor_id,
+  proveedor: v.proveedores.nombre,
+  montoCentavos: v.monto_centavos,
+  vencimiento: v.vencimiento,
+});
+
+// Sin un pago vigente: un pago anulado no cuenta como pago.
+async function vencidas(cliente: Cliente, hoy: string): Promise<PagoVencido[]> {
+  const filas = await todas<VencidoLeido>((desde, hasta) =>
+    cliente
+      .from('gastos_por_pagar')
+      .select(
+        'proveedor_id, monto_centavos, vencimiento, proveedores!inner(nombre), gastos!left(id)',
+      )
+      .eq('anulado', false)
+      .lt('vencimiento', hoy)
+      .eq('gastos.anulado', false)
+      .is('gastos', null)
+      .order('id')
+      .range(desde, hasta),
+  );
+  return filas.map(aVencido);
+}
+
+type RecibidoLeido = {
+  id: string;
+  fecha: string;
+  proveedor_id: string;
+  proveedores: { nombre: string };
+  renglones_de_compra: {
+    cantidad: number;
+    cantidad_pedida: number | null;
+    formas_de_compra: { como_se_compra: string; insumos: { nombre: string } };
+  }[];
+};
+
+const COLUMNAS_DE_RECIBIDO =
+  'id, fecha, proveedor_id, proveedores!inner(nombre), renglones_de_compra(cantidad, cantidad_pedida, formas_de_compra!inner(como_se_compra, insumos!inner(nombre)))';
+
+const aRecibido = (c: RecibidoLeido): PedidoRecibido => ({
+  compraId: c.id,
+  fecha: c.fecha,
+  proveedorId: c.proveedor_id,
+  proveedor: c.proveedores.nombre,
+  renglones: c.renglones_de_compra.map((r) => ({
+    insumo: r.formas_de_compra.insumos.nombre,
+    comoSeCompra: r.formas_de_compra.como_se_compra,
+    pedida: r.cantidad_pedida,
+    llego: r.cantidad,
+  })),
+});
+
+async function recibidos(cliente: Cliente, hoy: string): Promise<PedidoRecibido[]> {
+  const filas = await todas<RecibidoLeido>((desde, hasta) =>
+    cliente
+      .from('compras')
+      .select(COLUMNAS_DE_RECIBIDO)
+      .eq('estado', 'recibida')
+      .eq('anulado', false)
+      .gte('fecha', sumarDias(hoy, -DIAS_DE_NOVEDAD))
+      .order('id')
+      .range(desde, hasta),
+  );
+  return filas.map(aRecibido);
+}
+
+type ATuFavorLeido = {
+  id: string;
+  fecha: string;
+  proveedor_id: string;
+  proveedores: { nombre: string };
+};
+
+const aFavor = (c: ATuFavorLeido): ATuFavor => ({
+  compraId: c.id,
+  fecha: c.fecha,
+  proveedorId: c.proveedor_id,
+  proveedor: c.proveedores.nombre,
+});
+
+/** Las compras en las que te deben dinero o mercadería (pedido 197): avisan hasta resolverse. */
+export async function teDeben(cliente: Cliente): Promise<ATuFavor[]> {
+  const filas = await todas<ATuFavorLeido>((desde, hasta) =>
+    cliente
+      .from('compras')
+      .select('id, fecha, proveedor_id, proveedores!inner(nombre)')
+      .eq('diferencia', 'a_favor')
+      .eq('estado', 'recibida')
+      .eq('anulado', false)
+      .order('fecha')
+      .order('id')
+      .range(desde, hasta),
+  );
+  return filas.map(aFavor);
+}
+
+/** Todo a la vez: cada viaje a la base suma tiempo. */
+export async function leerProveedoresParaAvisar(
+  cliente: Cliente,
+  hoy: string,
+): Promise<DatosDeProveedores> {
+  const [g, c, v, r, t] = await Promise.all([
+    gastos(cliente, hoy),
+    conQueComprar(cliente),
+    vencidas(cliente, hoy),
+    recibidos(cliente, hoy),
+    teDeben(cliente),
+  ]);
+  return { gastos: g, conQueComprar: c, vencidas: v, recibidos: r, teDeben: t };
+}

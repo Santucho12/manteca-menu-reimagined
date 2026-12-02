@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { agrupar, clavesDe, escalaDe, etiquetaDe, serieSuperpuesta } from './agrupar';
+import {
+  agrupar,
+  clavesDe,
+  completarPeriodo,
+  escalaDe,
+  etiquetaDe,
+  serieDelPeriodo,
+  tituloDelGrafico,
+} from './agrupar';
 
 const punto = (clave: string, montoCentavos: number, cantidad = 1) => ({
   clave,
@@ -8,6 +16,32 @@ const punto = (clave: string, montoCentavos: number, cantidad = 1) => ({
 });
 
 describe('agrupar', () => {
+  it('completa con cero los dias sin datos, hasta hoy', () => {
+    const periodo = { desde: '2026-11-01', hasta: '2026-11-30' };
+    const puntos = [punto('2026-11-02', 500), punto('2026-11-04', 700)];
+    expect(completarPeriodo(puntos, periodo, 'dia', '2026-11-04')).toEqual([
+      { clave: '2026-11-01', montoCentavos: 0, cantidad: 0 },
+      punto('2026-11-02', 500),
+      { clave: '2026-11-03', montoCentavos: 0, cantidad: 0 },
+      punto('2026-11-04', 700),
+    ]);
+  });
+
+  it('por mes completa los meses sin datos', () => {
+    const periodo = { desde: '2026-08-05', hasta: '2026-10-26' };
+    const puntos = [punto('2026-08-10', 500), punto('2026-10-01', 700)];
+    expect(completarPeriodo(puntos, periodo, 'mes', '2026-11-26')).toEqual([
+      punto('2026-08', 500),
+      { clave: '2026-09', montoCentavos: 0, cantidad: 0 },
+      punto('2026-10', 700),
+    ]);
+  });
+
+  it('el grafico se llama por lo que muestra', () => {
+    expect(tituloDelGrafico('dia')).toBe('Día a día');
+    expect(tituloDelGrafico('mes')).toBe('Mes a mes');
+  });
+
   it('va por dia hasta 62 dias y por mes si es mas largo', () => {
     expect(escalaDe({ desde: '2026-01-01', hasta: '2026-03-03' })).toBe('dia');
     expect(escalaDe({ desde: '2026-01-01', hasta: '2026-03-04' })).toBe('mes');
@@ -38,38 +72,32 @@ describe('agrupar', () => {
     ]);
   });
 
-  it('superpone los dos periodos posicion con posicion, con cero donde no hubo', () => {
-    const serie = serieSuperpuesta(
-      { periodo: { desde: '2026-10-01', hasta: '2026-10-03' }, puntos: [punto('2026-10-02', 500)] },
-      { periodo: { desde: '2026-09-29', hasta: '2026-09-30' }, puntos: [punto('2026-09-29', 300)] },
-      'dia',
-    );
-    expect(serie).toEqual([
-      { posicion: 1, etiqueta: '01/10', actual: 0, comparacion: 300 },
-      { posicion: 2, etiqueta: '02/10', actual: 500, comparacion: 0 },
-      { posicion: 3, etiqueta: '03/10', actual: 0, comparacion: null },
+  it('arma la serie del período, con cero donde no hubo', () => {
+    const periodo = { desde: '2026-10-01', hasta: '2026-10-03' };
+    expect(serieDelPeriodo(periodo, [punto('2026-10-02', 500, 3)], 'dia')).toEqual([
+      { etiqueta: '01/10', montoCentavos: 0, cantidad: 0 },
+      { etiqueta: '02/10', montoCentavos: 500, cantidad: 3 },
+      { etiqueta: '03/10', montoCentavos: 0, cantidad: 0 },
     ]);
   });
 
   it('los dias que todavia no pasaron no tienen punto, en vez de caer a cero', () => {
-    const serie = serieSuperpuesta(
-      { periodo: { desde: '2026-10-01', hasta: '2026-10-03' }, puntos: [punto('2026-10-01', 500)] },
-      { periodo: { desde: '2026-09-28', hasta: '2026-09-30' }, puntos: [] },
-      'dia',
-      '2026-10-02',
-    );
-    expect(serie.map((p) => p.actual)).toEqual([500, 0, null]);
-    expect(serie.map((p) => p.comparacion)).toEqual([0, 0, 0]);
+    const periodo = { desde: '2026-10-01', hasta: '2026-10-03' };
+    const serie = serieDelPeriodo(periodo, [punto('2026-10-01', 500)], 'dia', '2026-10-02');
+    expect(serie.map((p) => p.montoCentavos)).toEqual([500, 0, null]);
+    expect(serie.map((p) => p.cantidad)).toEqual([1, 0, null]);
+  });
+
+  it('por mes, la cantidad suma la de cada día del mes', () => {
+    const periodo = { desde: '2026-10-01', hasta: '2026-11-30' };
+    const puntos = [punto('2026-10-02', 500, 2), punto('2026-10-20', 700, 5)];
+    expect(serieDelPeriodo(periodo, puntos, 'mes').map((p) => p.cantidad)).toEqual([7, 0]);
   });
 
   it('por mes, el mes que todavia no empezo no tiene punto', () => {
-    const serie = serieSuperpuesta(
-      { periodo: { desde: '2026-10-01', hasta: '2026-12-31' }, puntos: [] },
-      { periodo: { desde: '2026-07-01', hasta: '2026-09-30' }, puntos: [] },
-      'mes',
-      '2026-11-15',
-    );
-    expect(serie.map((p) => p.actual)).toEqual([0, 0, null]);
+    const periodo = { desde: '2026-10-01', hasta: '2026-12-31' };
+    const serie = serieDelPeriodo(periodo, [], 'mes', '2026-11-15');
+    expect(serie.map((p) => p.montoCentavos)).toEqual([0, 0, null]);
   });
 
   it('etiqueta los meses con su nombre corto', () => {

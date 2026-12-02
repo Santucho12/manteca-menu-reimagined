@@ -1,5 +1,12 @@
 import { expect, test, type Locator } from '@playwright/test';
+import { diaEnArgentina } from '../src/lib/fechas';
+import { sumarDias } from '../src/lib/reportes/periodos';
 import { diaLibre } from '../tests/cierres-de-prueba';
+import {
+  borrarCategoriasConSusGastos,
+  sembrarCategoriaDeGasto,
+  sembrarRecurrente,
+} from '../tests/gastos-de-prueba';
 import { borrarVentas, sembrarVentasParaPaginar } from '../tests/ventas-de-prueba';
 import { SESIONES } from './ayudas';
 
@@ -55,15 +62,11 @@ test('en el menú, el texto del producto usa todo el ancho de la fila', async ({
   await page.goto('/admin/menu');
   const enlace = page.locator('li a[href*="/admin/menu/productos/"]').first();
   const fila = enlace.locator('xpath=ancestor::li[1]');
-  expect(await anchoDe(enlace)).toBeGreaterThan((await anchoDe(fila)) * 0.8);
-});
-
-test('al cargar una venta, el producto tiene su propio renglón', async ({ page }) => {
-  await page.goto('/admin/ventas/nueva');
-  const cantidad = page.getByLabel('Cantidad 1');
-  const fila = cantidad.locator('..');
-  const selector = fila.locator('> div').first();
-  expect(await anchoDe(selector)).toBeGreaterThan((await anchoDe(fila)) * 0.9);
+  // Los botones van debajo del texto (pedido 206): el texto ocupa lo que dejan la ficha y la flecha.
+  const texto = enlace.locator('xpath=ancestor::div[1]');
+  expect(await anchoDe(texto)).toBeGreaterThan((await anchoDe(fila)) * 0.6);
+  const editar = fila.locator('a[aria-label^="Editar"]');
+  expect((await editar.boundingBox())!.y).toBeGreaterThan((await enlace.boundingBox())!.y);
 });
 
 test('las tarjetas de usuarios no guardan lugar vacío', async ({ page }) => {
@@ -78,10 +81,7 @@ test('las acciones del menú se tocan sin errarle', async ({ page }) => {
   expect(await accion.evaluate((n) => (n as HTMLElement).offsetHeight)).toBeGreaterThanOrEqual(40);
 });
 
-test('los atajos de Reportes y la paginación se tocan sin errarle', async ({ page }) => {
-  await page.goto('/admin/reportes/ventas');
-  const atajo = page.getByRole('link', { name: 'Este mes' });
-  expect(await atajo.evaluate((n) => (n as HTMLElement).offsetHeight)).toBeGreaterThanOrEqual(40);
+test('la paginación se toca sin errarle', async ({ page }) => {
   // Dos páginas de ventas de un día propio: no depende de lo que tenga el mes en curso.
   const fecha = diaLibre();
   const ventas = await sembrarVentasParaPaginar(fecha);
@@ -94,24 +94,37 @@ test('los atajos de Reportes y la paginación se tocan sin errarle', async ({ pa
   }
 });
 
-test('los botones de una ventana mantienen su alto', async ({ page }) => {
-  await page.goto('/admin/gastos');
-  await page.getByRole('button', { name: 'Marcar como pago' }).first().click();
-  const anotar = page.getByRole('button', { name: 'Anotar el pago' });
-  const cancelar = page.getByRole('dialog').getByRole('button', { name: 'Cancelar' });
-  expect(await altoSinEscala(anotar)).toBeGreaterThanOrEqual(44);
-  expect(await altoSinEscala(cancelar)).toBeGreaterThanOrEqual(44);
-});
+test.describe('con un fijo en Próximos pagos', () => {
+  let categoria = '';
+  test.beforeEach(async () => {
+    const sembrada = await sembrarCategoriaDeGasto();
+    categoria = sembrada.id;
+    const vencimiento = sumarDias(diaEnArgentina(new Date()), 3);
+    await sembrarRecurrente({ categoria: sembrada.nombre, primerVencimiento: vencimiento });
+  });
+  test.afterEach(async () => {
+    await borrarCategoriasConSusGastos([categoria]);
+  });
 
-test('en Próximos pagos, la etiqueta de un fijo entra en un renglón', async ({ page }) => {
-  await page.setViewportSize({ width: 360, height: 800 });
-  await page.goto('/admin/gastos');
-  const etiqueta = page
-    .getByText(/^Fijo · Todos/i)
-    .locator('visible=true')
-    .first();
-  await expect(etiqueta).toBeVisible();
-  expect(await altoDe(etiqueta)).toBeLessThan(30);
+  test('los botones de una ventana mantienen su alto', async ({ page }) => {
+    await page.goto('/admin/gastos');
+    await page.getByRole('button', { name: 'Marcar como pago' }).first().click();
+    const anotar = page.getByRole('button', { name: 'Anotar el pago' });
+    const cancelar = page.getByRole('dialog').getByRole('button', { name: 'Cancelar' });
+    expect(await altoSinEscala(anotar)).toBeGreaterThanOrEqual(44);
+    expect(await altoSinEscala(cancelar)).toBeGreaterThanOrEqual(44);
+  });
+
+  test('en Próximos pagos, la etiqueta de un fijo entra en un renglón', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto('/admin/gastos');
+    const etiqueta = page
+      .getByText(/^Fijo · Todos/i)
+      .locator('visible=true')
+      .first();
+    await expect(etiqueta).toBeVisible();
+    expect(await altoDe(etiqueta)).toBeLessThan(30);
+  });
 });
 
 test('las flechas de las formas de venta se tocan sin errarle', async ({ page }) => {
@@ -131,7 +144,8 @@ test('en el celular todo se ve un poco más chico y con más aire', async ({ pag
       zoom: getComputedStyle(document.documentElement).zoom,
       costado: getComputedStyle(principal).paddingLeft,
       bajoElTitulo: getComputedStyle(encabezado).marginBottom,
-      entreBloques: getComputedStyle(bloques.firstElementChild!).marginBottom,
+      // Las tarjetas: el primer bloque, los filtros, lleva su propio margen (piezas.md).
+      entreBloques: getComputedStyle(bloques.children[1]!).marginBottom,
       entreTarjetas: getComputedStyle(tarjetas).columnGap,
     };
   });
@@ -147,12 +161,12 @@ test('en el celular todo se ve un poco más chico y con más aire', async ({ pag
 test('los botones de arriba bajan de renglón en vez de cortarse', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 780 });
   await page.goto('/admin/ventas');
-  for (const nombre of ['Cargar venta', 'Subir Excel de Fudo', 'Tipos de venta']) {
+  for (const nombre of ['Vender', 'Tipos de venta']) {
     const boton = (await page.getByRole('link', { name: nombre }).boundingBox())!;
     expect(boton.x + boton.width).toBeLessThanOrEqual(360);
   }
   await page.goto('/admin/caja/control');
-  const diferencia = page.getByRole('button', { name: 'Diferencia aceptada' });
+  const diferencia = page.getByRole('button', { name: 'Ajustes de caja' });
   const caja = (await diferencia.boundingBox())!;
   expect(caja.x + caja.width).toBeLessThanOrEqual(360);
 });

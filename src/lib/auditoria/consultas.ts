@@ -1,10 +1,14 @@
 import type { Cliente } from '../supabase/cliente';
-import { POR_PAGINA, cantidadDePaginas } from '../usuarios/presentacion';
+
 import { DE_PERSONA } from './diccionario';
 import { tablasDe, type FiltrosDeAuditoria } from './pantalla';
 import { fechaYHora, type Fila, type Nombres, type RegistroDeAuditoria } from './textos';
 
 export type ListaDeRegistros = { filas: RegistroDeAuditoria[]; total: number; pagina: number };
+
+/** Las tarjetas son cortas: entran más por página que en otras listas. */
+export const POR_PAGINA = 50;
+export const cantidadDePaginas = (total: number) => Math.max(1, Math.ceil(total / POR_PAGINA));
 
 const COLUMNAS = 'id, fecha, tabla, registro_id, accion, usuario_id, antes, despues, motivo';
 // Argentina no cambia la hora en el ano: el dia empieza a las 00:00 -03:00.
@@ -19,12 +23,27 @@ function comprobar<T>(
   return respuesta.data as T;
 }
 
-function consultaDe(cliente: Cliente, filtros: FiltrosDeAuditoria, contar = false) {
-  let consulta = cliente
+function baseDe(cliente: Cliente, contar: boolean) {
+  return cliente
     .from('auditoria')
-    .select(contar ? 'id' : COLUMNAS, contar ? { count: 'exact', head: true } : undefined)
+    .select(contar ? 'id' : COLUMNAS, contar ? { count: 'exact', head: true } : undefined);
+}
+
+// Una venta es una sola tarjeta: el alta de sus renglones y pagos no se lista aparte, y la venta
+// cuenta lo que llevó y cómo se pagó. Sus cambios y anulaciones sí se ven.
+const HIJOS_DE_LA_VENTA = ['renglones_de_venta', 'pagos_de_venta'];
+const HIJOS_DEL_CIERRE = ['controles_de_cierre', 'retiros_de_caja', 'ingresos_de_caja', 'gastos'];
+const SIN_EL_ALTA_DE_LOS_HIJOS =
+  'tabla.not.in.(renglones_de_venta,pagos_de_venta,controles_de_cierre,retiros_de_caja,ingresos_de_caja),accion.neq.alta';
+// Un gasto que salió de un cierre se cuenta en el cierre; el suelto sí tiene su tarjeta.
+const SIN_EL_GASTO_DEL_CIERRE = 'tabla.neq.gastos,accion.neq.alta,despues->>cierre_id.is.null';
+
+function consultaDe(cliente: Cliente, filtros: FiltrosDeAuditoria, contar = false) {
+  let consulta = baseDe(cliente, contar)
     .gte('fecha', inicioDe(filtros.desde))
-    .lte('fecha', finDe(filtros.hasta));
+    .lte('fecha', finDe(filtros.hasta))
+    .or(SIN_EL_ALTA_DE_LOS_HIJOS)
+    .or(SIN_EL_GASTO_DEL_CIERRE);
   if (filtros.persona === 'sistema') consulta = consulta.is('usuario_id', null);
   else if (filtros.persona) consulta = consulta.eq('usuario_id', filtros.persona);
   if (filtros.modulo) consulta = consulta.in('tabla', tablasDe(filtros.modulo));
@@ -84,6 +103,49 @@ async function padresDe(cliente: Cliente, tabla: ConPadre, ids: string[]) {
   return new Map(filas.map((fila) => [fila.id, fila]));
 }
 
+type Hijo = Fila & { tabla: string };
+
+// Lo cargado junto con el padre se graba en la misma operación; una edición posterior vuelve a
+// grabar sus partes (retiros, tipos) y no es parte de lo que se cargó entonces.
+const MISMA_OPERACION_MS = 5000;
+
+type Padres = Map<string, number>;
+
+/** Lo que se cargó junto con cada venta o cierre de la página, leído de sus propios registros. */
+async function hijosDe(cliente: Cliente, columna: string, tablas: string[], padres: Padres) {
+  const porPadre = new Map<string, Hijo[]>();
+  if (padres.size === 0) return porPadre;
+  const { data } = await cliente
+    .from('auditoria')
+    .select('tabla, despues, fecha')
+    .eq('accion', 'alta')
+    .in('tabla', tablas)
+    .in(`despues->>${columna}`, [...padres.keys()])
+    .limit(2000);
+  for (const { tabla, despues, fecha } of data ?? []) {
+    const fila = (despues ?? {}) as Fila;
+    const padre = String(fila[columna]);
+    if (Math.abs(Date.parse(fecha) - (padres.get(padre) ?? 0)) > MISMA_OPERACION_MS) continue;
+    porPadre.set(padre, [...(porPadre.get(padre) ?? []), { ...fila, tabla }]);
+  }
+  return porPadre;
+}
+
+const padresDeAlta = (registros: RegistroDeAuditoria[], tabla: string): Padres =>
+  new Map(
+    registros
+      .filter((r) => r.tabla === tabla && r.accion === 'alta')
+      .map((r) => [r.registro_id, Date.parse(r.fecha)]),
+  );
+
+async function deLosPadres(cliente: Cliente, registros: RegistroDeAuditoria[]) {
+  const [ventas, cierres] = await Promise.all([
+    hijosDe(cliente, 'venta_id', HIJOS_DE_LA_VENTA, padresDeAlta(registros, 'ventas')),
+    hijosDe(cliente, 'cierre_id', HIJOS_DEL_CIERRE, padresDeAlta(registros, 'cierres_de_caja')),
+  ]);
+  return new Map<string, Fila>([...ventas, ...cierres].map(([id, hijos]) => [id, { hijos }]));
+}
+
 /** Suma a cada registro de un precio o una presentacion el producto o la categoria a la que pertenece. */
 async function conContexto(
   cliente: Cliente,
@@ -91,12 +153,18 @@ async function conContexto(
 ): Promise<RegistroDeAuditoria[]> {
   const idsDe = (tabla: ConPadre) =>
     registros.filter((r) => r.tabla === tabla).map((r) => r.registro_id);
-  const [precios, presentaciones] = await Promise.all([
+  const [precios, presentaciones, ventas] = await Promise.all([
     padresDe(cliente, 'precios', idsDe('precios')),
     padresDe(cliente, 'presentaciones', idsDe('presentaciones')),
+    deLosPadres(cliente, registros),
   ]);
   const padres: Record<string, Map<string, Fila>> = { precios, presentaciones };
-  return registros.map((r) => ({ ...r, contexto: padres[r.tabla]?.get(r.registro_id) ?? null }));
+  const deHijos = (r: RegistroDeAuditoria) =>
+    r.accion === 'alta' ? ventas.get(r.registro_id) : undefined;
+  return registros.map((r) => ({
+    ...r,
+    contexto: padres[r.tabla]?.get(r.registro_id) ?? deHijos(r) ?? null,
+  }));
 }
 
 const ES_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -108,7 +176,8 @@ function codigosDe(registros: RegistroDeAuditoria[]): string[] {
     if (registro.usuario_id) codigos.add(registro.usuario_id);
     // El propio dato tambien: el registro dice cual fue.
     if (ES_UUID.test(registro.registro_id)) codigos.add(registro.registro_id);
-    for (const fila of [registro.antes, registro.despues, registro.contexto]) {
+    const hijos = ((registro.contexto?.hijos ?? []) as Fila[]).filter(Boolean);
+    for (const fila of [registro.antes, registro.despues, registro.contexto, ...hijos]) {
       for (const [columna, valor] of Object.entries(fila ?? {})) {
         const guardaId = columna.endsWith('_id') || DE_PERSONA.has(columna);
         if (guardaId && typeof valor === 'string' && ES_UUID.test(valor)) codigos.add(valor);
@@ -125,10 +194,12 @@ const conNombre =
     tabla:
       | 'perfiles'
       | 'proveedores'
+      | 'insumos'
       | 'categorias_de_gasto'
       | 'categorias'
       | 'productos'
-      | 'presentaciones',
+      | 'presentaciones'
+      | 'canales_de_venta',
   ): Busqueda =>
   async (cliente, ids) => {
     const { data } = await cliente.from(tabla).select('id, nombre').in('id', ids);
@@ -138,10 +209,12 @@ const conNombre =
 const BUSQUEDAS: Busqueda[] = [
   conNombre('perfiles'),
   conNombre('proveedores'),
+  conNombre('insumos'),
   conNombre('categorias_de_gasto'),
   conNombre('categorias'),
   conNombre('productos'),
   conNombre('presentaciones'),
+  conNombre('canales_de_venta'),
   async (cliente, ids) => {
     const { data } = await cliente.from('cierres_de_caja').select('id, fecha').in('id', ids);
     return (data ?? []).map((fila) => ({

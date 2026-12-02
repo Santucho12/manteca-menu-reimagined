@@ -29,6 +29,14 @@ async function abrirElMenu(page: Page, fila: Locator, opcion: string) {
   await page.getByRole('menuitem', { name: opcion }).click();
 }
 
+/** El texto de la píldora entra: si no, se corta con puntos suspensivos. */
+async function seLeeEntero(pildora: Locator): Promise<void> {
+  const cortado = await pildora
+    .locator(':scope > span')
+    .evaluate((el) => el.scrollHeight > el.clientHeight || el.scrollWidth > el.clientWidth);
+  expect(cortado).toBe(false);
+}
+
 test('quien espera recibe el rol de Caja y entra al recargar', async ({ page, browser }) => {
   const cuenta = await crearCuentaTemporal();
   const persona = await abrirSinSesion(browser);
@@ -57,6 +65,7 @@ test('una cuenta con rol puede volver a pendiente', async ({ page }) => {
     await fila.getByRole('combobox', { name: 'Rol' }).click();
     await page.getByRole('option', { name: 'Pendiente' }).click();
     await expect(fila.getByRole('combobox', { name: 'Rol' })).toHaveText('Pendiente');
+    await seLeeEntero(fila.getByRole('combobox', { name: 'Rol' }));
   } finally {
     await borrarCuentaTemporal(cuenta.id);
   }
@@ -134,6 +143,7 @@ test('resetear muestra la contraseña temporal una sola vez y obliga a cambiarla
     await ingresarComo(persona, cuenta.email, temporal);
     await expect(persona).toHaveURL(/\/admin\/cambiar-contrasena$/);
     await persona.getByLabel('Contraseña nueva', { exact: true }).fill('la-nueva-larga');
+    await persona.getByLabel('Repetí la contraseña', { exact: true }).fill('la-nueva-larga');
     await persona.getByRole('button', { name: 'Guardar contraseña' }).click();
     await expect(persona).toHaveURL(/\/admin$/);
   } finally {

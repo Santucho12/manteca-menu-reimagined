@@ -1,45 +1,64 @@
 import type { Metadata } from 'next';
-import { Paginas } from '@/components/panel/Paginas';
-import { Pantalla } from '@/components/panel/Pantalla';
+import { History, ScrollText } from 'lucide-react';
+import { Escena } from '@/components/bento/Escena';
+import { Paginado } from '@/components/bento/Filas';
+import { Bloque } from '@/components/bento/Grilla';
+import { Chip } from '@/components/bento/Pildoras';
 import { exigirPaginaYLeer } from '@/lib/acceso/servidor';
-import { listarRegistros, nombresDe, personasDeAuditoria } from '@/lib/auditoria/consultas';
+import {
+  cantidadDePaginas,
+  listarRegistros,
+  nombresDe,
+  personasDeAuditoria,
+} from '@/lib/auditoria/consultas';
 import {
   enlaceDeAuditoria,
   filtrosDeAuditoria,
   type ParametrosDeAuditoria,
 } from '@/lib/auditoria/pantalla';
 import { diaEnArgentina } from '@/lib/fechas';
-import { cantidadDePaginas } from '@/lib/usuarios/presentacion';
-import { FiltrosDeAuditoria } from './FiltrosDeAuditoria';
-import { ListaDeRegistros } from './ListaDeRegistros';
+import { cantidadDeResultados } from '@/lib/panel/lista';
+import { FiltrosDeAuditoria, ListaDeRegistros } from './Registros';
 
 export const metadata: Metadata = { title: 'Auditoría' };
 
-export default async function PaginaDeAuditoria({
+export default async function Auditoria({
   searchParams,
 }: {
   searchParams: Promise<ParametrosDeAuditoria>;
 }) {
   const hoy = diaEnArgentina(new Date());
   const filtros = filtrosDeAuditoria(await searchParams, hoy);
-  const { cliente, datos } = await exigirPaginaYLeer('admin', (cliente) =>
-    Promise.all([listarRegistros(cliente, filtros), personasDeAuditoria(cliente)]),
+  const { cliente, datos } = await exigirPaginaYLeer('admin', (c) =>
+    Promise.all([listarRegistros(c, filtros), personasDeAuditoria(c)]),
   );
   const [lista, personas] = datos;
   const nombres = await nombresDe(cliente, lista.filas);
   return (
-    <Pantalla
+    <Escena
       titulo="Auditoría"
-      subtitulo="Todo lo que se cargó, cambió, anuló o desactivó, y quién lo hizo. No se puede editar ni borrar."
+      subtitulo="Todo lo que se cargó, cambió, anuló o desactivó, y quién. No se edita ni se borra."
+      icono={History}
       ayuda="auditoria"
     >
-      <FiltrosDeAuditoria filtros={filtros} personas={personas} />
-      <ListaDeRegistros registros={lista.filas} nombres={nombres} total={lista.total} />
-      <Paginas
+      <Bloque
+        lleno
+        titulo="Movimientos"
+        nota="Tocá uno para ver qué cambió."
+        icono={ScrollText}
+        tono="violeta"
+        accion={<Chip>{cantidadDeResultados(lista.total)}</Chip>}
+      >
+        <div className="px-6 pb-4 md:px-7">
+          <FiltrosDeAuditoria filtros={filtros} personas={personas} hoy={hoy} />
+        </div>
+        <ListaDeRegistros registros={lista.filas} nombres={nombres} />
+      </Bloque>
+      <Paginado
         pagina={lista.pagina}
         ultima={cantidadDePaginas(lista.total)}
         enlaceA={(pagina) => enlaceDeAuditoria({ ...filtros, pagina }, hoy)}
       />
-    </Pantalla>
+    </Escena>
   );
 }

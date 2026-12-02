@@ -14,19 +14,23 @@ function datosDe<T>(respuesta: Respuesta<T>, que: string): T {
 // El menu de un local es chico (decenas de filas): se lee entero, sin paginar.
 /** Todo el menu del local, activo o no. RLS se lo deja leer solo al admin activo. */
 export async function leerFilasDelMenu(cliente: Cliente): Promise<FilasDelMenu> {
-  const [categorias, presentaciones, productos, precios] = await Promise.all([
+  const [categorias, presentaciones, productos, precios, apagadas] = await Promise.all([
     cliente.from('categorias').select('id, nombre, subtitulo, foto, icono, orden, visible, activo'),
-    cliente.from('presentaciones').select('id, categoria_id, nombre, orden, activo'),
+    cliente
+      .from('presentaciones')
+      .select('id, categoria_id, nombre, orden, activo, unidades, gramos'),
     cliente
       .from('productos')
       .select('id, categoria_id, nombre, descripcion, etiqueta, orden, visible, activo'),
     cliente.from('precios').select('id, presentacion_id, producto_id, monto_centavos, activo'),
+    cliente.from('formas_apagadas').select('producto_id, presentacion_id, activo'),
   ]);
   return {
     categorias: datosDe(categorias, 'las categorias'),
     presentaciones: datosDe(presentaciones, 'las presentaciones'),
     productos: datosDe(productos, 'los productos'),
     precios: datosDe(precios, 'los precios'),
+    apagadas: datosDe(apagadas, 'las formas que no se venden'),
   };
 }
 

@@ -71,9 +71,7 @@ test.describe('en una tablet, con el dedo', () => {
     expect(await alto(ayuda)).toBeGreaterThanOrEqual(44);
   });
 
-  test('los atajos de Reportes y la paginación se tocan sin errarle', async ({ page }) => {
-    await page.goto('/admin/reportes/ventas');
-    expect(await alto(page.getByRole('link', { name: 'Este mes' }))).toBeGreaterThanOrEqual(44);
+  test('la paginación se toca sin errarle', async ({ page }) => {
     await verVentasConPaginas(page, async () => {
       expect(await alto(page.getByRole('link', { name: 'Siguiente' }))).toBeGreaterThanOrEqual(44);
       expect(await alto(page.getByLabel('Ir a la página'))).toBeGreaterThanOrEqual(44);
@@ -140,9 +138,6 @@ test.describe('en una tablet, con el dedo', () => {
     } finally {
       await borrarCategoriasConSusGastos([categoria.id]);
     }
-    await page.goto('/admin/ventas/nueva');
-    const quitar = page.getByRole('button', { name: 'Quitar producto 1' });
-    expect(await alto(quitar)).toBeGreaterThanOrEqual(44);
   });
 
   test('los botones de encabezado y el Ir se tocan sin errarle', async ({ page }) => {
@@ -181,9 +176,10 @@ test.describe('en una tablet, con el dedo', () => {
   });
 
   test('los filtros van de a dos por renglón', async ({ page }) => {
+    // Con el tipo de venta (pedido 90), el estado pasa al renglón siguiente.
     await mismaFila(page, '/admin/ventas', [
       [page.getByLabel('Desde'), page.getByLabel('Hasta')],
-      [page.getByLabel('Medio de pago'), page.getByLabel('Estado')],
+      [page.getByLabel('Medio de pago'), page.getByLabel('Tipo de venta')],
     ]);
     await mismaFila(page, '/admin/reportes/ventas', [
       [page.getByLabel('Desde', { exact: true }), page.getByLabel('Hasta', { exact: true })],
@@ -204,11 +200,6 @@ test.describe('en la computadora, con mouse', () => {
       costado: '40px',
       bajoElTitulo: '44px',
     });
-  });
-
-  test('los atajos de Reportes conservan su tamaño', async ({ page }) => {
-    await page.goto('/admin/reportes/ventas');
-    expect(await alto(page.getByRole('link', { name: 'Este mes' }))).toBeLessThanOrEqual(36);
   });
 
   test('Hoy y Ayer tienen el alto del campo de fecha', async ({ page }) => {

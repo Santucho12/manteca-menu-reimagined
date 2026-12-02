@@ -1,7 +1,7 @@
 # Sistema Manteca
 
-Sistema a medida para Manteca: proveedores, costos, stock, producción, ventas (importadas
-de Fudo), cierres de caja, gastos, menú web, reportes y auditoría. Qué hace cada módulo
+Sistema a medida para Manteca: proveedores, costos, stock, producción, ventas (cargadas en
+el mostrador), cierres de caja, gastos, menú web, reportes y auditoría. Qué hace cada módulo
 está en `PROPUESTA.md`.
 
 `PROPUESTA.md` es un documento **para el cliente**. El sistema se construye preparado para
@@ -10,7 +10,7 @@ varios locales, pero eso no se menciona en ningún texto que le llegue al client
 ## Alcance actual: primera fase
 
 Se construye solo la primera fase de `PROPUESTA.md`: usuarios y permisos, proveedores, menú
-digital, ventas importadas de Fudo, cierres de caja, gastos, dashboard, reportes y
+digital, ventas en el mostrador, cierres de caja, gastos, dashboard, reportes y
 auditoría. El mapa de rutas, los recortes de cada módulo y el orden están en
 `docs/superpowers/specs/2026-10-06-mapa-fase-1-design.md`.
 
@@ -24,12 +24,16 @@ auditoría. El mapa de rutas, los recortes de cada módulo y el orden están en
   construirlo. Donde ese archivo y `PROPUESTA.md` digan cosas distintas, vale el archivo.
 - Menú y Ventas usan un catálogo mínimo de productos: nombre, variantes y precio, sin
   composición ni costo.
-- Las ventas de Fudo van a entrar solas por su API, pero esa sincronización está postergada
-  (Santiago, 2026-11-05). Mientras tanto se sube el Excel "Reporte-Ventas" de Fudo (pedido 59).
-  Subir dos veces el mismo período no duplica ventas, y con la API valdrá lo mismo: traer dos
-  veces la misma venta no la duplica.
-- La compra de mercadería se carga como un gasto, con su proveedor. La regla de
-  `PROPUESTA.md` de que las compras no son gastos vale desde que exista el módulo Compras.
+- Manteca dejó Fudo (Santiago, 2026-11-18, pedido 89): cada venta se carga en el sistema, en
+  el mostrador, en el momento de cobrar. Solo mostrador, sin mesas. Se arrancó de cero, sin traer
+  el historial de Fudo. La facturación sigue fuera del sistema. Las ventas que hayan entrado
+  antes desde Fudo quedan como están.
+- La compra de mercadería es un gasto de Mercadería, con su proveedor y, si se carga con lo
+  que vino, con su detalle (Santiago, 2026-11-25, pedido 118). La regla de `PROPUESTA.md` de
+  que las compras no son gastos vale recién cuando exista Stock, porque ahí el costo entra con
+  lo que se vende.
+- Por excepción de Santiago (2026-11-19, pedidos 94 a 97) se construyen ya Materia prima,
+  Recetas y Costos, y Compras, sin stock ni producción. Materia prima existe desde el pedido 94, Recetas y Costos desde el 95 y Compras desde el 96. Entre los pedidos 118 y 199, Compras no fue una sección; desde el 199 (Santiago, 2026-11-30) vuelve a serlo: ahí se cargan las compras, a uno o más proveedores, y Proveedores y Materia prima llevan a ella. Cada compra queda en Gastos: pagada, en Pagados; por pagar, en Próximos pagos.
 - Lo de la segunda fase (materia prima, composición y costos, compras, producción, stock,
   centro de avisos, notas, IA) no se construye por adelantado. Las reglas de este archivo y
   de las skills que hablan de esos módulos aplican cuando el módulo exista: hasta entonces,
@@ -162,7 +166,10 @@ resultado, y se anota cómo.
     después de verificar en el servidor que lo pide un admin.
 - No se confía en lo que manda el navegador: usuario y local salen de la sesión; precios,
   costos y totales, de la base o del cálculo en el servidor.
-- **Caja** carga el cierre de su turno y ve sus propios cierres, nada más. **Encargado**
+- **Caja** vende en el mostrador, carga el cierre de su turno y ve sus propios cierres, nada
+  más: no ve las ventas ni lo vendido en el día, para contar la caja a ciegas, y no anula
+  (Santiago, 2026-11-18, pedido 89). Por excepción, ve las ventas de los últimos 30 minutos y
+  puede editarlas en ese tiempo, con motivo (Santiago, 2026-11-20, pedido 102). **Encargado**
   queda fuera de la primera fase: el rol existe, pero no se puede asignar desde la pantalla
   y no tiene acceso a nada. Todo lo demás que no sea el menú público es solo para Admin, y
   los tests comprueban que invitado, caja y encargado reciben rechazo fuera de lo que les
@@ -183,9 +190,13 @@ El detalle de base, permisos y RLS está en `migracion-supabase` y `tests-rls`.
   consulta ni se mantiene.
 - El panel (`/admin`) se rehace desde cero (pedido 43), sin tomar como referencia el diseño
   anterior, con la estética de Plan Reminder Pro: letras, piezas y movimiento (Santiago,
-  2026-10-21). Está entera en la skill `estetica-panel`. Los colores son los de PRP con el dorado
-  de Manteca `#bfa042` en lugar de su verde de marca, con letra marrón oscuro encima y fondos
-  crema (Santiago, pedido 45).
+  2026-10-21). Está entera en la skill `estetica-panel`. Los colores son los de PRP (FiestaCobra),
+  con sus fondos y grises fríos, y la tinta `#121B2B` con letra blanca en lugar de su verde de
+  marca. El panel no usa dorado: solo el logo de Manteca lo conserva (Santiago, 2026-11-20,
+  pedido 102). Por excepción, Ingresar, Crear cuenta y Cambiar contraseña llevan el dorado de Manteca
+  (`src/estilos/ingreso-dorado.css`).
+- El resto del panel, salvo Inicio y el ingreso, se lleva a la estética de tarjetas de Ventas e
+  Inicio, que está en la skill `estetica-sistema` (Santiago, 2026-11-21).
 - La carta pública (`/`) usa los colores y las tipografías de Manteca de `src/app/globals.css`.
 
 ## Stack
@@ -205,8 +216,6 @@ El detalle de base, permisos y RLS está en `migracion-supabase` y `tests-rls`.
 - Next.js trae la documentación de la versión instalada en `node_modules/next/dist/docs/`.
   Se consulta antes de usar una API de Next.js, porque cambian entre versiones. `AGENTS.md`
   lo escribe `next dev` y apunta a esa misma carpeta.
-- Las ventas de Fudo se leen de su API (`https://api.fu.do/v1alpha1/openapi.yml`), con un
-  proceso automático. Las credenciales salen de variables de entorno del servidor.
 - `.env.local` apunta a la base de pruebas. Los valores de la real se cargan solo en Vercel.
 
 ### Comandos
@@ -219,6 +228,7 @@ El detalle de base, permisos y RLS está en `migracion-supabase` y `tests-rls`.
 | `npm run verificar` | Lint, tipos, todos los tests y build, en ese orden; se corta en el primer error |
 | `npm run e2e` | Las pruebas de Playwright, sin abrir ventana (con `E2E_A_LA_VISTA=1`, a la vista) |
 | `npm run sembrar:pruebas` | Crea en la base de pruebas los usuarios de prueba que falten y repara la contraseña de los que ya estaban; a todos les deja su rol, su local y su estado |
+| `npm run sembrar:ejemplos` | Arma (o vuelve a armar) en la base de pruebas el "Local de ejemplo", aparte del principal: su menú copiado, las cuentas `ejemplo.admin@manteca.test` y `ejemplo.caja@manteca.test` (con la contraseña de las de prueba) y un año (365 días) de ventas, cierres, gastos y proveedores inventados (pedidos 93 y 102). Nunca en la real |
 
 El lint es ESLint más el control de formato de Prettier. Si falla por formato, lo corrige
 `npx prettier --write .`.
@@ -271,7 +281,9 @@ Están en `.claude/skills/` y se usan dentro del flujo de superpowers.
 | `endpoint-staff` | Al escribir o revisar código de servidor que lee o escribe datos |
 | `pre-finish` | Al terminar cualquier cambio de código, antes de decir que está hecho |
 | `verificacion-funcional` | Para revisar a fondo un módulo ya hecho; detecta y no arregla |
+| `revisar-modulo` | Cuando Santiago elige un módulo para revisarlo y completarlo: si está completo, sus «Cómo funciona», sus avisos de Inicio y cuatro avisos nuevos. Pedirla es su OK para corregir y agregar lo que le falte |
 | `estetica-panel` | Al construir, cambiar o revisar cualquier pantalla o estilo del panel (`/admin`) |
+| `estetica-sistema` | Al construir o rediseñar una pantalla del panel que no sea Inicio, Ingresar, Crear cuenta ni Cambiar contraseña: la estética de tarjetas de Ventas e Inicio |
 
 Las reglas viven en este archivo; las skills las repiten donde las aplican. Al cambiar una,
 se busca en todas (`pre-finish`, paso 7).

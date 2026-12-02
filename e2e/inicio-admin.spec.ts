@@ -13,6 +13,7 @@ import {
 import { sembrarVentaConRenglones } from '../tests/reportes-de-prueba';
 import { borrarVentas, productoParaVender, type ParaVender } from '../tests/ventas-de-prueba';
 import { SESIONES } from './ayudas';
+import { borrarHistorial, sembrarHistorial } from '../tests/historial-de-prueba';
 
 test.use({ storageState: SESIONES.admin });
 
@@ -114,13 +115,12 @@ test('la torta de gastos tiene un botón que lleva a Gastos', async ({ page }) =
   await expect(page).toHaveURL(/\/admin\/gastos$/);
 });
 
-test('más vendidos tiene un botón Ver costos, que avisa Próximamente', async ({ page }) => {
+test('más vendidos tiene un botón Ver costos, que abre Costos', async ({ page }) => {
   await page.goto('/admin');
   const lista = page.getByRole('region', { name: 'Más vendidos' });
   await lista.getByRole('link', { name: /Ver costos/ }).click();
-  const cartel = page.getByRole('status').filter({ hasText: 'Próximamente' });
-  await expect(cartel).toContainText('Costos todavía no está disponible');
-  await expect(page).toHaveURL(/\/admin$/);
+  await expect(page).toHaveURL(/\/admin\/costos$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Costos' })).toBeVisible();
 });
 
 // Abre el detalle de su gráfico, el reporte de ventas, como antes del pedido 48.
@@ -157,10 +157,10 @@ test('más vendidos aclara que se ordena por plata', async ({ page }) => {
   await expect(lista).toContainText('Por lo que dejaron en el mes, no por unidades.');
 });
 
-test('los avisos van en una tarjeta crema', async ({ page }) => {
+test('los avisos van en una tarjeta blanca', async ({ page }) => {
   await page.goto('/admin');
   const avisos = page.getByRole('region', { name: /Para atender/ });
-  await expect(avisos).toHaveCSS('background-color', 'rgb(251, 249, 243)');
+  await expect(avisos).toHaveCSS('background-color', 'rgb(255, 255, 255)');
 });
 
 test('las leyendas de los gráficos llevan círculos', async ({ page }) => {
@@ -179,7 +179,7 @@ test('los gráficos van en azul, verde y rojo', async ({ page }) => {
     ['Gráfico por mes', 'Balance', 'fill', '#2563eb'],
     ['Gráfico por mes', 'Gastos', 'fill', '#f43f5e'],
     ['Ventas por día', 'Esta semana', 'fill', '#2563eb'],
-    ['Ventas por día', 'Semana anterior', 'fill', '#f43f5e'],
+    ['Ventas por día', 'Semana anterior', 'fill', '#94a3b8'],
   ] as const;
   for (const [figura, serie, atributo, color] of esperados) {
     await expect(colorDeLaSerie(page, figura, serie)).toHaveAttribute(atributo, color);
@@ -195,19 +195,20 @@ test('la semana dice si vas arriba o abajo de la anterior, con un acumulado', as
   await expect(semana.locator('.recharts-bar-rectangle')).toHaveCount(0);
 });
 
-test('la variación de cada tarjeta va en verde si mejora y en rojo si empeora', async ({
+test('cada tarjeta de números lleva al pie una descripción mínima, como en FiestaCobra', async ({
   page,
 }) => {
   await page.goto('/admin');
-  const verde = 'rgb(5, 150, 105)';
-  const rojo = 'rgb(225, 29, 72)';
-  for (const etiqueta of ['Ventas', 'Gastos', 'Balance', 'Ticket promedio']) {
+  const pies = [
+    ['Ventas', 'Cobrado del 1 a hoy'],
+    ['Gastos', 'Pagado del 1 a hoy'],
+    ['Balance', 'Ventas menos gastos'],
+    ['Ticket promedio', 'Por venta cobrada'],
+  ] as const;
+  for (const [etiqueta, pie] of pies) {
     const tarjeta = page.getByRole('term').filter({ hasText: etiqueta }).locator('xpath=../../..');
-    const variacion = tarjeta.getByText(/^[+-]\$/);
-    const subio = (await variacion.textContent())!.startsWith('+');
-    const bueno = etiqueta === 'Gastos' ? !subio : subio;
-    await expect(variacion).toHaveCSS('color', bueno ? verde : rojo);
-    await expect(tarjeta.getByTestId(subio ? 'flecha-sube' : 'flecha-baja')).toBeVisible();
+    await expect(tarjeta).toContainText(pie);
+    await expect(tarjeta.getByText(/^[+-]\$/)).toHaveCount(0);
   }
 });
 
@@ -293,6 +294,8 @@ test('el bloque de ventas del mes muestra el monto y cuantas ventas van', async 
 });
 
 test('el mes a mes arranca con 4 meses y se amplia a todo el año', async ({ page }) => {
+  // Seis meses con ventas y gastos: un mes en cero no dibuja barras.
+  const historial = await sembrarHistorial(diaEnArgentina(new Date()), 6);
   await page.goto('/admin');
   const barras = page.locator('[aria-label="Gráfico por mes"] .recharts-bar-rectangle');
   await expect(barras).toHaveCount(12); // 4 meses x 3 series
@@ -302,6 +305,7 @@ test('el mes a mes arranca con 4 meses y se amplia a todo el año', async ({ pag
     'true',
   );
   expect(await barras.count()).toBeGreaterThan(12);
+  await borrarHistorial(historial);
 });
 
 test('abajo de todo, las ventas de los ultimos 7 dias contra los 7 anteriores', async ({

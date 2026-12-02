@@ -1,40 +1,42 @@
-import { Package } from 'lucide-react';
+import { Cookie } from 'lucide-react';
 import type { Metadata } from 'next';
-import { Pantalla } from '@/components/panel/Pantalla';
-import { Seccion } from '@/components/panel/Seccion';
+import { Escena } from '@/components/bento/Escena';
+import { Volver } from '@/components/bento/Pildoras';
 import { exigirPaginaYLeer } from '@/lib/acceso/servidor';
 import { leerPanel } from '@/lib/menu/consultas';
+import type { DatosDeProducto } from '@/lib/menu/esquemas';
 import { FormularioDeProducto } from '../FormularioDeProducto';
 
 export const metadata: Metadata = { title: 'Nuevo producto' };
 
-const VACIO = {
+// Nace oculto: se muestra cuando tiene sus precios y está revisado.
+const VACIO: DatosDeProducto = {
   id: '',
   categoriaId: '',
   nombre: '',
   descripcion: '',
-  etiqueta: '' as const,
-  visible: false,
+  etiqueta: '',
+  visible: true,
   precios: [],
 };
 
-export default async function PaginaNuevoProducto() {
-  const { datos: panel } = await exigirPaginaYLeer('admin', leerPanel);
-  const opciones = panel.map(({ id, nombre, presentaciones, compartidos }) => ({
+export default async function NuevoProducto() {
+  const { datos: menu } = await exigirPaginaYLeer('admin', leerPanel);
+  const opciones = menu.map(({ id, nombre, presentaciones, compartidos }) => ({
     id,
     nombre,
     presentaciones,
     compartidos,
   }));
   return (
-    <Pantalla
+    <Escena
       titulo="Nuevo producto"
       subtitulo="Elegí su categoría y cargale los precios."
+      icono={Cookie}
+      arriba={<Volver href="/admin/menu">Menú</Volver>}
       ayuda="menu"
     >
-      <Seccion icono={<Package className="text-primary" size={24} />}>
-        <FormularioDeProducto inicial={VACIO} opciones={opciones} />
-      </Seccion>
-    </Pantalla>
+      <FormularioDeProducto inicial={VACIO} opciones={opciones} />
+    </Escena>
   );
 }

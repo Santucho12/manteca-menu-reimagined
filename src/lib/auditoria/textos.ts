@@ -1,3 +1,4 @@
+import { enlaceDeLaCompra } from '../compras/destino';
 import { fechaParaMostrar } from '../gastos/pantalla';
 import { formatearPesos } from '../plata';
 import { ACCIONES, CAMPOS, DATOS, DE_PERSONA, OCULTAS, VALORES } from './diccionario';
@@ -25,6 +26,7 @@ export type Cambio = { campo: string; antes: string | null; despues: string | nu
 
 const DIA = /^\d{4}-\d{2}-\d{2}$/;
 const INSTANTE = /^\d{4}-\d{2}-\d{2}T/;
+const HORA = /^\d{2}:\d{2}:00$/;
 const HORA_EN_ARGENTINA = new Intl.DateTimeFormat('es-AR', {
   timeZone: 'America/Argentina/Buenos_Aires',
   year: 'numeric',
@@ -54,7 +56,13 @@ export function fechaYHora(instante: string): string {
   return `${dia} ${partes.get('hour')}:${partes.get('minute')}`;
 }
 
-function textoDe(columna: string, valor: unknown, nombres: Nombres): string {
+/** La hora y el día (sin el año) de un movimiento, para la ficha de la fila. */
+export function horaYDia(instante: string): { hora: string; dia: string } {
+  const [dia = '', hora = ''] = fechaYHora(instante).split(' ');
+  return { hora, dia: dia.slice(0, 5) };
+}
+
+export function textoDe(columna: string, valor: unknown, nombres: Nombres): string {
   if (valor === null || valor === undefined || valor === '') return '—';
   if (typeof valor === 'boolean') return valor ? 'Sí' : 'No';
   if (columna.endsWith('_centavos') && typeof valor === 'number') return formatearPesos(valor);
@@ -64,6 +72,7 @@ function textoDe(columna: string, valor: unknown, nombres: Nombres): string {
   if (typeof valor !== 'string') return JSON.stringify(valor);
   if (DIA.test(valor)) return fechaParaMostrar(valor);
   if (INSTANTE.test(valor)) return fechaYHora(valor);
+  if (HORA.test(valor)) return valor.slice(0, 5);
   return VALORES[valor] ?? valor;
 }
 
@@ -90,6 +99,7 @@ const deFila = (registro: RegistroDeAuditoria, columna: string) => {
 const CON_NOMBRE = new Set([
   'perfiles',
   'proveedores',
+  'insumos',
   'productos',
   'categorias',
   'presentaciones',
@@ -124,13 +134,40 @@ const RUTAS: Record<string, (registro: RegistroDeAuditoria) => string | null> = 
   // Lo por pagar se ve y se paga en Próximos pagos.
   gastos_por_pagar: () => '/admin/gastos',
   proveedores: (r) => `/admin/proveedores/${r.registro_id}`,
+  insumos: (r) => `/admin/materia-prima/${r.registro_id}`,
+  // Sin la sección Compras (pedido 118): la compra tiene su dirección dentro de Gastos.
+  compras: (r) => enlaceDeLaCompra(r.registro_id),
+  renglones_de_compra: (r) => {
+    const compra = deFila(r, 'compra_id');
+    return compra ? enlaceDeLaCompra(compra) : '/admin/gastos';
+  },
+  recetas: (r) => {
+    const producto = deFila(r, 'producto_id');
+    return producto ? `/admin/costos/productos/${producto}` : '/admin/costos';
+  },
+  // Un renglon no guarda el producto: lleva a la lista de Costos.
+  renglones_de_receta: () => '/admin/costos',
+  costos_de_presentacion: () => '/admin/costos/ajustes',
+  configuracion_de_costos: () => '/admin/costos/ajustes',
+  formas_de_compra: (r) => {
+    const insumo = deFila(r, 'insumo_id');
+    return insumo
+      ? `/admin/materia-prima/${insumo}/formas/${r.registro_id}`
+      : '/admin/materia-prima';
+  },
   cierres_de_caja: (r) => `/admin/caja/cierres/${r.registro_id}`,
   retiros_de_caja: (r) => {
     const cierre = deFila(r, 'cierre_id');
     return cierre ? `/admin/caja/cierres/${cierre}` : '/admin/caja/control';
   },
+  ingresos_de_caja: (r) => {
+    const cierre = deFila(r, 'cierre_id');
+    return cierre ? `/admin/caja/cierres/${cierre}` : '/admin/caja/control';
+  },
+  movimientos_de_caja: () => '/admin/caja/control',
   configuracion_de_caja: () => '/admin/caja/control',
   dias_sin_abrir: () => '/admin/caja/control?estado=no_abrio',
+  postergaciones_de_cierre: () => '/admin/caja/control',
   perfiles: () => '/admin/usuarios',
   productos: (r) => `/admin/menu/productos/${r.registro_id}`,
   precios: (r) => {
@@ -157,6 +194,16 @@ function enlaceDeLaSubida(registro: RegistroDeAuditoria): string {
 export function enlaceDe(registro: RegistroDeAuditoria): string | null {
   if (esSubida(registro)) return enlaceDeLaSubida(registro);
   return RUTAS[registro.tabla]?.(registro) ?? null;
+}
+
+/**
+ * Quien lo hizo: la persona de la sesión; si el movimiento no la trae (un proceso automático o una
+ * carga por fuera de la sesión), quien figura como quien cargó el dato; si no, el sistema.
+ */
+export function quienFue(registro: RegistroDeAuditoria, nombres: Nombres): string {
+  const cargo = registro.despues?.creado_por ?? registro.despues?.cargado_por;
+  const quien = registro.usuario_id ?? (typeof cargo === 'string' ? cargo : null);
+  return personaDe(quien, nombres);
 }
 
 /** Quien hizo el registro: su nombre, el sistema si fue un proceso automatico. */

@@ -1,11 +1,16 @@
 export const MEDIOS = ['efectivo', 'credito', 'debito', 'qr', 'transferencia'] as const;
 export type Medio = (typeof MEDIOS)[number];
+/** Los medios con que se cobra una venta: los de la caja y lo que no entra al cajón (pedido 99). */
+export const MEDIOS_DE_VENTA = [...MEDIOS, 'fuera_de_caja'] as const;
+export type MedioDeVenta = (typeof MEDIOS_DE_VENTA)[number];
 export type PorMedio = Record<Medio, number>;
 
 export type CierreDeclarado = {
   fondoInicialCentavos: number;
   retirosCentavos: number;
   gastosCentavos: number;
+  /** La plata que se metió en la caja durante el turno, como el cambio (pedido 105). */
+  ingresosCentavos?: number;
   medios: PorMedio;
 };
 export type ResultadoDeMedio = {
@@ -17,20 +22,21 @@ export type ResultadoDeMedio = {
   fuera: boolean;
 };
 /** Sin las ventas del dia cargadas no hay contra que comparar: el cierre las espera. */
-export type EstadoDelCierre = 'cierra' | 'con_diferencia' | 'esperando_ventas';
+export type EstadoDelCierre = 'cierra' | 'con_diferencia';
 export type ResultadoDelCierre = {
   estado: EstadoDelCierre;
   medios: ResultadoDeMedio[];
   diferenciaTotalCentavos: number;
 };
 
-// El efectivo arranca con el fondo y pierde lo que salio de la caja; el resto de los medios
-// espera lo vendido con ese medio.
+// El efectivo arranca con el fondo, suma lo que entro y pierde lo que salio de la caja; el resto
+// de los medios espera lo vendido con ese medio.
 function esperadoDe(medio: Medio, declarado: CierreDeclarado, ventas: PorMedio): number {
   if (medio !== 'efectivo') return ventas[medio];
   return (
     declarado.fondoInicialCentavos +
-    ventas.efectivo -
+    ventas.efectivo +
+    (declarado.ingresosCentavos ?? 0) -
     declarado.retirosCentavos -
     declarado.gastosCentavos
   );

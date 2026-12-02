@@ -18,7 +18,7 @@ test.describe('con la sesion del admin', () => {
     await expect(page.getByText('Lo que pagaste y lo que viene.')).toBeVisible();
   });
 
-  test('el panel usa el dorado de Manteca sobre crema', async ({ page }, info) => {
+  test('el panel usa el azul de marca sobre el fondo de FiestaCobra', async ({ page }, info) => {
     await page.goto('/admin');
     const tema = await page.evaluate(() => {
       const raiz = getComputedStyle(document.documentElement);
@@ -29,22 +29,24 @@ test.describe('con la sesion del admin', () => {
       };
     });
     expect(tema).toEqual({
-      principal: '#bfa042',
-      letraSobrePrincipal: '#2b1d14',
-      fondo: '#f4efe5',
+      principal: '#121b2b',
+      letraSobrePrincipal: '#ffffff',
+      fondo: '#f9fafb',
     });
     // La barra de abajo del celular marca la activa con el color principal.
     if (info.project.name !== 'computadora') return;
-    // En la lateral va en marrón oscuro, con la rayita dorada al costado.
+    // En la lateral va en el color del texto, con la rayita azul al costado.
     const inicio = panel(page).getByRole('link', { name: /^Inicio/ });
-    await expect(inicio).toHaveCSS('color', 'rgb(43, 29, 20)');
+    await expect(inicio).toHaveCSS('color', 'rgb(18, 27, 43)');
   });
 
-  test('Proveedores, Reportes, Auditoría y Mi cuenta abren desde la navegación', async ({
+  test('Proveedores, Materia prima, Costos, Reportes, Auditoría y Mi cuenta abren desde la navegación', async ({
     page,
   }) => {
     const secciones: [string, string][] = [
       ['Proveedores', '/admin/proveedores'],
+      ['Materia prima', '/admin/materia-prima'],
+      ['Costos', '/admin/costos'],
       ['Reportes', '/admin/reportes'],
       ['Auditoría', '/admin/auditoria'],
       ['Mi cuenta', '/admin/cuenta'],
@@ -58,41 +60,19 @@ test.describe('con la sesion del admin', () => {
     }
   });
 
-  test('Costos todavía avisa Próximamente', async ({ page }, info) => {
+  // Desde el 2026-11-20 la barra se desplaza (Santiago, pedido 102): en una pantalla baja se llega
+  // al ultimo enlace bajando la lista.
+  test('en una pantalla baja la lista se desplaza hasta el ultimo enlace', async ({
+    page,
+  }, info) => {
     test.skip(info.project.name !== 'computadora', 'solo en la computadora');
+    await page.setViewportSize({ width: 1366, height: 520 });
     await page.goto('/admin');
-    await panel(page)
-      .getByRole('link', { name: /^Costos/ })
-      .click();
-    await expect(page.getByText('Próximamente').first()).toBeVisible();
-    // El cartel es blanco, con sombra, simple (pedido 69) y en el medio de la pantalla.
-    const cartel = page.getByRole('status').filter({ hasText: 'Próximamente' });
-    await expect(cartel).toBeVisible();
-    await expect(cartel).toHaveCSS('background-color', 'rgb(255, 255, 255)');
-    await expect(cartel).not.toHaveCSS('box-shadow', 'none');
-    const caja = (await cartel.boundingBox())!;
-    const ventana = page.viewportSize()!;
-    expect(caja.width).toBeGreaterThan(300);
-    expect(Math.abs(caja.x + caja.width / 2 - ventana.width / 2)).toBeLessThan(10);
-    expect(Math.abs(caja.y + caja.height / 2 - ventana.height / 2)).toBeLessThan(10);
-    await expect(page).toHaveURL(/\/admin$/);
-    await panel(page)
-      .getByRole('link', { name: /^Ventas/ })
-      .click();
-    await expect(page).toHaveURL(/\/admin\/ventas/);
-  });
-
-  test('en una pantalla baja entran todos los enlaces sin desplazarse', async ({ page }, info) => {
-    test.skip(info.project.name !== 'computadora', 'solo en la computadora');
-    // 1366x768 con la barra del navegador deja unos 680 px de alto.
-    await page.setViewportSize({ width: 1366, height: 680 });
-    await page.goto('/admin');
-    const enlaces = panel(page).getByRole('link');
-    await expect(enlaces.first()).toBeVisible();
-    for (const enlace of await enlaces.all()) await expect(enlace).toBeInViewport({ ratio: 1 });
     const lista = panel(page).locator('> div').first();
-    const sobra = await lista.evaluate((d) => d.scrollHeight - d.clientHeight);
-    expect(sobra).toBeLessThanOrEqual(0);
+    await expect(lista).toHaveCSS('overflow-y', 'auto');
+    const ultimo = lista.getByRole('link').last();
+    await ultimo.scrollIntoViewIfNeeded();
+    await expect(ultimo).toBeInViewport({ ratio: 1 });
   });
 
   test('en la computadora, Usuarios dice cuantos esperan un rol', async ({ page }, info) => {
@@ -106,10 +86,10 @@ test.describe('con la sesion del admin', () => {
 test.describe('con la sesion de caja', () => {
   test.use({ storageState: SESIONES.caja });
 
-  test('ve sus tres secciones', async ({ page }) => {
+  test('ve sus cuatro secciones, con Vender primero', async ({ page }) => {
     await page.goto('/admin/caja/mis-cierres');
     await expect(panel(page).getByRole('link')).toHaveText(
-      enLista(['Cargar cierre', 'Mis cierres', 'Mi cuenta']),
+      enLista(['Vender', 'Cargar cierre', 'Mis cierres', 'Mi cuenta']),
     );
     await expect(panel(page).getByRole('link', { name: /^Mis cierres/ })).toHaveAttribute(
       'aria-current',

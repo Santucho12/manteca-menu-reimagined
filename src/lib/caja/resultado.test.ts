@@ -11,6 +11,13 @@ const declarado: CierreDeclarado = {
 const ventas = { efectivo: 2120000, credito: 300000, debito: 200000, qr: 0, transferencia: 150000 };
 
 describe('resultadoDelCierre', () => {
+  // Acciones rápidas de la caja (pedido 105): la plata que se mete en la caja suma.
+  it('lo que entró a la caja suma al efectivo esperado', () => {
+    const resultado = resultadoDelCierre({ ...declarado, ingresosCentavos: 200000 }, ventas, 0);
+    const efectivo = resultado.medios.find((m) => m.medio === 'efectivo');
+    expect(efectivo?.esperadoCentavos).toBe(1000000 + 2120000 + 200000 - 500000 - 120000);
+  });
+
   it('un dia sin ventas con plata declarada queda con diferencia', () => {
     const cero = { efectivo: 0, credito: 0, debito: 0, qr: 0, transferencia: 0 };
     const solo = { ...declarado, fondoInicialCentavos: 0, retirosCentavos: 0, gastosCentavos: 0 };

@@ -225,6 +225,7 @@ export async function borrarMenuDePrueba(categorias: string[]): Promise<void> {
   const aumentos = await idsDe(secreto, 'aumentos', categorias);
   const precios = await idsDePrecios(secreto, presentaciones);
   await secreto.from('precios').delete().in('id', precios);
+  await secreto.from('formas_apagadas').delete().in('producto_id', productos);
   await secreto.from('productos').delete().in('id', productos);
   await secreto.from('presentaciones').delete().in('id', presentaciones);
   await secreto.from('aumentos').delete().in('id', aumentos);

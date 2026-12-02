@@ -1,19 +1,13 @@
 import { z } from 'zod';
-import { mesDe } from '../gastos/pantalla';
+import { sumarDias } from '../reportes/periodos';
 import { esFechaValida } from '../gastos/vencimientos';
 import { formatearPesos } from '../plata';
 import { numeroDePagina, unValor } from '../usuarios/presentacion';
 import type { Tono } from '../../components/panel/Insignias';
-import type { Medio } from './resultado';
+import type { MedioDeVenta } from './resultado';
 
-// Pendiente y "no abrio" son dias sin cierre; los otros tres son el estado de un cierre cargado.
-export const ESTADOS = [
-  'cierra',
-  'con_diferencia',
-  'esperando_ventas',
-  'pendiente',
-  'no_abrio',
-] as const;
+// Pendiente y "no abrio" son dias sin cierre; los otros dos son el estado de un cierre cargado.
+export const ESTADOS = ['cierra', 'con_diferencia', 'pendiente', 'no_abrio'] as const;
 export type EstadoDeCierre = (typeof ESTADOS)[number];
 
 export type FiltrosDeControl = {
@@ -30,20 +24,20 @@ export type ParametrosDeControl = Record<string, string | string[] | undefined>;
 const NOMBRES_DE_ESTADO: Record<EstadoDeCierre, string> = {
   cierra: 'Cierra',
   con_diferencia: 'Con diferencia',
-  esperando_ventas: 'Esperando ventas',
   pendiente: 'Pendiente',
   no_abrio: 'No abrió',
 };
-const NOMBRES_DE_MEDIO: Record<Medio, string> = {
+const NOMBRES_DE_MEDIO: Record<MedioDeVenta, string> = {
   efectivo: 'Efectivo',
   credito: 'Tarjeta de crédito',
   debito: 'Tarjeta de débito',
   qr: 'QR',
   transferencia: 'Transferencia',
+  fuera_de_caja: 'Fuera de la caja',
 };
 
 export const nombreDeEstado = (estado: EstadoDeCierre) => NOMBRES_DE_ESTADO[estado];
-export const nombreDeMedio = (medio: Medio) => NOMBRES_DE_MEDIO[medio];
+export const nombreDeMedio = (medio: MedioDeVenta) => NOMBRES_DE_MEDIO[medio];
 export const opcionesDeEstado = () =>
   ESTADOS.map((estado) => ({ valor: estado as string, texto: NOMBRES_DE_ESTADO[estado] }));
 
@@ -51,9 +45,12 @@ const fechaDe = (texto: string | undefined) => (texto && esFechaValida(texto) ? 
 const idDe = (texto: string | undefined) => (z.uuid().safeParse(texto).success ? texto! : null);
 const estadoDe = (texto: string | undefined) => ESTADOS.find((estado) => estado === texto) ?? null;
 
-/** Los filtros del control, leidos de la URL; sin fechas, el mes de hoy en Argentina. */
+// Sin fechas, la última semana: de hace 6 días a hoy en Argentina (Santiago, 2026-11-20).
+const semanaDe = (hoy: string) => ({ desde: sumarDias(hoy, -6), hasta: hoy });
+
+/** Los filtros del control, leidos de la URL; sin fechas, la última semana. */
 export function filtrosDeControl(parametros: ParametrosDeControl, hoy: string): FiltrosDeControl {
-  const mes = mesDe(hoy);
+  const mes = semanaDe(hoy);
   const desde = fechaDe(unValor(parametros.desde)) ?? mes.desde;
   const hasta = fechaDe(unValor(parametros.hasta)) ?? mes.hasta;
   return {
@@ -67,7 +64,7 @@ export function filtrosDeControl(parametros: ParametrosDeControl, hoy: string): 
 }
 
 export function enlaceDeControl(filtros: FiltrosDeControl, hoy: string): string {
-  const mes = mesDe(hoy);
+  const mes = semanaDe(hoy);
   const parametros = new URLSearchParams();
   if (filtros.desde !== mes.desde) parametros.set('desde', filtros.desde);
   if (filtros.hasta !== mes.hasta) parametros.set('hasta', filtros.hasta);
@@ -89,7 +86,6 @@ export function textoDeDiferencia(centavos: number | null): string {
 const TONOS: Record<EstadoDeCierre, Tono> = {
   cierra: 'esmeralda',
   con_diferencia: 'rosa',
-  esperando_ventas: 'ambar',
   pendiente: 'ambar',
   no_abrio: 'pizarra',
 };

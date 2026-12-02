@@ -24,7 +24,7 @@ cargue quede a nombre de quien lo cargó.
 | Rol | Qué puede |
 |---|---|
 | Invitado | Nada. Es el rol de quien se acaba de registrar |
-| Caja | Cargar el cierre de su turno y ver los suyos |
+| Caja | Vender en el mostrador, cargar el cierre de su turno y ver los suyos (pedido 89) |
 | Admin | Todo |
 | Encargado | Nada. Existe, pero no se puede asignar en esta fase |
 
@@ -79,11 +79,13 @@ Acciones sobre una cuenta:
 | Acción | Qué hace |
 |---|---|
 | Asignar o cambiar el rol | Ofrece Caja y Admin |
-| Rechazar a un invitado | Lo desactiva. No puede entrar ni volver a registrarse con ese email |
 | Desactivar | La persona pierde el acceso en el momento, aunque tenga la sesión abierta |
 | Reactivar | Vuelve a entrar con el rol que tenía |
 | Resetear la contraseña | El sistema genera una temporal y se la muestra al admin una sola vez |
 | Corregir nombre o email | Solo el admin. El email no puede repetirse |
+
+No hay «Rechazar»: el botón se sacó por pedido de Santiago (pedido 70). A quien no se le da un rol
+queda pendiente y no ve nada. El estado Rechazada queda solo en cuentas viejas.
 
 ### En todas las pantallas del sistema
 
@@ -101,8 +103,8 @@ Acciones sobre una cuenta:
 5. Una contraseña temporal sirve hasta que se usa. Un reseteo nuevo reemplaza a la anterior.
 6. Un admin no resetea su propia contraseña: la cambia desde Mi cuenta.
 7. Una cuenta desactivada no entra aunque tenga una contraseña temporal pendiente.
-8. Caja entra a `/admin` y llega directo a la carga de su cierre. Mientras ese módulo no
-   exista, ve una pantalla con su nombre, Mi cuenta y "Salir".
+8. Caja entra a `/admin` y ve su inicio, con Vender como acción principal y la carga de su
+   cierre al lado (pedido 89; antes, solo la carga del cierre).
 
 ## Mensajes
 
@@ -202,3 +204,12 @@ Construido en el pedido 22. El detalle está en
 
 Las tres migraciones están aplicadas en la base real desde el 2026-10-08, con el OK de
 Santiago. La primera cuenta que se registre ahí queda como admin.
+
+## Ideas de avisos (pedido 126)
+
+Ofrecidas el 2026-11-26 en la revisión del módulo, sin elegir todavía:
+
+1. Un solo administrador activo (la ayuda recomienda dos).
+2. Una cuenta de Caja activa que no vendió ni cerró en 30 días.
+3. Una contraseña temporal sin cambiar hace 2 días o más.
+4. Una persona esperando rol hace más de 3 días.

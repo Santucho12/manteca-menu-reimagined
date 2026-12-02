@@ -2,9 +2,13 @@ import type { Cliente } from '../supabase/cliente';
 import { POR_PAGINA, cantidadDePaginas } from '../usuarios/presentacion';
 import { diferenciasPorMedio, type DiferenciaDeMedio } from './diferencias';
 import { fondosAnterioresDe } from './fondosAnteriores';
+import { LIMITE_DE_MIS_CIERRES } from './misCierres';
 import type { FiltrosDeControl } from './pantalla';
 import type { EstadoDelCierre, Medio, ResultadoDeMedio } from './resultado';
 import { resultadoDeFila, type FilaConVentas } from './resultadoDeFila';
+import { controlesPorCierre, estadoConControles, type ResultadoDeControl } from './controles';
+import { controlesDelRango } from './consultasDeTurnos';
+import type { Turno } from './turnos';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SIN_LIMITE = { desde: '2000-01-01', hasta: '2100-12-31' };
@@ -12,23 +16,30 @@ const SIN_LIMITE = { desde: '2000-01-01', hasta: '2100-12-31' };
 type Leida = FilaConVentas & {
   id: string;
   fecha: string;
+  turno: number;
   anulado: boolean;
   persona_nombre: string;
   motivo_anulacion: string | null;
   comentario: string | null;
   queda_en_caja_centavos: number;
+  /** Los tipos de venta controlados en este cierre (pedido 99). */
+  controles: ResultadoDeControl[];
 };
 
 export type FilaDeCierre = {
   id: string;
   fecha: string;
+  turno: Turno;
   /** Un cierre anulado conserva su cuenta, pero no cuenta para nada: se ve aparte. */
   estado: EstadoDelCierre;
   anulado: boolean;
   persona: string;
   /** Los medios que no dan exacto; vacio si da todo justo o si espera las ventas. */
   diferencias: DiferenciaDeMedio[];
+  controles: ResultadoDeControl[];
   fondoInicialCentavos: number;
+  /** Lo que quedó en la caja al cerrar: el fondo del turno siguiente. */
+  quedaEnCajaCentavos: number;
   retirosCentavos: number;
 };
 export type ListaDeCierres = { filas: FilaDeCierre[]; total: number; pagina: number };
@@ -46,18 +57,28 @@ function aFila(leida: Leida): FilaDeCierre {
   return {
     id: leida.id,
     fecha: leida.fecha,
-    estado: resultado.estado,
+    turno: leida.turno as Turno,
+    estado: estadoConControles(resultado.estado, leida.controles),
     anulado: leida.anulado,
     persona: leida.persona_nombre,
     diferencias: diferenciasPorMedio(resultado.medios),
+    controles: leida.controles,
     fondoInicialCentavos: leida.fondo_inicial_centavos,
+    quedaEnCajaCentavos: leida.queda_en_caja_centavos,
     retirosCentavos: leida.retiros_centavos,
   };
 }
 
+// Cada cierre con sus controles por tipo, leidos a la vez.
 async function leerCierres(cliente: Cliente, desde: string, hasta: string, persona?: string) {
-  const respuesta = await cliente.rpc('cierres_con_resultado', { desde, hasta, persona });
-  return comprobar(respuesta, 'los cierres') as unknown as Leida[];
+  const [respuesta, controles] = await Promise.all([
+    cliente.rpc('cierres_con_resultado', { desde, hasta, persona }),
+    controlesDelRango(cliente, desde, hasta),
+  ]);
+  const leidas = comprobar(respuesta, 'los cierres') as unknown as Omit<Leida, 'controles'>[];
+  const tolerancia = leidas[0]?.tolerancia_centavos ?? 0;
+  const grupos = controlesPorCierre(controles, tolerancia);
+  return leidas.map((l) => ({ ...l, controles: grupos.get(l.id) ?? [] })) as Leida[];
 }
 
 const coincide = (fila: FilaDeCierre, filtros: FiltrosDeControl) =>
@@ -86,7 +107,7 @@ export async function misCierres(cliente: Cliente, personaId: string): Promise<F
   return todos
     .map(aFila)
     .filter((fila) => !fila.anulado)
-    .slice(0, 60);
+    .slice(0, LIMITE_DE_MIS_CIERRES);
 }
 
 /** Los cierres de quien entra: el id sale de la sesion, sin esperar a que se lea el perfil. */
@@ -102,15 +123,24 @@ export type Cierre = FilaDeCierre & {
   quedaEnCajaCentavos: number;
   comentario: string | null;
   motivoDeAnulacion: string | null;
-  retiros: { monto_centavos: number; quien: string }[];
-  gastos: { id: string; monto_centavos: number; descripcion: string | null; anulado: boolean }[];
+  retiros: { monto_centavos: number; quien: string; movimiento_id: string | null }[];
+  /** Lo que entró a la caja en el turno (pedido 105). */
+  ingresos: { monto_centavos: number; detalle: string; movimiento_id: string | null }[];
+  gastos: {
+    id: string;
+    monto_centavos: number;
+    descripcion: string | null;
+    anulado: boolean;
+    categoria_id: string;
+  }[];
 };
 
 const COLUMNAS_DE_CIERRE =
-  'id, fecha, retiros:retiros_de_caja(monto_centavos, quien), ' +
-  'gastos(id, monto_centavos, descripcion, anulado)';
+  'id, fecha, turno, retiros:retiros_de_caja(monto_centavos, quien, movimiento_id), ' +
+  'ingresos:ingresos_de_caja(monto_centavos, detalle, movimiento_id), ' +
+  'gastos(id, monto_centavos, descripcion, anulado, categoria_id)';
 
-type Salidas = Pick<Cierre, 'retiros' | 'gastos'> & { fecha: string };
+type Salidas = Pick<Cierre, 'retiros' | 'ingresos' | 'gastos'> & { fecha: string; turno: Turno };
 
 // La fila del cierre con sus retiros y sus gastos: de ahi sale la fecha para leer su cuenta.
 async function salidasDelCierre(cliente: Cliente, id: string): Promise<Salidas | null> {
@@ -126,7 +156,8 @@ async function salidasDelCierre(cliente: Cliente, id: string): Promise<Salidas |
 function armarCierre(id: string, salidas: Salidas, delDia: Leida[]): Cierre | null {
   const leida = delDia.find((cierre) => cierre.id === id);
   if (!leida) return null;
-  return { ...aFila(leida), ...detalleDe(leida), retiros: salidas.retiros, gastos: salidas.gastos };
+  const { retiros, ingresos, gastos } = salidas;
+  return { ...aFila(leida), ...detalleDe(leida), retiros, ingresos, gastos };
 }
 
 /** Un cierre con su cuenta, sus retiros y sus gastos, o null si no existe o no le corresponde verlo. */
@@ -148,7 +179,7 @@ export async function cierreConFondoAnterior(
   if (!salidas) return null;
   const [delDia, fondoAnteriorCentavos] = await Promise.all([
     leerCierres(cliente, salidas.fecha, salidas.fecha),
-    fondoSugerido(cliente, salidas.fecha),
+    fondoSugerido(cliente, salidas.fecha, salidas.turno),
   ]);
   const cierre = armarCierre(id, salidas, delDia);
   return cierre ? { cierre, fondoAnteriorCentavos } : null;
@@ -170,9 +201,16 @@ function detalleDe(leida: Leida) {
   };
 }
 
-/** Lo que quedo en la caja en el ultimo cierre anterior a esa fecha, para precargar el fondo. */
-export async function fondoSugerido(cliente: Cliente, fecha: string): Promise<number | null> {
-  const respuesta = await cliente.rpc('cierres_fondo_sugerido', { la_fecha: fecha });
+/** Lo que quedo en la caja en el ultimo cierre anterior a ese turno, para precargar el fondo. */
+export async function fondoSugerido(
+  cliente: Cliente,
+  fecha: string,
+  turno: Turno = 2,
+): Promise<number | null> {
+  const respuesta = await cliente.rpc('cierres_fondo_sugerido', {
+    la_fecha: fecha,
+    el_turno: turno,
+  });
   return comprobar(respuesta, 'el fondo de la caja');
 }
 
@@ -187,7 +225,7 @@ export async function fondosDelRango(
 ): Promise<Map<string, number | null>> {
   const [cierres, antes] = await Promise.all([
     leerCierres(cliente, desde, hasta),
-    fondoSugerido(cliente, desde),
+    fondoSugerido(cliente, desde, 1),
   ]);
   return fondosAnterioresDe(cierres, antes);
 }
@@ -196,8 +234,12 @@ export async function fondosDelRango(
 export async function fechaDelFondoSugerido(
   cliente: Cliente,
   fecha: string,
+  turno: Turno = 2,
 ): Promise<string | null> {
-  const respuesta = await cliente.rpc('cierres_fecha_del_fondo', { la_fecha: fecha });
+  const respuesta = await cliente.rpc('cierres_fecha_del_fondo', {
+    la_fecha: fecha,
+    el_turno: turno,
+  });
   return comprobar(respuesta, 'el dia del fondo de la caja');
 }
 
@@ -207,6 +249,15 @@ export async function toleranciaDeCaja(cliente: Cliente): Promise<number> {
     .select('tolerancia_centavos')
     .single();
   return comprobar(respuesta, 'la tolerancia').tolerancia_centavos;
+}
+
+/** Desde qué monto la diferencia de un medio es grande y se avisa aparte en Inicio. */
+export async function diferenciaGrandeDeCaja(cliente: Cliente): Promise<number> {
+  const respuesta = await cliente
+    .from('configuracion_de_caja')
+    .select('diferencia_grande_centavos')
+    .single();
+  return comprobar(respuesta, 'la diferencia grande').diferencia_grande_centavos;
 }
 
 /** Los dias del rango que tienen un cierre sin anular. */

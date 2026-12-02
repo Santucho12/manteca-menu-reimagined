@@ -1,25 +1,39 @@
-import { diasConCierre, listarCierres, primerDiaConCierre } from '../caja/consultas';
+import { cuantosDebajoDelMinimo } from '../costos/consultas';
+import { listarCierres } from '../caja/consultas';
+import { turnosPendientes } from '../caja/consultasDeTurnos';
 import type { FiltrosDeControl } from '../caja/pantalla';
-import { diasSinAbrir } from '../caja/sinAbrir';
 import { listarRecurrentes } from '../gastos/consultas';
 import { proximosPagos } from '../gastos/fijos';
 import { pagosPendientes, vencimientosTomados } from '../gastos/pagos';
 import { itemsPorPagar } from '../gastos/porPagar';
-import {
-  datosDelResultado,
-  ventasPorDia,
-  ventasPorProducto,
-  ventasSinDetalle,
-} from '../reportes/consultas';
+import { datosDelResultado, ventasPorDia, ventasPorProducto } from '../reportes/consultas';
 import { periodoAnterior, sumarDias } from '../reportes/periodos';
 import { resultadoPorMes } from '../reportes/resultado';
 import { productosDelReporte } from '../reportes/ventas';
 import type { Cliente } from '../supabase/cliente';
-import { contarPendientes } from '../usuarios/consultas';
+import { contarPendientes, listarUsuarios } from '../usuarios/consultas';
+import {
+  detalleDeCierres,
+  detalleDeGastos,
+  detalleDePagos,
+  detalleDePendientes,
+  detalleDeVentas,
+} from './detallesDeAvisos';
+import { avisosDeCaja } from './avisosDeCaja';
 import { avisosDeInicio, type ConFecha, type DatosDeAvisos } from './avisos';
 import { masVendidos, mesEnCurso, ultimosDoceMeses } from './meses';
 import { pagosParaAvisar, type PagosParaAvisar } from './pagos';
+import { casosDeProveedores } from './casosDeProveedores';
+import { leerProveedoresParaAvisar } from './lecturasDeProveedores';
 import { semanaContraSemana, rangoDeSemanas } from './semana';
+import { avisosNuevosDeVentas } from './lecturasDeVentas';
+import { casosDeMateriaPrima } from './casosDeMateriaPrima';
+import { leerMateriaPrima } from './lecturasDeMateriaPrima';
+import { casosDeMenu } from './casosDeMenu';
+import { leerMenuParaAvisar } from './lecturasDeMenu';
+import { casosDeRecetas } from './casosDeRecetas';
+import { leerRecetasParaAvisar } from './lecturasDeRecetas';
+import { ventasParaAvisar } from './ventasParaAvisar';
 
 type Respuesta = {
   data: { fecha: string }[] | null;
@@ -51,7 +65,12 @@ export async function cierresConDiferencia(cliente: Cliente, hoy: string): Promi
   };
   const lista = await listarCierres(cliente, { ...filtros, pagina: 1 });
   const fechas = lista.filas.map((fila) => fila.fecha).sort();
-  return { cantidad: lista.total, desde: fechas[0] ?? null };
+  const conDiferencia = lista.filas.filter((f) => f.diferencias.length > 0);
+  return {
+    cantidad: lista.total,
+    desde: fechas[0] ?? null,
+    detalle: detalleDeCierres(conDiferencia),
+  };
 }
 
 // Un solo viaje: la categoria de sistema se filtra en el mismo pedido de los gastos.
@@ -70,26 +89,72 @@ export async function gastosSinClasificar(
   return { ...conFecha(gastos), categoriaId: gastos.data?.[0]?.categoria_id ?? null };
 }
 
-/** Ayer, si no tiene cierre ni esta marcado como dia sin abrir; nada si no habia ningun cierre. */
-async function ayerSinCierre(cliente: Cliente, hoy: string): Promise<string | null> {
-  const ayer = sumarDias(hoy, -1);
-  const [primero, cargados, sinAbrir] = await Promise.all([
-    primerDiaConCierre(cliente),
-    diasConCierre(cliente, ayer, ayer),
-    diasSinAbrir(cliente, ayer, ayer),
-  ]);
-  const resuelto = cargados.length > 0 || sinAbrir.length > 0;
-  return !primero || primero > ayer || resuelto ? null : ayer;
+// La suma de lo que espera categoría, para el detalle del aviso.
+async function totalSinClasificar(cliente: Cliente): Promise<number> {
+  const { data, error } = await cliente
+    .from('gastos')
+    .select('monto_centavos, categoria:categorias_de_gasto!inner(de_sistema)')
+    .eq('categoria.de_sistema', true)
+    .eq('anulado', false);
+  if (error) throw new Error(`No pudimos leer los avisos: ${error.message}`);
+  return data.reduce((suma, gasto) => suma + gasto.monto_centavos, 0);
 }
 
-export async function datosDeAvisos(cliente: Cliente, hoy: string): Promise<DatosDeAvisos> {
-  const [conDiferencia, ayer, pendientes, sinClasificar] = await Promise.all([
+async function nombresDePendientes(cliente: Cliente): Promise<string[]> {
+  const lista = await listarUsuarios(cliente, { busqueda: null, estado: 'pendientes', pagina: 1 });
+  return lista.filas.map((fila) => fila.nombre);
+}
+
+/** Los turnos de ayer con ventas en la caja y sin cierre (la base ya saca los dias sin abrir). */
+export async function ayerSinCierre(
+  cliente: Cliente,
+  hoy: string,
+): Promise<DatosDeAvisos['ayerSinCierre']> {
+  const ayer = sumarDias(hoy, -1);
+  const pendientes = await turnosPendientes(cliente, ayer, ayer);
+  return pendientes.length === 0 ? null : { fecha: ayer, turnos: pendientes.map((p) => p.turno) };
+}
+
+function detallesDeAvisos(
+  cierres: ConFecha,
+  gastos: ConFecha,
+  ventas: Parameters<typeof detalleDeVentas>[0],
+  totalDeGastos: number,
+  pendientes: string[],
+  deCaja: NonNullable<DatosDeAvisos['detalles']> = {},
+): NonNullable<DatosDeAvisos['detalles']> {
+  const v = detalleDeVentas(ventas);
+  return {
+    ...deCaja,
+    cierres: cierres.detalle,
+    pendientes: detalleDePendientes(pendientes),
+    gastos: detalleDeGastos(totalDeGastos, gastos.desde),
+    descuentos: v.descuentos,
+    editadas: v.editadas,
+  };
+}
+
+// Todo en una tanda: cada viaje a la base suma tiempo.
+const leerLosAvisos = (cliente: Cliente, hoy: string) =>
+  Promise.all([
     cierresConDiferencia(cliente, hoy),
     ayerSinCierre(cliente, hoy),
     contarPendientes(cliente),
     gastosSinClasificar(cliente),
+    ventasParaAvisar(cliente, hoy),
+    totalSinClasificar(cliente),
+    nombresDePendientes(cliente),
+    avisosNuevosDeVentas(cliente, hoy),
+    avisosDeCaja(cliente, hoy),
   ]);
-  return { conDiferencia, ayerSinCierre: ayer, pendientes, sinClasificar };
+
+export async function datosDeAvisos(cliente: Cliente, hoy: string): Promise<DatosDeAvisos> {
+  const [conDiferencia, ayer, pendientes, sinClasificar, ventas, total, nombres, nuevos, caja] =
+    await leerLosAvisos(cliente, hoy);
+  const { resumen, ...cuentas } = ventas;
+  const todos = [conDiferencia, sinClasificar, resumen, total, nombres, caja.detalles] as const;
+  const base = { conDiferencia, ayerSinCierre: ayer, pendientes, sinClasificar };
+  return { ...base, ...caja.datos, ...cuentas, ...nuevos, detalles: detallesDeAvisos(...todos) };
 }
 
 /** Lo vencido y lo que vence esta semana, de la misma lista que muestra Próximos pagos de Gastos. */
@@ -99,7 +164,29 @@ export async function pagosDelInicio(cliente: Cliente, hoy: string): Promise<Pag
     pagosPendientes(cliente),
     vencimientosTomados(cliente, hoy),
   ]);
-  return pagosParaAvisar(itemsPorPagar(pendientes, proximosPagos(recurrentes, hoy, tomados)), hoy);
+  // Todo lo vencido, también lo de un proveedor, que además avisa Proveedores (pedido 202).
+  const items = itemsPorPagar(pendientes, proximosPagos(recurrentes, hoy, tomados));
+  const aviso = pagosParaAvisar(items, hoy);
+  const dentro = items.filter((pago) => pago.fecha <= sumarDias(hoy, 6));
+  return { ...aviso, detalle: detalleDePagos(dentro, hoy) };
+}
+
+/** Lo que avisan Costos, Materia prima, el Menu y Proveedores: lo usan Inicio y la barra. */
+export async function casosDelCatalogo(cliente: Cliente, hoy: string) {
+  const [debajoDelMinimo, materiaPrima, menu, proveedores, recetas] = await Promise.all([
+    cuantosDebajoDelMinimo(cliente),
+    leerMateriaPrima(cliente, hoy),
+    leerMenuParaAvisar(cliente, hoy),
+    leerProveedoresParaAvisar(cliente, hoy),
+    leerRecetasParaAvisar(cliente),
+  ]);
+  return {
+    proveedores: casosDeProveedores(proveedores, hoy),
+    debajoDelMinimo,
+    materiaPrima: casosDeMateriaPrima(materiaPrima, hoy),
+    menu: casosDeMenu(menu),
+    recetas: casosDeRecetas(recetas, hoy),
+  };
 }
 
 // Todo sale a la vez: cada viaje a la base cuesta unos 300 ms y en serie se suman.
@@ -113,23 +200,22 @@ function leerElInicio(cliente: Cliente, hoy: string) {
     ventasPorProducto(cliente, mes),
     ventasPorDia(cliente, rangoDeSemanas(hoy)),
     pagosDelInicio(cliente, hoy),
-    ventasSinDetalle(cliente, mes),
+    casosDelCatalogo(cliente, hoy),
   ]);
 }
 
 /** Todo lo de Inicio, con el mismo calculo que Reportes. */
 export async function datosDelInicio(cliente: Cliente, hoy: string) {
-  const [avisos, actual, anterior, anio, productos, dias, pagos, sinDetalle] = await leerElInicio(
+  const [avisos, actual, anterior, anio, productos, dias, pagos, catalogo] = await leerElInicio(
     cliente,
     hoy,
   );
   return {
-    avisos: avisosDeInicio({ ...avisos, pagos }),
+    avisos: avisosDeInicio({ ...avisos, pagos, ...catalogo }),
     actual,
     anterior,
     meses: resultadoPorMes(anio.ventas, anio.gastos),
     masVendidos: masVendidos(productosDelReporte(productos)),
-    sinDetalle: sinDetalle.ventas,
     semana: semanaContraSemana(dias, hoy),
   };
 }

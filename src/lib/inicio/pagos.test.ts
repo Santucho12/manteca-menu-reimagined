@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pagosParaAvisar } from './pagos';
+import { numeroDeGastos, pagosParaAvisar } from './pagos';
 
 const HOY = '2026-11-14';
 const pago = (clave: string, fecha: string) => ({ clave, fecha });
@@ -36,5 +36,17 @@ describe('pagosParaAvisar', () => {
 
   it('sin pagos no hay nada que avisar', () => {
     expect(pagosParaAvisar([], HOY)).toEqual({ vencidos: 0, estaSemana: 0, unico: null });
+  });
+});
+
+// Pedido 201: lo que «Para atender» cuenta en Gastos es lo que dice el menú lateral.
+describe('numeroDeGastos', () => {
+  it('suma los gastos sin clasificar, lo vencido y lo de esta semana', () => {
+    const pagos = { vencidos: 2, estaSemana: 3, unico: null };
+    expect(numeroDeGastos(4, pagos)).toBe(9);
+  });
+
+  it('sin nada de cada uno, es cero', () => {
+    expect(numeroDeGastos(0, { vencidos: 0, estaSemana: 0, unico: null })).toBe(0);
   });
 });

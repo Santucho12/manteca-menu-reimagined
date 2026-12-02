@@ -5,6 +5,7 @@ import {
   marcasDelGasto,
   nombreDelGasto,
   tonoDeLaMarca,
+  vaPintadoDeMercaderia,
 } from './filas';
 
 const base = {
@@ -38,7 +39,22 @@ describe('marcasDelGasto', () => {
       'De caja',
       'Anulado',
     ]);
+    expect(
+      marcasDelGasto({
+        frecuencia: null,
+        cierre_id: 'c',
+        turno: 1,
+        fecha: '2026-11-21',
+        anulado: false,
+      }),
+    ).toEqual(['De caja · Mediodía 21/11']);
     expect(marcasDelGasto({ frecuencia: null, cierre_id: null, anulado: false })).toEqual([]);
+  });
+
+  // Pedido 118: la mercaderia con lo que vino se distingue en la lista.
+  it('el que trae lo que vino dice «Con detalle»', () => {
+    const conDetalle = { frecuencia: null, cierre_id: null, anulado: false, conDetalle: true };
+    expect(marcasDelGasto(conDetalle)).toEqual(['Con detalle']);
   });
 });
 
@@ -55,5 +71,19 @@ describe('tonoDeLaMarca', () => {
     expect(tonoDeLaMarca('Fijo · Cada dos meses')).toBe('celeste');
     expect(tonoDeLaMarca('Fijo · Una vez por año')).toBe('ambar');
     expect(tonoDeLaMarca('De caja')).toBe('violeta');
+  });
+});
+
+describe('qué gastos van pintados como mercadería (pedido 180)', () => {
+  it('la mercadería, tenga o no detalle', () => {
+    expect(vaPintadoDeMercaderia({ mercaderia: true, anulado: false })).toBe(true);
+  });
+
+  it('lo de otra categoría no', () => {
+    expect(vaPintadoDeMercaderia({ mercaderia: false, anulado: false })).toBe(false);
+  });
+
+  it('lo anulado queda apagado, sin color', () => {
+    expect(vaPintadoDeMercaderia({ mercaderia: true, anulado: true })).toBe(false);
   });
 });

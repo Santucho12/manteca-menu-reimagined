@@ -1,7 +1,10 @@
+import { resumenesDeCompras } from '../compras/consultas';
+import { conSuCompra } from '../compras/resumen';
 import { exito, fallo, type Resultado } from '../resultado';
 import type { Cliente } from '../supabase/cliente';
 import { recurrentePorId } from './consultas';
-import { alCambiar, alCrear, MENSAJES_DE_GASTOS } from './escritura';
+import { sumarDias } from '../reportes/periodos';
+import { alCambiar, alCrear, mensajeDe, MENSAJES_DE_GASTOS } from './escritura';
 import { pagoParaLaBase, type DatosDePago } from './esquemas';
 import { tomadosDe, type Pendiente } from './porPagar';
 
@@ -9,7 +12,10 @@ import { tomadosDe, type Pendiente } from './porPagar';
 export async function pagosPendientes(cliente: Cliente): Promise<Pendiente[]> {
   const { data, error } = await cliente.rpc('pagos_pendientes');
   if (error) throw new Error(`No pudimos leer lo por pagar: ${error.message}`);
-  return (data ?? []) as unknown as Pendiente[];
+  const pendientes = (data ?? []) as unknown as Pendiente[];
+  // Una compra dice a quién y qué, no solo «Compra» (pedido 205).
+  const ids = pendientes.flatMap((p) => (p.compra_id ? [p.compra_id] : []));
+  return conSuCompra(pendientes, await resumenesDeCompras(cliente, ids));
 }
 
 /** Los vencimientos de fijos después de hoy que ya tienen su por pagar: pagados o anulados. */
@@ -24,7 +30,7 @@ export async function vencimientosTomados(cliente: Cliente, hoy: string): Promis
 }
 
 /** El por pagar de un vencimiento de un fijo: lo crea, o lo encuentra si ya estaba. */
-async function porPagarDelFijo(cliente: Cliente, fijoId: string, vencimiento: string) {
+export async function porPagarDelFijo(cliente: Cliente, fijoId: string, vencimiento: string) {
   const fijo = await recurrentePorId(cliente, fijoId);
   if (!fijo) return fallo(MENSAJES_DE_GASTOS.noDisponible);
   // La categoría y el monto los copia la base del fijo; van porque la tabla los pide.
@@ -81,4 +87,40 @@ export async function anularPorPagar(cliente: Cliente, id: string, motivo: strin
       .eq('id', id)
       .select('id'),
   );
+}
+
+type FilaQuitada = Omit<Pendiente, 'categoria' | 'proveedor' | 'frecuencia'> & {
+  categoria: { nombre: string } | null;
+  proveedor: { nombre: string } | null;
+  fijo: { frecuencia: Pendiente['frecuencia'] } | null;
+};
+
+const COLUMNAS_DE_LO_QUITADO =
+  'id, vencimiento, descripcion, monto_centavos, medio_de_pago, recurrente_id, ' +
+  'categoria:categorias_de_gasto(nombre), proveedor:proveedores(nombre), fijo:gastos_recurrentes(frecuencia)';
+const DIAS_DE_LO_QUITADO = 30;
+
+/** Lo que se sacó con «No se paga» en los últimos 30 días, sin lo de las compras (pedido 172). */
+export async function quitadosRecientes(cliente: Cliente, hoy: string): Promise<Pendiente[]> {
+  const { data, error } = await cliente
+    .from('gastos_por_pagar')
+    .select(COLUMNAS_DE_LO_QUITADO)
+    .eq('anulado', true)
+    .is('compra_id', null)
+    .gte('fecha_anulacion', `${sumarDias(hoy, -DIAS_DE_LO_QUITADO)}T03:00:00Z`)
+    .order('vencimiento')
+    .limit(100);
+  if (error) throw new Error(`No pudimos leer lo que no se paga: ${error.message}`);
+  return (data as unknown as FilaQuitada[]).map(({ categoria, proveedor, fijo, ...fila }) => ({
+    ...fila,
+    categoria: categoria?.nombre ?? '',
+    proveedor: proveedor?.nombre ?? null,
+    frecuencia: fijo?.frecuencia ?? null,
+  }));
+}
+
+/** Lo quitado vuelve a por pagar: lo hace la base, que deja la auditoría (pedido 172). */
+export async function volverAPorPagar(cliente: Cliente, id: string): Promise<Resultado> {
+  const { error } = await cliente.rpc('gastos_volver_a_por_pagar', { el_por_pagar: id });
+  return error ? fallo(mensajeDe(error)) : exito(undefined);
 }

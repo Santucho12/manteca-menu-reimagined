@@ -1,21 +1,32 @@
 import { Truck } from 'lucide-react';
 import type { Metadata } from 'next';
-import { Pantalla } from '@/components/panel/Pantalla';
-import { Seccion } from '@/components/panel/Seccion';
-import { exigirPagina } from '@/lib/acceso/servidor';
+import { Escena } from '@/components/bento/Escena';
+import { Volver } from '@/components/bento/Pildoras';
+import { exigirPaginaYLeer } from '@/lib/acceso/servidor';
+import type { DatosDeProveedor } from '@/lib/proveedores/esquemas';
+import { formasParaUnir } from '@/lib/proveedores/uniones';
 import { FormularioDeProveedor } from '../FormularioDeProveedor';
 
 export const metadata: Metadata = { title: 'Nuevo proveedor' };
 
-const VACIO = { nombre: '', telefono: '', ubicacion: '', queCompra: '', observaciones: '' };
+const VACIO: DatosDeProveedor = {
+  nombre: '',
+  telefono: '',
+  ubicacion: '',
+  observaciones: '',
+};
 
 export default async function NuevoProveedor() {
-  await exigirPagina('admin');
+  const { datos: formas } = await exigirPaginaYLeer('admin', (c) => formasParaUnir(c));
   return (
-    <Pantalla titulo="Nuevo proveedor" subtitulo="Cargá a quién le comprás." ayuda="proveedores">
-      <Seccion icono={<Truck className="text-primary" size={24} />}>
-        <FormularioDeProveedor inicial={VACIO} />
-      </Seccion>
-    </Pantalla>
+    <Escena
+      titulo="Nuevo proveedor"
+      subtitulo="A quién le comprás, cómo contactarlo y qué le comprás."
+      icono={Truck}
+      arriba={<Volver href="/admin/proveedores">Proveedores</Volver>}
+      ayuda="proveedores"
+    >
+      <FormularioDeProveedor inicial={VACIO} formas={formas} />
+    </Escena>
   );
 }

@@ -44,12 +44,30 @@ describe('esquemas del menu', () => {
     expect(siete.error?.issues.map((i) => i.message)).toEqual(['Usá hasta 6 formas de venta.']);
   });
 
-  it.each(['1.500', '1500,50', '-3', '0'])('rechaza el precio %s', (texto) => {
+  it.each(['1500,50', '-3', '0', '12.345.678'])('rechaza el precio %s', (texto) => {
     const datos = {
       ...CATEGORIA,
       presentaciones: [{ id: '', nombre: 'Unidad', compartido: texto, compartidoOriginal: '' }],
     };
     expect(esquemaCategoria.safeParse(datos).success).toBe(false);
+  });
+
+  it('acepta el precio con los puntos de miles que se ponen solos (pedido 165)', () => {
+    const datos = {
+      ...CATEGORIA,
+      presentaciones: [{ id: '', nombre: 'Unidad', compartido: '1.500', compartidoOriginal: '' }],
+    };
+    expect(esquemaCategoria.safeParse(datos).success).toBe(true);
+  });
+
+  it('acepta la medida con puntos de miles: un kilo son 1.000 gramos (pedido 165)', () => {
+    const kilo = { id: '', nombre: 'Kilo', compartido: '', compartidoOriginal: '' };
+    const datos = {
+      ...CATEGORIA,
+      presentaciones: [{ ...kilo, medida: 'gramos' as const, cantidad: '1.000' }],
+    };
+    expect(esquemaCategoria.safeParse(datos).success).toBe(true);
+    expect(categoriaParaLaBase(datos).presentaciones[0]).toMatchObject({ gramos: 1000 });
   });
 
   it('el porcentaje va de -50 a 200 y no puede ser 0', () => {
@@ -82,6 +100,7 @@ const OTRO = '4a1b2c3d-5e6f-4a7b-8c9d-0e1f2a3b4c5d';
 describe('conversion a lo que recibe la base', () => {
   it('pasa pesos a centavos y vacio a sin precio', () => {
     expect(aCentavos('4000')).toBe(400000);
+    expect(aCentavos('12.500')).toBe(1250000);
     expect(aCentavos(' ')).toBeNull();
   });
 
@@ -126,8 +145,8 @@ describe('conversion a lo que recibe la base', () => {
       etiqueta: '' as const,
       visible: true,
       precios: [
-        { presentacionId: ID, monto: '3500', original: '' },
-        { presentacionId: OTRO, monto: '1000', original: '1000' },
+        { presentacionId: ID, monto: '3500', original: '', seVende: true },
+        { presentacionId: OTRO, monto: '1000', original: '1000', seVende: true },
       ],
     };
     expect(productoParaLaBase(producto)).toEqual({
@@ -138,6 +157,28 @@ describe('conversion a lo que recibe la base', () => {
       etiqueta: null,
       visible: true,
       precios: [{ presentacion_id: ID, monto_centavos: 350000 }],
+      apagadas: [],
     });
+  });
+
+  it('una forma que no se vende va en apagadas y sin precio (pedido 132)', () => {
+    const producto = {
+      id: '',
+      categoriaId: ID,
+      nombre: 'Capuccino',
+      descripcion: '',
+      etiqueta: '' as const,
+      visible: true,
+      precios: [
+        { presentacionId: ID, monto: '4000', original: '', seVende: false },
+        { presentacionId: OTRO, monto: '6100', original: '', seVende: true },
+      ],
+    };
+    expect(productoParaLaBase(producto)).toMatchObject({
+      precios: [{ presentacion_id: OTRO, monto_centavos: 610000 }],
+      apagadas: [ID],
+    });
+    const todas = producto.precios.map((p) => ({ ...p, seVende: false }));
+    expect(esquemaProducto.safeParse({ ...producto, precios: todas }).success).toBe(false);
   });
 });

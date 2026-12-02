@@ -52,6 +52,8 @@ export async function proveedorDe(id: string) {
 export async function borrarProveedores(ids: string[]): Promise<void> {
   if (ids.length === 0) return;
   const secreto = clienteSecretoDePruebas();
+  // Lo que se le compraba va antes: la union apunta al proveedor.
+  await secreto.from('proveedores_de_formas').delete().in('proveedor_id', ids);
   await secreto.from('proveedores').delete().in('id', ids);
   const { error } = await secreto.from('auditoria').delete().in('registro_id', ids);
   if (error) throw new Error(`No pude limpiar la auditoria: ${error.message}`);

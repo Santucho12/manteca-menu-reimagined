@@ -1,4 +1,3 @@
-import { UserPlus } from 'lucide-react';
 import type { Metadata } from 'next';
 import { BotonSecundarioDeAcceso, TituloDeAcceso } from '@/components/formularios/Acceso';
 import { AvisoDeError } from '@/components/formularios/AvisoDeError';
@@ -25,7 +24,7 @@ export default async function PaginaIngresar({ searchParams }: Props) {
         <AvisoDeError mensaje={MENSAJES.desactivada} variante="caja" className="mb-4" />
       ) : null}
       <FormularioIngreso />
-      <BotonSecundarioDeAcceso href="/admin/registro" texto="Crear cuenta" icono={UserPlus} />
+      <BotonSecundarioDeAcceso href="/admin/registro" texto="Crear cuenta" />
     </>
   );
 }

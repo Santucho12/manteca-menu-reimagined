@@ -45,10 +45,22 @@ describe('tablasDe', () => {
     expect(tablasDe('caja')).toEqual([
       'cierres_de_caja',
       'retiros_de_caja',
+      'ingresos_de_caja',
+      'movimientos_de_caja',
       'configuracion_de_caja',
+      'controles_de_cierre',
       'dias_sin_abrir',
+      'postergaciones_de_cierre',
     ]);
     expect(tablasDe('menu')).toContain('precios');
+    expect(tablasDe('materia_prima')).toEqual(['insumos', 'formas_de_compra']);
+    expect(tablasDe('compras')).toEqual(['compras', 'renglones_de_compra']);
+    expect(tablasDe('costos')).toEqual([
+      'recetas',
+      'renglones_de_receta',
+      'costos_de_presentacion',
+      'configuracion_de_costos',
+    ]);
     expect(tablasDe('gastos')).toContain('gastos_por_pagar');
     expect(tablasDe('ventas')).toEqual([
       'ventas',

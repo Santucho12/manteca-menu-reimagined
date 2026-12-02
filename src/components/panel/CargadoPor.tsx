@@ -8,7 +8,7 @@ export async function CargadoPor({ cliente, tabla, id }: Props) {
   const alta = await altaDe(cliente, tabla, id);
   if (!alta) return null;
   return (
-    <p className="text-xs text-muted-foreground">
+    <p className="text-xs text-slate-400">
       Cargado por {alta.persona} el {alta.fecha}
     </p>
   );

@@ -19,13 +19,17 @@ import { CartelDeSemana } from './CartelDeSemana';
 import { EncabezadoDeTarjeta } from './EncabezadoDeTarjeta';
 import type { DiaDeLaSemana } from '@/lib/inicio/semana';
 import {
+  AYUDAS_DE_LA_SEMANA,
   acumularSemana,
   resumenDeLaSemana,
   type PuntoAcumulado,
 } from '@/lib/inicio/semanaAcumulada';
+import { COLORES_DE_LA_SEMANA } from '@/lib/inicio/coloresDeInicio';
+import { EtiquetaConAyuda } from './EtiquetaConAyuda';
+import { SOMBRA_DE_INICIO } from './sombraDeInicio';
 
 // La semana actual en azul y la anterior en rojo, punteada (Santiago, 2026-10-25).
-const COLORES = { actual: '#2563eb', anterior: '#f43f5e' };
+const COLORES = COLORES_DE_LA_SEMANA;
 const EJE = { stroke: '#94a3b8', fontSize: 10, fontWeight: 700 };
 const CHIP: Record<EstadoDeVariacion, string> = {
   mejora: 'bg-emerald-100 text-emerald-800',
@@ -42,7 +46,7 @@ export function SemanaContraSemana({ datos }: { datos: DiaDeLaSemana[] }) {
   return (
     <section
       aria-label="Esta semana vs la anterior"
-      className="h-full rounded-2xl border border-border bg-card p-6 md:p-8"
+      className={`flex h-full flex-col rounded-2xl border border-border bg-card p-6 md:p-8 ${SOMBRA_DE_INICIO}`}
     >
       <EncabezadoDeTarjeta
         titulo="Esta semana vs la anterior"
@@ -56,12 +60,22 @@ export function SemanaContraSemana({ datos }: { datos: DiaDeLaSemana[] }) {
         />
       </EncabezadoDeTarjeta>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h3 className={`rounded-full px-3 py-1.5 text-xs font-bold ${CHIP[resumen.estado]}`}>
-          {resumen.titulo}
+        <h3>
+          <EtiquetaConAyuda
+            ayuda={AYUDAS_DE_LA_SEMANA.titulo}
+            lado="izquierda"
+            className={`rounded-full px-3 py-1.5 text-xs font-bold ${CHIP[resumen.estado]}`}
+          >
+            {resumen.titulo}
+          </EtiquetaConAyuda>
         </h3>
-        <span className={`rounded-full px-3 py-1.5 text-xs font-bold ${CHIP[resumen.estado]}`}>
+        <EtiquetaConAyuda
+          ayuda={AYUDAS_DE_LA_SEMANA.chip}
+          lado="derecha"
+          className={`rounded-full px-3 py-1.5 text-xs font-bold ${CHIP[resumen.estado]}`}
+        >
           {resumen.chip}
-        </span>
+        </EtiquetaConAyuda>
       </div>
       <GraficoAcumulado puntos={acumularSemana(datos)} />
     </section>
@@ -77,14 +91,15 @@ function GraficoAcumulado({ puntos }: { puntos: PuntoAcumulado[] }) {
         cy={cy}
         r={6}
         fill={COLORES.actual}
-        stroke="#fbf9f3"
+        stroke="#ffffff"
         strokeWidth={3}
       />
     ) : (
       <g key={`punto-${index}`} />
     );
   return (
-    <figure aria-label="Ventas por día" className="h-52">
+    // Crece hasta el alto de la torta de al lado: con alto fijo dejaba un hueco abajo (pedido 206).
+    <figure aria-label="Ventas por día" className="min-h-52 flex-1">
       <ResponsiveContainer width="100%" height="100%">
         <ComposedChart data={puntos} margin={{ left: 0, right: 24, top: 8 }}>
           <defs>

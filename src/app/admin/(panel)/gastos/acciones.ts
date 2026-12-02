@@ -8,9 +8,10 @@ import {
   esquemaCarga,
   esquemaClasificacion,
   esquemaDeGastoEditado,
+  esquemaId,
   esquemaPago,
 } from '@/lib/gastos/esquemas';
-import { anularPorPagar, pagar } from '@/lib/gastos/pagos';
+import { anularPorPagar, pagar, volverAPorPagar } from '@/lib/gastos/pagos';
 
 // Hoy lo decide el servidor, en Argentina: un gasto suelto no puede tener fecha futura.
 const hoy = () => diaEnArgentina(new Date());
@@ -44,6 +45,13 @@ export async function anularGastoDesdeElPanel(datos: unknown) {
 export async function pagarDesdeElPanel(datos: unknown) {
   return ejecutarAccion('admin', esquemaPago(hoy()), datos, ({ cliente }, pago) =>
     pagar(cliente, pago),
+  );
+}
+
+/** Lo quitado con «No se paga» vuelve a por pagar (pedido 172). */
+export async function volverAPorPagarDesdeElPanel(datos: unknown) {
+  return ejecutarAccion('admin', esquemaId, datos, ({ cliente }, { id }) =>
+    volverAPorPagar(cliente, id),
   );
 }
 

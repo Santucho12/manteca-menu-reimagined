@@ -1,3 +1,4 @@
+import { marcaDeCaja } from './deCaja';
 import type { MedioDePago } from './esquemas';
 import { nombreDeFrecuencia, nombreDeMedio } from './pantalla';
 import type { Frecuencia } from './vencimientos';
@@ -31,14 +32,25 @@ export function detalleDelGasto(
     .join(' · ');
 }
 
+/** La mercadería se distingue con su color; anulada, queda apagada como el resto (pedido 180). */
+export function vaPintadoDeMercaderia(gasto: { mercaderia: boolean; anulado: boolean }): boolean {
+  return gasto.mercaderia && !gasto.anulado;
+}
+
 export function marcasDelGasto(gasto: {
   frecuencia: Frecuencia | null;
   cierre_id: string | null;
+  turno?: number | null;
+  fecha?: string | null;
+  anotado_en_el_turno?: boolean;
   anulado: boolean;
+  /** Trae lo que vino: una compra de mercadería con su detalle (pedido 118). */
+  conDetalle?: boolean;
 }): string[] {
   const marcas = [
     gasto.frecuencia ? `Fijo · ${nombreDeFrecuencia(gasto.frecuencia)}` : null,
-    gasto.cierre_id ? 'De caja' : null,
+    marcaDeCaja(gasto),
+    gasto.conDetalle ? 'Con detalle' : null,
     gasto.anulado ? 'Anulado' : null,
   ];
   return marcas.filter((marca): marca is string => marca !== null);
@@ -51,7 +63,7 @@ export function fechaCorta(fecha: string): { dia: string; mes: string } {
 
 export type TonoDeMarca = 'violeta' | 'celeste' | 'ambar';
 
-/** Cada frecuencia de un fijo se pinta distinto; el resto de las marcas, en violeta. */
+/** Cada frecuencia de un fijo se pinta distinto; el resto de las marcas, en el tono «violeta» (hoy gris). */
 export function tonoDeLaMarca(marca: string): TonoDeMarca {
   if (marca === `Fijo · ${nombreDeFrecuencia('bimestral')}`) return 'celeste';
   if (marca === `Fijo · ${nombreDeFrecuencia('anual')}`) return 'ambar';

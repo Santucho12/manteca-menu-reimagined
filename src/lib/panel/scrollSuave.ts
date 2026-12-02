@@ -48,3 +48,19 @@ export function volverArriba(): void {
   if (lenis) lenis.scrollTo(0, { immediate: true, force: true });
   else window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
 }
+
+/**
+ * Baja con el scroll suave hasta un elemento de la pagina y le pasa el foco al llegar, sin
+ * saltar (Santiago, 2026-11-28: «Bajá para agregar un insumo»).
+ */
+export function bajarSuaveHasta(id: string): void {
+  const destino = document.getElementById(id);
+  if (!destino) return;
+  const enfocar = () => destino.focus({ preventScroll: true });
+  if (lenis) {
+    lenis.scrollTo(destino, { offset: -160, duration: 1.1, onComplete: enfocar });
+    return;
+  }
+  destino.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  enfocar();
+}

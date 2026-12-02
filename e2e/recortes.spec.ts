@@ -14,7 +14,7 @@ import {
 test.use({ storageState: SESIONES.admin });
 
 const DE_MAYO = `desde=${MAYO_2015.desde}&hasta=${MAYO_2015.hasta}`;
-const REPORTES = ['ventas', 'productos', 'categorias', 'gastos', 'gastos-por-periodo', 'caja'];
+const REPORTES = ['ventas', 'cobros', 'productos', 'gastos', 'caja'];
 
 /**
  * Lo que la pantalla no deja leer entero: un texto con puntos suspensivos o tapado por lo que lo
@@ -49,10 +49,11 @@ function cortados(page: Page): Promise<string[]> {
   });
 }
 
-// Cada reporte termina de dibujar su grafico despues de cargar la pagina.
+// Cada reporte termina de dibujar su grafico despues de cargar la pagina. En el celular las tablas
+// son tarjetas: se espera el titulo y el grafico, que estan en los dos tamaños.
 async function verReporte(page: Page, reporte: string) {
   await page.goto(`/admin/reportes/${reporte}?${DE_MAYO}`);
-  await expect(page.getByRole('table').first()).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(page.locator('figure svg').first()).toBeVisible();
 }
 
@@ -181,7 +182,7 @@ test.describe('en la computadora', () => {
       const conCierre = page
         .getByRole('table', { name: 'Cierres por día' })
         .getByRole('row')
-        .filter({ hasText: /Sobran|Faltan|Sin diferencia/ });
+        .filter({ hasText: /sobran|faltan|Cierra/ });
       await expect(conCierre).toHaveCount(11);
       await expect(page.locator('figure .recharts-bar-rectangle')).toHaveCount(11);
     } finally {

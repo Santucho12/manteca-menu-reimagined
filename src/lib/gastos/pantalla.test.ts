@@ -4,6 +4,7 @@ import {
   enlaceDeGastos,
   fechaParaMostrar,
   filtrosDeGastos,
+  loQueConservaLaBusqueda,
   nombreDeFrecuencia,
   nombreDeMedio,
   opcionesDeFrecuencia,
@@ -14,6 +15,35 @@ import {
 const HOY = '2026-10-08';
 const CATEGORIA = '6f1c1e0a-2b1d-4c1e-9a6b-1f2e3d4c5b6a';
 
+// Pedido 173: Pagados busca un gasto en todos los meses.
+describe('la búsqueda de Pagados', () => {
+  it('se lee de la URL, sin los espacios de más; vacía, no busca', () => {
+    expect(filtrosDeGastos({ q: '  plomero ' }, HOY).busqueda).toBe('plomero');
+    expect(filtrosDeGastos({ q: '   ' }, HOY).busqueda).toBeNull();
+  });
+
+  it('no cambia el mes: el total y Por categoría siguen siendo del mes', () => {
+    const filtros = filtrosDeGastos({ q: 'luz', mes: '2026-09' }, HOY);
+    expect([filtros.desde, filtros.hasta]).toEqual(['2026-09-01', '2026-09-30']);
+  });
+
+  it('al buscar se conservan el mes, el tipo y la categoría', () => {
+    const filtros = filtrosDeGastos({ mes: '2026-09', tipo: 'fijos', categoria: CATEGORIA }, HOY);
+    expect(loQueConservaLaBusqueda(filtros, HOY)).toEqual({
+      mes: '2026-09',
+      tipo: 'fijos',
+      categoria: CATEGORIA,
+    });
+  });
+
+  it('el enlace de cada página la conserva', () => {
+    const filtros = { mes: HOY.slice(0, 7), tipo: null, categoriaId: null, pagina: 2 };
+    expect(enlaceDeGastos({ ...filtros, busqueda: 'luz' }, HOY)).toBe(
+      '/admin/gastos?q=luz&pagina=2',
+    );
+  });
+});
+
 describe('filtrosDeGastos', () => {
   it('por defecto, el mes en curso y todos', () => {
     expect(filtrosDeGastos({}, HOY)).toEqual({
@@ -23,6 +53,7 @@ describe('filtrosDeGastos', () => {
       tipo: null,
       categoriaId: null,
       pagina: 1,
+      busqueda: null,
     });
   });
 
@@ -38,7 +69,13 @@ describe('filtrosDeGastos', () => {
       tipo: 'fijos',
       categoriaId: CATEGORIA,
       pagina: 3,
+      busqueda: null,
     });
+  });
+
+  // Pedido 118: las compras se ven en Gastos, con «Solo la mercadería».
+  it('lee el tipo mercaderia', () => {
+    expect(filtrosDeGastos({ tipo: 'mercaderia' }, HOY).tipo).toBe('mercaderia');
   });
 
   it('ignora un tipo inventado o un id que no es id', () => {
@@ -106,7 +143,7 @@ describe('fechaParaMostrar', () => {
 describe('opcionesDeMedio y opcionesDeFrecuencia', () => {
   it('con efectivo y cheque, pero sin el efectivo de la caja, que sale por el cierre', () => {
     expect(opcionesDeMedio().map((o) => o.texto)).toEqual([
-      'Efectivo',
+      'Efectivo aparte (no sale de la caja)',
       'Transferencia',
       'Tarjeta',
       'Cheque',

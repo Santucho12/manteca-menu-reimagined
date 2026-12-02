@@ -1,71 +1,204 @@
+import { diasQueNoAbrio } from '../caja/dias';
+import { textoDeDiferenciaDeMedio } from '../caja/diferencias';
+import { nombreDeMedio } from '../caja/pantalla';
+import type { EstadoDelCierre, Medio } from '../caja/resultado';
+import { resultadoDeFila, type FilaConVentas } from '../caja/resultadoDeFila';
+import { nombreDelTurno, type Turno } from '../caja/turnos';
 import { fechaParaMostrar } from '../gastos/pantalla';
-import { diasQueNoAbrio, diasSinCierre } from '../caja/dias';
-import { sumarDias, type Periodo } from './periodos';
+import type { Periodo } from './periodos';
 
-export type CierreDelReporte = {
+/** Lo que devuelve cierres_con_resultado de cada cierre. */
+export type CierreLeido = FilaConVentas & {
+  id: string;
   fecha: string;
+  turno: number;
+  cargado_por: string;
+  persona_nombre: string;
+  anulado: boolean;
+};
+export type DiferenciaDelMedio = { medio: Medio; diferenciaCentavos: number; fuera: boolean };
+export type CierreDelReporte = {
+  id: string;
+  fecha: string;
+  turno: Turno;
+  personaId: string;
   persona: string;
   declaradoCentavos: number;
-  diferenciaCentavos: number | null;
+  estado: EstadoDelCierre;
+  faltanteCentavos: number;
+  sobranteCentavos: number;
+  /** Los medios que no dan exacto, cada uno con si pasa la tolerancia. */
+  medios: DiferenciaDelMedio[];
+  retirosCentavos: number;
+  ingresosCentavos: number;
+  gastosCentavos: number;
 };
-export type FilaDeCaja = { fecha: string; cierre: CierreDelReporte | null; noAbrio: boolean };
-export type ResumenDeEmpleado = {
-  persona: string;
-  cierres: number;
-  diferenciaCentavos: number | null;
+export type FilaDeCaja = {
+  fecha: string;
+  turno: Turno | null;
+  cierre: CierreDelReporte | null;
+  noAbrio: boolean;
 };
 
-const sinCierre = (fecha: string, noAbrio: boolean): FilaDeCaja => ({
+const declaradoDe = (c: CierreLeido) =>
+  c.efectivo_centavos +
+  c.credito_centavos +
+  c.debito_centavos +
+  c.qr_centavos +
+  c.transferencia_centavos;
+
+const sumarLoQue = (medios: DiferenciaDelMedio[], signo: 1 | -1) =>
+  medios.reduce((s, m) => s + Math.max(0, signo * m.diferenciaCentavos), 0);
+
+const mediosConDiferencia = (c: CierreLeido) =>
+  resultadoDeFila(c)
+    .medios.filter((m) => m.diferenciaCentavos !== 0)
+    .map(({ medio, diferenciaCentavos, fuera }) => ({ medio, diferenciaCentavos, fuera }));
+
+/**
+ * Un cierre con el mismo resultado que Control de cierres: cada medio contra la tolerancia, sin
+ * que un faltante en uno se tape con un sobrante en otro (pedido 85). Faltante y sobrante suman
+ * lo de cada medio, también lo que queda dentro de la tolerancia.
+ */
+export function cierreDelReporte(c: CierreLeido): CierreDelReporte {
+  const medios = mediosConDiferencia(c);
+  return {
+    id: c.id,
+    fecha: c.fecha,
+    turno: c.turno === 1 ? 1 : 2,
+    personaId: c.cargado_por,
+    persona: c.persona_nombre,
+    declaradoCentavos: declaradoDe(c),
+    estado: medios.some((m) => m.fuera) ? 'con_diferencia' : 'cierra',
+    faltanteCentavos: sumarLoQue(medios, -1),
+    sobranteCentavos: sumarLoQue(medios, 1),
+    medios,
+    retirosCentavos: c.retiros_centavos,
+    ingresosCentavos: c.ingresos_centavos ?? 0,
+    gastosCentavos: c.gastos_centavos,
+  };
+}
+
+/** «Cierra», o cada medio que no cierra con lo que falta o sobra. */
+export function textoDelCierre(c: CierreDelReporte): string {
+  if (c.estado === 'cierra') return 'Cierra';
+  return c.medios
+    .filter((m) => m.fuera)
+    .map((m) => textoDeDiferenciaDeMedio({ medio: m.medio, centavos: m.diferenciaCentavos }))
+    .join(' · ');
+}
+
+type Resumen = {
+  cierres: number;
+  conDiferencia: number;
+  faltanteCentavos: number;
+  sobranteCentavos: number;
+};
+const VACIO: Resumen = { cierres: 0, conDiferencia: 0, faltanteCentavos: 0, sobranteCentavos: 0 };
+
+function sumarAlResumen<T extends Resumen>(previo: T, c: CierreDelReporte): T {
+  return {
+    ...previo,
+    cierres: previo.cierres + 1,
+    conDiferencia: previo.conDiferencia + Number(c.estado === 'con_diferencia'),
+    faltanteCentavos: previo.faltanteCentavos + c.faltanteCentavos,
+    sobranteCentavos: previo.sobranteCentavos + c.sobranteCentavos,
+  };
+}
+
+/** Las cifras de arriba: cierres, con diferencia, lo que faltó, sobró, salió y entró. */
+export function cifrasDeCaja(cierres: CierreDelReporte[]) {
+  const sumar = (de: (c: CierreDelReporte) => number) => cierres.reduce((s, c) => s + de(c), 0);
+  return {
+    ...cierres.reduce(sumarAlResumen, VACIO),
+    retirosCentavos: sumar((c) => c.retirosCentavos),
+    ingresosCentavos: sumar((c) => c.ingresosCentavos),
+    gastosCentavos: sumar((c) => c.gastosCentavos),
+  };
+}
+
+/** El Mediodía y la Noche, cada uno con sus cierres y lo que faltó y sobró. */
+export const porTurno = (cierres: CierreDelReporte[]) =>
+  ([1, 2] as const).map((turno) => ({
+    turno,
+    nombre: nombreDelTurno(turno),
+    ...cierres.filter((c) => c.turno === turno).reduce(sumarAlResumen, VACIO),
+  }));
+
+export type CajaDePersona = Resumen & { persona: string };
+
+/** Lo de caja de cada persona que cargó cierres, por su id. */
+export function cajaPorPersona(cierres: CierreDelReporte[]): Map<string, CajaDePersona> {
+  const personas = new Map<string, CajaDePersona>();
+  for (const c of cierres) {
+    const previo = personas.get(c.personaId) ?? { ...VACIO, persona: c.persona };
+    personas.set(c.personaId, sumarAlResumen(previo, c));
+  }
+  return personas;
+}
+
+const orden = (fila: FilaDeCaja) => `${fila.fecha}|${fila.turno ?? 3}`;
+
+const noAbrio = (fecha: string): FilaDeCaja => ({
   fecha,
+  turno: null,
   cierre: null,
-  noAbrio,
+  noAbrio: true,
 });
 
-/** Los cierres, los dias sin cierre y los que el local no abrio, del mas nuevo al mas viejo. */
+/** Los cierres, los turnos pendientes y los dias que el local no abrio, del mas nuevo al mas viejo. */
 export function filasDeCaja(
   cierres: CierreDelReporte[],
-  periodo: Periodo,
-  primero: string | null,
-  hoy: string,
+  pendientes: { fecha: string; turno: Turno }[],
   sinAbrir: string[] = [],
 ): FilaDeCaja[] {
   const conCierre = cierres.map((c) => c.fecha);
-  // Hoy todavia no cuenta como dia sin cierre.
-  const ayer = sumarDias(hoy, -1);
-  const faltan = diasSinCierre({ ...periodo, conCierre, sinAbrir, primero, hoy: ayer });
   return [
-    ...cierres.map((cierre) => ({ fecha: cierre.fecha, cierre, noAbrio: false })),
-    ...faltan.map((fecha) => sinCierre(fecha, false)),
-    ...diasQueNoAbrio({ conCierre, sinAbrir }).map((fecha) => sinCierre(fecha, true)),
-  ].sort((a, b) => b.fecha.localeCompare(a.fecha));
+    ...cierres.map((cierre) => ({
+      fecha: cierre.fecha,
+      turno: cierre.turno,
+      cierre,
+      noAbrio: false,
+    })),
+    ...pendientes.map(({ fecha, turno }) => ({ fecha, turno, cierre: null, noAbrio: false })),
+    ...diasQueNoAbrio({ conCierre, sinAbrir }).map(noAbrio),
+  ].sort((a, b) => orden(b).localeCompare(orden(a)));
 }
 
-function sumarDiferencia(previa: number | null, nueva: number | null): number | null {
-  if (nueva === null) return previa;
-  return (previa ?? 0) + nueva;
-}
+/** Un cierre abre su detalle en Caja; un turno sin cierre o un día sin abrir, nada. */
+export const enlaceDeLaFila = (fila: FilaDeCaja) =>
+  fila.cierre ? `/admin/caja/cierres/${fila.cierre.id}` : undefined;
 
-/** Cuantos cierres cargo cada persona y la suma de las diferencias que ya se conocen. */
-export function resumenPorEmpleado(cierres: CierreDelReporte[]): ResumenDeEmpleado[] {
-  const personas = new Map<string, ResumenDeEmpleado>();
-  for (const c of cierres) {
-    const previo = personas.get(c.persona) ?? {
-      persona: c.persona,
-      cierres: 0,
-      diferenciaCentavos: null,
-    };
-    personas.set(c.persona, {
-      persona: c.persona,
-      cierres: previo.cierres + 1,
-      diferenciaCentavos: sumarDiferencia(previo.diferenciaCentavos, c.diferenciaCentavos),
-    });
-  }
-  return [...personas.values()].sort((a, b) => a.persona.localeCompare(b.persona));
-}
+/** Cuántas barras lleva el gráfico de Caja como mucho: un mes con dos turnos por día. */
+export const MAXIMO_DE_DIFERENCIAS = 31;
 
-/** Los cierres que ya tienen diferencia, del mas viejo al mas nuevo, para el grafico. */
-export const diferenciasDelGrafico = (cierres: CierreDelReporte[]) =>
-  cierres
-    .filter((c) => c.diferenciaCentavos !== null)
-    .sort((a, b) => a.fecha.localeCompare(b.fecha))
-    .map((c) => ({ nombre: fechaParaMostrar(c.fecha), montoCentavos: c.diferenciaCentavos! }));
+// Con un período de más de un año, «27/11» no dice de cuál: va con el año corto.
+const fechaCorta = (fecha: string, conAnio: boolean) =>
+  conAnio
+    ? `${fechaParaMostrar(fecha).slice(0, 6)}${fecha.slice(2, 4)}`
+    : fechaParaMostrar(fecha).slice(0, 5);
+
+type Barra = { clave: string; nombre: string; montoCentavos: number };
+
+const barrasDe = (c: CierreDelReporte, conAnio: boolean): Barra[] =>
+  c.medios
+    .filter((m) => m.fuera)
+    .map((m, i) => ({
+      clave: `${c.fecha}${c.turno}${i}`,
+      nombre: `${fechaCorta(c.fecha, conAnio)} ${nombreDelTurno(c.turno)} · ${nombreDeMedio(m.medio)}`,
+      montoCentavos: m.diferenciaCentavos,
+    }));
+
+/**
+ * Dónde no cierra: una barra por cada medio fuera de la tolerancia de cada cierre, las más grandes
+ * si son muchas, del más viejo al más nuevo.
+ */
+export function diferenciasDelGrafico(cierres: CierreDelReporte[], periodo?: Periodo) {
+  const conAnio = !!periodo && periodo.desde.slice(0, 4) !== periodo.hasta.slice(0, 4);
+  return cierres
+    .flatMap((c) => barrasDe(c, conAnio))
+    .sort((a, b) => Math.abs(b.montoCentavos) - Math.abs(a.montoCentavos))
+    .slice(0, MAXIMO_DE_DIFERENCIAS)
+    .sort((a, b) => a.clave.localeCompare(b.clave))
+    .map(({ nombre, montoCentavos }) => ({ nombre, montoCentavos }));
+}

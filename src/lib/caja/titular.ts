@@ -1,13 +1,17 @@
 import { textoDeDiferencia, type EstadoDeCierre } from './pantalla';
-import type { Medio, ResultadoDeMedio } from './resultado';
+import type { MedioDeVenta, ResultadoDeMedio } from './resultado';
 
-const EN_FRASE: Record<Medio, string> = {
+const EN_FRASE: Record<MedioDeVenta, string> = {
   efectivo: 'efectivo',
   credito: 'tarjeta de crédito',
   debito: 'tarjeta de débito',
   qr: 'QR',
   transferencia: 'transferencia',
+  fuera_de_caja: 'fuera de la caja',
 };
+
+/** El medio dicho dentro de una frase: "Faltan $500 en tarjeta de débito". */
+export const medioEnFrase = (medio: MedioDeVenta) => EN_FRASE[medio];
 
 // Un faltante en un medio y un sobrante en otro no se suman: se dice en cuantos no cierra.
 function deUnCierreConDiferencia(medios: ResultadoDeMedio[]): string {
@@ -25,16 +29,6 @@ export function titularDelCierre(
   medios: ResultadoDeMedio[],
 ): string {
   if (cierre.anulado) return 'Cierre anulado';
-  if (cierre.estado === 'esperando_ventas') return 'Esperando las ventas del día';
   if (cierre.estado === 'cierra') return 'La caja cierra';
   return deUnCierreConDiferencia(medios);
 }
-
-/** Lo que se le explica a quien mira un cierre que todavia no tiene contra que compararse. */
-export const explicacionDelCierre = (cierre: {
-  estado: EstadoDeCierre;
-  anulado: boolean;
-}): string | null =>
-  !cierre.anulado && cierre.estado === 'esperando_ventas'
-    ? 'Guardado. El resultado va a estar cuando se carguen las ventas del día.'
-    : null;

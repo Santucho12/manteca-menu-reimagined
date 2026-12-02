@@ -62,11 +62,11 @@ function conPresentaciones(categoria: CategoriaSembrada, cuantas: number) {
 }
 
 describe('menu_guardar_categoria', () => {
-  it('crea la categoria oculta, con sus presentaciones y su precio compartido', async () => {
+  it('crea la categoria visible, con sus presentaciones y su precio compartido', async () => {
     const { data, error } = await guardarCategoria('admin', categoriaNueva());
     expect(error).toBeNull();
     const { id } = data as Guardado;
-    expect(await filaDe('categorias', id)).toMatchObject({ visible: false, icono: '☕' });
+    expect(await filaDe('categorias', id)).toMatchObject({ visible: true, icono: '☕' });
     const { data: presentaciones } = await clienteSecretoDePruebas()
       .from('presentaciones')
       .select('nombre, orden')

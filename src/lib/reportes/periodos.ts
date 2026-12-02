@@ -3,12 +3,8 @@ import { esFechaValida } from '../gastos/vencimientos';
 import { numeroDePagina, unValor } from '../usuarios/presentacion';
 
 export type Periodo = { desde: string; hasta: string };
-export type PeriodosDelReporte = {
-  actual: Periodo;
-  comparacion: Periodo;
-  comparacionElegida: boolean;
-  pagina: number;
-};
+/** El período, la página de la tabla principal y el bloque que se abrió entero, si hay. */
+export type PeriodosDelReporte = { actual: Periodo; pagina: number; abrir: string | null };
 export type ParametrosDeReporte = Record<string, string | string[] | undefined>;
 
 const UN_DIA = 86_400_000;
@@ -34,7 +30,7 @@ function mismosDiasDelMesAnterior(periodo: Periodo): Periodo {
   return { desde: anterior.desde, hasta: hasta < anterior.hasta ? hasta : anterior.hasta };
 }
 
-/** Con que se compara un periodo si no se elige otro. */
+/** Con qué compara Inicio un mes. */
 export function periodoAnterior(periodo: Periodo): Periodo {
   if (empiezaElDiaUno(periodo)) return mismosDiasDelMesAnterior(periodo);
   return {
@@ -47,13 +43,7 @@ const fechaDe = (texto: string | undefined) => (texto && esFechaValida(texto) ? 
 const ordenado = (a: string, b: string): Periodo =>
   a <= b ? { desde: a, hasta: b } : { desde: b, hasta: a };
 
-function elegida(parametros: ParametrosDeReporte): Periodo | null {
-  const desde = fechaDe(unValor(parametros.cdesde));
-  const hasta = fechaDe(unValor(parametros.chasta));
-  return desde && hasta ? ordenado(desde, hasta) : null;
-}
-
-/** El periodo y la comparacion, leidos de la URL; sin fechas, del 1 a hoy en Argentina. */
+/** El período leído de la URL; sin fechas, del 1 a hoy en Argentina. */
 export function periodosDelReporte(
   parametros: ParametrosDeReporte,
   hoy: string,
@@ -62,34 +52,32 @@ export function periodosDelReporte(
     fechaDe(unValor(parametros.desde)) ?? mesDe(hoy).desde,
     fechaDe(unValor(parametros.hasta)) ?? hoy,
   );
-  const comparacion = elegida(parametros);
   return {
     actual,
-    comparacion: comparacion ?? periodoAnterior(actual),
-    comparacionElegida: comparacion !== null,
     pagina: numeroDePagina(unValor(parametros.pagina)),
+    abrir: bloqueDe(parametros),
   };
 }
 
-export function atajos(hoy: string): { texto: string; periodo: Periodo }[] {
-  const mes = mesDe(hoy);
-  return [
-    { texto: 'Este mes', periodo: { desde: mes.desde, hasta: hoy } },
-    { texto: 'Mes pasado', periodo: mesDe(sumarDias(mes.desde, -1)) },
-    { texto: 'Últimos 7 días', periodo: { desde: sumarDias(hoy, -6), hasta: hoy } },
-  ];
-}
+// El nombre de un bloque es corto y sin nada raro: lo demás no abre nada.
+const bloqueDe = (parametros: ParametrosDeReporte) => {
+  const valor = unValor(parametros.abrir);
+  return valor && /^[a-z-]{1,30}$/.test(valor) ? valor : null;
+};
 
-export function enlaceDeReporte(
-  ruta: string,
-  periodos: { actual: Periodo; comparacion?: Periodo | null; pagina?: number },
-): string {
-  const parametros = new URLSearchParams(periodos.actual);
-  if (periodos.comparacion) {
-    parametros.set('cdesde', periodos.comparacion.desde);
-    parametros.set('chasta', periodos.comparacion.hasta);
-  }
-  if (periodos.pagina && periodos.pagina > 1) parametros.set('pagina', String(periodos.pagina));
+type Enlace = {
+  actual: Periodo;
+  pagina?: number;
+  abrir?: string | null;
+  /** Lo propio del apartado, como la vista de Productos. */
+  extra?: Record<string, string>;
+};
+
+export function enlaceDeReporte(ruta: string, enlace: Enlace): string {
+  const parametros = new URLSearchParams(enlace.actual);
+  for (const [clave, valor] of Object.entries(enlace.extra ?? {})) parametros.set(clave, valor);
+  if (enlace.pagina && enlace.pagina > 1) parametros.set('pagina', String(enlace.pagina));
+  if (enlace.abrir) parametros.set('abrir', enlace.abrir);
   return `${ruta}?${parametros.toString()}`;
 }
 

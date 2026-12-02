@@ -36,13 +36,21 @@ La categoría define sus **presentaciones**: las formas en que se vende lo que t
 | Clásicos | Por cuarto |
 | Cafetería | Mediano, Grande |
 
+Cada forma dice cuánto es: unidades (Docena = 12) o gramos (Por cuarto = 250), o nada si se
+vende entera (el café Mediano). Es el único lugar donde se carga: lo usan Vender, para la
+docena variada y la balanza (pedido 102), y Costos, que la toma de acá y no la vuelve a pedir
+(pedido 112). Si la docena pasa a traer 18, Vender junta de a 18 y el costo de la docena
+cambia al instante.
+
 ### Productos
 
 Cada producto tiene nombre, descripción, etiqueta opcional, orden dentro de su categoría y
 la casilla "se muestra en el menú". No tiene foto propia: la foto es de la categoría.
 
-Todos los productos viven en una sola lista. Los que se venden en Fudo pero no van en el
-menú (una botella de agua) existen igual, con la casilla sin marcar.
+Todos los productos viven en una sola lista. Los que se venden en el mostrador pero no van en
+el menú (una botella de agua) existen igual, con la casilla sin marcar. Vender (ver
+`05-ventas.md`) ofrece todos los productos activos con precio, se muestren o no en la carta, al
+precio que dice el menú (pedido 89).
 
 ### Precios
 
@@ -98,6 +106,8 @@ a mano. "Más vendido" reemplaza a la etiqueta "Popular" de la página actual.
 - Pide un porcentaje, que puede ser negativo.
 - Pide el redondeo: a $10, $50, $100 o $500, al más cercano. Viene marcado $100.
 - Antes de aplicar muestra la lista con el precio actual y el nuevo de cada uno.
+- Lo que sumó el pedido 86 para Fudo (la lista "Pasalos a Fudo" y el aviso de que los precios
+  no cambiaban allá) se sacó en el pedido 89: los precios del menú son los que cobra Vender.
 - Se aplica recién al confirmar. No tiene "deshacer": un error se corrige con otro cambio.
 
 ## Reglas
@@ -107,7 +117,8 @@ a mano. "Más vendido" reemplaza a la etiqueta "Popular" de la página actual.
 3. Ocultar y desactivar son cosas distintas. Lo oculto sigue activo y no sale en el menú. Lo
    desactivado ya no se usa: no aparece para cargar datos nuevos y conserva su historial.
 4. Nada se borra.
-5. Una categoría oculta no muestra ninguno de sus productos.
+5. Una categoría oculta no muestra ninguno de sus productos. Una categoría y un producto nuevos
+   arrancan mostrándose (Santiago, 2026-11-27, pedido 130).
 6. Sacarle una presentación a una categoría no borra los precios que ya tenía: dejan de
    mostrarse.
 7. Los precios son en pesos enteros para el público y se guardan en centavos.
@@ -169,12 +180,6 @@ El texto de la foto ya está en `PROPUESTA.md` (2026-10-08).
 | Qué se edita de la página | Solo categorías y productos |
 | Productos fuera del menú | Una sola lista, con la casilla "se muestra en el menú" |
 
-## Sin decidir
-
-| Qué | De qué depende |
-|---|---|
-| Cómo se vinculan las facturas con Fudo | De si Fudo vende "docena de facturas" o cada factura por separado. Se ve con el archivo real, al definir Ventas |
-
 ## Parte técnica
 
 Construido el 2026-10-08 (pedido 25). El detalle está en
@@ -198,3 +203,12 @@ Construido el 2026-10-08 (pedido 25). El detalle está en
 
 La página anterior tenía un botón de WhatsApp sin usar y con un número de relleno: no se
 trajo. Se suma cuando Santiago pase el número.
+
+## Ideas de avisos (pedido 126)
+
+Ofrecidas el 2026-11-26 en la revisión del módulo, sin elegir todavía:
+
+1. Un producto de la carta sin ventas en 30 días (candidato a sacar).
+2. Una categoría visible sin foto.
+3. Dos productos con el mismo nombre en la misma categoría.
+4. Un precio que no se tocó en 90 días mientras el costo subió 10 % o más.

@@ -24,7 +24,7 @@ export function usePreciosSegunCategoria(opciones: OpcionDeCategoria[]) {
     if (ids.join() === actuales.join()) return;
     setValue(
       'precios',
-      ids.map((presentacionId) => ({ presentacionId, monto: '', original: '' })),
+      ids.map((presentacionId) => ({ presentacionId, monto: '', original: '', seVende: true })),
     );
   }, [categoria, getValues, setValue]);
   return categoria;

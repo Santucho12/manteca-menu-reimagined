@@ -38,11 +38,34 @@ describe('datoDe', () => {
   it('traduce la tabla a su modulo y su dato', () => {
     expect(datoDe('gastos')).toEqual({ modulo: 'Gastos', dato: 'Gasto' });
     expect(datoDe('retiros_de_caja')).toEqual({ modulo: 'Caja', dato: 'Retiro' });
+    expect(datoDe('ingresos_de_caja')).toEqual({ modulo: 'Caja', dato: 'Ingreso' });
+    expect(datoDe('movimientos_de_caja')).toEqual({ modulo: 'Caja', dato: 'Anotado en el turno' });
     expect(datoDe('dias_sin_abrir')).toEqual({ modulo: 'Caja', dato: 'Día sin abrir' });
+    expect(datoDe('postergaciones_de_cierre')).toEqual({
+      modulo: 'Caja',
+      dato: 'Postergación del cierre',
+    });
     expect(datoDe('perfiles')).toEqual({ modulo: 'Usuarios', dato: 'Usuario' });
     expect(datoDe('ventas')).toEqual({ modulo: 'Ventas', dato: 'Venta' });
     expect(datoDe('renglones_de_venta')).toEqual({ modulo: 'Ventas', dato: 'Producto vendido' });
     expect(datoDe('gastos_por_pagar')).toEqual({ modulo: 'Gastos', dato: 'Por pagar' });
+    expect(datoDe('insumos')).toEqual({ modulo: 'Materia prima', dato: 'Insumo' });
+    expect(datoDe('recetas')).toEqual({ modulo: 'Costos', dato: 'Receta' });
+    expect(datoDe('compras')).toEqual({ modulo: 'Compras', dato: 'Compra' });
+    expect(datoDe('renglones_de_compra')).toEqual({
+      modulo: 'Compras',
+      dato: 'Renglón de la compra',
+    });
+    expect(datoDe('renglones_de_receta')).toEqual({
+      modulo: 'Costos',
+      dato: 'Insumo de la receta',
+    });
+    expect(datoDe('costos_de_presentacion')).toEqual({ modulo: 'Costos', dato: 'Packaging' });
+    expect(datoDe('configuracion_de_costos')).toEqual({ modulo: 'Costos', dato: 'Márgenes' });
+    expect(datoDe('formas_de_compra')).toEqual({
+      modulo: 'Materia prima',
+      dato: 'Forma de compra',
+    });
   });
 
   it('una tabla que no conoce se muestra igual, con su nombre', () => {
@@ -82,6 +105,26 @@ describe('cambiosDe', () => {
     ]);
   });
 
+  // Lo anotado en el turno (pedido 105): se lee como un renglon de caja, sin ids técnicos.
+  it('un movimiento anotado en el turno muestra su tipo, su detalle y su monto, sin el id de donde vino', () => {
+    const alta = registro({
+      accion: 'alta',
+      despues: {
+        tipo: 'retiro',
+        detalle: 'Santiago',
+        monto_centavos: 500000,
+        movimiento_id: '00000000-0000-4000-8000-000000000000',
+        turno: 1,
+      },
+    });
+    expect(cambiosDe(alta, nombres)).toEqual([
+      { campo: 'Tipo', antes: null, despues: 'Retiro' },
+      { campo: 'Detalle', antes: null, despues: 'Santiago' },
+      { campo: 'Monto', antes: null, despues: '$5.000,00' },
+      { campo: 'Turno', antes: null, despues: '1' },
+    ]);
+  });
+
   it('un codigo que ya no existe no rompe, y una columna nueva se muestra tal cual', () => {
     // Un cambio siempre trae el antes: aca, vacio.
     const raro = registro({
@@ -96,6 +139,31 @@ describe('cambiosDe', () => {
 });
 
 describe('enlaceDe', () => {
+  // Sin la seccion Compras (pedido 118): la compra tiene su direccion dentro de Gastos.
+  it('una compra lleva a su direccion en Gastos, y un renglon a su compra', () => {
+    expect(enlaceDe(registro({ tabla: 'compras', registro_id: 'c1' }))).toBe('/admin/compras/c1');
+    const renglon = registro({ tabla: 'renglones_de_compra', despues: { compra_id: 'c1' } });
+    expect(enlaceDe(renglon)).toBe('/admin/compras/c1');
+    expect(enlaceDe(registro({ tabla: 'renglones_de_compra' }))).toBe('/admin/gastos');
+  });
+
+  it('una receta lleva a la del producto, y el agregado y los margenes a Ajustes', () => {
+    const receta = registro({ tabla: 'recetas', despues: { producto_id: 'p1' } });
+    expect(enlaceDe(receta)).toBe('/admin/costos/productos/p1');
+    expect(enlaceDe(registro({ tabla: 'costos_de_presentacion' }))).toBe('/admin/costos/ajustes');
+    expect(enlaceDe(registro({ tabla: 'configuracion_de_costos' }))).toBe('/admin/costos/ajustes');
+  });
+
+  it('un insumo lleva a su ficha, y una forma de compra a su edicion', () => {
+    expect(enlaceDe(registro({ tabla: 'insumos', registro_id: 'i1' }))).toBe(
+      '/admin/materia-prima/i1',
+    );
+    const forma = registro({ tabla: 'formas_de_compra', registro_id: 'f1' });
+    expect(enlaceDe({ ...forma, despues: { insumo_id: 'i1' } })).toBe(
+      '/admin/materia-prima/i1/formas/f1',
+    );
+  });
+
   it('lleva al dato, o a la pantalla que lo contiene', () => {
     expect(enlaceDe(registro({ registro_id: 'g1' }))).toBe('/admin/gastos/g1');
     expect(enlaceDe(registro({ tabla: 'gastos_recurrentes', registro_id: 'f1' }))).toBe(
@@ -108,7 +176,12 @@ describe('enlaceDe', () => {
     expect(enlaceDe(registro({ tabla: 'retiros_de_caja', despues: { cierre_id: 'c1' } }))).toBe(
       '/admin/caja/cierres/c1',
     );
+    expect(enlaceDe(registro({ tabla: 'ingresos_de_caja', despues: { cierre_id: 'c1' } }))).toBe(
+      '/admin/caja/cierres/c1',
+    );
+    expect(enlaceDe(registro({ tabla: 'movimientos_de_caja' }))).toBe('/admin/caja/control');
     expect(enlaceDe(registro({ tabla: 'configuracion_de_caja' }))).toBe('/admin/caja/control');
+    expect(enlaceDe(registro({ tabla: 'postergaciones_de_cierre' }))).toBe('/admin/caja/control');
     expect(enlaceDe(registro({ tabla: 'dias_sin_abrir' }))).toBe(
       '/admin/caja/control?estado=no_abrio',
     );
@@ -168,6 +241,9 @@ describe('nombreDelDato y el contexto de un cambio', () => {
     expect(
       nombreDelDato(registro({ tabla: 'proveedores', registro_id: PROVEEDOR }), conNombres),
     ).toBe('La Serenísima');
+    expect(nombreDelDato(registro({ tabla: 'insumos', registro_id: PROVEEDOR }), conNombres)).toBe(
+      'La Serenísima',
+    );
     expect(nombreDelDato(registro({ tabla: 'perfiles', registro_id: PERSONA }), conNombres)).toBe(
       'Prueba Admin',
     );

@@ -1,4 +1,5 @@
-// Las clases de Plan Reminder Pro que se repiten en el panel (skill estetica-panel, piezas.md).
+// Las clases de Plan Reminder Pro que se repiten en el panel (skill estetica-panel, piezas.md), con la
+// estética de Ventas e Inicio (skill estetica-sistema): cancelar, eliminar y anular en rojo.
 
 export const ETIQUETA = 'text-[10px] font-black text-muted-foreground uppercase tracking-widest';
 
@@ -12,7 +13,7 @@ export const BOTON_PRINCIPAL_AL_PIE =
   'flex-[2] h-12 rounded-xl bg-primary text-primary-foreground font-bold text-[10px] uppercase tracking-widest shadow-lg shadow-primary/20 hover:-translate-y-0.5 hover:brightness-105 hover:shadow-xl hover:shadow-primary/30 active:translate-y-0 active:scale-95 transition-all duration-200 flex items-center justify-center gap-2';
 
 export const BOTON_CANCELAR =
-  'flex-1 h-12 rounded-xl bg-secondary text-foreground font-bold text-[10px] uppercase tracking-widest border border-transparent hover:border-border hover:bg-white hover:shadow-md active:scale-95 transition-all duration-200 flex items-center justify-center';
+  'flex-1 h-12 rounded-xl bg-rose-50 text-rose-700 font-bold text-[10px] uppercase tracking-widest border border-rose-200 hover:bg-rose-100 hover:border-rose-300 hover:shadow-md hover:shadow-rose-200/60 active:scale-95 transition-all duration-200 flex items-center justify-center';
 
 // Los botones de arriba de cada pantalla, simples: sin mayúsculas, sin sombra y sin saltito
 // (Santiago, 2026-10-27). El ícono va a 16 aunque la pantalla lo pida más grande.
@@ -29,7 +30,7 @@ export const BOTON_SUAVE =
   'h-12 px-6 rounded-xl bg-secondary text-foreground font-bold text-[10px] uppercase tracking-widest border border-transparent hover:border-border hover:bg-white hover:shadow-md active:scale-95 transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-60';
 
 export const BOTON_PELIGRO =
-  'h-10 pointer-coarse:h-11 px-4 rounded-xl border border-rose-200 text-rose-700 font-bold text-[10px] uppercase tracking-widest hover:bg-rose-50 hover:border-rose-300 hover:shadow-md hover:shadow-rose-200/60 active:scale-95 transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-50';
+  'h-10 pointer-coarse:h-11 px-4 rounded-xl bg-rose-600 text-white font-bold text-[10px] uppercase tracking-widest shadow-md shadow-rose-600/25 hover:-translate-y-0.5 hover:brightness-105 hover:shadow-lg active:translate-y-0 active:scale-95 transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-50';
 
 export const BOTON_REACTIVAR =
   'h-10 px-4 rounded-xl border border-emerald-200 text-emerald-700 font-bold text-[10px] uppercase tracking-widest hover:bg-emerald-50 hover:border-emerald-300 hover:shadow-md hover:shadow-emerald-200/60 active:scale-95 transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-50';
@@ -44,16 +45,16 @@ export const ICONO_EDITAR =
   'p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 hover:scale-110 active:scale-95 transition-all duration-200';
 
 export const ICONO_BORRAR =
-  'p-1.5 pointer-coarse:p-3.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 hover:scale-110 active:scale-95 transition-all duration-200';
+  'p-1.5 pointer-coarse:p-3.5 rounded-lg text-rose-500 hover:text-rose-600 hover:bg-rose-50 hover:scale-110 active:scale-95 transition-all duration-200';
 
 export const ATAJO =
   'inline-flex items-center gap-1 h-9 pointer-coarse:h-11 px-3 rounded-xl text-xs font-bold bg-secondary/60 text-slate-600 hover:bg-primary/10 hover:text-primary hover:-translate-y-0.5 hover:shadow-sm active:scale-95 transition-all duration-200 whitespace-nowrap';
 
 export const TARJETA_DE_SECCION =
-  'bg-card rounded-[2rem] border border-border/60 shadow-xl p-5 md:p-8 space-y-6';
+  'bg-card rounded-2xl border border-border shadow-card p-5 md:p-8 space-y-6';
 
 export const TARJETA_DE_FORMULARIO =
-  'bg-card rounded-[2rem] border border-border/50 shadow-xl p-5 md:p-8 space-y-5';
+  'bg-card rounded-2xl border border-border shadow-card p-5 md:p-8 space-y-5';
 
 export const ICONO_DE_TARJETA =
   'w-12 h-12 shrink-0 rounded-2xl bg-primary/10 flex items-center justify-center border border-primary/20';
@@ -79,10 +80,10 @@ export const CAMPO_DE_FILTRO =
 
 // Fechas y desplegables: en la tablet van de a dos por renglon; desde xl, todos en uno.
 export const BARRA_AUTOMATICA =
-  'grid grid-cols-1 sm:grid-cols-2 sm:items-end xl:flex xl:flex-row xl:flex-wrap gap-3 md:gap-4 mb-6 md:mb-8 bg-card border border-border p-3 md:p-5 rounded-2xl md:rounded-3xl shadow-xs';
+  'grid grid-cols-1 sm:grid-cols-2 sm:items-end xl:flex xl:flex-row xl:flex-wrap gap-3 md:gap-4 mb-6 md:mb-8 bg-card border border-border p-3 md:p-5 rounded-2xl md:rounded-3xl shadow-card';
 
 export const BARRA_DE_FILTROS =
-  'flex flex-col xl:flex-row xl:flex-wrap xl:items-end gap-3 md:gap-4 mb-6 md:mb-8 bg-card border border-border p-3 md:p-5 rounded-2xl md:rounded-3xl shadow-xs';
+  'flex flex-col xl:flex-row xl:flex-wrap xl:items-end gap-3 md:gap-4 mb-6 md:mb-8 bg-card border border-border p-3 md:p-5 rounded-2xl md:rounded-3xl shadow-card';
 
 export const BOTON_DE_ENCABEZADO_NEUTRO =
   'flex-1 lg:flex-none h-10 pointer-coarse:h-11 px-4 rounded-xl border border-border bg-card text-foreground text-sm font-semibold whitespace-nowrap hover:bg-secondary active:scale-[0.98] transition-all duration-150 flex items-center justify-center gap-2 [&_svg]:size-4';
@@ -93,16 +94,16 @@ export const ICONO_DE_ACCION =
 
 /** El botón de las tarjetas de Inicio (Ver reportes, Ver gastos, Ver todo el año): una sola pieza. */
 export const BOTON_DE_TARJETA =
-  'group inline-flex h-10 pointer-coarse:h-11 shrink-0 items-center gap-2.5 whitespace-nowrap rounded-full border border-border bg-white pl-4 pr-1.5 text-xs font-bold text-foreground shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[#d8cdb6] hover:shadow-xl active:translate-y-0';
+  'group inline-flex h-10 pointer-coarse:h-11 shrink-0 items-center gap-2.5 whitespace-nowrap rounded-full border border-border bg-white pl-4 pr-1.5 text-xs font-bold text-foreground shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-xl active:translate-y-0';
 
-/** Los accesos de arriba de Ventas: la acción principal dorada y las demás en píldora blanca con su icono en círculo. */
+/** Los accesos de arriba de Ventas: la acción principal en el azul de marca y las demás en píldora blanca con su icono en círculo. */
 export const ACCESO_PRINCIPAL =
   'group flex-1 lg:flex-none inline-flex h-11 items-center justify-center gap-2.5 whitespace-nowrap rounded-full bg-primary pl-3 pr-5 text-sm font-bold text-primary-foreground shadow-md shadow-primary/25 transition-all duration-200 hover:-translate-y-0.5 hover:brightness-105 hover:shadow-lg active:translate-y-0 active:scale-[0.98]';
 
 export const ACCESO_SECUNDARIO =
-  'group flex-1 lg:flex-none inline-flex h-11 items-center justify-center gap-2.5 whitespace-nowrap rounded-full border border-border bg-white pl-3 pr-5 text-sm font-semibold text-foreground shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#d8cdb6] hover:shadow-lg active:translate-y-0 active:scale-[0.98]';
+  'group flex-1 lg:flex-none inline-flex h-11 items-center justify-center gap-2.5 whitespace-nowrap rounded-full border border-border bg-white pl-3 pr-5 text-sm font-semibold text-foreground shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-lg active:translate-y-0 active:scale-[0.98]';
 
-/** El acceso que confirma plata o importa (el Excel de Fudo): verde, como el resto del panel. */
+/** El acceso que confirma plata o lleva a la acción principal: verde, como el resto del panel. */
 export const ACCESO_VERDE =
   'group flex-1 lg:flex-none inline-flex h-11 items-center justify-center gap-2.5 whitespace-nowrap rounded-full bg-emerald-600 pl-3 pr-5 text-sm font-bold text-white shadow-md shadow-emerald-600/25 transition-all duration-200 hover:-translate-y-0.5 hover:brightness-105 hover:shadow-lg active:translate-y-0 active:scale-[0.98]';
 
@@ -119,10 +120,18 @@ export const ICONO_DE_ACCESO =
   'flex h-7 w-7 items-center justify-center rounded-full bg-black/10 transition-transform duration-200 group-hover:scale-110';
 
 export const ICONO_DE_ACCESO_SUAVE =
-  'flex h-7 w-7 items-center justify-center rounded-full bg-secondary text-muted-foreground transition-all duration-200 group-hover:scale-110 group-hover:bg-[#e6dcc8] group-hover:text-foreground';
+  'flex h-7 w-7 items-center justify-center rounded-full bg-secondary text-muted-foreground transition-all duration-200 group-hover:scale-110 group-hover:bg-slate-200 group-hover:text-foreground';
 
 export const CIRCULO_DE_BOTON =
-  'flex h-7 w-7 items-center justify-center rounded-full bg-secondary text-muted-foreground transition-all duration-200 group-hover:scale-110 group-hover:bg-[#e6dcc8] group-hover:text-foreground';
+  'flex h-7 w-7 items-center justify-center rounded-full bg-secondary text-muted-foreground transition-all duration-200 group-hover:scale-110 group-hover:bg-slate-200 group-hover:text-foreground';
 
 export const FLECHA_DE_BOTON =
   'transition-transform duration-200 group-hover:translate-x-px group-hover:-translate-y-px';
+
+/** La lista que abre un desplegable del panel y cada opción: Usuarios y Para clasificar. */
+export const LISTA_DE_OPCIONES =
+  'z-50 min-w-44 rounded-2xl border-none bg-white p-1.5 shadow-[0_20px_50px_-20px_rgba(15,23,42,0.35)] ring-1 ring-slate-200';
+// A la izquierda queda el lugar de la tilde de lo elegido: con el mismo relleno de los dos lados la
+// tapaba (pedido 206).
+export const OPCION_DE_LISTA =
+  'cursor-pointer rounded-xl py-2 pr-3 pl-8 text-sm font-semibold text-slate-700 outline-hidden data-[highlighted]:bg-slate-100 data-[highlighted]:text-slate-900 data-[disabled]:opacity-50';

@@ -1,7 +1,6 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Mail } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { BotonDeAcceso } from '@/components/formularios/Acceso';
@@ -21,14 +20,13 @@ export function FormularioIngreso() {
   });
   const { errors, isSubmitting } = formState;
   return (
-    <form onSubmit={handleSubmit(enviar)} noValidate className="space-y-3">
+    <form onSubmit={handleSubmit(enviar)} noValidate className="space-y-[22px]">
       <Campo
         id="email"
         etiqueta="Email"
         type="email"
         autoComplete="email"
         placeholder="email@ejemplo.com"
-        icono={Mail}
         variante="ingreso"
         error={errors.email?.message}
         {...register('email')}
@@ -37,7 +35,7 @@ export function FormularioIngreso() {
         id="contrasena"
         etiqueta="Contraseña"
         autoComplete="current-password"
-        placeholder="Contraseña"
+        placeholder="Tu contraseña"
         variante="ingreso"
         error={errors.contrasena?.message}
         {...register('contrasena')}

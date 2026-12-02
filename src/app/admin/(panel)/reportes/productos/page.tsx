@@ -1,39 +1,97 @@
+import { BarChart3, CircleAlert, Coins, Package, Wallet } from 'lucide-react';
 import type { Metadata } from 'next';
-import { PantallaDeReporte } from '@/components/reportes/PantallaDeReporte';
-import { GraficoDeBarras } from '@/components/reportes/GraficoDeBarras';
-import { PaginasDeReporte } from '@/components/reportes/PaginasDeReporte';
-import { SinDatos } from '@/components/reportes/SinDatos';
-import { TablaComparada } from '@/components/reportes/TablaComparada';
-import { Totales } from '@/components/reportes/Totales';
+import { Cifra } from '@/components/bento/Cifra';
+import { Grilla } from '@/components/bento/Grilla';
+import { Aviso } from '@/components/bento/Pildoras';
+import { EscenaDeReporte, SinDatos } from '@/components/reportes/EscenaDeReporte';
+import { SelectorDeVista, SinVentas, VistaDeProductos } from '@/components/reportes/Productos';
 import { exigirPaginaYLeer } from '@/lib/acceso/servidor';
 import { diaEnArgentina } from '@/lib/fechas';
 import { formatearPesos } from '@/lib/plata';
-import { compararFilas, variacion } from '@/lib/reportes/comparacion';
-import { ventasPorProducto, ventasSinDetalle } from '@/lib/reportes/consultas';
-import { paginaDe } from '@/lib/reportes/paginas';
+import {
+  gananciaPorProducto,
+  productosSinVentas,
+  ventasPorCategoria,
+  ventasPorDia,
+  ventasPorProducto,
+} from '@/lib/reportes/consultas';
 import { periodosDelReporte, type ParametrosDeReporte } from '@/lib/reportes/periodos';
-import { productosDelReporte, type ProductoDelReporte } from '@/lib/reportes/ventas';
-import { cantidadParaMostrar } from '@/lib/ventas/renglones';
+import { enCategorias, extraDeLaVista } from '@/lib/reportes/vista';
+import {
+  avisoSinDetalle,
+  categoriasConGanancia,
+  ETIQUETAS_DE_PRODUCTOS,
+  notaDeLaGanancia,
+  productosConGanancia,
+  totalesDeProductos,
+  ventasSinDetalle,
+} from '@/lib/reportes/productos';
+import { totalesDeVentas } from '@/lib/reportes/ventas';
+import type { Cliente } from '@/lib/supabase/cliente';
+import { unValor } from '@/lib/usuarios/presentacion';
 
-export const metadata: Metadata = { title: 'Ventas por producto' };
+export const metadata: Metadata = { title: 'Productos' };
+
 const RUTA = '/admin/reportes/productos';
+type Periodos = ReturnType<typeof periodosDelReporte>;
+type Totales = ReturnType<typeof totalesDeProductos>;
 
-const totalDe = (productos: ProductoDelReporte[]) =>
-  productos.reduce((suma, p) => suma + p.montoCentavos, 0);
+const leer = (c: Cliente, p: Periodos['actual']) =>
+  Promise.all([
+    ventasPorProducto(c, p),
+    gananciaPorProducto(c, p),
+    ventasPorCategoria(c, p),
+    productosSinVentas(c, p),
+    ventasPorDia(c, p),
+  ]);
 
-function NombreConDetalle({ producto }: { producto: ProductoDelReporte }) {
+/** Lo vendido sin costo y lo vendido sin el detalle de sus productos, cada uno con su aviso. */
+function Avisos({ sinCosto, sinDetalle }: { sinCosto: number; sinDetalle: number | null }) {
   return (
-    <div className="space-y-1">
-      <p className="font-medium">{producto.nombre}</p>
-      <ul className="text-muted-foreground text-sm">
-        {producto.presentaciones.map((p, i) => (
-          <li key={`${p.nombre}-${i}`}>
-            {cantidadParaMostrar(p.cantidad)} × {p.nombre || 'Sin presentación'} ·{' '}
-            {formatearPesos(p.montoCentavos)}
-          </li>
-        ))}
-      </ul>
-    </div>
+    <>
+      {sinCosto > 0 ? (
+        <Aviso tono="naranja" icono={CircleAlert}>
+          {sinCosto === 1
+            ? '1 producto vendido sin costo: se vendió'
+            : `${sinCosto} productos vendidos sin costo: se vendieron`}{' '}
+          cuando no tenía receta o un insumo no tenía precio. No cuentan en el costo ni en la
+          ganancia.
+        </Aviso>
+      ) : null}
+      {sinDetalle ? (
+        <Aviso tono="naranja" icono={CircleAlert}>
+          {avisoSinDetalle(sinDetalle)}
+        </Aviso>
+      ) : null}
+    </>
+  );
+}
+
+function Cifras({ totales }: { totales: Totales }) {
+  return (
+    <>
+      <Cifra
+        grande
+        ancho="mitad"
+        etiqueta="Ventas"
+        valor={formatearPesos(totales.ventasCentavos)}
+        icono={Wallet}
+        tono="bien"
+      />
+      <Cifra
+        etiqueta={ETIQUETAS_DE_PRODUCTOS.costo}
+        valor={formatearPesos(totales.costoCentavos)}
+        icono={Package}
+        tono="naranja"
+      />
+      <Cifra
+        etiqueta={ETIQUETAS_DE_PRODUCTOS.ganancia}
+        valor={formatearPesos(totales.gananciaCentavos)}
+        nota={notaDeLaGanancia(totales)}
+        icono={Coins}
+        tono="azul"
+      />
+    </>
   );
 }
 
@@ -42,58 +100,49 @@ export default async function ReporteDeProductos({
 }: {
   searchParams: Promise<ParametrosDeReporte>;
 }) {
+  const parametros = await searchParams;
   const hoy = diaEnArgentina(new Date());
-  const periodos = periodosDelReporte(await searchParams, hoy);
-  const { datos } = await exigirPaginaYLeer('admin', (cliente) =>
-    Promise.all([
-      ventasPorProducto(cliente, periodos.actual),
-      ventasPorProducto(cliente, periodos.comparacion),
-      ventasSinDetalle(cliente, periodos.actual),
-      ventasSinDetalle(cliente, periodos.comparacion),
-    ]),
-  );
-  const actual = productosDelReporte(datos[0], datos[2]);
-  const anterior = productosDelReporte(datos[1], datos[3]);
-  const comparadas = compararFilas(
-    actual,
-    anterior,
-    (p) => p.clave,
-    (p) => p.montoCentavos,
-  );
-  const pagina = paginaDe(comparadas, periodos.pagina);
+  const periodos = periodosDelReporte(parametros, hoy);
+  const categorias = enCategorias(unValor(parametros.vista));
+  const extra = extraDeLaVista(categorias);
+  const { datos } = await exigirPaginaYLeer('admin', (c) => leer(c, periodos.actual));
+  const [renglones, ganancia, deCategorias, sinVentas, dias] = datos;
+  const productos = productosConGanancia(renglones, ganancia);
+  const totales = totalesDeProductos(productos);
+  const sinDetalle = ventasSinDetalle(totalesDeVentas(dias).montoCentavos, totales.ventasCentavos);
   return (
-    <PantallaDeReporte titulo="Ventas por producto" ruta={RUTA} periodos={periodos} hoy={hoy}>
-      {actual.length === 0 ? (
-        <SinDatos>No hay ventas en este período.</SinDatos>
+    <EscenaDeReporte
+      titulo="Productos"
+      icono={BarChart3}
+      ruta={RUTA}
+      periodos={periodos}
+      hoy={hoy}
+      conserva={extra}
+    >
+      {productos.length === 0 ? (
+        <SinDatos>
+          {sinDetalle ? avisoSinDetalle(sinDetalle) : 'No hay ventas en este período.'}
+        </SinDatos>
       ) : (
-        <>
-          <Totales
-            items={[
-              {
-                etiqueta: 'Ventas',
-                valor: formatearPesos(totalDe(actual)),
-                variacion: variacion(totalDe(actual), anterior.length ? totalDe(anterior) : null),
-              },
-            ]}
-          />
-          <GraficoDeBarras datos={actual} />
-          <TablaComparada
-            titulo="Producto"
-            filas={pagina.filas.map(({ fila, variacion }) => ({
-              clave: fila.clave,
-              nombre: <NombreConDetalle producto={fila} />,
-              montoCentavos: fila.montoCentavos,
-              variacion,
-            }))}
-          />
-          <PaginasDeReporte
-            ruta={RUTA}
-            periodos={periodos}
-            pagina={pagina.pagina}
-            paginas={pagina.paginas}
-          />
-        </>
+        <div className="space-y-4">
+          <Avisos sinCosto={totales.sinCosto} sinDetalle={sinDetalle} />
+          <Grilla>
+            <Cifras totales={totales} />
+          </Grilla>
+          <SelectorDeVista ruta={RUTA} periodos={periodos} categorias={categorias} />
+          <Grilla>
+            <VistaDeProductos
+              ruta={RUTA}
+              periodos={periodos}
+              productos={productos}
+              categorias={
+                categorias ? categoriasConGanancia(renglones, ganancia, deCategorias) : null
+              }
+            />
+            <SinVentas filas={sinVentas} ruta={RUTA} periodos={periodos} extra={extra} />
+          </Grilla>
+        </div>
       )}
-    </PantallaDeReporte>
+    </EscenaDeReporte>
   );
 }

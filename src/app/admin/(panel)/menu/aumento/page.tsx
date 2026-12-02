@@ -1,21 +1,24 @@
+import { TrendingUp } from 'lucide-react';
 import type { Metadata } from 'next';
-import { Pantalla } from '@/components/panel/Pantalla';
+import { Escena } from '@/components/bento/Escena';
+import { Volver } from '@/components/bento/Pildoras';
 import { exigirPaginaYLeer } from '@/lib/acceso/servidor';
 import { leerPanel } from '@/lib/menu/consultas';
 import { FormularioDeAumento } from './FormularioDeAumento';
 
 export const metadata: Metadata = { title: 'Aumentar precios' };
 
-export default async function PaginaDeAumento() {
-  const { datos: panel } = await exigirPaginaYLeer('admin', leerPanel);
-  const categorias = panel.map(({ id, nombre }) => ({ id, nombre }));
+export default async function AumentarPrecios() {
+  const { datos: menu } = await exigirPaginaYLeer('admin', leerPanel);
   return (
-    <Pantalla
+    <Escena
       titulo="Aumentar precios"
-      subtitulo="Toca todos los precios del alcance, también los de productos ocultos. Primero mirá los cambios; no hay deshacer."
+      subtitulo="Primero mirá cómo quedan; después lo aplicás. No hay deshacer."
+      icono={TrendingUp}
+      arriba={<Volver href="/admin/menu">Menú</Volver>}
       ayuda="aumento"
     >
-      <FormularioDeAumento categorias={categorias} />
-    </Pantalla>
+      <FormularioDeAumento categorias={menu.map(({ id, nombre }) => ({ id, nombre }))} />
+    </Escena>
   );
 }
