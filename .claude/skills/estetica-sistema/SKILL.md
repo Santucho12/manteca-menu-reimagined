@@ -123,7 +123,19 @@ Modelo: `MesAMes`, `MasVendidos`, `SemanaContraSemana`, `GastosEnTorta` de `src/
   `CIRCULO_DE_BOTON` ("Ver todo el año ↗", "Ver costos ↗").
 - Una tarjeta oscura destacada (`bg-foreground`, letra blanca) solo para **el** número principal
   de la pantalla, como "Ventas del mes" en Inicio. Una por pantalla, como mucho.
+- Un encabezado en una franja de color con las filas blancas (`Bloque` con `franja`, y lo de
+  arriba de la lista en `bajoElTitulo`): en Gastos, solo Pagados, en verde (Próximos pagos queda blanco),
+  para distinguirlas (Santiago, 2026-11-30, pedido 198). Adentro, el texto en blanco y la píldora
+  elegida con `sobreColor`.
 - Gráficos: Recharts con la skill `dataviz`, grilla y ejes apagados, leyenda abajo con puntos.
+- **En la tablet no queda media fila vacía** (Santiago, 2026-12-01, pedido 206): los bloques de
+  media fila (`mitad`, `tercio`, `cuarto`) van de a dos, y el que queda solo ocupa toda su fila:
+  la última de un número impar de tarjetas de número (`Cifra`) y el bloque del costado que queda
+  entre dos de fila entera. Lo resuelven `Grilla.tsx` y `Cifra.tsx`; un envoltorio propio que
+  ocupa la fila entera en la tablet (`md:col-span-6`) lleva la clase `bloque-lleno` para que el de
+  al lado lo sepa. En la computadora no cambia nada.
+- **En el celular las tarjetas de número son compactas** (pedido 206): una por fila, con menos aire
+  y el número más chico, para que entren tres en media pantalla. Lo prueba `e2e/prolijo.spec.ts`.
 
 ### 5. Tablas
 
@@ -139,6 +151,11 @@ títulos de columna en `TITULO_DE_COLUMNA`; en el celular, tarjetas.
 - Lo que no aplica a una fila va como "—" gris, no vacío.
 - Filas de otro tipo (un día que el local no abrió) van **dentro** de la lista, en su orden, en
   gris, no en un recuadro aparte.
+- **En el celular nada se corta ni se aprieta** (pedido 206): la fila del celular (`Fila`, en
+  `src/components/bento/Filas.tsx`) baja sus botones debajo del texto y el nombre baja de renglón;
+  lo de arriba a la derecha de un `Bloque` baja debajo del título si al lado no entra; una lista
+  vacía adentro de su tarjeta usa `Vacio` con `enTarjeta`, sin tarjeta propia; un campo dentro de
+  un recuadro gris va en blanco (`className="bg-white"`). Lo prueba `e2e/prolijo.spec.ts`.
 
 ### 6. Insignias y estados
 

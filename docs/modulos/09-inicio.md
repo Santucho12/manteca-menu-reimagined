@@ -29,7 +29,7 @@ donde se resuelve.
 | Ayer no se cargó el cierre | Control de cierres |
 | Personas que esperan un rol | Usuarios |
 | Gastos sin clasificar | Gastos |
-| Pagos vencidos o que vencen esta semana, sin la deuda vencida con un proveedor (pedido 125) | Gastos (Próximos pagos) |
+| Pagos vencidos o que vencen esta semana, también la deuda vencida con un proveedor (pedido 202; entre el 125 y el 202 la avisaba solo Proveedores) | Gastos (Próximos pagos) |
 | Productos debajo del margen mínimo (pedido 87) | Costos |
 | Descuentos de hoy de 30 % o más (pedido 102) | Ventas |
 | Ventas de hoy editadas después de cobrarlas (pedido 102) | Ventas |
@@ -39,15 +39,16 @@ donde se resuelve.
 | Insumo que subió 20 % o más en su última compra (pedido 120) | El insumo, o Materia prima |
 | Insumos desactivados que siguen en recetas (pedido 120) | El insumo, o los desactivados |
 | El mismo insumo 25 % o más caro con un proveedor que con otro (pedido 120) | El insumo, o Materia prima |
-| Pedidos de 1 semana o más sin recibir (pedido 120; 7 días desde el 125) | El proveedor, o Proveedores si son de varios |
+| Pedidos de 1 semana o más sin recibir (pedido 120; 7 días desde el 125) | El proveedor, o Proveedores si son de varios. Se sacó en el pedido 199: la compra se carga al pedirla. |
 | Los cinco avisos de Proveedores (pedido 125), detallados más abajo | El gasto, la ficha del proveedor o lo que vino |
 | Los seis avisos de Menú (pedido 121), detallados más abajo | El producto o la categoría, en Menú o en Costos |
+| Los tres de errores de carga en las recetas (pedido 141): una cantidad 100 veces más o menos que lo habitual del insumo, una receta del producto que rinde 1 con 1 kg o más, un cambio de receta que movió el costo 30 % o más (7 días) | La receta, o Costos si son varias; suman en Costos |
 
 El aviso de Fudo («las ventas no se sincronizan») se sacó con el pedido 89: las ventas se cargan
 al cobrar.
 
 - **La lista** (Santiago, 2026-11-21): renglones sin cajas, con el ícono de su sección en rojo; toda
-  la fila es el enlace. En la tarjeta entran 5 avisos.
+  la fila es el enlace. En la tarjeta entran 4 avisos, sin barra para desplazarse.
 - **Ver todos** abre una ventana con la lista entera, agrupada por sección (Caja, Gastos, Ventas de
   hoy, Usuarios, Costos, Menú, Materia prima y Proveedores), con el detalle de cada aviso, su botón y una pastilla por sección para
   filtrar.
@@ -175,7 +176,8 @@ Construido el 2026-10-12 (pedido 33). Diseño en `docs/superpowers/specs/2026-10
 | Ayer no se cargó el cierre | Ayer sin cierre sin anular, con algún cierre anterior | `/admin/caja/control?desde=<ayer>&hasta=<ayer>` |
 | Personas esperando un rol | `contarPendientes` | `/admin/usuarios?estado=pendientes` |
 | Gastos sin clasificar | Gastos sin anular de la categoría de sistema | `/admin/gastos` (Para clasificar, de cualquier mes; pedido 58) |
-| Pagos vencidos o que vencen esta semana | Lo mismo que lista Próximos pagos: vencido antes de hoy, o de hoy a 6 días; un fijo con su por pagar ya generado cuenta una vez (pedido 85) | `/admin/gastos`, con `?pagar=` si es uno solo |
+| Pagos vencidos o que vencen esta semana | Lo mismo que lista Próximos pagos: vencido antes de hoy, o de hoy a 6 días; un fijo con su por pagar ya generado cuenta una vez (pedido 85). Suma en Gastos en el menú lateral, junto con lo sin clasificar (pedido 201) | `/admin/gastos`, con `?pagar=` si es uno solo |
+| Errores de carga en las recetas | `casosDeRecetas`: mediana del insumo en las otras recetas (al menos 2), rinde 1 sin tamaño ni categoría por peso con 1 kg o más en g y ml, y `recetas.cambio_de_costo_porcentaje` que anota `recetas_guardar` (pedido 141) | `/admin/costos/productos/<id>` o `/admin/costos` |
 | Productos debajo del margen mínimo | Productos con alguna presentación cuya ganancia, sobre su precio, queda debajo del margen mínimo de Costos; sin costo calculado no cuenta (pedido 87) | `/admin/costos` |
 | Descuentos grandes | Ventas de hoy sin anular con un descuento del 30 % o más de lo que sumaban (pedido 102) | `/admin/ventas` |
 | Ventas editadas | Ventas de hoy sin anular marcadas como editadas (pedido 102) | `/admin/ventas` |
@@ -194,13 +196,13 @@ sección del aviso (`seccionDelAviso`).
 | Deuda vencida | Lo anotado a un proveedor, vencido y sin un pago vigente: uno por proveedor |
 | Llegó de menos | Pedidos recibidos en los últimos 7 días con algún artículo que llegó menos de lo pedido (o no llegó) |
 | Pago fuera de lo normal | Gastos no fijos de los últimos 7 días de 4 veces o más la mediana de lo pagado a ese proveedor en los 90 días anteriores, con al menos 4 pagos |
-| Compras sin detalle | Gastos de Mercadería de los últimos 30 días sin lo que vino, de proveedores activos con algo activo en «Qué le comprás» (sin eso no se puede cargar) |
+| Compras sin detalle | Gastos de Mercadería de los últimos 30 días sin lo que vino, de proveedores activos con algo activo en «Qué le comprás» (sin eso no se puede cargar) . Se sacó en el pedido 199: Gastos ya no carga mercadería. |
 
-La deuda vencida con un proveedor sale solo acá: `pagosDelInicio` la saca del aviso de pagos de
-Gastos (`sinVencidosDeProveedores`). Próximos pagos, en la pantalla de Gastos, no cambia. Los
-arman `casosDeProveedores` (reglas, con los números como constantes) y `avisosDeProveedores`
-(textos) con lo que lee `lecturasDeProveedores`. El pedido sin recibir, que sale de Materia
-prima, avisa desde 7 días.
+La deuda vencida con un proveedor se avisa acá y también en el aviso de pagos de Gastos, que cuenta
+todo lo vencido (Santiago, 2026-11-30, pedido 202). Próximos pagos, en la pantalla de Gastos, no
+cambia. Los arman `casosDeProveedores` (reglas, con los números como constantes) y
+`avisosDeProveedores` (textos) con lo que lee `lecturasDeProveedores`. El pedido sin recibir, que
+salía de Materia prima, se sacó en el pedido 199.
 
 ### Avisos de Menú (pedido 121)
 

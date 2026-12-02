@@ -23,7 +23,7 @@ en su cierre, y eso llega acá como un gasto, con la categoría que eligió (ped
 | Monto | Obligatorio, mayor que cero |
 | Descripción | Opcional |
 | Proveedor | Solo en las categorías que lo piden (Mercadería arranca pidiéndolo), y ahí es obligatorio |
-| Medio de pago | Efectivo de la caja (solo desde la caja: lo anotado en el turno o un cierre), efectivo fuera de la caja, transferencia, tarjeta, cheque u otro |
+| Medio de pago | Efectivo de la caja (solo desde la caja: lo anotado en el turno o un cierre), efectivo aparte (no sale de la caja), transferencia, tarjeta, cheque u otro |
 | Número de comprobante | Texto, opcional. No se adjuntan fotos |
 
 ## Categorías
@@ -31,9 +31,8 @@ en su cierre, y eso llega acá como un gasto, con la categoría que eligió (ped
 Arrancan siete: Mercadería, Alquiler, Servicios, Sueldos, Impuestos, Mantenimiento y Otros.
 El admin puede sumar, renombrar y desactivar categorías.
 
-Una categoría se puede marcar como **Gasto fijo** (alquiler, sueldos): en Reportes, Balance, todo
-lo de esa categoría cuenta como gasto fijo, aunque se cargue suelto. Ninguna arranca marcada
-(pedido 129, 2026-11-28).
+Las categorías no se marcan como fijas ni el formulario lo pregunta: todos los gastos cuentan
+igual (Santiago, 2026-11-30, pedido 193; reemplaza a la marca de los pedidos 129 y 170).
 
 Mercadería es la compra de insumos y de productos de reventa. En esta fase se carga como
 gasto (`docs/producto.md`).
@@ -55,10 +54,34 @@ llamaban "recurrentes" (Santiago no los entendía con ese nombre, pedido 58).
   2026-10-28, pedido 65). Hasta entonces nacía ya contado.
 - Su pago queda marcado "Fijo · Todos los meses" en Pagados.
 - Si ese mes el monto fue otro, se corrige al marcarlo pagado. Si no se paga, se quita con
-  "No se paga", con motivo.
+  "No se paga", con motivo. Antes de que venza, el botón se ve en gris y bloqueado, y al pasar el
+  mouse (o tocarlo en el celular) dice por qué y desde cuándo se puede (Santiago, 2026-11-30,
+  pedido 181).
+- En Próximos pagos y Pagados, la columna se llama **Frecuencia** y lo que no se repite dice
+  **Única vez** (Santiago, 2026-11-30, pedido 182; antes, «Origen» y «Suelto»).
+- **Medio de pago** se elige en la lista del panel, no en la del navegador (pedido 183).
 - Se puede marcar pagado antes de que venza, desde su próximo pago.
 
+**Filtro de Pagados** (Santiago, 2026-11-30, pedido 186): solo por categoría; se quitó el de tipo
+de gasto. Los avisos de Inicio que llevan a la mercadería la muestran elegida como categoría.
+
+**«Por categoría»** ocupa todo el ancho (pedido 187). Al tocar una, la ventana muestra solo sus
+gastos del mes: no tiene botón para filtrar Pagados (Santiago, 2026-11-30, pedido 189).
+
 ## Por pagar (pedido 65, 2026-10-28)
+
+**Se edita antes de pagarlo** (Santiago, 2026-11-30, pedido 185): tocando la fila en Próximos pagos.
+
+| Qué | Qué se cambia |
+|---|---|
+| De única vez | Fecha de vencimiento, monto, descripción, categoría, proveedor y medio |
+| Un pago de un fijo («Solo este pago») | Monto, descripción y medio. La fecha no: con otra, el proceso lo cargaría dos veces |
+| De una compra con lo que vino | Fecha de vencimiento, descripción y medio; lo que vino, con «Editar lo que vino» (pedido 190) |
+
+- Editar el próximo pago de un fijo que no venció lo deja ya cargado: los cambios que después se
+  hagan en el gasto fijo no lo alcanzan. «No se paga» sigue bloqueado hasta que vence.
+- En la base: `20261130120000_editar_por_pagar` (`PG216` ya pagado, `PG217` lo del fijo). Aplicada
+  y con su reversa probada **solo en mantecatest**.
 
 Lo que todavía no se pagó y se va a pagar en el corto plazo, como una factura que vence en unos
 días, se anota con "¿Ya lo pagaste? Todavía no". Queda con su vencimiento, en Próximos pagos, y
@@ -80,19 +103,22 @@ cambió, está en `12-compras.md`.
 
 - La categoría de la mercadería se reconoce por una marca, no por el nombre: se puede
   renombrar, pero no desactivar.
-- **Cargar con lo que vino:** al elegir Mercadería en Cargar gasto, el aviso ofrece cargarla
-  con lo que vino (`/admin/gastos/mercaderia`), con el proveedor y la fecha ya puestos. Queda
-  pagada o por pagar. El aviso no sale en la ficha de un gasto que ya existe: su enlace cargaría
-  otro y la compra se contaría dos veces.
-- **Agregar qué vino:** la ficha de un gasto de Mercadería sin detalle y sin anular (cargado a
-  mano, de la caja o el pago de algo por pagar) se lo suma después, sin cambiar el monto: lo que
-  los artículos no llegan a sumar va a otros cargos, y si lo pasan, no se guarda.
-- **Sacar lo que vino:** con motivo, deja el gasto como Mercadería sin detalle y cada insumo
-  vuelve al precio anterior. Así se corrige un detalle: se saca y se carga de nuevo.
+- **La mercadería se carga en Compras** (Santiago, 2026-11-30, pedido 199):
+  - Cargar gasto, los fijos y editar ya no ofrecen Mercadería; lo que ya es de Mercadería la
+    conserva.
+  - Se fueron «¿Qué cargás?» (pedido 192), la carga con lo que vino, «Agregar qué vino» y
+    «Recibir».
+  - Cada compra queda acá: pagada, en Pagados; con fecha de pago, en Próximos pagos, y se paga
+    desde acá.
+  - La ficha del gasto de una compra muestra lo que vino, lo pagado y la diferencia, con «Ver la
+    compra».
+  - La caja sigue anotando la mercadería que paga en efectivo en el turno, sin detalle.
 - **Anular** el gasto anula lo que vino y, si era algo por pagar que ya se pagó, también el pago.
-  El gasto de la caja se sigue anulando desde la caja; acá se le puede sacar lo que vino.
-- A un gasto con detalle no se le cambia el monto: sale de los artículos y los otros cargos.
-- En la lista, «Solo la mercadería» en el tipo de gasto; la que tiene detalle dice «Con detalle».
+  El gasto de la caja se sigue anulando desde la caja; acá se le edita lo que vino.
+- A un gasto con detalle no se le cambia el monto a mano: sale de los artículos y los otros
+  cargos. Lo pagado cambia solo desde Editar lo que vino, con «Me devolvieron el dinero» o «Ya se
+  lo pagué».
+- En la lista, «Solo la mercadería» en el tipo de gasto. Cada gasto de Mercadería sin anular va con la fila y la etiqueta en turquesa, tenga o no detalle (pedido 180).
 - «Para clasificar» queda para lo viejo, sin «Es una compra»: se elige la categoría y, si es
   Mercadería, el detalle se agrega desde el gasto.
 - Solo el admin. Caja anota sus gastos como siempre y nunca ve ni carga un detalle.
@@ -104,23 +130,39 @@ cambió, está en `12-compras.md`.
 Una sola pantalla con todo a la vista:
 
 - **Para clasificar**, arriba, solo si hay: los gastos de caja sin categoría, de cualquier
-  mes. Se les elige la categoría (y el proveedor, si la categoría lo pide) ahí mismo.
+  mes. Se les elige la categoría (y el proveedor, si la categoría lo pide) ahí mismo. Muestra los 3 primeros; «Ver N
+  más» despliega el resto (pedido 175).
 - **Pagados**: los gastos del mes, con flechas para cambiar de mes (no se pasa del de hoy),
   pastillas Todos, Fijos y De caja, y la categoría, que se aplica sola. Total de lo filtrado sin
   lo anulado, paginado de a 25. Cada fila: fecha, nombre, categoría, proveedor si tiene, medio,
-  marcas (Fijo, De caja, Anulado) y monto.
-- **Próximos pagos**: lo por pagar y el próximo pago de cada fijo activo, del más cercano al más
-  lejano, con Pagado y (en lo ya anotado) No se paga, y lo que falta pagar este mes, con lo
-  vencido. Los pausados, aparte (pedido 65).
+  marcas (Fijo, De caja) y monto; lo anulado dice «Anulado» debajo del monto tachado (la columna
+  Estado se fue en el pedido 177). Muestra las primeras 8 filas de la página y «Ver N más» despliega
+  el resto (pedido 176); el paginado aparece recién al desplegarla, salvo en una página de 8 o menos,
+  y desde la página 2 la lista arranca desplegada. «Buscar un gasto» (pedido 173) lo encuentra por
+  descripción, comprobante o proveedor, con o sin tildes, en todos los meses; el total suma lo
+  encontrado, y los números de arriba y Por categoría siguen siendo del mes. El encabezado (título,
+  mes, buscador, categoría y total) va en verde con letra blanca, para distinguirla de
+  Próximos pagos; las filas siguen blancas (Santiago, 2026-11-30, pedido 198).
+- **Próximos pagos**: una sola tabla con tres botones (Santiago, 2026-11-29, pedido 171; antes
+  había un bloque Gastos fijos aparte). **Por vencer**, de entrada: lo vencido y lo que vence en
+  30 días, lo por pagar y el próximo pago de cada fijo activo, del más cercano al más lejano.
+  **Gastos fijos**: todo lo de los fijos, sin límite de días, con los pausados al final (sin fecha
+  ni pago). **Otros gastos**: lo demás por pagar, sin límite de días: lo de más de 30 días sin
+  proveedor antes no se veía en ningún lado. Cada fila con Pagado y, en lo ya anotado, No se paga. Sin la columna Medio (pedido 177): se elige
+  al pagar. Cada vista muestra las primeras 8 filas y «Ver N más» despliega el resto (pedido 176).
 - **Categorías**, en una ventana: sumar, renombrar, desactivar y reactivar, con "Pide
-  proveedor".
+  proveedor". Desde el pedido 191 (Santiago, 2026-11-30) son tarjetas en dos columnas (una en
+  el celular), con «Nueva categoría» arriba, las desactivadas aparte y en gris y «Sin
+  clasificar» con candado al final. Tocar una tarjeta cambia la ventana a su formulario, con
+  «Volver»; ahí está el interruptor, que se aplica al tocarlo. Al guardar o sumar se vuelve a
+  las tarjetas.
 
 En la computadora, Pagados a la izquierda y Próximos a la derecha; en el celular, Próximos
 arriba.
 
 ### Cargar gasto y Gasto
 
-Un solo formulario: "¿Se repite?", "¿Ya lo pagaste?" (si no se repite), la fecha con calendario
+Un solo formulario (la mercadería va en Compras desde el pedido 199): "¿Se repite?", "¿Ya lo pagaste?" (si no se repite), la fecha con calendario
 propio, categoría, proveedor (si la categoría lo pide), monto, descripción, medio y comprobante
 (si no se repite). Un gasto pagado no puede tener fecha futura. Con "Todavía no", la fecha se
 llama "Vence el", puede ser cualquiera y el medio es opcional (pedido 65).
@@ -156,14 +198,19 @@ Editar, "Próximo pago" con el calendario, pausar y reactivar, y los últimos se
 13. Lo por pagar no cuenta en ningún total hasta que se paga; el pago cuenta en su fecha.
 14. Lo por pagar tiene un solo pago vigente: pagarlo dos veces no lo duplica. Anulado el pago,
     vuelve a estar por pagar.
-15. Lo pagado no se quita con "No se paga": se anula el pago. Lo quitado no se paga.
+15. Lo pagado no se quita con "No se paga": se anula el pago. Lo quitado no se paga, pero en los
+    últimos 30 días vuelve con «Volver a por pagar», salvo lo de una compra (Santiago, 2026-11-29,
+    pedido 172; función `gastos_volver_a_por_pagar`, `PG214` y `PG215`).
 16. Un fijo deja un solo por pagar por vencimiento, aunque se haya quitado. Pagarlo antes de
     que venza vale solo para un vencimiento del fijo posterior a hoy.
 17. Un gasto pagado con proveedor, si ya hay otro sin anular del mismo proveedor, monto y día,
     no se carga de una: avisa "Ya hay un gasto igual" y ofrece "Cargar igual" (pedido 86). El
     mismo formulario mandado dos veces no cuenta como repetido. Sin proveedor no avisa.
-18. "Efectivo" se muestra "Efectivo (fuera de la caja)": plata que no salió de la caja del
-    día (pedido 86).
+18. "Efectivo" se muestra "Efectivo aparte (no sale de la caja)": plata que no salió de la caja del
+    día (pedidos 86 y 184).
+19. Lo por pagar de una compra con lo que vino se paga por lo que sumó la compra: el pago no
+    lleva otro monto ni se le cambia después (`PG212`), salvo al editar lo que vino (pedido 190). «No se paga» anula la compra entera, con
+    lo que vino (revisión de Gastos, Santiago, 2026-11-28, pedido 138).
 
 ## Casos de borde
 
@@ -189,7 +236,7 @@ Editar, "Próximo pago" con el calendario, pausar y reactivar, y los últimos se
 ## Fuera de alcance
 
 - Foto del comprobante.
-- Pagos parciales, saldos pendientes y editar lo por pagar (se corrige al pagarlo).
+- Pagos parciales, saldos pendientes y cambiar la fecha de un solo pago de un fijo.
 - Recurrentes semanales o con otra frecuencia.
 - Que Caja cargue o vea gastos.
 - Stock: la mercadería cuenta el día que se paga, no a medida que se vende.
@@ -265,3 +312,26 @@ Pedido 65 (2026-10-28): lo por pagar (diseño en
   estaba cargado pagado.
 - **Lectura:** `pagos_pendientes()` lista lo vigente, con RLS.
 - **Migración:** `20261028150000_gastos_por_pagar`.
+
+## Revisión del 2026-11-28 (pedido 138)
+
+Con la skill `revisar-modulo`. Se corrigió: el pago de una compra que estaba por pagar podía
+llevar otro monto, y su gasto cambiarse después (migración `20261128161000_pago_de_compra`, solo
+en mantecatest, con su reversa probada; `pagos_pendientes` suma `compra_id`); «No se paga» en
+algo de una compra fallaba con un mensaje que mandaba a Compras; el monto de un gasto con lo que
+vino se ofrecía para editar; «Pagado en …» no decía que seguía el tipo de gasto filtrado; en el
+celular el mes de Pagados apretaba el título; el «Cómo funciona» no contaba los números de arriba,
+Por categoría, el bloque de fijos ni los colores de lo que vence.
+
+Queda: la Mercadería sigue ofreciendo su interruptor de desactivar en Categorías (la base lo
+rechaza con `PG213`), porque otra sesión estaba cambiando esa pantalla; la lógica y el mensaje
+ya están (`seDesactiva`, `mercaderiaFija`).
+
+## Ideas de avisos
+
+Ofrecidas el 2026-11-28 (ninguna elegida todavía):
+
+1. Un gasto fijo que se pagó dos veces seguidas por otro monto: actualizar el fijo.
+2. Una categoría que en el mes ya gastó bastante más que su promedio de los tres meses anteriores.
+3. Gastos cargados hoy con fecha de un mes anterior: cambian el balance de ese mes.
+4. Un gasto suelto del mismo monto y categoría que un fijo, en el mismo mes: posible pago doble.

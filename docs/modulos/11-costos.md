@@ -21,9 +21,13 @@ Solo Admin. Caja no entra, y los costos nunca llegan al menú público.
 
 - **Receta del producto:** los insumos que lleva, con su cantidad en la unidad de uso, y
   **cuánto rinde** (una masa de 40 medialunas). Por defecto rinde 1.
-- **Desperdicio:** un porcentaje que se suma al costo de los insumos, de 0 a 50 %.
-- **Receta propia de una presentación**, opcional: para lo que no es un múltiplo de la
-  unidad. Un café Grande lleva más café y más leche que el Mediano, pero no el doble.
+- **Desperdicio:** un porcentaje que se suma al costo de los insumos, de 0 a 100 % (100 %
+  duplica el costo; hasta el pedido 136 el tope era 50 %).
+- **Receta por tamaño**: para lo que no es un múltiplo de la unidad. Un café Grande lleva más
+  café y más leche que el Mediano, pero no el doble. Todas las formas usan la receta del
+  producto salvo que una no se cuente en unidades ni en gramos, que la categoría mezcle unidad y
+  peso, o que ya tenga su receta: ahí la página muestra una receta por tamaño, una debajo de la
+  otra, cada una con su Guardar (Santiago, 2026-11-28, pedido 136; la mezcla, pedido 139).
 
 Costo de una unidad = suma de (cantidad × lo que cuesta hoy el insumo), más el desperdicio,
 dividido lo que rinde.
@@ -89,22 +93,28 @@ producto no tenía costo queda sin costo, y los totales lo dicen ("12 ventas sin
 
 ### Costos (`/admin/costos`)
 
-- Una fila por producto activo, con su categoría, y por cada presentación: costo, precio,
-  ganancia en pesos y en porcentaje, y precio sugerido.
-- Orden por porcentaje de ganancia, de menor a mayor (el ranking), o por nombre.
-- Filtros: todos, debajo del mínimo, sin receta.
-- La fila abre la receta del producto. Arriba, el acceso a Ajustes.
+- Arriba, Ganancia promedio, Debajo del mínimo y Sin costo, siempre de todos los productos.
+- Una fila por producto activo, separados por categoría como en el menú y por nombre, con una
+  línea por cada forma que vende: costo, precio, ganancia en pesos y en porcentaje, y precio
+  sugerido. Si son varias, lo dice debajo del nombre (pedidos 131 y 133). Las formas que el
+  producto no vende no aparecen (pedido 132).
+- Buscador (producto o categoría, con o sin tildes) y, al lado, Filtrar: todos, debajo del
+  mínimo, sin receta. En el celular, cada etiqueta lleva el nombre de su forma.
+- La fila abre la receta del producto. Arriba, el acceso a Márgenes y packaging.
 
 ### Receta de un producto (`/admin/costos/productos/[id]`)
 
-- Los insumos, cada uno con su cantidad, lo que cuesta hoy y lo que aporta. Se agregan desde
-  un buscador de insumos activos.
-- Rinde y desperdicio. Si la categoría se vende solo por peso, la ayuda del Rinde dice que
-  son gramos.
-- Por presentación, "Usa la receta del producto" o "Tiene su propia receta".
-- Abajo, la tabla del producto por presentación, que se actualiza al guardar.
+- «Cuánto rinde», en su panel: rinde y desperdicio. Si la categoría se vende solo por peso,
+  la ayuda del Rinde dice que son gramos.
+- «Materia prima que lleva»: cada insumo con su cantidad, con la equivalencia de su unidad
+  debajo (1 kg = 1.000 g). Cambiar un insumo ya elegido pide confirmar. Con tres o más, arriba
+  aparece «Bajá para agregar un insumo», que lleva al botón (pedido 136).
+- Al costado, «Lo que cuesta y deja»: cada forma con Cuesta, Se vende a y Sugerido.
+- Con recetas por tamaño, una tarjeta por forma, cada una con su costo al costado.
 
-### Márgenes y agregados (`/admin/costos/ajustes`)
+### Márgenes y packaging (`/admin/costos/ajustes`)
+
+El agregado de cada forma se muestra como «Packaging» (Santiago, 2026-11-28, pedido 135).
 
 - Margen objetivo y margen mínimo.
 - Por categoría, cada forma de venta con su medida del Menú, que solo se ve («12 unidades»,
@@ -152,8 +162,8 @@ Stock, producción, preparaciones dentro de otras recetas y el centro de avisos.
 - La ganancia, el porcentaje, el sugerido y "debajo del mínimo" son TypeScript puro, en
   `src/lib/costos/calculo.ts`. Lista, receta y ajustes en `src/lib/costos/`; pantallas en
   `src/app/admin/(panel)/costos/`. El aviso de Inicio sale de `cuantosDebajoDelMinimo`.
-- Queda sin hacer: volver una presentación a "usa la receta del producto" una vez que tiene la
-  suya, y el buscador de insumos (hoy es una lista para elegir).
+- El buscador de insumos se sacó el 2026-11-28 (pedido 136): cada insumo se elige de la lista
+  de su renglón.
 
 ### El costo de lo vendido (pedido 97)
 
@@ -182,6 +192,14 @@ Stock, producción, preparaciones dentro de otras recetas y el centro de avisos.
   escribe el admin), `tests/servicios/costos.base.test.ts`, los puros de `src/lib/costos` y de
   las dos pantallas, y `e2e/costos.spec.ts` puesto al día.
 
+## Revisión del 2026-11-28 (pedido 139)
+
+Con la skill `revisar-modulo`. Se corrigió: los tres números de arriba cambiaban con el
+buscador y el filtro (ahora cuentan todo, `filtrarCostos` filtra solo la tabla); una categoría
+que mezcla unidad y peso no tenía dónde cargar la receta de la forma por peso; en el celular las
+etiquetas no decían de qué forma eran; el «Cómo funciona» no contaba las recetas por tamaño, la
+receta nueva ni a dónde lleva cada aviso.
+
 ## Verificación del 2026-11-28 (pedido 147)
 
 Con la skill `verificacion-funcional` (hallazgos 30 a 33 de `docs/verificacion-panel.md`).
@@ -208,3 +226,36 @@ Ofrecidas el 2026-11-26 en la revisión del módulo, sin elegir todavía:
 2. Un producto entre los 5 más vendidos sin receta (hoy se mezcla con los demás sin receta).
 3. La ganancia promedio bajó 5 puntos o más contra el mes anterior.
 4. Un insumo de una receta con precio de más de 60 días.
+
+Ofrecidas el 2026-11-28 (pedido 139), sin elegir todavía:
+
+5. Un tamaño grande que cuesta menos que uno más chico del mismo producto (el Grande de un café
+   por debajo del Mediano): probable error en su receta.
+6. Un producto que se vende (salió en ventas del mes) y no tiene ninguna forma con costo.
+7. El packaging de una forma pesa más del 20 % de su costo.
+8. Una receta con desperdicio de 30 % o más: revisar si está bien cargado.
+
+Ofrecidas el 2026-11-28, a pedido de Santiago, sin elegir todavía:
+
+9. Vendido a pérdida en el mes: lo que se cobró por debajo del costo guardado en cada venta.
+10. Lo que dejaron de ganar este mes las ventas debajo del mínimo, contra el precio sugerido.
+11. Lo vendido en el mes dejó menos que el margen mínimo (con el costo guardado en cada venta).
+12. Una cantidad sospechosa en una receta: 100 veces o más la de ese insumo en las otras recetas
+    (kilos cargados como gramos).
+13. Una receta que rinde 1 en una categoría por unidad y lleva 1 kg o más de insumos.
+14. Un cambio de receta que movió el costo 30 % o más: revisar la carga.
+15. Productos cuyo costo sale de precios de referencia y no de compras reales.
+
+Elegidas el 2026-11-28 (pedido 141): la 12, la 13 y la 14 de arriba (las tres de errores de carga), ya construidas:
+
+- **Cantidad sospechosa:** un renglón con 100 veces más o menos que la mediana de ese insumo en
+  las otras recetas del local, si lo llevan al menos 2. En el local de ejemplo lo normal llega a 7
+  veces.
+- **Rinde 1 sospechoso:** la receta del producto (no las de tamaño) rinde 1, la categoría no se vende
+  solo por peso y lleva 1 kg o más entre gramos y ml. Si Manteca vende algo entero por unidad (una
+  torta) avisaría en falso. Santiago (2026-11-28): por ahora no importa; queda 1 kg.
+- **Cambio fuerte:** al guardar, `recetas_guardar` anota en la receta cuánto movió el costo el
+  cambio (`cambio_de_costo_porcentaje`), con los mismos precios de insumos antes y después. Avisa
+  30 % o más, para arriba o para abajo, durante 7 días; guardarla igual lo vuelve a 0. Una receta
+  nueva o sin costo antes no tiene cambio. Migración `20261128170000_cambio_de_costo_de_receta`.
+- Los tres llevan a la receta (o a Costos si son varios) y suman en Costos en la barra.

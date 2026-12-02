@@ -168,14 +168,25 @@
     text-size-adjust: 100%;
     -webkit-tap-highlight-color: initial;
     /* Todo el panel un 5 % más chico, también lo que va en px (Santiago, 2026-10-26). */
-    zoom: 0.95;
+    --zoom-del-panel: 0.95;
+    zoom: var(--zoom-del-panel);
   }
 
   /* En el celular, un poco más chico todavía y con más aire (Santiago, 2026-11-01, pedido 78). */
   @media (max-width: 639px) {
     html {
-      zoom: 0.9;
+      --zoom-del-panel: 0.9;
     }
+  }
+
+  /* Las listas flotantes (desplegables, menús, calendario y ayudas) calculan su lugar en píxeles de
+     pantalla: con el zoom del panel se dibujaban corridas y tapaban su botón. La envoltura deshace
+     el zoom y su contenido lo vuelve a poner (pedido 179). */
+  [data-radix-popper-content-wrapper] {
+    zoom: calc(1 / var(--zoom-del-panel));
+  }
+  [data-radix-popper-content-wrapper] > * {
+    zoom: var(--zoom-del-panel);
   }
 
   /* La letra base es de 14 px (html sigue en 16: los rem no cambian). */

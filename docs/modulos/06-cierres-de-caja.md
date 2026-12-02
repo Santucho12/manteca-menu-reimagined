@@ -30,7 +30,7 @@ pago está la diferencia.
 | Ingresos | Plata que se metió en la caja durante el turno, como el cambio. Monto y de dónde vino (pedido 105) |
 | Gastos pagados con la caja | Monto, qué se pagó y la categoría (pedido 105) |
 | Queda en la caja | Con cuánto efectivo se deja la caja para el turno siguiente. No puede ser más que el efectivo contado |
-| Tipos de venta que se controlan | Por cada tipo de venta que el admin dejó con «Se controla en el cierre» en Tipos de venta (PedidosYa, Mayorista o el que sea; nace prendido y Local no se controla, pedido 126): cuánto facturó según su propio sistema y, si se quiere, cuántas ventas fueron (pedido 99) |
+| Tipos de venta que se controlan | Por cada tipo de venta que el admin dejó con «Se controla en el cierre» en Tipos de venta (PedidosYa, Mayorista o el que sea; nace prendido y Local no se controla, pedido 126): cuánto facturó según su propio sistema (pedido 99). La cantidad de ventas se sacó (Santiago, 2026-11-29, pedido 166): los cierres viejos que la tienen la conservan, también al editarlos |
 | Comentario | Opcional, hasta 500 caracteres. Se escribe antes de guardar |
 
 ## Cómo se calcula
@@ -43,7 +43,7 @@ Lo esperado lo calcula siempre el servidor.
 - **Diferencia:** lo declarado menos lo esperado, por cada medio. Negativa es faltante;
   positiva, sobrante.
 - **Tipos de venta controlados:** lo facturado según su propio sistema contra lo cargado de ese
-  tipo en el turno. Si la plata o la cantidad no dan, el cierre queda con diferencia.
+  tipo en el turno. Si la plata no da, el cierre queda con diferencia; en un cierre viejo con la cantidad anotada, también si la cantidad no da.
 
 Hay dos turnos por día, Mediodía y Noche, cada uno con su cierre (pedido 98). Las ventas de un
 cierre son las de su día y su turno cobradas en la caja del local, es decir, las del mostrador, y

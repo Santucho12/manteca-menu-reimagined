@@ -117,7 +117,8 @@ a mano. "Más vendido" reemplaza a la etiqueta "Popular" de la página actual.
 3. Ocultar y desactivar son cosas distintas. Lo oculto sigue activo y no sale en el menú. Lo
    desactivado ya no se usa: no aparece para cargar datos nuevos y conserva su historial.
 4. Nada se borra.
-5. Una categoría oculta no muestra ninguno de sus productos.
+5. Una categoría oculta no muestra ninguno de sus productos. Una categoría y un producto nuevos
+   arrancan mostrándose (Santiago, 2026-11-27, pedido 130).
 6. Sacarle una presentación a una categoría no borra los precios que ya tenía: dejan de
    mostrarse.
 7. Los precios son en pesos enteros para el público y se guardan en centavos.

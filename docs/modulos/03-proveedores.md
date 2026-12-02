@@ -37,6 +37,10 @@ Solo Admin. Caja no entra a este módulo.
 
 ### Ficha de un proveedor
 
+Desde el pedido 199: «Nueva compra» abre una compra en Compras con el proveedor elegido; sus
+compras se ven en Compras, con el filtro por proveedor (Santiago sacó «Ver sus compras»). «Armar pedido» lleva a la compra nueva, y
+«Pedidos sin recibir» se fue.
+
 - Los datos de contacto, con el botón de WhatsApp.
 - Los gastos cargados a ese proveedor, del más nuevo al más viejo.
 - El total pagado en el mes y en el año, y lo por pagar: lo anotado a ese proveedor, sin anular
@@ -47,8 +51,8 @@ Solo Admin. Caja no entra a este módulo.
   teléfono no aparece), «Recibir» (abre Cargar con lo que vino, en Gastos, con lo pedido, para
   corregir lo que llegó de verdad) y «Anular pedido».
 - «Lo pagado este año» son sus gastos, de a 25 con paginado; el contador no cuenta lo anulado,
-  que se ve tachado (pedido 124). La mercadería cargada con lo que vino dice «Con detalle»
-  (pedido 118).
+  que se ve tachado (pedido 124). La mercadería va pintada de turquesa, sin etiqueta de detalle (pedidos
+  118 y 180).
 - **Lo que le debés** (pedido 124): lo anotado a ese proveedor sin pagar, con su vencimiento. Lo
   vencido o de los próximos 30 días lleva a Gastos con el pago abierto.
 - Al armar un pedido se ve un **total estimado** (último precio pagado o referencia, y cuántos
@@ -76,7 +80,7 @@ Solo Admin. Caja no entra a este módulo.
 ## Avisos en Inicio (pedido 125)
 
 Pedido sin recibir hace 1 semana o más, posible pago repetido, deuda vencida, pedido que llegó
-incompleto, pago fuera de lo normal y mercadería sin lo que vino. Sus reglas están en
+incompleto, pago fuera de lo normal y mercadería sin lo que vino (este último se sacó en el pedido 199). Sus reglas están en
 `09-inicio.md`.
 
 ## Reglas

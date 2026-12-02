@@ -33,7 +33,7 @@ auditoría. El mapa de rutas, los recortes de cada módulo y el orden están en
   que las compras no son gastos vale recién cuando exista Stock, porque ahí el costo entra con
   lo que se vende.
 - Por excepción de Santiago (2026-11-19, pedidos 94 a 97) se construyen ya Materia prima,
-  Recetas y Costos, y Compras, sin stock ni producción. Materia prima existe desde el pedido 94, Recetas y Costos desde el 95 y Compras desde el 96. Desde el pedido 118, Compras no es una sección: la mercadería se carga en Gastos y los pedidos se arman en la ficha del proveedor.
+  Recetas y Costos, y Compras, sin stock ni producción. Materia prima existe desde el pedido 94, Recetas y Costos desde el 95 y Compras desde el 96. Entre los pedidos 118 y 199, Compras no fue una sección; desde el 199 (Santiago, 2026-11-30) vuelve a serlo: ahí se cargan las compras, a uno o más proveedores, y Proveedores y Materia prima llevan a ella. Cada compra queda en Gastos: pagada, en Pagados; por pagar, en Próximos pagos.
 - Lo de la segunda fase (materia prima, composición y costos, compras, producción, stock,
   centro de avisos, notas, IA) no se construye por adelantado. Las reglas de este archivo y
   de las skills que hablan de esos módulos aplican cuando el módulo exista: hasta entonces,

@@ -74,7 +74,8 @@ ni lo vendido en el día, ni los gastos, ni el resto del sistema: así cuenta la
 ### Inicio y Reportes no se pisan
 
 - Inicio contesta "cómo vengo" en una pantalla, sin filtros.
-- Reportes es para investigar, con fechas y comparaciones.
+- Reportes es para investigar, eligiendo las fechas. No compara contra otro período: se mira uno
+  y después otro (Santiago, 2026-11-27, pedido 127).
 
 Los números de los dos salen del mismo cálculo, para que no se contradigan.
 
