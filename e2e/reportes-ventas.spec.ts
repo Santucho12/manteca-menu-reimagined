@@ -20,7 +20,7 @@ test.afterAll(async () => {
 
 const VENTAS = `/admin/reportes/ventas?desde=${PERIODO_E2E.desde}&hasta=${PERIODO_E2E.hasta}`;
 const encabezados = (page: import('@playwright/test').Page, tabla: string) =>
-  page.getByRole('table', { name: tabla }).getByRole('columnheader');
+  page.getByRole('table', { name: tabla, exact: true }).getByRole('columnheader');
 
 test('el cartel del gráfico dice el monto y cuántas ventas hubo', async ({ page }) => {
   await page.goto(VENTAS);
@@ -50,12 +50,19 @@ test.describe('en la computadora', () => {
     ]);
   });
 
-  test('por día: el día de la semana, el mejor día y el ticket', async ({ page }) => {
+  // La siembra vende un solo día (el 4 se cancela y el 5 se anula): sin otro con qué
+  // compararlo no hay «Mejor día» (tablaDelPeriodo.test.ts).
+  test('por día: el día de la semana y el ticket; con un solo día no marca el mejor', async ({
+    page,
+  }) => {
     await page.goto(VENTAS);
-    const tabla = page.getByRole('table', { name: 'Por día' });
+    // Exacto: también está «Por día de la semana».
+    const tabla = page.getByRole('table', { name: 'Por día', exact: true });
     // El 03/04/2018 fue martes.
-    await expect(tabla.getByRole('row').filter({ hasText: '03/04/2018' })).toContainText('Martes');
-    await expect(tabla).toContainText('Mejor día');
+    const martes = tabla.getByRole('row').filter({ hasText: '03/04/2018' });
+    await expect(martes).toContainText('Martes');
+    await expect(martes).toContainText('$2.500,00');
+    await expect(tabla).not.toContainText('Mejor día');
     await expect(encabezados(page, 'Por día')).toHaveText([
       'Día',
       'Ventas',
