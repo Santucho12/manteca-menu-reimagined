@@ -44,11 +44,18 @@ const gasto = z.object({
   gastoId: idDeOrigen,
 });
 
-// Lo que dice la facturación de un tipo de venta controlado: el total, y si se quiere la cantidad.
+// Lo que dice la facturación de un tipo de venta controlado: el total. La cantidad de ventas ya no
+// se pide (Santiago, 2026-11-29, pedido 166): llega vacía en un cierre nuevo y, al editar uno
+// viejo, con la que tenía, porque la base la pisa con lo que llega y si no se borraría.
 const control = z.object({
   canalId: z.uuid(),
   total: montoPedido('Escribí cuánto facturó.'),
-  cantidad: z.string().trim().regex(/^\d*$/, 'La cantidad es un número entero.'),
+  cantidad: z
+    .string()
+    .trim()
+    .transform((texto) => texto.replaceAll('.', ''))
+    .pipe(z.string().regex(/^\d*$/, 'La cantidad es un número entero.'))
+    .optional(),
 });
 
 const esquemaBase = z.object({
@@ -113,7 +120,7 @@ export function cierreParaLaBase(datos: DatosDeCierre) {
     controles: datos.controles.map((c) => ({
       canal_id: c.canalId,
       total_centavos: centavos(c.total),
-      cantidad: c.cantidad === '' ? null : Number(c.cantidad),
+      cantidad: c.cantidad ? Number(c.cantidad) : null,
     })),
   };
 }

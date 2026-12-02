@@ -16,7 +16,7 @@ import { Calendario } from '@/components/bento/Calendario';
 import { Entrada } from '@/components/bento/Campos';
 import { fechaParaMostrar } from '@/lib/gastos/pantalla';
 import type { DatosDeCierre } from '@/lib/caja/esquemas';
-import type { Registro } from '@/lib/formularios/valorInicial';
+import { opcionConValorInicial, type Registro } from '@/lib/formularios/valorInicial';
 import { cn } from '@/lib/utils';
 
 type Medio = 'efectivo' | 'credito' | 'debito' | 'qr' | 'transferencia';
@@ -100,8 +100,7 @@ export function QueCierre({
           <label key={valor} className="cursor-pointer">
             <input
               type="radio"
-              value={valor}
-              {...turno}
+              {...opcionConValorInicial(turno, valor)}
               onChange={(e) => {
                 void turno.onChange(e);
                 cambiarTurno(valor);
@@ -167,32 +166,27 @@ export function LoContado({
 
 export type TipoControlado = { canalId: string; nombre: string };
 
-/** Lo facturado en cada tipo de venta que se controla: a ciegas, sin lo del sistema. */
+/**
+ * Lo facturado en cada tipo de venta que se controla: a ciegas, sin lo del sistema. Solo el monto,
+ * de a dos por fila: la cantidad de ventas ya no se pide (Santiago, 2026-11-29, pedido 166).
+ */
 export function LoFacturado({
   registro,
   errors,
   tipos,
 }: PropsDeCampos & { tipos: TipoControlado[] }) {
   return (
-    <div className="space-y-4">
+    <div className="grid items-start gap-4 sm:grid-cols-2">
       {tipos.map((tipo, i) => (
-        <div key={tipo.canalId} className="grid items-start gap-4 sm:grid-cols-[1.4fr_1fr]">
-          <Entrada
-            id={`control-${i}-total`}
-            etiqueta={`Facturado en ${tipo.nombre}`}
-            prefijo="$"
-            inputMode="decimal"
-            error={errors.controles?.[i]?.total?.message}
-            {...registro(`controles.${i}.total`)}
-          />
-          <Entrada
-            id={`control-${i}-cantidad`}
-            etiqueta={`Ventas en ${tipo.nombre} (opcional)`}
-            inputMode="numeric"
-            error={errors.controles?.[i]?.cantidad?.message}
-            {...registro(`controles.${i}.cantidad`)}
-          />
-        </div>
+        <Entrada
+          key={tipo.canalId}
+          id={`control-${i}-total`}
+          etiqueta={`Facturado en ${tipo.nombre}`}
+          prefijo="$"
+          inputMode="decimal"
+          error={errors.controles?.[i]?.total?.message}
+          {...registro(`controles.${i}.total`)}
+        />
       ))}
     </div>
   );

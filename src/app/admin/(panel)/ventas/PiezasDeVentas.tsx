@@ -260,16 +260,21 @@ function FranjaDeTurno({ corte }: { corte: CorteDeTurno | null }) {
   );
 }
 
+type PropsDeLaLista = {
+  filas: FilaDeVenta[];
+  tipos?: string[];
+  /** Qué decir si no hay ventas: la lista de Caja no tiene fechas ni filtros (pedido 206). */
+  vacia?: string;
+};
+
 /** Las ventas: columnas en la computadora, filas en el celular; un toque abre la venta. */
-export function ListaDeVentas({ filas, tipos = [] }: { filas: FilaDeVenta[]; tipos?: string[] }) {
+export function ListaDeVentas({
+  filas,
+  tipos = [],
+  vacia = 'Probá con otras fechas o sacá algún filtro.',
+}: PropsDeLaLista) {
   if (filas.length === 0)
-    return (
-      <Vacio
-        icono={Receipt}
-        titulo="No hay ventas"
-        texto="Probá con otras fechas o sacá algún filtro."
-      />
-    );
+    return <Vacio enTarjeta icono={Receipt} titulo="No hay ventas" texto={vacia} />;
   return (
     <Tabla
       etiqueta="Ventas"

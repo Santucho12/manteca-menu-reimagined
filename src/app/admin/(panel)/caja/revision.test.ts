@@ -6,8 +6,15 @@ const leer = (archivo: string) => readFileSync(join(__dirname, archivo), 'utf8')
 
 // Revisión del módulo Caja (pedido 126): piezas de pantalla que no tienen lógica aparte.
 describe('la carga del cierre', () => {
-  it('deja anotar, si se quiere, cuántas ventas fueron de cada tipo controlado', () => {
-    expect(leer('PartesDeLaCarga.tsx')).toContain('controles.${i}.cantidad');
+  // Hasta el pedido 166 dejaba anotar cuántas ventas fueron de cada tipo; Santiago la sacó.
+  it('no pide cuántas ventas fueron de cada tipo controlado (pedido 166)', () => {
+    expect(leer('PartesDeLaCarga.tsx')).not.toContain('controles.${i}.cantidad');
+  });
+
+  it('cada opción del turno lleva su valor y la inicial arranca marcada (pedido 167)', () => {
+    const carga = leer('PartesDeLaCarga.tsx');
+    expect(carga).toContain('opcionConValorInicial(turno, valor)');
+    expect(carga).not.toContain('{...turno}');
   });
 
   it('«Volver a cierres» vuelve a la lista como se la dejó', () => {

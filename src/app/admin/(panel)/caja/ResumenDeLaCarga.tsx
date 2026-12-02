@@ -41,7 +41,7 @@ type Props = {
   texto: string;
 };
 
-/** A la derecha y fijo: lo que se lleva contado (solo lo escrito, a ciegas) y el botón para guardar. */
+/** A la derecha (lo fijo es su columna, en Carga): lo que se lleva contado (solo lo escrito, a ciegas) y el botón para guardar. */
 export function ResumenDeLaCarga({ control, enviando, mensaje, texto }: Props) {
   const datos = useWatch({ control }) as DatosDeCierre;
   const { mediosCentavos, salidasCentavos, entradasCentavos, quedaCentavos } =
@@ -49,7 +49,7 @@ export function ResumenDeLaCarga({ control, enviando, mensaje, texto }: Props) {
   return (
     <aside
       aria-label="Lo que llevás contado"
-      className={cn('space-y-5 rounded-[28px] bg-white p-6 md:p-7 xl:sticky xl:top-6', FLOTA)}
+      className={cn('space-y-5 rounded-[28px] bg-white p-6 md:p-7', FLOTA)}
     >
       <div>
         <p className="text-[13px] font-medium text-slate-500">Contado en la caja</p>

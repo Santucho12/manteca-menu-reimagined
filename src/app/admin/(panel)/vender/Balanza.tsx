@@ -4,6 +4,7 @@ import { Minus, Plus, Scale } from 'lucide-react';
 import { useState } from 'react';
 import { Boton } from '@/components/bento/Botones';
 import { Ventana } from '@/components/bento/Ventana';
+import { conPuntosDeMiles } from '@/lib/gastos/plata';
 import { formatearPesos } from '@/lib/plata';
 import { cn } from '@/lib/utils';
 import { cuentaDeTicket, type ItemDelCatalogo } from '@/lib/vender/ticket';
@@ -49,7 +50,7 @@ export function Balanza({ forma, inicial, cerrar, pesar }: Props) {
             <input
               inputMode="numeric"
               autoFocus
-              value={gramos}
+              value={conPuntosDeMiles(String(gramos))}
               onChange={(e) => setGramos(entre(Number(e.target.value.replace(/\D/g, '')) || 1))}
               className="w-36 bg-transparent text-center font-display text-6xl font-bold tracking-tight tabular-nums outline-none"
             />

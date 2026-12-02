@@ -59,7 +59,10 @@ export default async function Ventas({
         ayuda="ventas"
       >
         <Bloque lleno titulo="Recién cobradas" icono={Receipt} tono="bien">
-          <ListaDeVentas filas={filas} />
+          <ListaDeVentas
+            filas={filas}
+            vacia="No se cobró ninguna venta en los últimos 30 minutos."
+          />
         </Bloque>
         {vuelto}
       </Escena>

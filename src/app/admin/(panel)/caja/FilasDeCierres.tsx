@@ -172,7 +172,14 @@ export function FilasDeCierres({ fondos, admin = false, ...props }: Props) {
     props.ultima ?? true,
   );
   if (filas.length === 0)
-    return <Vacio icono={Banknote} titulo="Sin cierres" texto="No hay cierres en estas fechas." />;
+    return (
+      <Vacio
+        enTarjeta
+        icono={Banknote}
+        titulo="Sin cierres"
+        texto="No hay cierres en estas fechas."
+      />
+    );
   return (
     <Tabla
       etiqueta="Cierres"

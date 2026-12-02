@@ -22,6 +22,7 @@ import {
 } from '@/lib/vender/useMostrador';
 import { usePasos } from '@/lib/vender/usePasos';
 import { venderDesdeElMostrador } from './acciones';
+import { BarraDeLaCuenta } from './BarraDeLaCuenta';
 import { Catalogo } from './Catalogo';
 import { Cobro } from './Cobro';
 import { LadoDeLaCuenta } from './LadoDeLaCuenta';
@@ -35,6 +36,23 @@ function avisarSinConexion(venta: { sinConexion?: boolean }) {
     'Sin conexión: la venta quedó en este equipo y se manda sola cuando vuelva internet.',
   );
   return true;
+}
+
+/** Cobrar, al pie de la cuenta: la barra de la cuenta del celular baja hasta acá. */
+function BotonDeCobrar({ vacia, cobrar }: { vacia: boolean; cobrar: () => void }) {
+  return (
+    <Boton
+      id="cobrar-la-cuenta"
+      estilo="principal"
+      tamano="grande"
+      ancho
+      icono={Wallet}
+      disabled={vacia}
+      onClick={cobrar}
+    >
+      Cobrar
+    </Boton>
+  );
 }
 
 /** El mostrador: el catálogo, la cuenta del cliente y la ventana para cobrar. */
@@ -76,23 +94,18 @@ export function Mostrador({ catalogo, tipos }: Props) {
       totalCentavos: total,
     });
   return (
-    <div className="grid items-start gap-5 lg:grid-cols-[1fr_minmax(340px,420px)]">
+    // Abajo, lugar para la barra de la cuenta del celular: si no, tapaba el final de la cuenta.
+    <div className="grid items-start gap-5 max-lg:pb-20 lg:grid-cols-[1fr_minmax(340px,420px)]">
       <Catalogo catalogo={catalogo} ticket={ticket.ticket} elegir={elegir} />
       <LadoDeLaCuenta
         ticket={ticket}
         pasos={pasos}
-        pie={
-          <Boton
-            estilo="principal"
-            tamano="grande"
-            ancho
-            icono={Wallet}
-            disabled={ticket.ticket.length === 0}
-            onClick={() => setCobrando(true)}
-          >
-            Cobrar
-          </Boton>
-        }
+        pie={<BotonDeCobrar vacia={ticket.ticket.length === 0} cobrar={() => setCobrando(true)} />}
+      />
+      <BarraDeLaCuenta
+        renglones={ticket.ticket.length}
+        totalCentavos={ticket.totalCentavos}
+        destino="cobrar-la-cuenta"
       />
       <Cobro
         abierta={cobrando}

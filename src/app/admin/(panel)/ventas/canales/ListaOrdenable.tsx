@@ -44,7 +44,8 @@ function Fila({ canal, nombres, mover, soltar }: PropsDeFila) {
       dragListener={false}
       dragControls={controles}
       onDragEnd={soltar}
-      className="flex items-center gap-3 rounded-[20px] bg-white px-2 py-2.5 transition-shadow hover:bg-slate-50 data-[dragging]:shadow-xl"
+      // En el celular los botones bajan de renglón y el nombre se lee entero (pedido 206).
+      className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[20px] bg-white px-2 py-2.5 transition-shadow hover:bg-slate-50 data-[dragging]:shadow-xl"
     >
       <button
         type="button"
@@ -57,22 +58,29 @@ function Fila({ canal, nombres, mover, soltar }: PropsDeFila) {
         <GripVertical size={18} aria-hidden="true" />
       </button>
       <span className={cn('size-3 shrink-0 rounded-full', tono.punto)} aria-hidden="true" />
-      <div className={cn('flex min-w-0 flex-1 items-center gap-2', !canal.activo && 'opacity-60')}>
+      <div
+        className={cn(
+          'flex min-w-0 flex-1 basis-40 items-center gap-2',
+          !canal.activo && 'opacity-60',
+        )}
+      >
         <Link
           href={`/admin/ventas/canales/${canal.id}`}
-          className="truncate text-[15px] font-semibold text-slate-900 hover:underline"
+          className="min-w-0 text-[15px] font-semibold wrap-break-word text-slate-900 hover:underline"
         >
           {canal.nombre}
         </Link>
         {canal.activo ? null : <Chip>Apagado</Chip>}
       </div>
-      <AccionesDeCanal
-        id={canal.id}
-        nombre={canal.nombre}
-        activo={canal.activo}
-        deSistema={canal.deSistema}
-        seControla={canal.seControla}
-      />
+      <div className="ml-auto">
+        <AccionesDeCanal
+          id={canal.id}
+          nombre={canal.nombre}
+          activo={canal.activo}
+          deSistema={canal.deSistema}
+          seControla={canal.seControla}
+        />
+      </div>
     </Reorder.Item>
   );
 }

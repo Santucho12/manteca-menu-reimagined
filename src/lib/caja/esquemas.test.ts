@@ -184,6 +184,18 @@ describe('los controles por tipo (pedido 99)', () => {
     expect(esquemaCierre.safeParse(malContado).success).toBe(false);
   });
 
+  it('la cantidad lleva los puntos de miles que se ponen solos (pedido 165)', () => {
+    const conPuntos = { ...datos, controles: [{ canalId: PY, total: '10', cantidad: '1.312' }] };
+    expect(cierreParaLaBase(esquemaCierre.parse(conPuntos)).controles[0]!.cantidad).toBe(1312);
+  });
+
+  it('la cantidad ya no se pide al cargar el cierre: sin ella, va vacía (pedido 166)', () => {
+    const soloElTotal = { ...datos, controles: [{ canalId: PY, total: '1.312.000' }] };
+    expect(cierreParaLaBase(esquemaCierre.parse(soloElTotal)).controles).toEqual([
+      { canal_id: PY, total_centavos: 131200000, cantidad: null },
+    ]);
+  });
+
   it('sin controles, la lista va vacía', () => {
     expect(cierreParaLaBase(esquemaCierre.parse(datos)).controles).toEqual([]);
   });

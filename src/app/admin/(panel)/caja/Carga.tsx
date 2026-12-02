@@ -157,7 +157,7 @@ export function Carga({ inicial, hoy, id, avisoDelFondo, tipos = [], categorias 
         </Bloque>
         <ElCierre registro={registro} errors={errors} tipos={tipos} control={control} />
       </div>
-      <div className="xl:col-span-4">
+      <div className="self-start xl:sticky xl:top-6 xl:col-span-4">
         <ResumenDeLaCarga
           control={control}
           enviando={guardado.enviando}

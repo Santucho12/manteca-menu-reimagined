@@ -21,7 +21,8 @@ function Parte({
   children: React.ReactNode;
 }) {
   return (
-    <section className="space-y-4 rounded-3xl bg-slate-50 p-5">
+    // Tarjeta blanca: sobre el gris, los campos (también grises) parecían texto suelto (pedido 206).
+    <section className="space-y-4 rounded-3xl bg-white p-5 ring-1 ring-slate-200">
       <div className="flex items-center gap-3">
         <IconoDeBloque icono={icono} tono="violeta" />
         <div>

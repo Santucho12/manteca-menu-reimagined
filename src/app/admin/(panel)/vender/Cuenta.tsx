@@ -3,6 +3,7 @@
 import { Boxes, Minus, Pencil, Plus, Scale, ShoppingBag, Trash2 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { FLOTA } from '@/components/bento/tonos';
+import { conPuntosDeMiles } from '@/lib/gastos/plata';
 import { formatearPesos } from '@/lib/plata';
 import { cn } from '@/lib/utils';
 import type { Cuenta as LaCuenta } from '@/lib/vender/cuenta';
@@ -52,7 +53,7 @@ function PrecioAMano({
         autoFocus
         placeholder={formatearPesos(renglon.precioCentavos)}
         value={escrito}
-        onChange={(e) => setEscrito(e.target.value)}
+        onChange={(e) => setEscrito(conPuntosDeMiles(e.target.value))}
         className="h-9 w-28 rounded-full bg-slate-100 px-3 text-[13px] font-semibold outline-none focus:ring-2 focus:ring-slate-900"
       />
       <button
