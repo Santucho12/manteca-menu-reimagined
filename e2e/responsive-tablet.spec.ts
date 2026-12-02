@@ -8,7 +8,7 @@ import {
   sembrarPorPagar,
 } from '../tests/gastos-de-prueba';
 import { borrarVentas, sembrarVentasParaPaginar } from '../tests/ventas-de-prueba';
-import { SESIONES } from './ayudas';
+import { SESIONES, filasDeProximos } from './ayudas';
 
 test.use({ storageState: SESIONES.admin });
 
@@ -43,6 +43,17 @@ async function verVentasConPaginas(page: Page, mirar: () => Promise<void>) {
   }
 }
 
+// Ningún filtro de Ventas pasa el borde derecho de su tarjeta.
+async function filtrosAdentro(page: Page) {
+  await page.goto('/admin/ventas');
+  const bloque = page.getByRole('region', { name: 'Ventas', exact: true });
+  const caja = (await bloque.boundingBox())!;
+  for (const filtro of await bloque.getByRole('combobox').all()) {
+    const borde = (await filtro.boundingBox())!;
+    expect(borde.x + borde.width).toBeLessThanOrEqual(caja.x + caja.width + 1);
+  }
+}
+
 // La pantalla entra animada: se mide hasta que quedó quieta.
 async function mismaFila(page: Page, ruta: string, campos: [Locator, Locator][]) {
   await page.goto(ruta);
@@ -58,10 +69,11 @@ test.describe('en una tablet, con el dedo', () => {
 
   test('conserva el tamaño y los espacios de siempre', async ({ page }) => {
     await page.goto('/admin/ventas');
+    // Debajo del título, el aire de la escena del rediseño (space-y-7).
     expect(await medidasDelPanel(page)).toEqual({
       zoom: '0.95',
       costado: '32px',
-      bajoElTitulo: '44px',
+      bajoElTitulo: '28px',
     });
   });
 
@@ -71,19 +83,18 @@ test.describe('en una tablet, con el dedo', () => {
     expect(await alto(ayuda)).toBeGreaterThanOrEqual(44);
   });
 
+  // Sin «Ir a la página» desde el rediseño: anterior y siguiente, con la página en el medio.
   test('la paginación se toca sin errarle', async ({ page }) => {
     await verVentasConPaginas(page, async () => {
-      expect(await alto(page.getByRole('link', { name: 'Siguiente' }))).toBeGreaterThanOrEqual(44);
-      expect(await alto(page.getByLabel('Ir a la página'))).toBeGreaterThanOrEqual(44);
+      const siguiente = page.getByRole('link', { name: 'Página siguiente' });
+      expect(await alto(siguiente)).toBeGreaterThanOrEqual(44);
     });
   });
 
-  test('el mes y el tipo de gasto de Pagados se tocan sin errarle', async ({ page }) => {
+  // Pagados está a la vista (pedido 206) y ya no tiene la pastilla de Fijos.
+  test('el mes de Pagados se toca sin errarle', async ({ page }) => {
     await page.goto('/admin/gastos');
-    await page.getByText('Ver los pagados').click();
     expect(await alto(page.getByRole('link', { name: 'Mes anterior' }))).toBeGreaterThanOrEqual(44);
-    const fijos = page.getByRole('link', { name: 'Fijos', exact: true });
-    expect(await alto(fijos)).toBeGreaterThanOrEqual(44);
   });
 
   test('el ojo de la contraseña se toca sin errarle', async ({ page }) => {
@@ -112,7 +123,7 @@ test.describe('en una tablet, con el dedo', () => {
     const anio = page.getByRole('button', { name: 'Ver todo el año' });
     expect(await alto(anio)).toBeGreaterThanOrEqual(44);
     await page.goto('/admin/caja');
-    const otraPersona = page.getByRole('button', { name: '¿No sos vos? Cambiar de persona' });
+    const otraPersona = page.getByRole('button', { name: '¿No sos vos?' });
     expect(await alto(otraPersona)).toBeGreaterThanOrEqual(44);
   });
 
@@ -126,32 +137,25 @@ test.describe('en una tablet, con el dedo', () => {
         vencimiento,
       });
       await page.goto('/admin/gastos');
-      const fila = page
-        .getByRole('list', { name: 'Próximos pagos' })
-        .getByRole('listitem')
-        .filter({ hasText: 'Factura chica' });
-      const pagar = fila.getByRole('button', { name: 'Marcar como pago' });
+      // A 768 px Próximos pagos va en tarjetas; si hay muchas, detrás de «Ver N más».
+      const fila = (await filasDeProximos(page)).filter({ hasText: 'Factura chica' });
+      const pagar = fila.first().getByRole('button', { name: 'Marcar como pago' });
       expect(await alto(pagar)).toBeGreaterThanOrEqual(44);
-      expect(await alto(fila.getByRole('button', { name: 'No se paga' }))).toBeGreaterThanOrEqual(
-        44,
-      );
+      expect(
+        await alto(fila.first().getByRole('button', { name: 'No se paga' })),
+      ).toBeGreaterThanOrEqual(44);
     } finally {
       await borrarCategoriasConSusGastos([categoria.id]);
     }
   });
 
-  test('los botones de encabezado y el Ir se tocan sin errarle', async ({ page }) => {
+  // El botón Nuevo del Menú se llama Crear; «Ir a la página» ya no existe.
+  test('los botones de encabezado se tocan sin errarle', async ({ page }) => {
     await page.goto('/admin/menu');
-    expect(await alto(page.getByRole('button', { name: /Nuevo/ }).first())).toBeGreaterThanOrEqual(
-      44,
-    );
+    expect(await alto(page.getByRole('button', { name: 'Crear' }))).toBeGreaterThanOrEqual(44);
     expect(await alto(page.getByRole('link', { name: 'Aumentar precios' }))).toBeGreaterThanOrEqual(
       44,
     );
-    await verVentasConPaginas(page, async () => {
-      const ir = page.getByRole('button', { name: 'Ir', exact: true });
-      expect(await ir.evaluate((n) => (n as HTMLElement).offsetWidth)).toBeGreaterThanOrEqual(44);
-    });
   });
 
   test('el menú de cada cuenta y Sumar de Tipos de venta se tocan sin errarle', async ({
@@ -175,15 +179,9 @@ test.describe('en una tablet, con el dedo', () => {
     expect(tocado).toBe(true);
   });
 
-  test('los filtros van de a dos por renglón', async ({ page }) => {
-    // Con el tipo de venta (pedido 90), el estado pasa al renglón siguiente.
-    await mismaFila(page, '/admin/ventas', [
-      [page.getByLabel('Desde'), page.getByLabel('Hasta')],
-      [page.getByLabel('Medio de pago'), page.getByLabel('Tipo de venta')],
-    ]);
-    await mismaFila(page, '/admin/reportes/ventas', [
-      [page.getByLabel('Desde', { exact: true }), page.getByLabel('Hasta', { exact: true })],
-    ]);
+  // Los filtros son pastillas que bajan de renglón cuando no entran: ninguno se sale.
+  test('los filtros bajan de renglón sin salirse de su tarjeta', async ({ page }) => {
+    await filtrosAdentro(page);
   });
 
   test('las cuentas van en dos columnas', async ({ page }) => {
@@ -198,18 +196,18 @@ test.describe('en la computadora, con mouse', () => {
     expect(await medidasDelPanel(page)).toEqual({
       zoom: '0.95',
       costado: '40px',
-      bajoElTitulo: '44px',
+      bajoElTitulo: '28px',
     });
   });
 
   test('Hoy y Ayer tienen el alto del campo de fecha', async ({ page }) => {
     await page.goto('/admin/gastos/nuevo');
     const hoy = page.getByRole('button', { name: 'Hoy', exact: true });
-    const fecha = page.getByLabel('Fecha de pago');
+    const fecha = page.getByLabel('Fecha');
     expect(await alto(hoy)).toBe(await alto(fecha));
   });
 
-  test('los filtros siguen en un solo renglón', async ({ page }) => {
-    await mismaFila(page, '/admin/ventas', [[page.getByLabel('Desde'), page.getByLabel('Estado')]]);
+  test('los filtros bajan de renglón sin salirse de su tarjeta', async ({ page }) => {
+    await filtrosAdentro(page);
   });
 });
