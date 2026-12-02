@@ -141,9 +141,7 @@ describe('cambiosDe', () => {
 describe('enlaceDe', () => {
   // Sin la seccion Compras (pedido 118): la compra tiene su direccion dentro de Gastos.
   it('una compra lleva a su direccion en Gastos, y un renglon a su compra', () => {
-    expect(enlaceDe(registro({ tabla: 'compras', registro_id: 'c1' }))).toBe(
-      '/admin/compras/c1',
-    );
+    expect(enlaceDe(registro({ tabla: 'compras', registro_id: 'c1' }))).toBe('/admin/compras/c1');
     const renglon = registro({ tabla: 'renglones_de_compra', despues: { compra_id: 'c1' } });
     expect(enlaceDe(renglon)).toBe('/admin/compras/c1');
     expect(enlaceDe(registro({ tabla: 'renglones_de_compra' }))).toBe('/admin/gastos');

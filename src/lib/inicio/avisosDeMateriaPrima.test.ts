@@ -137,9 +137,6 @@ describe('avisos de materia prima', () => {
       '/admin/costos?filtro=debajo',
       '/admin/materia-prima/h',
     ]);
-    expect(gruposDeAvisos(avisos).map((g) => g.titulo)).toEqual([
-      'Costos',
-      'Materia prima',
-    ]);
+    expect(gruposDeAvisos(avisos).map((g) => g.titulo)).toEqual(['Costos', 'Materia prima']);
   });
 });
