@@ -9,6 +9,9 @@ completan cuando se verificó el resultado, y se anota cómo.
 
 ## Todos los pedidos
 
+### 215. La lista de la barra lateral, un 5% más chica
+Pedido de Santiago (2026-12-03): las secciones de la barra lateral (de Inicio a Mi cuenta), «apenas más pequeñas, solo un 5%». El logo y el pie con el nombre quedan como estaban.
+
 ### 214. Lo que se ve, dicho con palabras
 Pedido de Santiago (2026-12-03, «pulí esas cosas»), de lo que el pedido 207 dejó a confirmar: en el Menú, el precio propio dice «propio» (no solo con el tono); en Costos, lo que queda debajo del mínimo lleva su ícono de aviso y su nombre para el lector (no solo el rojo); la ayuda de Cargar cierre explica cómo se calcula lo esperado; en el celular, la tarjeta de un cierre muestra lo retirado.
 
@@ -986,6 +989,7 @@ cómo se verificó cada uno.
 
 | # | Pedido | Fecha | Cómo se verificó |
 |---|---|---|---|
+| 215 | La lista de la barra lateral, un 5% más chica | 2026-12-03 | Hecho con TDD en `fix/barra-lateral-mas-chica`: la prueba nueva de `sidebar.spec.ts` en rojo antes del cambio (0,99 en vez de 0,95). Lint, tipos y build en verde; `sidebar.spec.ts` y `acceso.spec.ts` en la computadora en verde, con la pantalla baja todavía mostrando el último enlace; captura revisada. La barra lateral es solo de la computadora |
 | 214 | Lo que se ve, dicho con palabras | 2026-12-03 | Hecho con TDD en `fix/pulido-de-lo-que-se-ve`: `tablero.test.ts` y `ayudaDeCaja.test.ts` en rojo antes del arreglo, y las pruebas en vivo de Costos y del control en el celular, en rojo desde el pedido 207. Lint, tipos, build y puros (1924) en verde; en vivo, en los dos tamaños, Menú (panel y formularios), Costos, control de cierres, revisión de la fase 1 y ayuda, más recortes y prolijo en el celular; capturas de lo que se ve revisadas |
 | 213 | Una ficha con una dirección que no es un id dice que no existe | 2026-12-03 | Hecho con TDD en `fix/fallas-de-las-pruebas`: `e2e/fichas-inexistentes.spec.ts` y `esId` en rojo antes del arreglo. Chequeo del 2026-12-03, por partes y en primer plano (a la máquina le faltaba memoria): lint, tipos y build bien; puros 1923 de 1923; de base 998 de 998 (corridos el 02/12 y 03/12; los arreglos 209 a 213 no tocan nada del servidor que usen); `npm run e2e`: todos los archivos en los dos tamaños, y otra vez los de las pantallas que tocaron los arreglos, en verde |
 | 212 | El ingreso toma el dorado de su hoja de estilos | 2026-12-03 | Hecho con TDD en `fix/fallas-de-las-pruebas`: `tests/panel-tema.test.ts` en rojo antes del arreglo. Chequeo del 2026-12-03, por partes y en primer plano (a la máquina le faltaba memoria): lint, tipos y build bien; puros 1923 de 1923; de base 998 de 998 (corridos el 02/12 y 03/12; los arreglos 209 a 213 no tocan nada del servidor que usen); `npm run e2e`: todos los archivos en los dos tamaños, y otra vez los de las pantallas que tocaron los arreglos, en verde |

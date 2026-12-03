@@ -28,8 +28,12 @@ export function BarraLateral({ nombre, enlaces }: Props) {
       <div className="px-6 pt-6 pb-4">
         <Marca tamano="lateral" />
       </div>
+      {/* Las secciones, un 5% más chicas que el resto de la barra (Santiago, 2026-12-03, pedido 215). */}
       {enlaces.length > 0 ? (
-        <motion.nav aria-label="Panel" className="flex-1 min-h-0 flex flex-col px-3.5 pb-2">
+        <motion.nav
+          aria-label="Panel"
+          className="flex-1 min-h-0 flex flex-col px-3.5 pb-2 [&>*]:[zoom:0.95]"
+        >
           {/* Se desplaza si no entra (Santiago, 2026-11-20); en una pantalla baja, además, se juntan los grupos. */}
           <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden space-y-6 [@media(max-height:760px)]:space-y-3 pt-1">
             {grupos.map((grupo) => (
