@@ -103,7 +103,9 @@ test('los números no abren carteles: se explican en el cómo funciona', async (
   await page.goto('/admin');
   const tarjeta = page.getByRole('term').filter({ hasText: 'Balance' }).locator('xpath=../../..');
   await tarjeta.getByRole('definition').hover();
-  await expect(page.getByRole('tooltip')).toHaveCount(0);
+  // Los carteles que hay en Inicio son los de las etiquetas de la semana (pedido 102), no los de
+  // las cifras.
+  await expect(tarjeta.getByRole('tooltip')).toHaveCount(0);
   await page.getByRole('button', { name: 'Cómo funciona esta pantalla' }).first().click();
   await expect(page.getByText(/las ventas menos los gastos/)).toBeVisible();
 });
@@ -129,7 +131,7 @@ test('la semana tiene un botón que abre el reporte de ventas', async ({ page })
   const semana = page.getByRole('region', { name: 'Esta semana vs la anterior' });
   await semana.getByRole('link', { name: /Ver reportes/ }).click();
   await expect(page).toHaveURL(/\/admin\/reportes\/ventas$/);
-  await expect(page.getByRole('heading', { level: 1, name: 'Ventas por período' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Ventas' })).toBeVisible();
 });
 
 test('el mes a mes marca el mes de hoy como en curso', async ({ page }) => {

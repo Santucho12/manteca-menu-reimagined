@@ -37,7 +37,13 @@ afterAll(() => borrarVentas(ventas, { categoriasDelMenu: [producto.categoriaId] 
 describe('reporte_ventas_por_tipo', () => {
   it('suma cada tipo sin lo anulado, de mayor a menor, y las viejas sin tipo aparte', async () => {
     expect(await ventasPorTipo(await clienteComo('admin'), PERIODO)).toEqual([
-      { canal_id: encargo, tipo: 'Cheaf', ventas: 1, monto_centavos: 500000 },
+      // idDeCanal lo busca sin distinguir mayúsculas: el nombre guardado puede ser «cheaf».
+      {
+        canal_id: encargo,
+        tipo: expect.stringMatching(/^cheaf$/i),
+        ventas: 1,
+        monto_centavos: 500000,
+      },
       { canal_id: local, tipo: 'Local', ventas: 2, monto_centavos: 300000 },
       { canal_id: null, tipo: 'Sin tipo', ventas: 1, monto_centavos: 50000 },
     ]);

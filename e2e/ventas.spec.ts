@@ -1,8 +1,8 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { diaEnArgentina } from '../src/lib/fechas';
 import { diaLibre } from '../tests/cierres-de-prueba';
 import { borrarVentas, idDeCanal, sembrarVenta } from '../tests/ventas-de-prueba';
-import { SESIONES, esperarHidratacion } from './ayudas';
+import { SESIONES, esperarHidratacion, filasDeLaTabla } from './ayudas';
 
 test.use({ storageState: SESIONES.admin });
 
@@ -17,6 +17,17 @@ async function venta(semilla: Parameters<typeof sembrarVenta>[0]) {
   const { id } = await sembrarVenta(semilla);
   ventas.push(id);
   return id;
+}
+
+// Las ventas son una tabla desde 1024 px y tarjetas más angosto (pedido 206).
+const filas = (page: Page) => filasDeLaTabla(page, 'Ventas');
+
+// Las cifras de arriba (Cobrado, Ticket promedio, Anuladas): el bloque con esa etiqueta.
+function cifra(page: Page, etiqueta: string) {
+  return page
+    .locator('section')
+    .filter({ has: page.getByText(etiqueta, { exact: true }) })
+    .last();
 }
 
 test('el admin entra a Vender desde Ventas', async ({ page }) => {
@@ -52,13 +63,12 @@ test('filtra por fechas y origen y muestra el total', async ({ page }) => {
   await venta({ fecha: dia, origen: 'mostrador' });
   await page.goto(`/admin/ventas?desde=${dia}&hasta=${dia}`);
   await expect(page.getByText(/Fudo/)).toHaveCount(0);
-  const resumen = page.getByRole('region', { name: 'Resumen de ventas' });
-  await expect(resumen).toContainText('$3.000,00');
-  await expect(resumen).toContainText('3 ventas');
+  await expect(cifra(page, 'Cobrado')).toContainText('$3.000,00');
+  await expect(cifra(page, 'Cobrado')).toContainText('3 ventas');
   await page.goto(`/admin/ventas?desde=${dia}&hasta=${dia}&origen=mostrador`);
-  await expect(page.getByRole('list', { name: 'Ventas' }).getByRole('listitem')).toHaveCount(1);
-  await expect(resumen).toContainText('$1.000,00');
-  await expect(resumen).toContainText('1 venta');
+  await expect(await filas(page)).toHaveCount(1);
+  await expect(cifra(page, 'Cobrado')).toContainText('$1.000,00');
+  await expect(cifra(page, 'Cobrado')).toContainText('1 venta');
 });
 
 test('los filtros actualizan la lista solos: sin boton Filtrar ni filtro de origen', async ({
@@ -69,12 +79,11 @@ test('los filtros actualizan la lista solos: sin boton Filtrar ni filtro de orig
   await page.goto(`/admin/ventas?desde=${dia}&hasta=${dia}`);
   await expect(page.getByRole('button', { name: 'Filtrar' })).toHaveCount(0);
   await expect(page.getByLabel('Origen')).toHaveCount(0);
-  const lista = page.getByRole('list', { name: 'Ventas' });
-  await expect(lista.getByRole('listitem')).toHaveCount(1);
+  await expect(await filas(page)).toHaveCount(1);
   await page.getByRole('combobox', { name: 'Estado' }).click();
   await page.getByRole('option', { name: 'Anuladas', exact: true }).click();
   await expect(page).toHaveURL(/estado=anulada/);
-  await expect(page.getByText('No hay ventas para mostrar')).toBeVisible();
+  await expect(page.getByText('No hay ventas', { exact: true })).toBeVisible();
 });
 
 test('filtra por tipo de venta, con los totales del tipo', async ({ page }) => {
@@ -86,8 +95,8 @@ test('filtra por tipo de venta, con los totales del tipo', async ({ page }) => {
   await page.getByRole('combobox', { name: 'Tipo de venta' }).click();
   await page.getByRole('option', { name: 'Local', exact: true }).click();
   await expect(page).toHaveURL(/tipo=/);
-  await expect(page.getByRole('list', { name: 'Ventas' }).getByRole('listitem')).toHaveCount(1);
-  await expect(page.getByRole('region', { name: 'Resumen de ventas' })).toContainText('1 venta');
+  await expect(await filas(page)).toHaveCount(1);
+  await expect(cifra(page, 'Cobrado')).toContainText('1 venta');
 });
 
 test('el resumen son tres tarjetas, con el ticket promedio', async ({ page }) => {
@@ -95,20 +104,20 @@ test('el resumen son tres tarjetas, con el ticket promedio', async ({ page }) =>
   await venta({ fecha: dia });
   await venta({ fecha: dia });
   await page.goto(`/admin/ventas?desde=${dia}&hasta=${dia}`);
-  const resumen = page.getByRole('region', { name: 'Resumen de ventas' });
+  // «Anuladas» también es una opción del filtro Estado: se busca la cifra.
   for (const etiqueta of ['Cobrado', 'Ticket promedio', 'Anuladas']) {
-    await expect(resumen.getByRole('term').filter({ hasText: etiqueta })).toBeVisible();
+    await expect(cifra(page, etiqueta)).toBeVisible();
   }
-  await expect(resumen.getByRole('term').filter({ hasText: 'Canceladas' })).toHaveCount(0);
-  const ticket = resumen.getByRole('listitem').filter({ hasText: 'Ticket promedio' });
-  await expect(ticket).toContainText('$1.000,00');
+  await expect(page.getByText('Canceladas', { exact: true })).toHaveCount(0);
+  await expect(cifra(page, 'Ticket promedio')).toContainText('$1.000,00');
 });
 
-test('cada venta muestra su estado, su hora y su tipo de venta', async ({ page }) => {
+test('cada venta muestra su estado, su hora y su tipo de venta', async ({ page }, info) => {
   await venta({ fecha: HOY });
   await page.goto('/admin/ventas');
-  const fila = page.getByRole('list', { name: 'Ventas' }).getByRole('listitem').first();
-  await expect(fila).toContainText('Cerrada');
+  const fila = (await filas(page)).first();
+  // La tabla tiene la columna Estado; la tarjeta del celular marca solo lo anulado o editado.
+  if (info.project.name === 'computadora') await expect(fila).toContainText('Cerrada');
   // La fecha y la hora van pegadas en el texto de la fila: no hay un borde de palabra entre ellas.
   await expect(fila).toContainText(/\d{2}:\d{2}/);
   // Sin origen desde el pedido 102: la fila dice el tipo de venta.
@@ -118,10 +127,9 @@ test('cada venta muestra su estado, su hora y su tipo de venta', async ({ page }
 test('un clic en cualquier parte de la fila abre la venta', async ({ page }) => {
   const id = await venta({ fecha: HOY });
   await page.goto(`/admin/ventas?desde=${HOY}&hasta=${HOY}`);
-  const fila = page
-    .getByRole('list', { name: 'Ventas' })
-    .getByRole('listitem')
-    .filter({ has: page.locator(`a[href="/admin/ventas/${id}"]`) });
+  const fila = (await filas(page)).filter({
+    has: page.locator(`a[href="/admin/ventas/${id}"]`),
+  });
   // El total queda a la derecha de todo: ahi no hay enlace propio, y el clic igual abre la venta.
   // El enlace estirado queda encima del total: con el mouse, como una persona, no con .click().
   await fila.getByText('$1.000,00').scrollIntoViewIfNeeded();
@@ -145,13 +153,25 @@ test('guarda capturas de la lista', async ({ page }, info) => {
   await page.screenshot({ path: `e2e/capturas/ventas-${info.project.name}.png`, fullPage: true });
 });
 
-for (const rol of ['caja', 'invitado'] as const) {
-  test.describe(`con la sesion de ${rol}`, () => {
-    test.use({ storageState: SESIONES[rol] });
+// Caja ve solo las de los últimos 30 minutos, para corregirlas (pedido 102).
+test.describe('con la sesion de caja', () => {
+  test.use({ storageState: SESIONES.caja });
 
-    test('no entra a ventas', async ({ page }) => {
-      await page.goto('/admin/ventas');
-      await expect(page).toHaveURL(/\/admin$/);
-    });
+  test('ve solo las recién cobradas, sin filtros ni cifras', async ({ page }) => {
+    await page.goto('/admin/ventas');
+    await expect(
+      page.getByText('Las de los últimos 30 minutos: tocá una para verla o corregirla.'),
+    ).toBeVisible();
+    await expect(page.getByRole('combobox', { name: 'Estado' })).toHaveCount(0);
+    await expect(page.getByText('Cobrado', { exact: true })).toHaveCount(0);
   });
-}
+});
+
+test.describe('con la sesion de invitado', () => {
+  test.use({ storageState: SESIONES.invitado });
+
+  test('no entra a ventas', async ({ page }) => {
+    await page.goto('/admin/ventas');
+    await expect(page).toHaveURL(/\/admin$/);
+  });
+});

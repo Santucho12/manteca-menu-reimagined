@@ -1,5 +1,5 @@
 -- Esquema completo de la base del Sistema Manteca, al dia con la ultima migracion
--- (20261125120000_mercaderia_en_gastos). Se actualiza en el mismo cambio que cada
+-- (20261202120000_auditoria_sin_busqueda). Se actualiza en el mismo cambio que cada
 -- migracion.
 
 -- Tipos
@@ -337,7 +337,7 @@ create trigger auditar after insert or update on public.locales
 
 drop trigger if exists auditar on public.perfiles;
 create trigger auditar after insert or update on public.perfiles
-  for each row execute function public.auditar('debe_cambiar_contrasena', 'pendiente');
+  for each row execute function public.auditar('debe_cambiar_contrasena', 'pendiente', 'busqueda');
 
 -- Permisos
 
@@ -1288,7 +1288,7 @@ create trigger marcar_actualizacion before update on public.proveedores
   for each row execute function public.marcar_actualizacion();
 drop trigger if exists auditar on public.proveedores;
 create trigger auditar after insert or update on public.proveedores
-  for each row execute function public.auditar();
+  for each row execute function public.auditar('busqueda');
 
 alter table public.proveedores enable row level security;
 
@@ -5410,7 +5410,7 @@ create trigger marcar_actualizacion before update on public.insumos
   for each row execute function public.marcar_actualizacion();
 drop trigger if exists auditar on public.insumos;
 create trigger auditar after insert or update on public.insumos
-  for each row execute function public.auditar();
+  for each row execute function public.auditar('busqueda');
 drop trigger if exists marcar_actualizacion on public.formas_de_compra;
 create trigger marcar_actualizacion before update on public.formas_de_compra
   for each row execute function public.marcar_actualizacion();

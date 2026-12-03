@@ -17,7 +17,8 @@ import {
   sembrarFormaDeCompra,
   sembrarInsumo,
 } from '../tests/materia-prima-de-prueba';
-import { SESIONES } from './ayudas';
+import { nombreDelMes } from '../src/lib/gastos/meses';
+import { SESIONES, filasDeLaTabla } from './ayudas';
 
 test.use({ storageState: SESIONES.admin });
 
@@ -48,11 +49,20 @@ async function completar(page: Page, nombre: string, telefono = '11 2345-6789') 
   await page.getByLabel('Nombre').fill(nombre);
   await page.getByLabel('Teléfono de WhatsApp').fill(telefono);
   await page.getByLabel('Observaciones').fill('Alias: molino.sur');
-  await page.getByRole('button', { name: 'Guardar' }).click();
+  await page.getByRole('button', { name: 'Cargar proveedor' }).click();
 }
 
-function fila(page: Page, nombre: string) {
-  return page.getByRole('listitem').filter({ hasText: nombre });
+// La lista es una tabla desde 1024 px y tarjetas más angosto (pedido 206).
+async function fila(page: Page, nombre: string) {
+  return (await filasDeLaTabla(page, 'Proveedores')).filter({ hasText: nombre });
+}
+
+// Las cifras de arriba: el bloque que lleva esa etiqueta, con su monto.
+function cifra(page: Page, etiqueta: string) {
+  return page
+    .locator('section')
+    .filter({ has: page.getByText(etiqueta, { exact: true }) })
+    .last();
 }
 
 test('carga un proveedor y se ve en la ficha con su WhatsApp', async ({ page }) => {
@@ -92,14 +102,14 @@ test('un nombre repetido avisa y deja cargarlo igual', async ({ page }) => {
   await sembrarProveedor({ nombre });
   await completar(page, nombre.toLowerCase());
   nombres.push(nombre.toLowerCase());
-  await expect(
-    page.getByText(`Ya hay un proveedor llamado ${nombre}. ¿Lo cargás igual?`),
-  ).toBeVisible();
-  await page.getByRole('button', { name: 'Cargar igual' }).click();
+  const aviso = page.getByRole('alertdialog');
+  await expect(aviso).toContainText(`Ya hay un proveedor llamado ${nombre}.`);
+  await expect(aviso).toContainText('¿Lo cargás igual?');
+  await page.getByRole('button', { name: 'Confirmar' }).click();
   await expect(page.getByRole('heading', { level: 1, name: nombre.toLowerCase() })).toBeVisible();
 });
 
-test('Volver cierra el aviso y Cargar igual guarda lo que esta en pantalla', async ({ page }) => {
+test('Volver cierra el aviso y Confirmar guarda lo que esta en pantalla', async ({ page }) => {
   const nombre = nuevoNombre();
   await sembrarProveedor({ nombre });
   await completar(page, nombre);
@@ -107,11 +117,11 @@ test('Volver cierra el aviso y Cargar igual guarda lo que esta en pantalla', asy
   await expect(aviso).toBeVisible();
   await page.getByRole('button', { name: 'Volver' }).click();
   await expect(aviso).toHaveCount(0);
-  await page.getByRole('button', { name: 'Guardar' }).click();
+  await page.getByRole('button', { name: 'Cargar proveedor' }).click();
   await expect(aviso).toBeVisible();
   const otro = nuevoNombre();
   await page.getByLabel('Nombre').fill(otro);
-  await page.getByRole('button', { name: 'Cargar igual' }).click();
+  await page.getByRole('button', { name: 'Confirmar' }).click();
   await expect(page.getByRole('heading', { level: 1, name: otro })).toBeVisible();
 });
 
@@ -126,10 +136,12 @@ test('busca por nombre, y sin telefono no hay boton de WhatsApp', async ({ page 
   const nombre = nuevoNombre();
   await sembrarProveedor({ nombre });
   await page.goto('/admin/proveedores');
+  // Busca mientras se escribe: no hay botón Buscar.
   await page.getByLabel('Buscar por nombre').fill(nombre);
-  await page.getByRole('button', { name: 'Buscar' }).click();
-  await expect(fila(page, nombre)).toHaveCount(1);
-  await expect(fila(page, nombre).getByRole('link', { name: 'WhatsApp' })).toHaveCount(0);
+  await expect(page).toHaveURL(/q=/);
+  const suya = await fila(page, nombre);
+  await expect(suya).toHaveCount(1);
+  await expect(suya.getByRole('link', { name: /WhatsApp/ })).toHaveCount(0);
 });
 
 test('edita, desactiva y reactiva', async ({ page }) => {
@@ -138,14 +150,19 @@ test('edita, desactiva y reactiva', async ({ page }) => {
   await page.goto(`/admin/proveedores/${proveedor.id}`);
   await page.getByRole('link', { name: 'Editar' }).click();
   await page.getByLabel('Ubicación').fill('Parque industrial');
-  await page.getByRole('button', { name: 'Guardar' }).click();
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click();
   await expect(page.getByText('Parque industrial')).toBeVisible();
   await page.getByRole('button', { name: 'Desactivar' }).click();
-  await expect(page.getByText('Desactivado', { exact: true })).toBeVisible();
+  await expect(
+    page.getByText('Desactivado: no aparece para elegir en un gasto nuevo.'),
+  ).toBeVisible();
   await page.goto(`/admin/proveedores?q=${encodeURIComponent(nombre)}`);
-  await expect(fila(page, nombre)).toHaveCount(0);
+  await expect(await fila(page, nombre)).toHaveCount(0);
   await page.getByRole('link', { name: 'Ver desactivados' }).click();
-  await fila(page, nombre).getByRole('link', { name: nombre }).click();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Proveedores desactivados' }),
+  ).toBeVisible();
+  await (await fila(page, nombre)).getByRole('link', { name: nombre, exact: true }).click();
   await page.getByRole('button', { name: 'Reactivar' }).click();
   await expect(page.getByRole('button', { name: 'Desactivar' })).toBeVisible();
 });
@@ -160,11 +177,16 @@ test('muestra lo pagado en el mes en la lista y los gastos y totales en la ficha
   gastos.push((await sembrarGasto({ ...pago, montoCentavos: 300000 })).id);
   gastos.push((await sembrarGasto({ ...pago, montoCentavos: 999, anulado: true })).id);
   await page.goto(`/admin/proveedores?q=${encodeURIComponent(nombre)}`);
-  await expect(fila(page, nombre)).toContainText('Pagado este mes: $3.000,00');
-  await fila(page, nombre).getByRole('link', { name: nombre }).click();
-  await expect(page.getByText('Este mes: $3.000,00')).toBeVisible();
-  await expect(page.getByText('Este año: $3.000,00')).toBeVisible();
-  await expect(page.getByRole('list', { name: 'Gastos' }).getByRole('listitem')).toHaveCount(2);
+  const suya = await fila(page, nombre);
+  await expect(suya).toContainText('$3.000,00');
+  await suya.getByRole('link', { name: nombre, exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: nombre })).toBeVisible();
+  await expect(cifra(page, `Pagado en ${nombreDelMes(hoy.slice(0, 7))}`)).toContainText(
+    '$3.000,00',
+  );
+  await expect(cifra(page, `Pagado en ${hoy.slice(0, 4)}`)).toContainText('$3.000,00');
+  // El anulado se ve tachado en la tabla, pero no suma.
+  await expect(await filasDeLaTabla(page, 'Gastos pagados')).toHaveCount(2);
 });
 
 test('avisa si tiene gastos fijos activos', async ({ page }) => {
@@ -217,6 +239,6 @@ test('lo por pagar se ve en la lista, en la ficha y al desactivar', async ({ pag
   await expect(page.getByText('Por pagar').first()).toBeVisible();
   await expect(page.getByText('$8.000,00').first()).toBeVisible();
   await page.goto(`/admin/proveedores/${proveedor.id}`);
-  await expect(page.getByText('Por pagar: $8.000,00')).toBeVisible();
+  await expect(cifra(page, 'Por pagar')).toContainText('$8.000,00');
   await expect(page.getByText('Tiene $8.000,00 por pagar.')).toBeVisible();
 });

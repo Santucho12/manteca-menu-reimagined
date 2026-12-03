@@ -93,11 +93,13 @@ test.describe('sin sesion', () => {
 test.describe('con la sesion de caja', () => {
   test.use({ storageState: SESIONES.caja });
 
-  test('ve su nombre, sus cuatro enlaces y Salir, y nada mas', async ({ page }) => {
+  // Desde el pedido 102, Caja ve también Ventas (las de los últimos 30 minutos).
+  test('ve su nombre, sus cinco enlaces y Salir, y nada mas', async ({ page }) => {
     await page.goto('/admin');
     await expect(page.getByRole('heading', { level: 1, name: 'Hola, Prueba Caja' })).toBeVisible();
     await expect(page.getByRole('navigation', { name: 'Panel' }).getByRole('link')).toHaveText([
       'Vender',
+      'Ventas',
       'Cargar cierre',
       'Mis cierres',
       'Mi cuenta',
@@ -106,7 +108,11 @@ test.describe('con la sesion de caja', () => {
     await page.getByRole('main').getByRole('link', { name: 'Cargar el cierre de caja' }).click();
     await expect(page).toHaveURL(/\/admin\/caja$/);
     await page.goto('/admin');
-    await page.getByRole('main').getByRole('link', { name: 'Vender', exact: true }).click();
+    // La tarjeta lleva su título y una línea que explica: el nombre del enlace empieza por el título.
+    await page
+      .getByRole('main')
+      .getByRole('link', { name: /^Vender/ })
+      .click();
     await expect(page).toHaveURL(/\/admin\/vender$/);
   });
 

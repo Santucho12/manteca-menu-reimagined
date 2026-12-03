@@ -53,15 +53,14 @@ test.describe('cambiar la contraseña', () => {
     await page.goto('/admin/cuenta');
     await page.getByLabel('Contraseña actual', { exact: true }).fill('no-es-la-actual');
     await page.getByLabel('Contraseña nueva', { exact: true }).fill('la-nueva-larga');
-    await page.getByRole('button', { name: 'Cambiar contraseña' }).click();
+    await page.getByRole('button', { name: 'Guardar contraseña' }).click();
     await expect(aviso(page)).toHaveText('Tu contraseña actual no coincide.');
     await page.getByLabel('Contraseña actual', { exact: true }).fill(cuenta.contrasena);
-    await page.getByRole('button', { name: 'Cambiar contraseña' }).click();
+    await page.getByRole('button', { name: 'Guardar contraseña' }).click();
     // Comprueba la actual y pone la nueva: son varios pedidos a Supabase por internet.
-    await expect(page.getByRole('main').getByRole('status')).toHaveText(
-      'Listo, cambiaste tu contraseña.',
-      { timeout: 15_000 },
-    );
+    await expect(page.getByRole('main').getByRole('status')).toHaveText('Contraseña cambiada.', {
+      timeout: 15_000,
+    });
     await page.getByRole('button', { name: 'Salir' }).click();
     // Sin esperar la salida, abrir el ingreso corta el pedido y la sesion sigue abierta.
     await expect(page).toHaveURL(/\/admin\/ingresar$/);

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { SESIONES } from './ayudas';
+import { SESIONES, esperarHidratacion } from './ayudas';
 import {
   borrarReportes,
   PERIODO_E2E,
@@ -40,6 +40,10 @@ test('productos: la vista se elige entre las cifras y el gráfico, y no se orden
 
 test('productos: cambiar el período conserva Por producto', async ({ page }) => {
   await page.goto(`/admin/reportes/productos?${DE_ABRIL}&vista=productos`);
+  // Con fechas propias la píldora llega en Personalizado: apagarlo muestra los atajos.
+  const personalizado = page.getByRole('switch', { name: 'Personalizado' });
+  await esperarHidratacion(personalizado);
+  await personalizado.click();
   await page.getByRole('group', { name: 'Período' }).getByRole('button', { name: 'Mes' }).click();
   await expect(page).toHaveURL(/desde=\d{4}-\d{2}-01/);
   await expect(page).toHaveURL(/vista=productos/);

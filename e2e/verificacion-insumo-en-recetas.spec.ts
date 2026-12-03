@@ -26,7 +26,11 @@ test('la lista cuenta las recetas del insumo y la ficha las nombra', async ({ pa
     cantidad: 35,
   });
   await page.goto(`/admin/materia-prima?q=${encodeURIComponent(insumo.nombre)}`);
-  const fila = page.getByRole('listitem').filter({ hasText: insumo.nombre });
+  // Tabla desde 1024 px y tarjetas más angosto: vale la que esté a la vista.
+  const fila = page
+    .getByRole('row')
+    .or(page.getByRole('listitem'))
+    .filter({ hasText: insumo.nombre });
   await expect(fila).toContainText('1');
   await page.goto(`/admin/materia-prima/${insumo.id}`);
   const recetas = page.getByRole('list', { name: 'Recetas que lo usan' });
@@ -34,5 +38,7 @@ test('la lista cuenta las recetas del insumo y la ficha las nombra', async ({ pa
     'href',
     `/admin/costos/productos/${producto.id}`,
   );
-  await expect(page.getByText('Todavía no llegó en ninguna compra.')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Últimas compras' })).toContainText(
+    'Todavía no se compró.',
+  );
 });

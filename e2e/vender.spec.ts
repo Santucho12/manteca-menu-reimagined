@@ -8,7 +8,16 @@ import {
   type ProductoSembrado,
 } from '../tests/menu-de-prueba';
 import { borrarVentas, idsDeVentasDelProducto, ventaDe } from '../tests/ventas-de-prueba';
-import { irAlCobro, volverALosProductos, SESIONES, aviso, esperarHidratacion } from './ayudas';
+import {
+  SESIONES,
+  abrirVender,
+  cuenta,
+  formaDelProducto,
+  irAlCobro,
+  medioDePago,
+  ventanaDeCobro,
+  volverALosProductos,
+} from './ayudas';
 
 let categoria: CategoriaSembrada;
 let medialuna: ProductoSembrado;
@@ -29,17 +38,15 @@ test.afterEach(async () => {
 });
 
 async function abrirLaCategoria(page: Page) {
-  await page.goto('/admin/vender');
-  const categorias = page.getByRole('group', { name: 'Categorías' });
-  await esperarHidratacion(categorias.getByRole('button').first());
-  await categorias.getByRole('button', { name: categoria.nombre }).click();
+  await abrirVender(page);
+  await page
+    .getByRole('navigation', { name: 'Categorías' })
+    .getByRole('button', { name: categoria.nombre })
+    .click();
 }
 
-const sumar = (page: Page, forma: string) =>
-  page.getByRole('button', { name: `Sumar ${medialuna.nombre} · ${forma}` });
-const ticket = (page: Page) => page.getByRole('list', { name: 'Ticket' });
-const medio = (page: Page, grupo: string, nombre: string) =>
-  page.getByRole('group', { name: grupo }).getByRole('button', { name: nombre, exact: true });
+const sumar = (page: Page, forma: string) => formaDelProducto(page, medialuna.nombre, forma);
+const renglones = (page: Page) => cuenta(page).getByRole('listitem');
 
 async function ventaDeLaMedialuna() {
   await expect.poll(async () => (await idsDeVentasDelProducto(medialuna.id)).length).toBe(1);
@@ -49,24 +56,25 @@ async function ventaDeLaMedialuna() {
 test.describe('con la sesion de caja', () => {
   test.use({ storageState: SESIONES.caja });
 
-  test('arma el ticket, cobra en efectivo y queda listo para otra venta', async ({ page }) => {
+  test('arma la cuenta, cobra en efectivo y calcula el vuelto en Ventas', async ({ page }) => {
     await abrirLaCategoria(page);
     await sumar(page, 'Docena').click();
     await sumar(page, 'Docena').click();
     await sumar(page, 'Unidad').click();
-    await expect(ticket(page).getByRole('listitem')).toHaveCount(2);
-    await page.getByRole('button', { name: `Uno menos de ${medialuna.nombre} · Unidad` }).click();
-    await expect(ticket(page).getByRole('listitem')).toHaveCount(1);
-    await expect(ticket(page)).toContainText(`${medialuna.nombre} · Docena`);
+    await expect(renglones(page)).toHaveCount(2);
+    const unidad = renglones(page).filter({ hasText: 'Unidad' });
+    await unidad.getByRole('button', { name: `Uno menos de ${medialuna.nombre}` }).click();
+    await expect(renglones(page)).toHaveCount(1);
+    await expect(renglones(page)).toContainText('Docena');
     await irAlCobro(page);
-    await medio(page, 'Medio de pago', 'Efectivo').click();
-    await page.getByRole('button', { name: 'Cobrar $36.000,00' }).click();
+    await medioDePago(page, 'Efectivo').click();
+    await ventanaDeCobro(page).getByRole('button', { name: 'Confirmar cobro' }).click();
     await expect(page.getByText('Venta guardada: $36.000,00')).toBeVisible();
-    // Al cobrar en efectivo aparece la ventana de vuelto; tocándola no se va sola.
+    // Cobrado en efectivo, lleva a Ventas con la ventana del vuelto (pedido 102).
+    await expect(page).toHaveURL(/\/admin\/ventas\?vuelto=3600000/);
     const vuelto = page.getByRole('dialog', { name: 'Calcular vuelto' });
-    await vuelto.getByLabel('¿Cuánto te pagaron?').fill('40.000');
+    await vuelto.getByLabel('Con cuánto pagó').fill('40.000');
     await expect(vuelto).toContainText('$4.000,00');
-    await expect(ticket(page).getByRole('listitem')).toHaveCount(0);
     const venta = await ventaDeLaMedialuna();
     expect(venta).toMatchObject({ origen: 'mostrador', en_la_caja: true, total_centavos: 3600000 });
     expect(venta.pagos).toMatchObject([{ medio: 'efectivo', monto_centavos: 3600000 }]);
@@ -76,12 +84,13 @@ test.describe('con la sesion de caja', () => {
     await abrirLaCategoria(page);
     await sumar(page, 'Docena').click();
     await irAlCobro(page);
-    await medio(page, 'Medio de pago', 'Efectivo').click();
-    await page.getByRole('button', { name: 'Pagar con dos medios' }).click();
-    await medio(page, 'Segundo medio', 'Tarjeta de débito').click();
-    await page.getByLabel('Con efectivo').fill('5.000');
-    await expect(page.getByText('Con tarjeta de débito: $13.000,00')).toBeVisible();
-    await page.getByRole('button', { name: 'Cobrar $18.000,00' }).click();
+    await medioDePago(page, 'Efectivo').click();
+    await ventanaDeCobro(page).getByRole('switch', { name: 'Paga con dos medios' }).click();
+    await ventanaDeCobro(page).getByLabel('Cuánto va con el primero').fill('5.000');
+    // El segundo se elige de los que quedan, sin el primero.
+    await medioDePago(page, 'Tarjeta de débito').last().click();
+    await expect(ventanaDeCobro(page)).toContainText('Con Tarjeta de débito van $13.000,00.');
+    await ventanaDeCobro(page).getByRole('button', { name: 'Confirmar cobro' }).click();
     await expect(page.getByText('Venta guardada: $18.000,00')).toBeVisible();
     const venta = await ventaDeLaMedialuna();
     const pagos = venta.pagos.map((p) => [p.medio, p.monto_centavos]).sort();
@@ -91,7 +100,7 @@ test.describe('con la sesion de caja', () => {
     ]);
   });
 
-  test('si cambió un precio con el ticket armado, no cobra y trae el precio nuevo', async ({
+  test('si cambió un precio con la cuenta armada, no cobra y trae el precio nuevo', async ({
     page,
   }) => {
     await abrirLaCategoria(page);
@@ -102,20 +111,20 @@ test.describe('con la sesion de caja', () => {
       .eq('presentacion_id', categoria.presentaciones[0]!.id)
       .is('producto_id', null);
     await irAlCobro(page);
-    await medio(page, 'Medio de pago', 'QR').click();
-    await page.getByRole('button', { name: 'Cobrar $18.000,00' }).click();
-    await expect(aviso(page)).toHaveText(MENSAJES_DEL_MOSTRADOR.precio);
+    await medioDePago(page, 'QR').click();
+    await ventanaDeCobro(page).getByRole('button', { name: 'Confirmar cobro' }).click();
+    await expect(ventanaDeCobro(page).getByRole('alert')).toHaveText(MENSAJES_DEL_MOSTRADOR.precio);
     await volverALosProductos(page);
     await expect(sumar(page, 'Docena')).toContainText('$19.000');
-    await expect(ticket(page).getByRole('listitem')).toHaveCount(1);
+    await expect(renglones(page)).toHaveCount(1);
     expect(await idsDeVentasDelProducto(medialuna.id)).toEqual([]);
   });
 
   test('las categorías se ven enteras: ninguna queda cortada', async ({ page }) => {
     await abrirLaCategoria(page);
-    const grupo = page.getByRole('group', { name: 'Categorías' });
-    const caja = (await grupo.boundingBox())!;
-    for (const categoria of await grupo.getByRole('button').all()) {
+    const barra = page.getByRole('navigation', { name: 'Categorías' });
+    const caja = (await barra.boundingBox())!;
+    for (const categoria of await barra.getByRole('button').all()) {
       const boton = (await categoria.boundingBox())!;
       expect(boton.x).toBeGreaterThanOrEqual(caja.x);
       expect(boton.x + boton.width).toBeLessThanOrEqual(caja.x + caja.width + 1);
@@ -126,7 +135,10 @@ test.describe('con la sesion de caja', () => {
     await abrirLaCategoria(page);
     await sumar(page, 'Unidad').click();
     await irAlCobro(page);
-    await expect(page.getByRole('button', { name: 'Cobrar $2.000,00' })).toBeDisabled();
+    await expect(ventanaDeCobro(page)).toContainText('$2.000,00');
+    await expect(
+      ventanaDeCobro(page).getByRole('button', { name: 'Confirmar cobro' }),
+    ).toBeDisabled();
   });
 
   test('guarda capturas del mostrador', async ({ page }, info) => {
@@ -144,8 +156,8 @@ test.describe('con la sesion del admin', () => {
     await abrirLaCategoria(page);
     await sumar(page, 'Unidad').click();
     await irAlCobro(page);
-    await medio(page, 'Medio de pago', 'Transferencia').click();
-    await page.getByRole('button', { name: 'Cobrar $2.000,00' }).click();
+    await medioDePago(page, 'Transferencia').click();
+    await ventanaDeCobro(page).getByRole('button', { name: 'Confirmar cobro' }).click();
     await expect(page.getByText('Venta guardada: $2.000,00')).toBeVisible();
   });
 });

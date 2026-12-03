@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { borrarCierres, sembrarCierre } from '../tests/cierres-de-prueba';
 import { clienteSecretoDePruebas } from '../tests/clientes';
 import { borrarCategoriasConSusGastos, sembrarCategoriaDeGasto } from '../tests/gastos-de-prueba';
-import { SESIONES, esperarHidratacion, elegirEnLaLista } from './ayudas';
+import { SESIONES, esperarHidratacion, elegirEnLaLista, filasDeLaTabla } from './ayudas';
 
 test.use({ storageState: SESIONES.admin });
 
@@ -30,15 +30,18 @@ test.afterAll(async () => {
   await borrarCierres(cierres);
 });
 
-test('el control marca el fondo distinto y muestra lo retirado', async ({ page }) => {
+test('el control marca el fondo distinto y muestra lo retirado', async ({ page }, info) => {
   await page.goto('/admin/caja/control?desde=1997-05-10&hasta=1997-05-11');
-  const lista = page.getByRole('list', { name: 'Cierres' });
-  const deHoy = lista.getByRole('listitem').filter({ hasText: '11/05/1997' });
+  // Los cierres son una tabla desde 1024 px y tarjetas más angosto (pedido 206).
+  const filas = await filasDeLaTabla(page, 'Cierres');
+  const deHoy = filas.filter({ hasText: '11/05/1997' });
   await expect(deHoy).toContainText('Fondo distinto');
-  await expect(deHoy).toContainText('Retiros: $5.000,00');
-  const deAyer = lista.getByRole('listitem').filter({ hasText: '10/05/1997' });
+  // En la tabla, lo retirado va en su columna; la tarjeta del celular no lo muestra.
+  if (info.project.name === 'computadora') await expect(deHoy).toContainText('$5.000,00');
+  const deAyer = filas.filter({ hasText: '10/05/1997' });
   await expect(deAyer).not.toContainText('Fondo distinto');
-  const enlace = deHoy.getByRole('link', { name: '11/05/1997' });
+  // El enlace dice el día de la semana antes de la fecha.
+  const enlace = deHoy.getByRole('link', { name: /11\/05\/1997/ });
   await esperarHidratacion(enlace);
   await enlace.click();
   await expect(
@@ -61,7 +64,7 @@ test.describe('cargar dos gastos seguidos volviendo atras', () => {
     await page.getByLabel('Monto').fill('100');
     await page.getByLabel('Descripción').fill(descripcion);
     await elegirEnLaLista(page.getByLabel('Medio de pago'), 'Transferencia');
-    await page.getByRole('button', { name: 'Guardar' }).click();
+    await page.getByRole('button', { name: 'Cargar gasto' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Gastos' })).toBeVisible();
   }
 

@@ -39,14 +39,16 @@ async function entrar(page: Page, email: string) {
   await expect(page).toHaveURL(/\/admin$/);
 }
 
-// La fila de la lista que nombra algo: la de la tabla en la computadora, la tarjeta en el celular.
-const filaCon = (page: Page, texto: string) =>
-  page
-    .getByRole('main')
-    .getByRole('listitem')
+// La fila que nombra algo: la de la tabla en la computadora, la tarjeta en el celular. Lo que no
+// se ve no cuenta para getByRole, así que vale la que esté a la vista.
+const filaCon = (page: Page, texto: string) => {
+  const principal = page.getByRole('main');
+  return principal
+    .getByRole('row')
+    .or(principal.getByRole('listitem'))
     .filter({ hasText: texto })
-    .locator('visible=true')
     .first();
+};
 
 test('el admin del ejemplo ve las ventas de su local, y solo esas', async ({ page }) => {
   await entrar(page, admin!.email);
@@ -70,6 +72,6 @@ test('el admin del ejemplo ve sus proveedores', async ({ page }) => {
 test('la caja del ejemplo vende con el menú copiado', async ({ page }) => {
   await entrar(page, caja!.email);
   await page.goto('/admin/vender');
-  const categorias = page.getByRole('group', { name: 'Categorías' }).getByRole('button');
+  const categorias = page.getByRole('navigation', { name: 'Categorías' }).getByRole('button');
   await expect(categorias.first()).toBeVisible();
 });

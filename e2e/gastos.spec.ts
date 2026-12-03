@@ -9,7 +9,14 @@ import {
   sembrarGasto,
   sembrarRecurrente,
 } from '../tests/gastos-de-prueba';
-import { SESIONES, aviso, esperarHidratacion, elegirEnLaLista } from './ayudas';
+import {
+  SESIONES,
+  aviso,
+  elegirEnLaLista,
+  esperarHidratacion,
+  filasDeLaTabla,
+  filasDeProximos,
+} from './ayudas';
 
 test.use({ storageState: SESIONES.admin });
 
@@ -27,23 +34,32 @@ async function categoria() {
   return sembrada;
 }
 
-const filas = (page: Page, lista: string) =>
-  page.getByRole('list', { name: lista }).getByRole('listitem');
+// Gastos pagados, Próximos pagos y Gastos fijos son tablas desde 1024 px y listas más angosto.
+const filas = (page: Page, tabla: string) => filasDeLaTabla(page, tabla);
 
 test('el mes va con flechas y no pasa al que no llegó', async ({ page }) => {
   await page.goto('/admin/gastos');
   // En Pagados: Próximos pagos también nombra el mes en curso cuando hay algo que vence en él.
   const pagados = page.getByRole('region', { name: 'Pagados' });
-  await expect(pagados.getByText(nombreDelMes(MES), { exact: true })).toBeVisible();
+  // El mes se nombra en el título del bloque y en su selector: basta con uno.
+  await expect(
+    pagados.getByText(nombreDelMes(MES), { exact: true }).locator('visible=true').first(),
+  ).toBeVisible();
   await expect(page.getByRole('link', { name: 'Mes siguiente' })).toHaveCount(0);
   await page.getByRole('link', { name: 'Mes anterior' }).click();
   await expect(page).toHaveURL(new RegExp(`mes=${mesAnterior(MES)}`));
-  await expect(pagados.getByText(nombreDelMes(mesAnterior(MES)), { exact: true })).toBeVisible();
+  await expect(
+    pagados
+      .getByText(nombreDelMes(mesAnterior(MES)), { exact: true })
+      .locator('visible=true')
+      .first(),
+  ).toBeVisible();
   await page.getByRole('link', { name: 'Mes siguiente' }).click();
   await expect(page).toHaveURL(/\/admin\/gastos$/);
 });
 
-test('Pagados marca los fijos y la pastilla Fijos filtra con su total', async ({ page }) => {
+// La pastilla Fijos ya no está: Pagados se filtra por categoría y dice cuántos son y cuánto suman.
+test('Pagados marca el pago de un fijo y suma lo filtrado', async ({ page }) => {
   const { id, nombre } = await categoria();
   const fijo = await sembrarRecurrente({ categoria: nombre, primerVencimiento: HOY });
   await sembrarGasto({ categoriaId: id, fecha: HOY, montoCentavos: 123450 });
@@ -51,13 +67,10 @@ test('Pagados marca los fijos y la pastilla Fijos filtra con su total', async ({
   await page.goto('/admin/gastos');
   await pagarLoDelFijo(fijo.id, HOY);
   await page.goto(`/admin/gastos?categoria=${id}`);
-  await expect(filas(page, 'Gastos')).toHaveCount(2);
-  await expect(filas(page, 'Gastos').filter({ hasText: 'Fijo · Todos los meses' })).toHaveCount(1);
-  await expect(page.getByText('Total: $501.234,50')).toBeVisible();
-  await page.getByRole('link', { name: 'Fijos', exact: true }).click();
-  await expect(page).toHaveURL(/tipo=fijos/);
-  await expect(filas(page, 'Gastos')).toHaveCount(1);
-  await expect(page.getByText('Total: $500.000,00')).toBeVisible();
+  const pagados = await filas(page, 'Gastos pagados');
+  await expect(pagados).toHaveCount(2);
+  await expect(pagados.filter({ hasText: 'Todos los meses' })).toHaveCount(1);
+  await expect(page.getByText('2 Resultados · $501.234,50')).toBeVisible();
 });
 
 test('la categoría se aplica sola, sin botón ni filtro de proveedor', async ({ page }) => {
@@ -65,13 +78,12 @@ test('la categoría se aplica sola, sin botón ni filtro de proveedor', async ({
   await sembrarGasto({ categoriaId: id, fecha: HOY });
   await page.goto('/admin/gastos');
   await expect(page.getByRole('button', { name: 'Filtrar' })).toHaveCount(0);
-  await page.getByText('Ver los pagados').click();
   const pagados = page.getByRole('region', { name: 'Pagados' });
   await expect(pagados.getByLabel('Proveedor')).toHaveCount(0);
   await pagados.getByRole('combobox', { name: 'Categoría' }).click();
   await page.getByRole('option', { name: nombre, exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`categoria=${id}`));
-  await expect(filas(page, 'Gastos')).toHaveCount(1);
+  await expect(await filas(page, 'Gastos pagados')).toHaveCount(1);
 });
 
 test('Próximos pagos: cada fijo activo, por fecha, y los pausados aparte', async ({ page }) => {
@@ -81,21 +93,22 @@ test('Próximos pagos: cada fijo activo, por fecha, y los pausados aparte', asyn
   const lejos = sumarDias(HOY, 5);
   await sembrarRecurrente({ categoria: pausado.nombre, primerVencimiento: lejos, activo: false });
   await page.goto('/admin/gastos');
-  const textos = await filas(page, 'Próximos pagos').allTextContents();
+  const proximos = await filasDeProximos(page);
+  const textos = await proximos.allTextContents();
   const lugar = (nombre: string) => textos.findIndex((texto) => texto.includes(nombre));
   expect(lugar(pronto.nombre)).toBeGreaterThanOrEqual(0);
   expect(lugar(pronto.nombre)).toBeLessThan(lugar(despues.nombre));
   expect(lugar(pausado.nombre)).toBe(-1);
-  const fila = filas(page, 'Próximos pagos').filter({ hasText: pronto.nombre });
+  const fila = proximos.filter({ hasText: pronto.nombre });
   await expect(fila).toContainText('En 3 días');
   await expect(
     page.getByText(/Falta pagar este mes|Este mes no queda nada por pagar/),
   ).toBeVisible();
   // Los pausados están en Gastos fijos, al final (pedido 171).
   await page.getByRole('tab', { name: /Gastos fijos/ }).click();
-  await expect(filas(page, 'Gastos fijos').filter({ hasText: pausado.nombre })).toContainText(
-    'Pausado',
-  );
+  await expect(
+    (await filas(page, 'Gastos fijos')).filter({ hasText: pausado.nombre }),
+  ).toContainText('Pausado');
 });
 
 test('un monto mal escrito y una categoría sin su proveedor se explican', async ({ page }) => {
@@ -104,14 +117,16 @@ test('un monto mal escrito y una categoría sin su proveedor se explican', async
   await page.goto('/admin/gastos/nuevo');
   await esperarHidratacion(page.getByLabel('Categoría'));
   await page.getByLabel('Categoría').selectOption({ label: conProveedor.nombre });
-  await page.getByLabel('Monto').fill('12,345');
+  // El campo solo deja escribir dígitos y una coma con dos decimales (Santiago, 2026-11-21): lo
+  // que todavía no sirve como monto es el cero.
+  await page.getByLabel('Monto').fill('0');
   await elegirEnLaLista(page.getByLabel('Medio de pago'), 'Otro');
-  await page.getByRole('button', { name: 'Guardar' }).click();
+  await page.getByRole('button', { name: 'Cargar gasto' }).click();
   await expect(page.getByLabel('Monto')).toHaveAccessibleDescription(
     'Escribí el monto en pesos, con coma para los centavos: 12.345,50.',
   );
   await page.getByLabel('Monto').fill('100');
-  await page.getByRole('button', { name: 'Guardar' }).click();
+  await page.getByRole('button', { name: 'Cargar gasto' }).click();
   await expect(aviso(page)).toHaveText('Esta categoría pide un proveedor. Elegilo de la lista.');
 });
 
@@ -120,17 +135,19 @@ test('edita y anula con motivo: queda marcado y no cuenta en el total', async ({
   const gasto = await sembrarGasto({ categoriaId, fecha: HOY, montoCentavos: 50000 });
   await page.goto(`/admin/gastos/${gasto.id}`);
   await page.getByLabel('Monto').fill('600');
-  await page.getByRole('button', { name: 'Guardar' }).click();
+  await page.getByRole('button', { name: 'Guardar cambios' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Gastos' })).toBeVisible();
   await page.goto(`/admin/gastos?categoria=${categoriaId}`);
-  await expect(page.getByText('Total: $600,00')).toBeVisible();
+  await expect(page.getByText('1 Resultado · $600,00')).toBeVisible();
   await page.goto(`/admin/gastos/${gasto.id}`);
   await page.getByRole('button', { name: 'Anular' }).click();
   await page.getByLabel('Motivo').fill('Cargado dos veces');
   await page.getByRole('button', { name: 'Confirmar anulación' }).click();
   await expect(page.getByText('Anulado: Cargado dos veces')).toBeVisible();
   await page.goto(`/admin/gastos?categoria=${categoriaId}`);
-  await expect(page.getByText('Total: $0,00')).toBeVisible();
-  await expect(page.getByRole('list', { name: 'Gastos' })).toContainText('Anulado');
+  // El anulado sigue en la lista, marcado, pero no suma.
+  await expect(page.getByText(/Resultados? · \$0,00$/)).toBeVisible();
+  await expect(await filas(page, 'Gastos pagados')).toContainText('Anulado');
 });
 
 test('guarda capturas de la pantalla y del formulario', async ({ page }, info) => {
@@ -173,8 +190,6 @@ test('una tarjeta por categoria con sus gastos y su total', async ({ page }) => 
   );
   await suya.getByRole('button').click();
   const ventana = page.getByRole('dialog', { name: nombre });
-  await expect(
-    ventana.getByRole('list', { name: `Gastos de ${nombre}` }).getByRole('listitem'),
-  ).toHaveCount(2);
+  await expect(ventana.getByRole('listitem')).toHaveCount(2);
   await expect(ventana.getByRole('link')).toHaveCount(0);
 });

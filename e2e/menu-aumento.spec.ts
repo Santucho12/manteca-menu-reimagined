@@ -11,6 +11,14 @@ test.afterEach(async () => {
   categorias = [];
 });
 
+// Los cambios son una tabla desde 1024 px y tarjetas más angosto: vale la que esté a la vista.
+const cambios = (page: Page) =>
+  page
+    .getByRole('table', { name: 'Cambios de precio' })
+    .or(page.getByRole('list', { name: 'Cambios de precio' }));
+const filaDeCambio = (page: Page, texto: string) =>
+  cambios(page).getByRole('row').or(cambios(page).getByRole('listitem')).filter({ hasText: texto });
+
 async function prepararAumento(page: Page, categoria: string, porcentaje: string) {
   await page.goto('/admin/menu/aumento');
   await esperarHidratacion(page.getByLabel('Alcance'));
@@ -24,21 +32,19 @@ test('muestra los cambios, ocultos incluidos, y los aplica', async ({ page }) =>
   categorias.push(categoria.id);
   const oculto = await sembrarProducto(categoria, { visible: false, precios: [500000] });
   await prepararAumento(page, categoria.nombre, '10');
-  const tabla = page.getByRole('table', { name: 'Cambios de precio' });
-  await expect(tabla.getByRole('row').filter({ hasText: 'precio para todos' })).toContainText(
-    '$3.000$3.300',
-  );
-  await expect(tabla.getByRole('row').filter({ hasText: oculto.nombre })).toContainText('Oculto');
-  // En el celular la tabla no puede esconder el precio nuevo detras de un desplazamiento.
-  await expect(tabla.getByRole('cell', { name: '$3.300' })).toBeInViewport();
+  const paraTodos = filaDeCambio(page, 'precio para todos');
+  await expect(paraTodos).toContainText(/\$3\.000[\s\S]*\$3\.300/);
+  await expect(filaDeCambio(page, oculto.nombre)).toContainText('Oculto');
+  // En el celular el precio nuevo no puede quedar escondido detrás de un desplazamiento.
+  await expect(paraTodos.getByText(/\$3\.300/)).toBeInViewport();
   await page.getByRole('button', { name: 'Aplicar aumento' }).click();
   await expect(page.getByText('Listo: se actualizaron 2 precios.')).toBeVisible();
   // Sin Fudo no queda nada para pasar a mano (pedido 89).
   await expect(page.getByRole('table', { name: 'Pasalos a Fudo' })).toHaveCount(0);
   await page.goto('/admin/menu');
-  await expect(page.getByRole('listitem').filter({ hasText: oculto.nombre })).toContainText(
-    '$5.500',
-  );
+  // Tabla desde 1024 px y tarjetas más angosto: vale la que esté a la vista.
+  const fila = page.getByRole('row').or(page.getByRole('listitem'));
+  await expect(fila.filter({ hasText: oculto.nombre })).toContainText('$5.500');
 });
 
 test('un doble clic en aplicar aplica una sola vez y avisa que salio bien', async ({ page }) => {
@@ -60,7 +66,7 @@ test('si un precio cambia despues de ver los cambios, no aplica nada', async ({ 
   const categoria = await sembrarCategoria({ compartidos: [300000] });
   categorias.push(categoria.id);
   await prepararAumento(page, categoria.nombre, '10');
-  await expect(page.getByRole('table', { name: 'Cambios de precio' })).toBeVisible();
+  await expect(cambios(page)).toBeVisible();
   await clienteSecretoDePruebas()
     .from('precios')
     .update({ monto_centavos: 310000 })
@@ -94,7 +100,7 @@ test('guarda una captura del aumento', async ({ page }, info) => {
   categorias.push(categoria.id);
   await sembrarProducto(categoria, { precios: [450000] });
   await prepararAumento(page, categoria.nombre, '10');
-  await expect(page.getByRole('table', { name: 'Cambios de precio' })).toBeVisible();
+  await expect(cambios(page)).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   await page.screenshot({
     path: `e2e/capturas/menu-aumento-${info.project.name}.png`,
