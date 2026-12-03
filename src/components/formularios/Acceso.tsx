@@ -26,7 +26,7 @@ export function BotonDeAcceso({ enviando, children }: { enviando: boolean; child
     <button
       type="submit"
       disabled={enviando}
-      className="flex h-[52px] w-full items-center justify-center gap-3 rounded-full bg-primary text-[15px] font-semibold text-primary-foreground shadow-[0_10px_20px_-10px_rgba(191,160,66,0.7)] transition-all duration-200 hover:brightness-105 active:scale-[0.97] disabled:opacity-45"
+      className="flex h-[52px] w-full items-center justify-center gap-3 rounded-full bg-primary text-[15px] font-semibold text-primary-foreground shadow-[0_10px_20px_-10px_var(--sombra-del-boton)] transition-all duration-200 hover:brightness-105 active:scale-[0.97] disabled:opacity-45"
     >
       {enviando ? <Loader2 size={16} className="animate-spin" aria-hidden /> : null}
       {children}
