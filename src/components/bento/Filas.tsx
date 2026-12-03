@@ -163,7 +163,7 @@ type PropsDePaginado = { pagina: number; ultima: number; enlaceA: (pagina: numbe
 export function Paginado({ pagina, ultima, enlaceA }: PropsDePaginado) {
   if (ultima <= 1) return null;
   const flecha =
-    'grid size-10 place-items-center rounded-full bg-white text-slate-700 ring-1 ring-slate-200 transition-all hover:shadow-md';
+    'grid size-10 place-items-center rounded-full bg-white text-slate-700 ring-1 ring-slate-200 transition-all hover:shadow-md pointer-coarse:size-11';
   return (
     <nav aria-label="Páginas" className="flex items-center justify-center gap-3">
       {pagina > 1 ? (

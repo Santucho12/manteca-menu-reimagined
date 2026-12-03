@@ -4,7 +4,7 @@ import { esElMesDeHoy, mesAnterior, mesSiguiente, nombreDelMes } from '@/lib/gas
 import { cn } from '@/lib/utils';
 
 const FLECHA =
-  'grid size-9 place-items-center rounded-full bg-white text-slate-600 ring-1 ring-slate-200 transition-all hover:text-slate-900 hover:shadow-md';
+  'grid size-9 place-items-center rounded-full bg-white text-slate-600 ring-1 ring-slate-200 transition-all hover:text-slate-900 hover:shadow-md pointer-coarse:size-11';
 
 type Props = {
   mes: string;

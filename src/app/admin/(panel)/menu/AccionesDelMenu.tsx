@@ -13,7 +13,7 @@ import { cambiarVisibilidadEnElMenu, desactivarEnElMenu, moverEnElMenu } from '.
 
 // Encima del enlace que cubre la fila: el toque en un botón no abre el producto.
 const BOTON =
-  'relative z-10 grid size-8 place-items-center rounded-full text-slate-500 transition-all active:scale-95 disabled:opacity-40 pointer-coarse:size-10';
+  'relative z-10 grid size-8 place-items-center rounded-full text-slate-500 transition-all active:scale-95 disabled:opacity-40 pointer-coarse:size-11';
 const TONOS = {
   neutro: 'hover:bg-slate-100 hover:text-slate-900',
   azul: 'hover:bg-blue-50 hover:text-blue-700',

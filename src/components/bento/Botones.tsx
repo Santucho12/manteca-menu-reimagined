@@ -23,7 +23,8 @@ const ESTILOS = {
 export type EstiloDeBoton = keyof typeof ESTILOS;
 
 const TAMANOS = {
-  chico: 'h-9 px-3.5 text-[13px]',
+  // Con el dedo, 44 px: se toca sin errarle (pedido 210).
+  chico: 'h-9 px-3.5 text-[13px] pointer-coarse:h-11',
   normal: 'h-11 px-5 text-sm',
   grande: 'h-14 px-7 text-base',
 };
