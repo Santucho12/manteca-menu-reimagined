@@ -51,7 +51,7 @@ function Tarjeta({ categoria, elegir }: { categoria: Categoria; elegir: Elegir }
       >
         <Inicial categoria={categoria} />
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-semibold text-slate-900">
+          <span className="block wrap-break-word text-sm font-semibold text-slate-900">
             {categoria.nombre}
           </span>
           <Marcas categoria={categoria} />
@@ -85,7 +85,7 @@ function DelSistema({ categorias }: { categorias: Categoria[] }) {
       {categorias.map((categoria) => (
         <li key={categoria.id} className="flex items-center gap-2.5 px-1 text-sm text-slate-500">
           <Lock size={15} aria-hidden="true" />
-          <span className="min-w-0 flex-1 truncate font-semibold">{categoria.nombre}</span>
+          <span className="min-w-0 flex-1 wrap-break-word font-semibold">{categoria.nombre}</span>
           <Chip>Del sistema</Chip>
         </li>
       ))}

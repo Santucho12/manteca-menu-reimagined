@@ -21,7 +21,8 @@ function GastosDeLaCategoria({ categoria }: { categoria: ResumenDeCategoria }) {
           <span className="w-12 shrink-0 tabular-nums text-slate-500">
             {fechaParaMostrar(gasto.fecha).slice(0, 5)}
           </span>
-          <span className="min-w-0 flex-1 truncate text-slate-900">
+          {/* Baja de renglón en vez de cortarse (pedido 211). */}
+          <span className="min-w-0 flex-1 wrap-break-word text-slate-900">
             {gasto.descripcion ?? 'Sin descripción'}
           </span>
           <span className="shrink-0 font-semibold tabular-nums text-slate-900">
@@ -53,7 +54,9 @@ function Categoria({ categoria, ancho, activa }: PropsDeCategoria) {
         )}
       >
         <span className="flex items-baseline justify-between gap-3">
-          <span className="truncate text-sm font-semibold text-slate-900">{categoria.nombre}</span>
+          <span className="min-w-0 wrap-break-word text-sm font-semibold text-slate-900">
+            {categoria.nombre}
+          </span>
           <span className="shrink-0 text-sm font-semibold tabular-nums text-slate-900">
             {formatearPesos(categoria.totalCentavos)}
           </span>

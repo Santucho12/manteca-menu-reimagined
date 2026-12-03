@@ -154,7 +154,15 @@ function TarjetaPorPagar({ item, hoy }: { item: ItemPorPagar; hoy: string }) {
         />
       }
       titulo={item.nombre}
-      detalle={`${item.quitado ? 'No se paga' : cuandoVence(item.fecha, hoy)} · ${item.detalle}`}
+      // La frecuencia de un fijo va en su pastilla: junto a cuándo vence no entraba en un renglón
+      // a 360 px (pedido 211).
+      detalle={[
+        item.quitado ? 'No se paga' : cuandoVence(item.fecha, hoy),
+        item.frecuencia ? null : item.detalle,
+      ]
+        .filter(Boolean)
+        .join(' · ')}
+      chips={item.frecuencia ? <Repeticion item={item} /> : undefined}
       derecha={<Monto valor={formatearPesos(item.montoCentavos)} />}
       // En el celular, los botones van debajo del nombre: a la derecha no entran.
       accionesAbajo={<Acciones item={item} hoy={hoy} abierta={false} />}

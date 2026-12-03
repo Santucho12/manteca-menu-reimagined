@@ -165,7 +165,15 @@ function TarjetaDeGasto({ g, sinFrecuencia }: { g: FilaDeGasto; sinFrecuencia?: 
       }
       titulo={nombreDelGasto(g)}
       detalle={detalleDelGasto(g)}
-      chips={conFrecuencia ? <Frecuencia g={g} /> : undefined}
+      // Lo anulado lo dice también en el celular, no solo con el gris y el tachado (pedido 211).
+      chips={
+        g.anulado || conFrecuencia ? (
+          <>
+            {g.anulado ? <Chip>Anulado</Chip> : null}
+            {conFrecuencia ? <Frecuencia g={g} /> : null}
+          </>
+        ) : undefined
+      }
       derecha={<Monto valor={formatearPesos(g.monto_centavos)} tachado={g.anulado} />}
     />
   );
