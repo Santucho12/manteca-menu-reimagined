@@ -112,11 +112,12 @@ test('el resumen son tres tarjetas, con el ticket promedio', async ({ page }) =>
   await expect(cifra(page, 'Ticket promedio')).toContainText('$1.000,00');
 });
 
-test('cada venta muestra su estado, su hora y su tipo de venta', async ({ page }) => {
+test('cada venta muestra su estado, su hora y su tipo de venta', async ({ page }, info) => {
   await venta({ fecha: HOY });
   await page.goto('/admin/ventas');
   const fila = (await filas(page)).first();
-  await expect(fila).toContainText('Cerrada');
+  // La tabla tiene la columna Estado; la tarjeta del celular marca solo lo anulado o editado.
+  if (info.project.name === 'computadora') await expect(fila).toContainText('Cerrada');
   // La fecha y la hora van pegadas en el texto de la fila: no hay un borde de palabra entre ellas.
   await expect(fila).toContainText(/\d{2}:\d{2}/);
   // Sin origen desde el pedido 102: la fila dice el tipo de venta.

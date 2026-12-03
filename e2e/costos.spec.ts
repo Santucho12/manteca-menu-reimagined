@@ -29,7 +29,7 @@ async function cargarRecetaDeLaUnidad(page: Page, insumoId: string) {
 
 test('carga la receta de un producto y ve su costo, su ganancia y el sugerido', async ({
   page,
-}) => {
+}, info) => {
   const { categoria, producto } = await siembra.menu();
   const insumo = await siembra.insumo(1_000);
   await sembrarUnidades(categoria, 0, 1);
@@ -39,19 +39,23 @@ test('carga la receta de un producto y ve su costo, su ganancia y el sugerido', 
   await page.goto('/admin/costos');
   const fila = filaDe(page, producto.nombre);
   await expect(fila).toContainText('$350,00');
-  await expect(fila).toContainText('$650,00');
+  // La tarjeta del celular dice costo, precio y porcentaje; la ganancia en pesos, la tabla.
+  if (info.project.name === 'computadora') await expect(fila).toContainText('$650,00');
   await expect(fila).toContainText('65 %');
   // Con la receta por tamaño, a la Docena sin medida le falta la suya.
   await expect(fila).toContainText('Falta la receta');
 });
 
-test('un producto con varias formas de venta es una sola fila', async ({ page }) => {
+test('un producto con varias formas de venta es una sola fila', async ({ page }, info) => {
   const { categoria, producto } = await siembra.menu([500_000, 300_000]);
   await sembrarUnidades(categoria, 0, 12);
   await sembrarUnidades(categoria, 1, 6);
   await page.goto('/admin/costos');
-  const filas = page.getByRole('row').filter({ hasText: producto.nombre });
+  const filas = filaDe(page, producto.nombre);
   await expect(filas).toHaveCount(1);
+  await expect(filas).toContainText(/Unidad[\s\S]*Docena/);
+  // Sin costo, la tarjeta del celular no repite los precios: los tiene la tabla.
+  if (info.project.name !== 'computadora') return;
   await expect(filas).toContainText('$5.000,00');
   await expect(filas).toContainText('$3.000,00');
 });
