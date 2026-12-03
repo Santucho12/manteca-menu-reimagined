@@ -145,8 +145,17 @@ function Tarjeta({
       }
       titulo={`${diaDeLaSemana(fila.fecha)} ${fechaParaMostrar(fila.fecha)}`}
       detalle={detalle}
+      // Lo retirado, que en la computadora tiene su columna (pedido 214).
       chips={
-        <Diferencias cierre={fila} anterior={fondos ? (fondos.get(fila.id) ?? null) : undefined} />
+        <>
+          <Diferencias
+            cierre={fila}
+            anterior={fondos ? (fondos.get(fila.id) ?? null) : undefined}
+          />
+          {fila.retirosCentavos > 0 ? (
+            <Chip>Retiros {formatearPesos(fila.retirosCentavos)}</Chip>
+          ) : null}
+        </>
       }
       derecha={<Estado fila={fila} admin={admin} />}
     />
