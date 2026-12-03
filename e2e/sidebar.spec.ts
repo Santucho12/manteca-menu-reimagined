@@ -20,6 +20,16 @@ test.describe('con la sesion del admin', () => {
     ).toBeVisible();
   });
 
+  // Las secciones, un 5% más chicas que el resto de la barra (Santiago, 2026-12-03, pedido 215).
+  test('la lista de secciones va un 5% más chica', async ({ page }, info) => {
+    test.skip(info.project.name !== 'computadora', 'La barra lateral es de la computadora');
+    await page.goto('/admin');
+    // La barra entera va a 0,99; adentro de la lista, cada parte a 0,95 de eso.
+    for (const parte of await panel(page).locator('> *').all()) {
+      expect(await parte.evaluate((n) => getComputedStyle(n).zoom)).toBe('0.95');
+    }
+  });
+
   test('el panel usa el azul de marca sobre el fondo de FiestaCobra', async ({ page }, info) => {
     await page.goto('/admin');
     const tema = await page.evaluate(() => {
