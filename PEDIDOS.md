@@ -9,6 +9,9 @@ completan cuando se verificó el resultado, y se anota cómo.
 
 ## Todos los pedidos
 
+### 214. Lo que se ve, dicho con palabras
+Pedido de Santiago (2026-12-03, «pulí esas cosas»), de lo que el pedido 207 dejó a confirmar: en el Menú, el precio propio dice «propio» (no solo con el tono); en Costos, lo que queda debajo del mínimo lleva su ícono de aviso y su nombre para el lector (no solo el rojo); la ayuda de Cargar cierre explica cómo se calcula lo esperado; en el celular, la tarjeta de un cierre muestra lo retirado.
+
 ### 213. Una ficha con una dirección que no es un id dice que no existe
 Encontrado en el pedido 207 (2026-12-02): `/admin/materia-prima/nueva` (o cualquier texto que no sea un id) daba un error del servidor («invalid input syntax for type uuid») en lugar de «No encontramos esta página». Pedido de Santiago (2026-12-03): «arregla todo».
 
@@ -945,6 +948,7 @@ El código está hecho y en `main` local; falta la verificación completa de «C
 
 | # | Pedido | Qué falta |
 |---|---|---|
+| 214 | Lo que se ve, dicho con palabras | Todo: anotado en `fix/pulido-de-lo-que-se-ve` |
 | 107 | Auditoría más completa: diccionario, frase y historia del dato | Hecho en `dev` (2026-11-22), con la migración de índices solo en `mantecatest`, con sus pruebas puras (`diccionarioCompleto`, `frase`, `pantalla`) y los tipos. Falta: el e2e de la historia y de la frase (`e2e/auditoria.spec.ts` no se tocó), `npm run verificar` y `npm run e2e` enteros |
 | 106 | Inicio avisa la diferencia grande y el fondo distinto de la caja | Hecho en `dev` (2026-11-22), contra `mantecatest`: migración `20261122120000_diferencia_grande_de_caja` aplicada solo ahí (reversa escrita y sin probar), con sus pruebas puras (`avisos`, `cierresParaAvisar`, `detallesDeAvisos`, `ajustes`, `plata`) y los tipos. Falta: probar la reversa, el test de base del aviso, el e2e de Ajustes de caja y los puntos de miles en un campo, `npm run verificar` y `npm run e2e` enteros, y pasar la migración a pruebas y a la real |
 | 105 | Acciones rápidas de la caja: retiros, ingresos y gastos en el momento | Hecho en `dev` (2026-11-22), contra `mantecatest`: migración `20261121130000_acciones_rapidas_de_caja` aplicada solo ahí (su reversa corre dentro de una transacción que se deshace), tipos regenerados y `schema.sql` al día. Los casos de la base se probaron con SQL con rol de admin y de caja. Pasan lint, tipos, los tests puros y los de base de cierres, caja, gastos, compras, reportes e Inicio (43 archivos; uno viejo, `ventas.base.test.ts`, se puso al día con la regla de los 30 minutos de Caja), más los dos archivos de base nuevos. Una parte la escribió otro agente antes de sus tests (ver arriba). Falta: `npm run e2e` y verlo en pantalla (los e2e de Caja siguen buscando el frente viejo y van con la reescritura del pedido 103), y que Santiago decida lo del código que se escribió antes de su test |
@@ -982,6 +986,7 @@ cómo se verificó cada uno.
 
 | # | Pedido | Fecha | Cómo se verificó |
 |---|---|---|---|
+| 214 | Lo que se ve, dicho con palabras | 2026-12-03 | Hecho con TDD en `fix/pulido-de-lo-que-se-ve`: `tablero.test.ts` y `ayudaDeCaja.test.ts` en rojo antes del arreglo, y las pruebas en vivo de Costos y del control en el celular, en rojo desde el pedido 207. Lint, tipos, build y puros (1924) en verde; en vivo, en los dos tamaños, Menú (panel y formularios), Costos, control de cierres, revisión de la fase 1 y ayuda, más recortes y prolijo en el celular; capturas de lo que se ve revisadas |
 | 213 | Una ficha con una dirección que no es un id dice que no existe | 2026-12-03 | Hecho con TDD en `fix/fallas-de-las-pruebas`: `e2e/fichas-inexistentes.spec.ts` y `esId` en rojo antes del arreglo. Chequeo del 2026-12-03, por partes y en primer plano (a la máquina le faltaba memoria): lint, tipos y build bien; puros 1923 de 1923; de base 998 de 998 (corridos el 02/12 y 03/12; los arreglos 209 a 213 no tocan nada del servidor que usen); `npm run e2e`: todos los archivos en los dos tamaños, y otra vez los de las pantallas que tocaron los arreglos, en verde |
 | 212 | El ingreso toma el dorado de su hoja de estilos | 2026-12-03 | Hecho con TDD en `fix/fallas-de-las-pruebas`: `tests/panel-tema.test.ts` en rojo antes del arreglo. Chequeo del 2026-12-03, por partes y en primer plano (a la máquina le faltaba memoria): lint, tipos y build bien; puros 1923 de 1923; de base 998 de 998 (corridos el 02/12 y 03/12; los arreglos 209 a 213 no tocan nada del servidor que usen); `npm run e2e`: todos los archivos en los dos tamaños, y otra vez los de las pantallas que tocaron los arreglos, en verde |
 | 211 | En el celular nada se corta y lo anulado se dice | 2026-12-03 | Hecho con TDD en `fix/fallas-de-las-pruebas`: `recortes`, `responsive`, `gastos` y `caja-control` en el celular en rojo antes del arreglo. Chequeo del 2026-12-03, por partes y en primer plano (a la máquina le faltaba memoria): lint, tipos y build bien; puros 1923 de 1923; de base 998 de 998 (corridos el 02/12 y 03/12; los arreglos 209 a 213 no tocan nada del servidor que usen); `npm run e2e`: todos los archivos en los dos tamaños, y otra vez los de las pantallas que tocaron los arreglos, en verde |
