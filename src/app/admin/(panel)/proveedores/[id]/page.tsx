@@ -12,6 +12,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { notFound } from 'next/navigation';
+import { esId } from '@/lib/panel/esId';
 import { BotonEnlace } from '@/components/bento/Botones';
 import { Cifra } from '@/components/bento/Cifra';
 import { Escena } from '@/components/bento/Escena';
@@ -181,6 +182,7 @@ type PropsDeLaFicha = {
 
 export default async function FichaDelProveedor({ params, searchParams }: PropsDeLaFicha) {
   const { id } = await params;
+  if (!esId(id)) notFound();
   const pagina = numeroDePagina(unValor((await searchParams).pagina));
   const hoy = diaEnArgentina(new Date());
   const { datos } = await exigirPaginaYLeer('admin', (c) => leer(c, id, hoy, pagina));
