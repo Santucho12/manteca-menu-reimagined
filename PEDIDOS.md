@@ -9,6 +9,21 @@ completan cuando se verificó el resultado, y se anota cómo.
 
 ## Todos los pedidos
 
+### 213. Una ficha con una dirección que no es un id dice que no existe
+Encontrado en el pedido 207 (2026-12-02): `/admin/materia-prima/nueva` (o cualquier texto que no sea un id) daba un error del servidor («invalid input syntax for type uuid») en lugar de «No encontramos esta página». Pedido de Santiago (2026-12-03): «arregla todo».
+
+### 212. El ingreso toma el dorado de su hoja de estilos
+`tests/panel-tema.test.ts` marcaba que `src/components/formularios/Acceso.tsx` escribe a mano los tonos dorados y cálidos; la excepción del ingreso (CLAUDE.md) dice que salen de `src/estilos/ingreso-dorado.css`. Se pasan ahí, sin que cambie cómo se ve. Pedido de Santiago (2026-12-03).
+
+### 211. En el celular nada se corta y lo anulado se dice
+Encontrado en el pedido 207: en el celular se cortaban con «…» las descripciones largas de gastos (la ventana de una categoría y «Para clasificar»), a 360 px «Vencido · Todos los meses» de un fijo bajaba de renglón y la tarjeta de un gasto anulado no decía «Anulado» (la tabla sí). Pedido de Santiago (2026-12-03).
+
+### 210. En la tablet todo se toca sin errarle
+Encontrado en el pedido 207: con el dedo, piezas del rediseño quedaron por debajo de los 44 px de la regla de la tablet (la paginación, «Mes anterior» de Pagados, el ojo de la contraseña en Mi cuenta, las acciones del Menú y de Tipos de venta, «Marcar como pago» y «No se paga»), el interruptor no respondía si el dedo caía apenas afuera, y en la computadora «Hoy» y «Ayer» quedaban más bajos que el campo de fecha. Pedido de Santiago (2026-12-03).
+
+### 209. Las categorías de Vender bajan de renglón otra vez
+El 2026-11-19 (`404940a`) las categorías de Vender pasaron a bajar de renglón en vez de deslizarse; el rediseño del 2026-11-21 (pedido 102) volvió a la barra que se desliza y las primeras quedaban fuera de la vista. Pedido de Santiago (2026-12-03): «arregla todo».
+
 ### 208. La auditoría no anota la búsqueda sin tildes
 Encontrado al poner al día los tests (pedido 207, 2026-12-02): la columna `busqueda`, que la base calcula desde el nombre (pedido 137), quedaba anotada en la auditoría de Cuentas, Materia prima y Proveedores como un dato más, al crear y al cambiar. En Gastos ya se había excluido (pedido 173: «la auditoría no la cuenta como un dato aparte»); ahora se excluye también en esas tres tablas.
 
@@ -814,6 +829,11 @@ La pestaña del navegador no muestra ningún ícono. Va la medialuna 🥐, como 
 
 | # | Pedido | Qué falta |
 |---|---|---|
+| 213 | Una ficha con una dirección que no es un id dice que no existe | Todo: anotado en `fix/fallas-de-las-pruebas` |
+| 212 | El ingreso toma el dorado de su hoja de estilos | Todo: anotado en `fix/fallas-de-las-pruebas` |
+| 211 | En el celular nada se corta y lo anulado se dice | Todo: anotado en `fix/fallas-de-las-pruebas` |
+| 210 | En la tablet todo se toca sin errarle | Todo: anotado en `fix/fallas-de-las-pruebas` |
+| 209 | Las categorías de Vender bajan de renglón otra vez | Todo: anotado en `fix/fallas-de-las-pruebas` |
 | 208 | La auditoría no anota la búsqueda sin tildes | Hecho con TDD en `fix/pruebas-al-dia`: migración en pruebas (con la reversa probada) y en la real (OK de Santiago, 2026-12-02); pasan sus tests de base y los de auditoría, proveedores y materia prima. Falta el chequeo completo junto con el 207 |
 | 207 | Producción igual a `dev`: la base real y `main` | Publicado por excepción de Santiago (2026-12-02). Las dos bases quedaron iguales. Tests y pruebas en vivo puestos al día en `fix/pruebas-al-dia` (2026-12-03): todo pasa salvo fallas de la aplicación y restos de la base de pruebas, listados en el pedido. Falta que Santiago decida sobre esas fallas y los restos, y el chequeo en verde |
 | 206 | Todo el sistema prolijo en la computadora y en el celular | Hecho con TDD en `dev`, sin commit. Recorridas con Playwright contra mantecatest las 54 pantallas del panel (admin), las 6 de Caja, la carta, el ingreso, el registro y el cambio de contraseña, en 1440, 1180, 820, 390 y 360 px, más 21 ventanas en la computadora y el celular: sin nada que se deslice de costado, se corte o se encime. Pasan tipos, lint, los puros (salvo la falla vieja de `Acceso.tsx`), los 20 tests de `e2e/prolijo.spec.ts` (28 corridas entre los dos tamaños, el 2026-12-01; el resto se saltea a propósito), los dos de la carta y los dos de `responsive.spec.ts` que se tocaron; Cobrar abre su ventana en los dos tamaños. Lo de la tablet y las tarjetas compactas del celular se miró además en capturas de 820 y 390 px, y en 1440 no cambió nada. Falta el `npm run e2e` entero. Fallaban desde antes de este pedido, por piezas que ya no existen: `e2e/vender.spec.ts` (busca un grupo «Categorías», que desde el 2026-11-22 es una navegación) y pruebas de `responsive.spec.ts` y `responsive-tablet.spec.ts` (paginación con «Ir a la página», «Fijo · Todos», «Ver los pagados», `.grid.grid-cols-2` en Ventas) |
