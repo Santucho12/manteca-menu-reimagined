@@ -29,6 +29,14 @@ describe('la ayuda de Cargar cierre', () => {
     expect(texto).toContain('aparece enseguida en Gastos');
   });
 
+  // Caja ve lo esperado al guardar: la ayuda dice de dónde sale (pedido 214).
+  it('explica cómo se calcula lo esperado', () => {
+    expect(texto).toContain(
+      'Lo esperado en efectivo es el fondo inicial, más las ventas en efectivo y lo que entró, menos los retiros y los gastos con la caja',
+    );
+    expect(texto).toContain('en los demás medios, las ventas de ese medio');
+  });
+
   it('explica con cuánto queda la caja, los tipos de venta y la traba del cierre', () => {
     expect(texto).toContain('Queda en la caja');
     expect(texto).toContain('Tipos de venta');

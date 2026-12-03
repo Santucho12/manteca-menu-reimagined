@@ -30,14 +30,15 @@ test.afterAll(async () => {
   await borrarCierres(cierres);
 });
 
-test('el control marca el fondo distinto y muestra lo retirado', async ({ page }, info) => {
+test('el control marca el fondo distinto y muestra lo retirado', async ({ page }) => {
   await page.goto('/admin/caja/control?desde=1997-05-10&hasta=1997-05-11');
   // Los cierres son una tabla desde 1024 px y tarjetas más angosto (pedido 206).
   const filas = await filasDeLaTabla(page, 'Cierres');
   const deHoy = filas.filter({ hasText: '11/05/1997' });
   await expect(deHoy).toContainText('Fondo distinto');
-  // En la tabla, lo retirado va en su columna; la tarjeta del celular no lo muestra.
-  if (info.project.name === 'computadora') await expect(deHoy).toContainText('$5.000,00');
+  // En la tabla, lo retirado va en su columna; en la tarjeta del celular, en su pastilla (pedido
+  // 214).
+  await expect(deHoy).toContainText('$5.000,00');
   const deAyer = filas.filter({ hasText: '10/05/1997' });
   await expect(deAyer).not.toContainText('Fondo distinto');
   // El enlace dice el día de la semana antes de la fecha.

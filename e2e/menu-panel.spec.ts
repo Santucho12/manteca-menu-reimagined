@@ -37,8 +37,10 @@ const filasDe = (page: Page, categoria: string) =>
     .getByRole('row')
     .or(tarjeta(page, categoria).getByRole('listitem'));
 
-// El origen del precio ya no se escribe: el propio va más marcado que el de la categoría.
-test('el panel muestra el precio de cada forma, sin hablar de Fudo', async ({ page }) => {
+// El precio propio lo dice con palabras, no solo con el tono (pedido 214).
+test('el panel muestra el precio de cada forma y cuál es propio, sin hablar de Fudo', async ({
+  page,
+}) => {
   const categoria = await sembrar({ compartidos: [300000] });
   const hereda = await sembrarProducto(categoria, { precios: [null] });
   const propio = await sembrarProducto(categoria, { precios: [350000] });
@@ -46,7 +48,8 @@ test('el panel muestra el precio de cada forma, sin hablar de Fudo', async ({ pa
   await expect(fila(page, hereda.nombre)).toBeVisible();
   await expect(page.getByText(/Fudo/)).toHaveCount(0);
   await expect(fila(page, hereda.nombre)).toContainText('Unidad $3.000');
-  await expect(fila(page, propio.nombre)).toContainText('Unidad $3.500');
+  await expect(fila(page, hereda.nombre)).not.toContainText('propio');
+  await expect(fila(page, propio.nombre)).toContainText('Unidad $3.500 · propio');
 });
 
 test('el bloque de la categoria cuenta sus productos', async ({ page }) => {

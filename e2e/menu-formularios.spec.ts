@@ -253,8 +253,8 @@ test('un precio que pisa el de la categoria pide confirmar antes de guardarse', 
   await page.getByRole('button', { name: 'Crear producto' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Confirmar' }).click();
   await expect(page).toHaveURL(/\/admin\/menu$/);
-  // El origen ya no se escribe: el precio propio va más marcado que el de la categoría.
-  await expect(fila(page, nombre)).toContainText('Docena $22.000');
+  // El precio propio lo dice con palabras (pedido 214).
+  await expect(fila(page, nombre)).toContainText('Docena $22.000 · propio');
 });
 
 test('cambiar un precio que ya era propio se guarda sin preguntar', async ({ page }) => {
@@ -269,7 +269,7 @@ test('cambiar un precio que ya era propio se guarda sin preguntar', async ({ pag
   await page.getByLabel('Precio de Docena').fill('23000');
   await page.getByRole('button', { name: 'Guardar', exact: true }).click();
   await expect(page).toHaveURL(/\/admin\/menu$/);
-  await expect(fila(page, producto.nombre)).toContainText('Docena $23.000');
+  await expect(fila(page, producto.nombre)).toContainText('Docena $23.000 · propio');
 });
 
 test('un precio con centavos se explica; los puntos de miles se ponen solos (pedido 165)', async ({

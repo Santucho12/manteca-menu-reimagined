@@ -68,10 +68,11 @@ describe('preciosDeLaFila', () => {
       { presentacionId: 'b', presentacion: 'Unidad', montoCentavos: 110000, origen: 'compartido' },
       { presentacionId: 'c', presentacion: 'Media', montoCentavos: null, origen: null },
     ] as const;
+    // El propio lo dice con palabras, no solo con el tono (pedido 214).
     expect(preciosDeLaFila([...precios])).toEqual([
-      { forma: 'Docena', monto: '$12.000', propio: true },
-      { forma: 'Unidad', monto: '$1.100', propio: false },
-      { forma: 'Media', monto: 'sin precio', propio: false },
+      { forma: 'Docena', monto: '$12.000', propio: true, texto: 'Docena $12.000 · propio' },
+      { forma: 'Unidad', monto: '$1.100', propio: false, texto: 'Unidad $1.100' },
+      { forma: 'Media', monto: 'sin precio', propio: false, texto: 'Media sin precio' },
     ]);
   });
 });
