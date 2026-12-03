@@ -22,11 +22,14 @@ const VENTAS = `/admin/reportes/ventas?desde=${PERIODO_E2E.desde}&hasta=${PERIOD
 const encabezados = (page: import('@playwright/test').Page, tabla: string) =>
   page.getByRole('table', { name: tabla, exact: true }).getByRole('columnheader');
 
-test('el cartel del gráfico dice el monto y cuántas ventas hubo', async ({ page }) => {
+test('el cartel del gráfico dice el monto y cuántas ventas hubo', async ({ page }, info) => {
   await page.goto(VENTAS);
   const grafico = page.getByRole('figure', { name: 'Gráfico del período' });
   const caja = (await grafico.boundingBox())!;
-  await page.mouse.move(caja.x + caja.width / 2, caja.y + caja.height / 2);
+  const [x, y] = [caja.x + caja.width / 2, caja.y + caja.height / 2];
+  // Con el mouse se pasa por encima; en el celular, se toca.
+  if (info.project.name === 'celular') await grafico.tap();
+  else await page.mouse.move(x, y);
   await expect(grafico).toContainText(/Monto: \$[\d.]+,\d\d/);
   await expect(grafico).toContainText(/Ventas: \d+/);
 });
