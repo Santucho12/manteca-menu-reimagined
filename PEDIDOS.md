@@ -9,6 +9,11 @@ completan cuando se verificó el resultado, y se anota cómo.
 
 ## Todos los pedidos
 
+### 216. En la base real, solo las cuentas de verdad
+Pedido de Santiago (2026-12-03): que en Usuarios de la real queden solo las cuentas con mail real (Mauri, ian y santy), sin las de `@manteca.test`.
+
+**Excepción de Santiago (2026-12-03) a «nada se borra»:** se borraron de la base real las 10 cuentas `@manteca.test` (Camila Ríos, Joaquín Herrera, Martín Acosta, Valentina Gómez y las seis «Prueba …»). Joaquín Herrera y Valentina Gómez tenían a su nombre los 361 cierres de caja (11/2025 a 10/2026) y sus 122 gastos de caja: por decisión de Santiago pasaron a «santiago segal» antes de borrar, y la auditoría anotó cada cambio. Las líneas de auditoría que hicieron esas cuentas quedaron sin autor («El sistema»). Se hizo en una transacción con `execute_sql`; no hay migración porque no cambió la estructura. Quedan 3 cuentas: santiago segal y ian (admin) y Mauri (esperando rol). La base de pruebas no se tocó: sus cuentas de prueba las necesitan los tests.
+
 ### 215. La lista de la barra lateral, un 5% más chica
 Pedido de Santiago (2026-12-03): las secciones de la barra lateral (de Inicio a Mi cuenta), «apenas más pequeñas, solo un 5%». El logo y el pie con el nombre quedan como estaban.
 
@@ -989,6 +994,7 @@ cómo se verificó cada uno.
 
 | # | Pedido | Fecha | Cómo se verificó |
 |---|---|---|---|
+| 216 | En la base real, solo las cuentas de verdad | 2026-12-03 | Sin código. Antes: 13 cuentas en `auth.users` de la real, 361 cierres y 122 gastos a nombre de dos de prueba. Después, consultado en la real: 3 cuentas y 3 perfiles (santysegal, iankalister y maurisalinas474), los 361 cierres y los 122 gastos de caja a nombre de santiago segal |
 | 215 | La lista de la barra lateral, un 5% más chica | 2026-12-03 | Hecho con TDD en `fix/barra-lateral-mas-chica`: la prueba nueva de `sidebar.spec.ts` en rojo antes del cambio (0,99 en vez de 0,95). Lint, tipos y build en verde; `sidebar.spec.ts` y `acceso.spec.ts` en la computadora en verde, con la pantalla baja todavía mostrando el último enlace; captura revisada. La barra lateral es solo de la computadora |
 | 214 | Lo que se ve, dicho con palabras | 2026-12-03 | Hecho con TDD en `fix/pulido-de-lo-que-se-ve`: `tablero.test.ts` y `ayudaDeCaja.test.ts` en rojo antes del arreglo, y las pruebas en vivo de Costos y del control en el celular, en rojo desde el pedido 207. Lint, tipos, build y puros (1924) en verde; en vivo, en los dos tamaños, Menú (panel y formularios), Costos, control de cierres, revisión de la fase 1 y ayuda, más recortes y prolijo en el celular; capturas de lo que se ve revisadas |
 | 213 | Una ficha con una dirección que no es un id dice que no existe | 2026-12-03 | Hecho con TDD en `fix/fallas-de-las-pruebas`: `e2e/fichas-inexistentes.spec.ts` y `esId` en rojo antes del arreglo. Chequeo del 2026-12-03, por partes y en primer plano (a la máquina le faltaba memoria): lint, tipos y build bien; puros 1923 de 1923; de base 998 de 998 (corridos el 02/12 y 03/12; los arreglos 209 a 213 no tocan nada del servidor que usen); `npm run e2e`: todos los archivos en los dos tamaños, y otra vez los de las pantallas que tocaron los arreglos, en verde |
