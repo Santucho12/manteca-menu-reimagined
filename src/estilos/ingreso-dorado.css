@@ -5,6 +5,8 @@
   --color-primary: #bfa042;
   --color-primary-foreground: #1a1a1a;
   --color-ring: #bfa042;
+  /* La sombra del botón de ingresar, del mismo dorado (pedido 212). */
+  --sombra-del-boton: rgba(191, 160, 66, 0.7);
 }
 
 /* El celular pinta de celeste lo que autocompleta: acá el campo queda blanco. */

@@ -30,7 +30,7 @@ export function Contrasena({ id, etiqueta, error, ...resto }: Props) {
           type="button"
           aria-label={nombreDelBotonDeContrasena(etiqueta, visible)}
           onClick={() => setVisible((v) => !v)}
-          className="absolute right-2 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-full text-slate-400 hover:bg-slate-200 hover:text-slate-700"
+          className="absolute right-2 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-full text-slate-400 hover:bg-slate-200 hover:text-slate-700 pointer-coarse:right-0.5 pointer-coarse:size-11"
         >
           {visible ? <EyeOff size={17} aria-hidden="true" /> : <Eye size={17} aria-hidden="true" />}
         </button>

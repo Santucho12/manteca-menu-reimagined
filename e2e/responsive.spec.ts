@@ -121,10 +121,11 @@ test.describe('con un fijo en Próximos pagos', () => {
   test('en Próximos pagos, la etiqueta de un fijo entra en un renglón', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 800 });
     await page.goto('/admin/gastos');
-    // En la tarjeta del celular, cuándo vence y la frecuencia van juntos en un renglón. Si hay
-    // muchos, el fijo queda detrás de «Ver N más».
+    // En la tarjeta del celular la frecuencia va en su pastilla, debajo de cuándo vence (pedido
+    // 211). Si hay muchos, el fijo queda detrás de «Ver N más».
     const fila = (await filasDeProximos(page)).filter({ hasText: nombreDeCategoria });
-    const etiqueta = fila.getByText('En 3 días · Todos los meses', { exact: true });
+    await expect(fila).toContainText('En 3 días');
+    const etiqueta = fila.getByText('Todos los meses', { exact: true });
     await expect(etiqueta).toBeVisible();
     expect(await altoDe(etiqueta)).toBeLessThan(30);
   });

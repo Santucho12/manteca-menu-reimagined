@@ -15,7 +15,8 @@ import {
   cambiarEstadoDeCanalDesdeElPanel,
 } from '../acciones';
 
-const REDONDO = 'grid size-9 place-items-center rounded-full transition-colors disabled:opacity-40';
+const REDONDO =
+  'grid size-9 place-items-center rounded-full transition-colors disabled:opacity-40 pointer-coarse:size-11';
 
 type Props = {
   id: string;

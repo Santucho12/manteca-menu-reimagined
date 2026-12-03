@@ -25,7 +25,7 @@ export function NoSePagaTodavia({ item }: { item: ItemPorPagar }) {
             evento.preventDefault();
             setAbierta(true);
           }}
-          className="grid size-9 shrink-0 cursor-not-allowed place-items-center rounded-full text-slate-300"
+          className="grid size-9 shrink-0 cursor-not-allowed place-items-center rounded-full text-slate-300 pointer-coarse:size-11"
         >
           <Ban size={16} aria-hidden="true" />
         </button>

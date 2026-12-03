@@ -49,7 +49,7 @@ export function Anular({
           aria-label={texto}
           title={texto}
           onClick={() => setAbierta(true)}
-          className="grid size-9 place-items-center rounded-full text-rose-500 transition-colors hover:bg-rose-50 hover:text-rose-600"
+          className="grid size-9 place-items-center rounded-full text-rose-500 transition-colors hover:bg-rose-50 hover:text-rose-600 pointer-coarse:size-11"
         >
           <Ban size={16} aria-hidden="true" />
         </button>

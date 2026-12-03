@@ -83,7 +83,8 @@ function DatosDelGasto({ gasto }: { gasto: Gasto }) {
         <p className="text-xs font-medium capitalize text-rose-700">
           {diaDeLaSemana(gasto.fecha)} {fechaParaMostrar(gasto.fecha)}
         </p>
-        <p className="truncate text-sm font-semibold text-slate-900">
+        {/* Baja de renglón en vez de cortarse (pedido 211). */}
+        <p className="wrap-break-word text-sm font-semibold text-slate-900">
           {gasto.descripcion ?? 'Sin descripción'}
         </p>
       </div>

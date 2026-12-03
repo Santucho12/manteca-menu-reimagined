@@ -60,7 +60,8 @@ export function FechaConAtajos({
                 type="button"
                 onClick={() => alCambiar(a.fecha)}
                 className={cn(
-                  'h-10 rounded-full px-4 text-[13px] font-semibold transition-all active:scale-95',
+                  // Del alto del campo de fecha, al lado (pedido 210).
+                  'h-12 rounded-full px-4 text-[13px] font-semibold transition-all active:scale-95',
                   a.fecha === valor
                     ? 'bg-slate-900 text-white'
                     : 'bg-slate-100 text-slate-700 hover:bg-slate-200',

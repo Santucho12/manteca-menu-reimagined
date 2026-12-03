@@ -98,7 +98,9 @@ function Categorias({
   elegir: (id: string) => void;
 }) {
   return (
-    <nav aria-label="Categorías" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+    // Bajan de renglón en vez de deslizarse: en el mostrador, una categoría escondida no se ve
+    // (2026-11-19, pedido 209).
+    <nav aria-label="Categorías" className="flex flex-wrap gap-2">
       {catalogo.map((c, i) => (
         <button
           key={c.id}

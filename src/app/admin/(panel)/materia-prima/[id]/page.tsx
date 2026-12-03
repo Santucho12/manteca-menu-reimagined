@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { BookOpen, ClipboardList, Package, Pencil, ShoppingCart, Tag } from 'lucide-react';
 import { notFound } from 'next/navigation';
+import { esId } from '@/lib/panel/esId';
 import { BotonEnlace } from '@/components/bento/Botones';
 import { Cifra } from '@/components/bento/Cifra';
 import { Escena } from '@/components/bento/Escena';
@@ -68,6 +69,7 @@ const Acciones = ({ id }: { id: string }) => (
 
 export default async function FichaDelInsumo({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  if (!esId(id)) notFound();
   const { datos } = await exigirPaginaYLeer('admin', (c) => leer(c, id));
   const { insumo, precios, compras, usos, alta } = datos;
   if (!insumo) notFound();

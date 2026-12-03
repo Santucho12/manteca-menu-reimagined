@@ -20,7 +20,8 @@ export function Interruptor({ prendido, cambiar, texto, etiqueta, deshabilitado 
       disabled={deshabilitado}
       onClick={cambiar}
       // A la izquierda: un botón centra su texto y, en dos renglones, lo alejaba de la llave (pedido 206).
-      className="relative z-10 flex items-center gap-3 text-left text-sm font-semibold text-slate-700 disabled:opacity-50"
+      // Con el dedo, el toque vale aunque caiga apenas afuera de la llave (pedido 210).
+      className="relative z-10 flex items-center gap-3 text-left text-sm font-semibold text-slate-700 disabled:opacity-50 pointer-coarse:after:absolute pointer-coarse:after:-inset-x-1 pointer-coarse:after:-inset-y-2.5 pointer-coarse:after:content-['']"
     >
       <span
         className={cn(
