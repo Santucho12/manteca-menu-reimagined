@@ -9,6 +9,11 @@ completan cuando se verificó el resultado, y se anota cómo.
 
 ## Todos los pedidos
 
+### 217. La base real desde cero, salvo el Menú y los Usuarios
+Pedido de Santiago (2026-12-03): borrar en producción todos los datos de Inicio, Ventas, Caja, Gastos, Costos, Reportes, Compras, Proveedores y Materia prima, sin tocar el Menú ni los Usuarios. Para las pruebas está la base de pruebas.
+
+**Excepción de Santiago (2026-12-03) a «nada se borra»:** se borraron de la real 22.976 ventas (con 33.028 renglones y 23.862 pagos, del historial importado de 11/2025 a 10/2026), 361 cierres con 134 retiros, 480 gastos, 10 por pagar, 8 gastos fijos y 5 proveedores; también el «Local de prueba B» con su copia de tipos de venta, categorías de gasto y ajustes de caja. De la auditoría quedó solo lo del Menú y las cuentas (232 de 7.048). Decidido por Santiago: la configuración de Manteca queda (7 tipos de venta, 8 categorías de gasto y los ajustes de caja). Quedan intactos el Menú (6 categorías, 39 productos, 9 formas, 43 precios y 5 formas apagadas) y las 3 cuentas. Antes de borrar se copió todo lo borrado al esquema `respaldo_2026_12_03` de la misma base, que la aplicación no ve y que nadie puede leer desde la API: se puede eliminar cuando Santiago lo decida. Hecho en una transacción con `execute_sql`, sin migración: no cambió la estructura.
+
 ### 216. En la base real, solo las cuentas de verdad
 Pedido de Santiago (2026-12-03): que en Usuarios de la real queden solo las cuentas con mail real (Mauri, ian y santy), sin las de `@manteca.test`.
 
@@ -994,6 +999,7 @@ cómo se verificó cada uno.
 
 | # | Pedido | Fecha | Cómo se verificó |
 |---|---|---|---|
+| 217 | La base real desde cero, salvo el Menú y los Usuarios | 2026-12-03 | Sin código. Conteo de todas las tablas de la real antes y después: ventas, pagos, renglones, cierres, retiros, gastos, por pagar, fijos y proveedores en 0; Menú y cuentas con las mismas filas que antes; un solo local; el respaldo con las mismas filas que lo borrado. La carta en mantecabakeryar.com responde con sus 6 categorías |
 | 216 | En la base real, solo las cuentas de verdad | 2026-12-03 | Sin código. Antes: 13 cuentas en `auth.users` de la real, 361 cierres y 122 gastos a nombre de dos de prueba. Después, consultado en la real: 3 cuentas y 3 perfiles (santysegal, iankalister y maurisalinas474), los 361 cierres y los 122 gastos de caja a nombre de santiago segal |
 | 215 | La lista de la barra lateral, un 5% más chica | 2026-12-03 | Hecho con TDD en `fix/barra-lateral-mas-chica`: la prueba nueva de `sidebar.spec.ts` en rojo antes del cambio (0,99 en vez de 0,95). Lint, tipos y build en verde; `sidebar.spec.ts` y `acceso.spec.ts` en la computadora en verde, con la pantalla baja todavía mostrando el último enlace; captura revisada. La barra lateral es solo de la computadora |
 | 214 | Lo que se ve, dicho con palabras | 2026-12-03 | Hecho con TDD en `fix/pulido-de-lo-que-se-ve`: `tablero.test.ts` y `ayudaDeCaja.test.ts` en rojo antes del arreglo, y las pruebas en vivo de Costos y del control en el celular, en rojo desde el pedido 207. Lint, tipos, build y puros (1924) en verde; en vivo, en los dos tamaños, Menú (panel y formularios), Costos, control de cierres, revisión de la fase 1 y ayuda, más recortes y prolijo en el celular; capturas de lo que se ve revisadas |
