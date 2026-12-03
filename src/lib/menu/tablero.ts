@@ -36,13 +36,17 @@ export function estadoDelProducto(producto: ProductoDelPanel): { texto: string; 
   return { texto: 'En la carta', tono: 'bien' };
 }
 
-export type PrecioDeLaFila = { forma: string; monto: string; propio: boolean };
+export type PrecioDeLaFila = { forma: string; monto: string; propio: boolean; texto: string };
 
-/** Los precios de un producto en la lista: cada forma con su monto, propio o de la categoría. */
+/**
+ * Los precios de un producto en la lista: cada forma con su monto, propio o de la categoría. El
+ * propio lo dice con palabras, no solo con el tono (pedido 214).
+ */
 export function preciosDeLaFila(precios: PrecioVigente[]): PrecioDeLaFila[] {
-  return precios.map((p) => ({
-    forma: p.presentacion,
-    monto: p.montoCentavos === null ? 'sin precio' : formatearPesosEnteros(p.montoCentavos),
-    propio: p.origen === 'propio',
-  }));
+  return precios.map((p) => {
+    const monto = p.montoCentavos === null ? 'sin precio' : formatearPesosEnteros(p.montoCentavos);
+    const propio = p.origen === 'propio';
+    const texto = `${p.presentacion} ${monto}${propio ? ' · propio' : ''}`;
+    return { forma: p.presentacion, monto, propio, texto };
+  });
 }

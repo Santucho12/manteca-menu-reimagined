@@ -58,6 +58,7 @@ export const AYUDAS_DE_CAJA: Partial<Record<ClaveDeAyuda, Ayuda>> = {
         titulo: 'Después de guardar',
         puntos: [
           'Ves el resultado enseguida: Cierra si lo que contaste coincide con las ventas del turno, o Con diferencia si no.',
+          'Lo esperado en efectivo es el fondo inicial, más las ventas en efectivo y lo que entró, menos los retiros y los gastos con la caja; en los demás medios, las ventas de ese medio.',
           'En Mis cierres ves los que cargaste vos, con su estado: hasta los últimos 60. Los de otros no se ven.',
           'Si después se edita o se anula una venta de ese turno, el resultado se vuelve a calcular y puede cambiar.',
         ],

@@ -1,4 +1,4 @@
-import { Calculator } from 'lucide-react';
+import { Calculator, TriangleAlert } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Ficha, Fila } from '@/components/bento/Filas';
 import { Chip } from '@/components/bento/Pildoras';
@@ -13,10 +13,19 @@ const pesos = (centavos: number | null) =>
   centavos === null ? <span className="text-slate-300">—</span> : formatearPesos(centavos);
 const enlaceDe = (p: ProductoConCosto) => `/admin/costos/productos/${p.productoId}`;
 
-/** Lo que deja: rojo debajo del mínimo, verde si llega; sin costo, por qué falta. */
+/**
+ * Lo que deja: rojo debajo del mínimo, verde si llega; sin costo, por qué falta. Lo de debajo del
+ * mínimo lleva también su ícono y su nombre para el lector: no lo dice solo el color (pedido 214).
+ */
 export function Deja({ fila }: { fila: PresentacionConCosto }) {
   if (fila.porcentaje === null) return <Chip tono="naranja">{fila.motivo ?? 'Sin costo'}</Chip>;
-  return <Chip tono={fila.debajo ? 'mal' : 'bien'}>{textoDelPorcentaje(fila.porcentaje)}</Chip>;
+  if (!fila.debajo) return <Chip tono="bien">{textoDelPorcentaje(fila.porcentaje)}</Chip>;
+  return (
+    <Chip tono="mal" icono={TriangleAlert}>
+      {textoDelPorcentaje(fila.porcentaje)}
+      <span className="sr-only"> · Debajo del mínimo</span>
+    </Chip>
+  );
 }
 
 /**

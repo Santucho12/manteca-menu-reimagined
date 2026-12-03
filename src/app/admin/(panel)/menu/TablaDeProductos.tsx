@@ -25,7 +25,7 @@ function Precios({ producto }: { producto: ProductoDelPanel }) {
             p.propio ? 'bg-slate-100 font-semibold text-slate-800' : 'bg-slate-50 text-slate-500',
           )}
         >
-          {p.forma} {p.monto}
+          {p.texto}
         </span>
       ))}
     </span>
@@ -63,7 +63,7 @@ function TarjetaDeProducto({ producto }: { producto: ProductoDelPanel }) {
       ficha={<Ficha icono={Cookie} tono={producto.visible ? 'naranja' : 'apagado'} />}
       titulo={producto.nombre}
       detalle={preciosDeLaFila(producto.precios)
-        .map((p) => `${p.forma} ${p.monto}`)
+        .map((p) => p.texto)
         .join(' · ')}
       chips={
         <>

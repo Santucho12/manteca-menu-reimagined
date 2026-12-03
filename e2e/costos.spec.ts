@@ -68,8 +68,10 @@ test('debajo del minimo se marca y se filtra', async ({ page }) => {
   await filaDe(page, producto.nombre).getByRole('link', { name: producto.nombre }).click();
   await cargarRecetaDeLaUnidad(page, insumo.id);
   await page.goto('/admin/costos?filtro=debajo');
-  // El filtro lo trae; en la fila, el 30 % va en rojo (ya no dice «Debajo del mínimo»).
+  // El filtro lo trae; en la fila, el 30 % va en rojo con su aviso, que no es solo el color
+  // (pedido 214).
   await expect(filaDe(page, producto.nombre)).toContainText('30 %');
+  await expect(filaDe(page, producto.nombre)).toContainText('Debajo del mínimo');
 });
 
 test('en Ajustes cambia los margenes y el agregado; la medida viene del Menu', async ({ page }) => {
