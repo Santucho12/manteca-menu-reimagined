@@ -862,7 +862,7 @@ La pestaña del navegador no muestra ningún ícono. Va la medialuna 🥐, como 
 
 | # | Pedido | Qué falta |
 |---|---|---|
-| 222 | Recargo sobre el costo en lugar de margen | Sin empezar: va después del 218 |
+| 222 | Recargo sobre el costo en lugar de margen | Hecho con TDD: tipos, lint, los 1928 puros, los de base de Costos y su e2e en la computadora. Migración en pruebas y real. Publicado el 10/12 con OK de Santiago, sin la corrida entera |
 | 221 | Preparaciones: recetas dentro de recetas | Sin empezar: va después del 218 |
 | 220 | Notas de crédito de proveedores | Sin empezar: falta el diseño |
 | 219 | El número de factura al marcar como pago, y en Pagados | Hecho con TDD: tipos, lint, tests de Gastos y su e2e en la computadora. Migración en pruebas y real. Publicado el 10/12 con OK de Santiago, sin la corrida entera |
