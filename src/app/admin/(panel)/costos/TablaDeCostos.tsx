@@ -86,7 +86,7 @@ const COLUMNAS: Columna<ProductoConCosto>[] = [
       <span className="font-semibold text-slate-900">{pesos(p.ganancia)}</span>
     )),
   },
-  { titulo: 'Deja', ancho: 'minmax(0,1.2fr)', celda: porForma((p) => <Deja fila={p} />) },
+  { titulo: 'Recargo', ancho: 'minmax(0,1.2fr)', celda: porForma((p) => <Deja fila={p} />) },
   {
     titulo: 'Sugerido',
     celda: porForma((p) => <span className="text-slate-500">{pesos(p.sugerido)}</span>),

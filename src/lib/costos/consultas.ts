@@ -53,7 +53,7 @@ type Menu = {
   apagadas: Apagada[];
 };
 
-const POR_DEFECTO: Margenes = { objetivo: 65, minimo: 50 };
+const POR_DEFECTO: Margenes = { objetivo: 186, minimo: 100 };
 
 export function comprobar<T>(
   respuesta: { data: T | null; error: { message: string } | null },
@@ -63,15 +63,15 @@ export function comprobar<T>(
   return respuesta.data as T;
 }
 
-/** Los margenes del local; si el admin nunca los cambio, 65 % y 50 %. */
+/** Los recargos del local (pedido 222); si el admin nunca los cambio, 186 % y 100 %. */
 export async function margenesDelLocal(cliente: Cliente): Promise<Margenes> {
   const { data, error } = await cliente
     .from('configuracion_de_costos')
-    .select('margen_objetivo_porcentaje, margen_minimo_porcentaje')
+    .select('recargo_objetivo_porcentaje, recargo_minimo_porcentaje')
     .maybeSingle();
-  if (error) throw new Error(`No pudimos leer los márgenes: ${error.message}`);
+  if (error) throw new Error(`No pudimos leer los recargos: ${error.message}`);
   if (!data) return POR_DEFECTO;
-  return { objetivo: data.margen_objetivo_porcentaje, minimo: data.margen_minimo_porcentaje };
+  return { objetivo: data.recargo_objetivo_porcentaje, minimo: data.recargo_minimo_porcentaje };
 }
 
 // Con cuánto es cada forma según el Menú: la receta de lo que se vende por peso rinde en gramos.

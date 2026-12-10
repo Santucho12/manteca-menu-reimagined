@@ -18,10 +18,10 @@ const MOTIVOS: Record<Exclude<EstadoDelCosto, 'ok'>, string> = {
 };
 const CIEN_PESOS = 10_000;
 
-/** El precio que deja el margen objetivo, redondeado hacia arriba a $100. Todo en enteros. */
+/** Costo x (1 + recargo objetivo), redondeado hacia arriba a $100 (pedido 222). En enteros. */
 export function precioSugerido(costoCentavos: number, objetivo: number): number {
-  const dividendo = costoCentavos * 100;
-  const divisor = (100 - objetivo) * CIEN_PESOS;
+  const dividendo = costoCentavos * (100 + objetivo);
+  const divisor = 100 * CIEN_PESOS;
   return Math.floor((dividendo + divisor - 1) / divisor) * CIEN_PESOS;
 }
 
@@ -35,13 +35,14 @@ export function filaDeCosto(entrada: CostoYPrecio, margenes: Margenes): FilaDeCo
   const { costo, precio } = entrada;
   const conCosto = entrada.estado === 'ok' ? costo : null;
   const ganancia = conCosto !== null && precio !== null ? precio - conCosto : null;
-  // Se compara en enteros: ganancia / precio < minimo / 100.
-  const debajo = ganancia !== null && precio! > 0 && ganancia * 100 < margenes.minimo * precio!;
+  // El recargo es ganancia / costo (pedido 222); se compara en enteros con el mínimo.
+  const conRecargo = ganancia !== null && conCosto! > 0;
+  const debajo = conRecargo && ganancia! * 100 < margenes.minimo * conCosto!;
   return {
     costo: conCosto,
     precio,
     ganancia,
-    porcentaje: ganancia !== null && precio! > 0 ? (ganancia * 100) / precio! : null,
+    porcentaje: conRecargo ? (ganancia! * 100) / conCosto! : null,
     sugerido: conCosto === null ? null : precioSugerido(conCosto, margenes.objetivo),
     debajo,
     motivo: motivoDe(entrada),

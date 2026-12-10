@@ -69,7 +69,7 @@ const columnasDeGanancia = <T extends ConGanancia>(): Columna<T>[] => [
       </span>
     ),
   },
-  { titulo: 'Deja', ancho: 'minmax(0,1.2fr)', celda: (f) => <Deja fila={f} /> },
+  { titulo: 'Recargo', ancho: 'minmax(0,1.2fr)', celda: (f) => <Deja fila={f} /> },
 ];
 
 /** El producto y, debajo, una pastilla por forma vendida; el monto de cada una, al pasar el mouse. */

@@ -51,11 +51,11 @@ export const AYUDAS_DE_COMPRAS: Partial<Record<ClaveDeAyuda, Ayuda>> = {
       {
         titulo: 'La lista',
         puntos: [
-          'Arriba, tres números: Ganancia promedio (de lo que cobrás, lo que te queda después del costo), cuántos productos están Debajo del mínimo y cuántos quedaron Sin costo. Siempre cuentan todos los productos, aunque busques o filtres.',
-          'Los productos van separados por categoría, como en el menú, y cada uno es una fila con una línea por forma de venta (si son varias, lo dice debajo del nombre). Cada línea muestra el costo, el precio del menú, la ganancia en pesos, cuánto deja y el Precio sugerido. Las formas que un producto no vende no aparecen.',
-          'Deja es la parte del precio que te queda después del costo: con $3.000 de precio y $150 de costo, deja 95 %. Va en verde si llega al margen mínimo, en rojo si queda debajo y en naranja si falta algo para calcularlo.',
+          'Arriba, tres números: Recargo promedio (cuánto le ganás al costo), cuántos productos están Debajo del mínimo y cuántos quedaron Sin costo. Siempre cuentan todos los productos, aunque busques o filtres.',
+          'Los productos van separados por categoría, como en el menú, y cada uno es una fila con una línea por forma de venta (si son varias, lo dice debajo del nombre). Cada línea muestra el costo, el precio del menú, la ganancia en pesos, el recargo y el Precio sugerido. Las formas que un producto no vende no aparecen.',
+          'Recargo es lo que le ganás al costo: con $300 de costo y $900 de precio, ganás $600, un recargo de 200 %. Va en verde si llega al recargo mínimo, en rojo si queda debajo y en naranja si falta algo para calcularlo.',
           'Si no hay número, dice por qué: Falta la receta, Falta la medida en el Menú o una receta propia, Un insumo no tiene precio o Sin precio en el menú.',
-          'El buscador encuentra un producto o una categoría mientras escribís, con o sin tildes. Al lado, el desplegable (Todos los productos) filtra: Debajo del mínimo muestra los que dejan menos que el margen mínimo; Sin costo, los que tienen alguna forma sin costo (falta la receta, la medida o un precio), los mismos que cuenta el número de arriba.',
+          'El buscador encuentra un producto o una categoría mientras escribís, con o sin tildes. Al lado, el desplegable (Todos los productos) filtra: Debajo del mínimo muestra los que tienen menos que el recargo mínimo; Sin costo, los que tienen alguna forma sin costo (falta la receta, la medida o un precio), los mismos que cuenta el número de arriba.',
           'Tocá un producto para ver y cargar su receta. En el celular, cada producto es una tarjeta y cada etiqueta dice de qué forma es.',
         ],
       },
@@ -66,14 +66,14 @@ export const AYUDAS_DE_COMPRAS: Partial<Record<ClaveDeAyuda, Ayuda>> = {
           'Abajo, la Materia prima que lleva: con Agregar insumo sumás un renglón, elegís el insumo y escribís la cantidad en su unidad (en gramos: 1 kg = 1.000 g). Con el tachito lo quitás. Si cambiás un insumo ya elegido, te pregunta antes. Con una lista larga, Bajá para agregar un insumo te lleva al botón. La receta lleva al menos un insumo.',
           'Si un insumo dice Desactivado en Materia prima, la receta lo sigue usando con su último precio: cambialo por otro si ya no lo comprás.',
           'Lo que cuesta cada insumo sale de Materia prima: el precio de la última compra o, si todavía no se compró, el de referencia.',
-          'Al costado, Lo que cuesta y deja: cada forma con Cuesta, Se vende a y Sugerido, y el porcentaje que deja. Tocá Guardar receta para que cambie; Cancelar vuelve a la lista sin guardar.',
+          'Al costado, Lo que cuesta y deja: cada forma con Cuesta, Se vende a y Sugerido, y su recargo. Tocá Guardar receta para que cambie; Cancelar vuelve a la lista sin guardar.',
           'Todas las formas de venta usan la misma receta: la del producto, multiplicada por lo que trae cada forma según el Menú (la docena, 12 veces). Si una forma no se cuenta en unidades ni en gramos (los tamaños del café), o la categoría mezcla unidad y peso, la página muestra una receta por tamaño, una debajo de la otra, cada una con su Guardar.',
         ],
       },
       {
-        titulo: 'Márgenes y packaging',
+        titulo: 'Recargos y packaging',
         puntos: [
-          'Margen objetivo: lo que querés ganar. Da el Precio sugerido: el precio con el que dejarías ese margen, redondeado hacia arriba a $100. Margen mínimo: debajo de este el producto se marca en rojo y avisa en Inicio. Los dos van de 1 a 95 % (el mínimo puede ser 0) y el mínimo no puede ser más que el objetivo. Se guardan con Guardar márgenes.',
+          'Recargo objetivo: lo que querés ganar sobre el costo. Da el Precio sugerido: el costo por (1 + el recargo), redondeado hacia arriba a $100; con 200 %, un costo de $300 da $900. Recargo mínimo: debajo de este el producto se marca en rojo y avisa en Inicio. Los dos van de 1 a 1000 % (el mínimo puede ser 0) y el mínimo no puede ser más que el objetivo. Se guardan con Guardar recargos.',
           'Cada categoría muestra sus formas de venta con cuánto trae cada una (la docena, 12 unidades; el cuarto, 250 g; Sin medida si el Menú no lo dice). Eso sale del Menú, de Cómo se vende en su categoría: el lápiz te lleva ahí. Si la cambiás, el costo la sigue al momento.',
           'Packaging: en cada forma, Gasto en packaging es lo que se suma al costo cuando vendés en esa forma, aparte de la receta, como la caja de la docena o la bolsa del cuarto. Vale para todos los productos de la categoría; si no usás packaging, dejalo vacío. Cada categoría tiene un solo Guardar para todas sus formas.',
         ],
@@ -89,7 +89,7 @@ export const AYUDAS_DE_COMPRAS: Partial<Record<ClaveDeAyuda, Ayuda>> = {
       {
         titulo: 'Lo que Inicio avisa',
         puntos: [
-          'Inicio avisa los productos debajo del margen mínimo, los productos sin receta y, entre los 5 más vendidos del mes, los que dejan menos que el margen objetivo. Los tres suman en Costos, en el menú de la izquierda. El de debajo del mínimo lleva a la lista filtrada y el de sin receta, al filtro Sin costo; el de los más vendidos, a la lista o, si es uno solo, a ese producto.',
+          'Inicio avisa los productos debajo del recargo mínimo, los productos sin receta y, entre los 5 más vendidos del mes, los que tienen menos que el recargo objetivo. Los tres suman en Costos, en el menú de la izquierda. El de debajo del mínimo lleva a la lista filtrada y el de sin receta, al filtro Sin costo; el de los más vendidos, a la lista o, si es uno solo, a ese producto.',
           'También avisa lo que parece mal cargado en una receta: un insumo con 100 veces más o menos de lo habitual en tus otras recetas (un kilo cargado como gramo), una receta del producto que rinde 1 y lleva 1 kg o más de insumos (sin contar las recetas por tamaño ni las categorías por peso), y un cambio de receta que movió el costo 30 % o más, durante 7 días. Si el cambio está bien, guardala de nuevo sin cambios y deja de avisar. Los tres llevan a la receta y suman en Costos.',
         ],
       },

@@ -56,11 +56,11 @@ function dePocoMargen(casos: PocoMargen[], objetivo: number): Aviso[] {
   if (!c) return [];
   const tuObjetivo = `menos que tu objetivo de ${textoDelPorcentaje(objetivo)}`;
   if (casos.length === 1) {
-    const texto = `${c.nombre} es de lo que más vendés y deja ${textoDelPorcentaje(c.porcentaje)}, ${tuObjetivo}.`;
+    const texto = `${c.nombre} es de lo que más vendés y tiene un recargo de ${textoDelPorcentaje(c.porcentaje)}, ${tuObjetivo}.`;
     const detalle = 'Revisá su precio o su receta en Costos.';
     return [aviso(texto, enCostos(c.id), detalle, 'Ver el costo')];
   }
-  const texto = `${casos.length} de tus más vendidos dejan ${tuObjetivo}.`;
+  const texto = `${casos.length} de tus más vendidos tienen un recargo ${tuObjetivo.replace('menos', 'menor')}.`;
   const cada = casos.map((p) => `${p.nombre} (${textoDelPorcentaje(p.porcentaje)})`);
   return [aviso(texto, '/admin/costos', `${algunos(cada)}.`, 'Ver costos')];
 }

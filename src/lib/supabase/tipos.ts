@@ -555,6 +555,8 @@ export type Database = {
           local_id: string
           margen_minimo_porcentaje: number
           margen_objetivo_porcentaje: number
+          recargo_minimo_porcentaje: number
+          recargo_objetivo_porcentaje: number
         }
         Insert: {
           fecha_actualizacion?: string
@@ -563,6 +565,8 @@ export type Database = {
           local_id?: string
           margen_minimo_porcentaje?: number
           margen_objetivo_porcentaje?: number
+          recargo_minimo_porcentaje?: number
+          recargo_objetivo_porcentaje?: number
         }
         Update: {
           fecha_actualizacion?: string
@@ -571,6 +575,8 @@ export type Database = {
           local_id?: string
           margen_minimo_porcentaje?: number
           margen_objetivo_porcentaje?: number
+          recargo_minimo_porcentaje?: number
+          recargo_objetivo_porcentaje?: number
         }
         Relationships: [
           {

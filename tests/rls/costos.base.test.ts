@@ -124,12 +124,12 @@ describe('RLS de costos', () => {
     expect(data![0]!.agregado_centavos).not.toBe(1);
   });
 
-  it('caja no cambia los margenes', async () => {
+  it('caja no cambia los recargos', async () => {
     const { error } = await (
       await clienteComo('caja')
     )
       .from('configuracion_de_costos')
-      .insert({ margen_objetivo_porcentaje: 10, margen_minimo_porcentaje: 5 });
+      .insert({ recargo_objetivo_porcentaje: 10, recargo_minimo_porcentaje: 5 });
     expect(error).not.toBeNull();
   });
 });

@@ -26,8 +26,8 @@ export const esquemaReceta = z.object({
 
 export const esquemaMargenes = z
   .object({
-    objetivo: z.number().int().min(1, 'Va de 1 a 95 %.').max(95, 'Va de 1 a 95 %.'),
-    minimo: z.number().int().min(0, 'Va de 0 a 95 %.').max(95, 'Va de 0 a 95 %.'),
+    objetivo: z.number().int().min(1, 'Va de 1 a 1000 %.').max(1000, 'Va de 1 a 1000 %.'),
+    minimo: z.number().int().min(0, 'Va de 0 a 1000 %.').max(1000, 'Va de 0 a 1000 %.'),
   })
   .refine((m) => m.minimo <= m.objetivo, {
     path: ['minimo'],

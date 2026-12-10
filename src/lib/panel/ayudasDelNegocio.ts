@@ -195,7 +195,7 @@ export const AYUDAS_DEL_NEGOCIO: Partial<Record<ClaveDeAyuda, Ayuda>> = {
       {
         titulo: 'Lo que Inicio avisa',
         puntos: [
-          'Inicio avisa del Menú: formas de venta sin medida, productos sin receta, de los 5 más vendidos del mes los que dejan poco margen, productos de la carta sin precio, precios que parecen mal tipeados y categorías visibles sin productos. Cada uno suma en Menú o en Costos, según dónde se resuelve, en el menú de la izquierda.',
+          'Inicio avisa del Menú: formas de venta sin medida, productos sin receta, de los 5 más vendidos del mes los que tienen poco recargo, productos de la carta sin precio, precios que parecen mal tipeados y categorías visibles sin productos. Cada uno suma en Menú o en Costos, según dónde se resuelve, en el menú de la izquierda.',
         ],
       },
     ],

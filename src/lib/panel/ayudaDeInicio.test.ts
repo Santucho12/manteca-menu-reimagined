@@ -18,7 +18,7 @@ describe('la ayuda de Inicio sigue a la pantalla', () => {
   });
 
   it('nombra el aviso de los productos debajo del margen mínimo', () => {
-    expect(texto).toContain('productos debajo del margen mínimo');
+    expect(texto).toContain('productos debajo del recargo mínimo');
   });
 
   it('dice que las etiquetas de la semana se explican al pasar el mouse', () => {

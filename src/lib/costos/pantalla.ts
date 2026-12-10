@@ -29,7 +29,7 @@ const VACIOS: Record<FiltroDeCostos, { titulo: string; texto: string }> = {
   },
   debajo: {
     titulo: 'Ningún producto está debajo del mínimo',
-    texto: 'Todos los que tienen costo dejan al menos el margen mínimo.',
+    texto: 'Todos los que tienen costo llegan al recargo mínimo.',
   },
   sin_costo: { titulo: 'Todos tienen costo', texto: 'No queda ningún producto sin costo.' },
 };

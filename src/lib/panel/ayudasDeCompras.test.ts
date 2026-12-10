@@ -35,12 +35,12 @@ describe('las ayudas de Proveedores, Costos y Materia prima', () => {
     [
       'costos',
       [
-        'Margen objetivo',
-        'Margen mínimo',
+        'Recargo objetivo',
+        'Recargo mínimo',
         'Precio sugerido',
         'Cómo se vende',
         'Packaging',
-        'Márgenes y packaging',
+        'Recargos y packaging',
       ],
     ],
     [

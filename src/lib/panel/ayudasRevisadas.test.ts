@@ -40,7 +40,7 @@ describe('Menú', () => {
 
 describe('Costos', () => {
   it('cuenta los tres números, el desperdicio y que todas las formas usan la misma receta', () => {
-    dice('costos', ['Ganancia promedio', 'Sin costo', 'de 0 a 100', 'misma receta']);
+    dice('costos', ['Recargo promedio', 'Sin costo', 'de 0 a 100', 'misma receta']);
   });
 });
 
@@ -125,7 +125,7 @@ describe('Costos (revisión del 2026-11-28)', () => {
 describe('Costos completo (pedido 140)', () => {
   it('la lista: qué es Deja, los colores, los motivos, el buscador y el filtro', () => {
     dice('costos', [
-      'Deja es la parte del precio',
+      'Recargo es lo que le ganás al costo',
       'en verde',
       'en rojo',
       'en naranja',
@@ -149,7 +149,7 @@ describe('Costos completo (pedido 140)', () => {
 
   it('márgenes y packaging: los límites, el lápiz, sin medida y un Guardar por categoría', () => {
     dice('costos', [
-      'de 1 a 95 %',
+      'de 1 a 1000 %',
       'no puede ser más que el objetivo',
       'Gasto en packaging',
       'el lápiz',

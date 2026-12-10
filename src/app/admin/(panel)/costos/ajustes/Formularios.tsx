@@ -26,28 +26,28 @@ const Listo = ({ texto }: { texto: string | null }) =>
     </p>
   ) : null;
 
-/** El margen objetivo da el precio sugerido; debajo del mínimo, el producto avisa. */
+/** El recargo objetivo da el precio sugerido; debajo del mínimo, el producto avisa (pedido 222). */
 export function FormularioDeMargenes({ inicial }: { inicial: DatosDeMargenes }) {
   const { register, handleSubmit, formState } = useForm<DatosDeMargenes>({
     resolver: zodResolver(esquemaMargenes),
     defaultValues: inicial,
   });
-  const guardado = useGuardarConAviso(guardarMargenesDesdeElPanel, 'Guardamos los márgenes.');
+  const guardado = useGuardarConAviso(guardarMargenesDesdeElPanel, 'Guardamos los recargos.');
   const errores = formState.errors;
   return (
     <form onSubmit={handleSubmit(guardado.enviar)} noValidate className="space-y-4">
       <div className="grid gap-4 md:grid-cols-2">
         <Entrada
           id="objetivo"
-          etiqueta="Margen objetivo (%)"
+          etiqueta="Recargo objetivo (%)"
           type="number"
-          ayuda="Lo que querés ganar: da el precio sugerido."
+          ayuda="Lo que querés ganar sobre el costo: da el precio sugerido."
           error={errores.objetivo?.message}
           {...register('objetivo', { valueAsNumber: true })}
         />
         <Entrada
           id="minimo"
-          etiqueta="Margen mínimo (%)"
+          etiqueta="Recargo mínimo (%)"
           type="number"
           ayuda="Debajo de esto, el producto avisa en Inicio."
           error={errores.minimo?.message}
@@ -57,7 +57,7 @@ export function FormularioDeMargenes({ inicial }: { inicial: DatosDeMargenes }) 
       <ErrorDeEnvio mensaje={guardado.error} />
       <Listo texto={guardado.listo} />
       <Boton type="submit" estilo="principal" icono={Save} disabled={guardado.enviando}>
-        {guardado.enviando ? 'Guardando...' : 'Guardar márgenes'}
+        {guardado.enviando ? 'Guardando...' : 'Guardar recargos'}
       </Boton>
     </form>
   );

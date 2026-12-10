@@ -41,7 +41,8 @@ test('carga la receta de un producto y ve su costo, su ganancia y el sugerido', 
   await expect(fila).toContainText('$350,00');
   // La tarjeta del celular dice costo, precio y porcentaje; la ganancia en pesos, la tabla.
   if (info.project.name === 'computadora') await expect(fila).toContainText('$650,00');
-  await expect(fila).toContainText('65 %');
+  // El recargo: $650 sobre $350 de costo (pedido 222).
+  await expect(fila).toContainText('185,7 %');
   // Con la receta por tamaño, a la Docena sin medida le falta la suya.
   await expect(fila).toContainText('Falta la receta');
 });
@@ -68,21 +69,21 @@ test('debajo del minimo se marca y se filtra', async ({ page }) => {
   await filaDe(page, producto.nombre).getByRole('link', { name: producto.nombre }).click();
   await cargarRecetaDeLaUnidad(page, insumo.id);
   await page.goto('/admin/costos?filtro=debajo');
-  // El filtro lo trae; en la fila, el 30 % va en rojo con su aviso, que no es solo el color
+  // El filtro lo trae; en la fila, el 42,9 % de recargo va en rojo con su aviso, que no es solo el color
   // (pedido 214).
-  await expect(filaDe(page, producto.nombre)).toContainText('30 %');
+  await expect(filaDe(page, producto.nombre)).toContainText('42,9 %');
   await expect(filaDe(page, producto.nombre)).toContainText('Debajo del mínimo');
 });
 
-test('en Ajustes cambia los margenes y el agregado; la medida viene del Menu', async ({ page }) => {
+test('en Ajustes cambia los recargos y el agregado; la medida viene del Menu', async ({ page }) => {
   const { categoria } = await siembra.menu();
   await sembrarUnidades(categoria, 1, 12);
   await page.goto('/admin/costos/ajustes');
-  await esperarHidratacion(page.getByLabel('Margen objetivo'));
-  await page.getByLabel('Margen objetivo').fill('70');
-  await page.getByLabel('Margen mínimo').fill('55');
-  await page.getByRole('button', { name: 'Guardar márgenes' }).click();
-  await expect(page.getByText('Guardamos los márgenes.')).toBeVisible();
+  await esperarHidratacion(page.getByLabel('Recargo objetivo'));
+  await page.getByLabel('Recargo objetivo').fill('200');
+  await page.getByLabel('Recargo mínimo').fill('120');
+  await page.getByRole('button', { name: 'Guardar recargos' }).click();
+  await expect(page.getByText('Guardamos los recargos.')).toBeVisible();
   const formulario = page.getByRole('form', { name: `Packaging de ${categoria.nombre}` });
   const docena = formulario.getByRole('group', { name: `${categoria.nombre} · Docena` });
   await expect(docena.getByText('12 unidades')).toBeVisible();
@@ -93,9 +94,9 @@ test('en Ajustes cambia los margenes y el agregado; la medida viene del Menu', a
   await docena.getByLabel('Gasto en packaging').fill('500');
   await formulario.getByRole('button', { name: 'Guardar' }).click();
   await expect(formulario.getByText('Guardado.')).toBeVisible();
-  await page.getByLabel('Margen objetivo').fill('65');
-  await page.getByLabel('Margen mínimo').fill('50');
-  await page.getByRole('button', { name: 'Guardar márgenes' }).click();
+  await page.getByLabel('Recargo objetivo').fill('186');
+  await page.getByLabel('Recargo mínimo').fill('100');
+  await page.getByRole('button', { name: 'Guardar recargos' }).click();
 });
 
 test('guarda capturas de la lista y de una receta', async ({ page }, info) => {
