@@ -97,6 +97,7 @@ describe('pagoInicial', () => {
       fecha: '2026-10-28',
       monto: '8.350,25',
       medioDePago: 'tarjeta',
+      comprobante: '',
       clave: 'una-clave',
     });
     expect(pagoInicial(delFijo!, '2026-10-28', 'una-clave')).toEqual({
@@ -105,6 +106,7 @@ describe('pagoInicial', () => {
       fecha: '2026-10-28',
       monto: '1.180.000',
       medioDePago: 'transferencia',
+      comprobante: '',
       clave: 'una-clave',
     });
   });
@@ -112,6 +114,13 @@ describe('pagoInicial', () => {
   it('sin medio anotado, lo elige quien paga', () => {
     const [sinMedio] = itemsPorPagar([pendiente('flete')], []);
     expect(pagoInicial(sinMedio!, '2026-10-28', 'c').medioDePago).toBe('');
+  });
+});
+
+describe('el número de factura al pagar (pedido 219)', () => {
+  it('viene cargado si lo por pagar ya lo tenía', () => {
+    const [conFactura] = itemsPorPagar([pendiente('harina', { comprobante: 'A-0001-123' })], []);
+    expect(pagoInicial(conFactura!, '2026-12-10', 'c').comprobante).toBe('A-0001-123');
   });
 });
 

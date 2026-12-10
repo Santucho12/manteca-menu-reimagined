@@ -206,6 +206,16 @@ describe('pagar lo por pagar', () => {
     expect(esquemaPago(HOY).safeParse(conCaja).success).toBe(false);
   });
 
+  it('el número de factura es opcional y va sin espacios; vacío, borra el que había (219)', () => {
+    const guardado = (comprobante: string) =>
+      pagoParaLaBase(esquemaPago(HOY).parse({ ...pago, comprobante }), PROVEEDOR, CATEGORIA);
+    expect(guardado(' A-0001-123 ').comprobante).toBe('A-0001-123');
+    expect(guardado('').comprobante).toBe('');
+    expect(esquemaPago(HOY).safeParse({ ...pago, comprobante: 'x'.repeat(61) }).success).toBe(
+      false,
+    );
+  });
+
   it('el pago va a la base con lo por pagar, la categoria y la clave', () => {
     const datos = esquemaPago(HOY).parse(pago);
     expect(pagoParaLaBase(datos, PROVEEDOR, CATEGORIA)).toEqual({
