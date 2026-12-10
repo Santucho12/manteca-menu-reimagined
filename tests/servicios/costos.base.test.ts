@@ -57,7 +57,7 @@ describe('listarCostos', () => {
       costo: 35_000,
       precio: 100_000,
       ganancia: 65_000,
-      porcentaje: 65,
+      porcentaje: expect.closeTo(185.71, 1), // El recargo (pedido 222).
     });
     expect(fila?.presentaciones[1]).toMatchObject({
       nombre: 'Docena',
@@ -155,14 +155,14 @@ describe('guardar', () => {
     expect(presentaciones.find((p) => p.id === unidad)).toMatchObject({ medida: null });
   });
 
-  it('los margenes se guardan y se leen, y sin cargar valen 65 y 50', async () => {
+  it('los recargos se guardan y se leen, y sin cargar valen 186 y 100 (pedido 222)', async () => {
     const cliente = await admin();
     expect(await margenesDelLocal(await clienteComo('adminOtroLocal'))).toEqual({
-      objetivo: 65,
-      minimo: 50,
+      objetivo: 186,
+      minimo: 100,
     });
-    expect((await guardarMargenes(cliente, { objetivo: 70, minimo: 55 })).ok).toBe(true);
-    expect((await guardarMargenes(cliente, { objetivo: 60, minimo: 40 })).ok).toBe(true);
-    expect(await margenesDelLocal(cliente)).toEqual({ objetivo: 60, minimo: 40 });
+    expect((await guardarMargenes(cliente, { objetivo: 250, minimo: 150 })).ok).toBe(true);
+    expect((await guardarMargenes(cliente, { objetivo: 200, minimo: 100 })).ok).toBe(true);
+    expect(await margenesDelLocal(cliente)).toEqual({ objetivo: 200, minimo: 100 });
   });
 });

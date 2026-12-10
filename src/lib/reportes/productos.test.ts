@@ -104,7 +104,7 @@ describe('productosConGanancia', () => {
       ventasCentavos: 300000,
       costoCentavos: 100000,
       gananciaCentavos: 200000,
-      porcentaje: expect.closeTo(66.67, 2),
+      porcentaje: 200, // El recargo: ganancia / costo (pedido 222).
       sinCosto: 0,
     });
     expect(filas[1]).toMatchObject({ clave: 'b', porcentaje: null, sinCosto: 2 });
@@ -215,7 +215,7 @@ describe('categoriasConGanancia', () => {
       ventasCentavos: 300000,
       costoCentavos: 100000,
       gananciaCentavos: 200000,
-      porcentaje: expect.closeTo(66.67, 2),
+      porcentaje: 200, // El recargo: ganancia / costo (pedido 222).
       sinCosto: 0,
     });
     expect(filas[1]).toMatchObject({ clave: 'caf', sinCosto: 2, porcentaje: null });

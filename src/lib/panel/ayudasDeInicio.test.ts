@@ -43,7 +43,7 @@ describe('la ayuda de los avisos de Menu', () => {
       'no dice cuánto trae',
       'sin receta',
       '5 más vendidos',
-      'margen objetivo',
+      'recargo objetivo',
       'sin ningún precio',
       '4 veces',
       'sin productos para mostrar',

@@ -20,7 +20,7 @@ describe('avisosDeInicio', () => {
   it('avisa los productos debajo del margen minimo y lleva a Costos con ese filtro', () => {
     expect(avisosDeInicio({ ...NADA, debajoDelMinimo: 3 })).toEqual([
       {
-        texto: '3 productos están debajo del margen mínimo.',
+        texto: '3 productos están debajo del recargo mínimo.',
         enlace: '/admin/costos?filtro=debajo',
         detalle: 'Revisá su precio o su receta en Costos.',
         accion: 'Ver costos',
@@ -28,7 +28,9 @@ describe('avisosDeInicio', () => {
         cantidad: 3,
       },
     ]);
-    expect(textosDe({ debajoDelMinimo: 1 })).toEqual(['1 producto está debajo del margen mínimo.']);
+    expect(textosDe({ debajoDelMinimo: 1 })).toEqual([
+      '1 producto está debajo del recargo mínimo.',
+    ]);
     expect(textosDe({ debajoDelMinimo: 0 })).toEqual([]);
   });
 

@@ -51,9 +51,10 @@ describe('esquemaReceta', () => {
 
 describe('esquemaMargenes', () => {
   it('el minimo no puede pasar al objetivo', () => {
-    expect(esquemaMargenes.safeParse({ objetivo: 65, minimo: 50 }).success).toBe(true);
+    // Un recargo puede pasar del 100 % (pedido 222).
+    expect(esquemaMargenes.safeParse({ objetivo: 186, minimo: 100 }).success).toBe(true);
     expect(esquemaMargenes.safeParse({ objetivo: 40, minimo: 50 }).success).toBe(false);
-    expect(esquemaMargenes.safeParse({ objetivo: 99, minimo: 50 }).success).toBe(false);
+    expect(esquemaMargenes.safeParse({ objetivo: 1001, minimo: 50 }).success).toBe(false);
   });
 });
 

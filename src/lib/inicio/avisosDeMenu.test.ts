@@ -58,12 +58,13 @@ describe('avisos de menu', () => {
   it('un mas vendido que deja poco dice cuanto y el objetivo', () => {
     const poco = { ...medialuna, porcentaje: 58.33 };
     expect(uno({ pocoMargen: [poco] })).toMatchObject({
-      texto: 'Medialuna es de lo que más vendés y deja 58,3 %, menos que tu objetivo de 65 %.',
+      texto:
+        'Medialuna es de lo que más vendés y tiene un recargo de 58,3 %, menos que tu objetivo de 65 %.',
       enlace: '/admin/costos/productos/m',
       seccion: 'costos',
     });
     expect(uno({ pocoMargen: [poco, { ...poco, id: 'x' }] })).toMatchObject({
-      texto: '2 de tus más vendidos dejan menos que tu objetivo de 65 %.',
+      texto: '2 de tus más vendidos tienen un recargo menor que tu objetivo de 65 %.',
       enlace: '/admin/costos',
       cantidad: 2,
     });
