@@ -33,7 +33,7 @@ export function Buscador({ etiqueta, ruta, filtros = {}, valor }: Props) {
         placeholder={`${etiqueta}...`}
         defaultValue={valor ?? ''}
         onChange={(evento) => buscar(evento.target.value)}
-        className="h-10 w-full rounded-full bg-white pl-10 pr-4 text-sm font-medium text-slate-900 ring-1 ring-slate-200 transition-all placeholder:text-slate-400 hover:ring-slate-300 focus:outline-none focus:ring-2 focus:ring-slate-900"
+        className="h-10 pointer-coarse:h-11 w-full rounded-full bg-white pl-10 pr-4 text-sm font-medium text-slate-900 ring-1 ring-slate-200 transition-all placeholder:text-slate-400 hover:ring-slate-300 focus:outline-none focus:ring-2 focus:ring-slate-900"
       />
     </div>
   );

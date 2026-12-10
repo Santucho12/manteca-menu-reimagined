@@ -19,7 +19,7 @@ function WhatsApp({ fila }: { fila: FilaConPagado }) {
       target="_blank"
       rel="noopener noreferrer"
       aria-label={`WhatsApp a ${fila.nombre}`}
-      className="relative z-10 inline-flex h-8 items-center gap-1.5 rounded-full bg-emerald-50 px-3 text-[12px] font-semibold text-emerald-700 transition-colors hover:bg-emerald-100"
+      className="relative z-10 inline-flex h-8 pointer-coarse:h-11 items-center gap-1.5 rounded-full bg-emerald-50 px-3 text-[12px] font-semibold text-emerald-700 transition-colors hover:bg-emerald-100"
     >
       <MessageCircle size={14} aria-hidden="true" /> WhatsApp
     </a>

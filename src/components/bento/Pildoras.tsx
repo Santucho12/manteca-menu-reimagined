@@ -100,7 +100,7 @@ export function Volver({ href, children }: { href: string; children: ReactNode }
   return (
     <EnlaceDeVuelta
       href={href}
-      className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-500 transition-colors hover:text-slate-900"
+      className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-500 transition-colors hover:text-slate-900 pointer-coarse:-my-3 pointer-coarse:py-3"
     >
       <ArrowLeft size={16} aria-hidden="true" /> {children}
     </EnlaceDeVuelta>

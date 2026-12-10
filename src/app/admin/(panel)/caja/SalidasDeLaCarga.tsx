@@ -17,7 +17,7 @@ type Props = {
 };
 
 const SUMAR =
-  'inline-flex h-10 items-center gap-1.5 rounded-full bg-slate-100 px-4 text-[13px] font-semibold text-slate-700 transition-colors hover:bg-slate-200';
+  'inline-flex h-10 pointer-coarse:h-11 items-center gap-1.5 rounded-full bg-slate-100 px-4 text-[13px] font-semibold text-slate-700 transition-colors hover:bg-slate-200';
 const SACAR =
   'mb-1 grid size-10 shrink-0 place-items-center rounded-full text-rose-500 transition-colors hover:bg-rose-50';
 

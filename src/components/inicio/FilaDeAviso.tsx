@@ -88,7 +88,7 @@ export function FilaDeAviso({ aviso, descartar, conDetalle = false }: Props) {
       <Link
         href={aviso.enlace}
         className={cn(
-          'flex items-center gap-3 rounded-lg py-2.5 pl-2 pr-10 text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-50',
+          'flex items-center gap-3 rounded-lg py-2.5 pl-2 pr-10 pointer-coarse:pr-14 text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-50',
           conDetalle &&
             'gap-4 rounded-2xl border border-slate-200 bg-white py-3.5 pl-4 pr-14 text-base font-bold shadow-xs hover:border-slate-300 hover:shadow-md max-sm:flex-wrap',
         )}
@@ -116,7 +116,7 @@ export function FilaDeAviso({ aviso, descartar, conDetalle = false }: Props) {
         title="Eliminar por hoy"
         onClick={() => setConfirmando(true)}
         className={cn(
-          'absolute right-1.5 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-slate-400 transition-opacity hover:bg-rose-50 hover:text-rose-600 focus-visible:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100',
+          'absolute right-1.5 top-1/2 grid -translate-y-1/2 place-items-center rounded-full p-1.5 text-slate-400 pointer-coarse:size-11 transition-opacity hover:bg-rose-50 hover:text-rose-600 focus-visible:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100',
           conDetalle && 'right-3',
         )}
       >

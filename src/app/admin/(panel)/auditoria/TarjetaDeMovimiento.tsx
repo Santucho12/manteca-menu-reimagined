@@ -59,7 +59,9 @@ export function TarjetaDeMovimiento({
 }) {
   const linea = lineaDeLaLista(registro, nombres);
   return (
-    <li className="flex items-center gap-3 rounded-2xl bg-white px-3.5 py-2.5 ring-1 ring-slate-200">
+    // En el celular, cuándo y «Ver detalle» bajan debajo del texto: al costado lo dejaban en un
+    // tercio de la tarjeta (pedido 218).
+    <li className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 rounded-2xl bg-white px-3.5 py-2.5 ring-1 ring-slate-200 sm:flex">
       <Icono accion={registro.accion} />
       <span className="min-w-0 flex-1 space-y-0.5">
         <span className="block font-display text-sm font-bold text-slate-900">
@@ -73,7 +75,7 @@ export function TarjetaDeMovimiento({
           {personaDe(registro.usuario_id, nombres)} · {datoDelRegistro(registro).modulo}
         </span>
       </span>
-      <span className="flex shrink-0 flex-col items-end gap-1.5">
+      <span className="flex shrink-0 flex-col items-end gap-1.5 max-sm:col-start-2 max-sm:flex-row max-sm:items-center max-sm:justify-between">
         <span className="text-xs tabular-nums text-slate-400">{cuando(registro.fecha)}</span>
         <BotonEnlace href={`/admin/auditoria/${registro.id}`} tamano="chico" icono={Eye}>
           Ver detalle

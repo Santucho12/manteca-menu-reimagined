@@ -48,13 +48,13 @@ export function BloqueDelMes({ resultado, cantidad }: Props) {
           <div className="grid grid-cols-2 gap-4 md:w-2/3">
             <div>
               <p className={ETIQUETA}>Gastos</p>
-              <p className="text-white font-bold text-sm md:text-base break-all">
+              <p className="text-white font-bold text-sm md:text-base wrap-break-word">
                 {formatearPesos(resultado.gastosCentavos)}
               </p>
             </div>
             <div>
               <p className={ETIQUETA}>Balance</p>
-              <p className="text-white font-bold text-sm md:text-base break-all">
+              <p className="text-white font-bold text-sm md:text-base wrap-break-word">
                 {final === null ? 'Sin calcular' : formatearPesos(final)}
               </p>
             </div>

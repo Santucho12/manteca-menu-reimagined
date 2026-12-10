@@ -39,7 +39,7 @@ export function Fecha({ name, etiqueta, valor, minimo, maximo }: PropsDeFecha) {
         alElegir={elegir}
         desde={minimo}
         hasta={maximo}
-        clase="flex h-9 items-center gap-2 rounded-full px-3 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 data-[state=open]:bg-slate-100"
+        clase="flex h-9 items-center gap-2 rounded-full px-3 pointer-coarse:h-11 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 data-[state=open]:bg-slate-100"
       >
         <CalendarDays size={15} aria-hidden="true" className="text-slate-400" />
         <span className="text-slate-400">{etiqueta}</span>
@@ -79,7 +79,7 @@ function Atajos({ desde, hasta, hoy, periodos = PERIODOS_RAPIDOS }: PropsDeAtajo
           aria-pressed={elegido === periodo}
           onClick={(evento) => elegir(periodo, evento.currentTarget)}
           className={cn(
-            'h-9 rounded-full px-4 text-sm font-semibold transition-all active:scale-95',
+            'h-9 rounded-full px-4 text-sm font-semibold transition-all active:scale-95 pointer-coarse:h-11',
             elegido === periodo
               ? 'bg-slate-900 text-white shadow-[0_6px_14px_-6px_rgba(15,23,42,0.6)]'
               : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',

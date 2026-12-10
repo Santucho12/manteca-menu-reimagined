@@ -53,7 +53,7 @@ function Fila({ canal, nombres, mover, soltar }: PropsDeFila) {
         title="Arrastrá para ordenar, o usá las flechas"
         onPointerDown={(e) => controles.start(e)}
         onKeyDown={conTeclado}
-        className="grid size-9 cursor-grab touch-none place-items-center rounded-full text-slate-300 hover:bg-slate-100 hover:text-slate-600 active:cursor-grabbing"
+        className="grid size-9 pointer-coarse:size-11 cursor-grab touch-none place-items-center rounded-full text-slate-300 hover:bg-slate-100 hover:text-slate-600 active:cursor-grabbing"
       >
         <GripVertical size={18} aria-hidden="true" />
       </button>

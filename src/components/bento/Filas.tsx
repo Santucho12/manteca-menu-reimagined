@@ -56,9 +56,9 @@ type PropsDeFila = {
 };
 
 /**
- * Una fila de lista: la ficha, qué es, sus chips y, a la derecha, el monto. En el celular, los
- * botones de la fila van debajo del texto y el nombre baja de renglón: a la derecha le dejaban sin
- * lugar y se cortaba (pedido 206).
+ * Una fila de lista: la ficha, qué es, sus chips y, a la derecha, el monto. En el celular, el
+ * monto y los botones van debajo del texto y el nombre baja de renglón: a la derecha le dejaban
+ * sin lugar, se cortaba y el monto tapaba sus etiquetas (pedidos 206 y 218).
  */
 export function Fila({
   href,
@@ -74,9 +74,10 @@ export function Fila({
 }: PropsDeFila) {
   return (
     <li
-      style={{ gridTemplateColumns: columnasDeLaFila({ derecha: !!derecha, flecha: !!href }) }}
+      style={{ gridTemplateColumns: columnasDeLaFila({ flecha: !!href }) }}
       className={cn(
         'group relative grid items-center gap-x-4 gap-y-2 rounded-[20px] px-3 py-3 transition-colors hover:bg-slate-50 sm:flex',
+        accionesAbajo && 'sm:flex-wrap',
         apagada && 'opacity-60',
         className,
       )}
@@ -97,15 +98,31 @@ export function Fila({
         </p>
         {detalle ? <p className="text-[13px] wrap-break-word text-slate-500">{detalle}</p> : null}
         {chips ? <div className="flex flex-wrap gap-1.5 pt-0.5">{chips}</div> : null}
-        {accionesAbajo ? (
-          <div className="relative z-10 flex flex-wrap items-center gap-2 pt-2">
-            {accionesAbajo}
-          </div>
-        ) : null}
       </div>
-      {derecha ? <div className="shrink-0 text-right">{derecha}</div> : null}
+      {derecha ? (
+        <div className="shrink-0 text-right max-sm:col-start-2 max-sm:row-start-2 max-sm:text-left">
+          {derecha}
+        </div>
+      ) : null}
+      {/* Debajo del texto y, en el celular, también del monto: el monto va antes que el botón
+          (pedido 218). En la tablet ocupa su propio renglón, a la altura del texto. */}
+      {accionesAbajo ? (
+        <div
+          className={cn(
+            'relative z-10 flex flex-wrap items-center gap-2 max-sm:col-start-2 sm:order-last sm:basis-full sm:pl-18',
+            derecha ? 'max-sm:row-start-3' : 'max-sm:row-start-2',
+          )}
+        >
+          {accionesAbajo}
+        </div>
+      ) : null}
       {acciones ? (
-        <div className="relative z-10 flex shrink-0 flex-wrap items-center gap-2 max-sm:col-[2/-1] max-sm:row-start-2">
+        <div
+          className={cn(
+            'relative z-10 flex shrink-0 flex-wrap items-center gap-2 max-sm:col-[2/-1]',
+            derecha ? 'max-sm:row-start-3' : 'max-sm:row-start-2',
+          )}
+        >
           {acciones}
         </div>
       ) : null}
