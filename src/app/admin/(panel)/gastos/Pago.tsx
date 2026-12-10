@@ -93,6 +93,12 @@ function FormularioDePago({ item, hoy, cerrar }: Props & { cerrar: () => void })
           />
         )}
       />
+      <Entrada
+        id="factura-del-pago"
+        etiqueta="Número de factura (opcional)"
+        error={errors.comprobante?.message}
+        {...register('comprobante')}
+      />
       <ErrorDeEnvio mensaje={guardado.mensaje} />
       <div className="flex flex-col-reverse gap-2.5 sm:flex-row">
         <Boton estilo="cancelar" ancho onClick={cerrar}>

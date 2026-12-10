@@ -120,6 +120,7 @@ const COLUMNAS: Columna<FilaDeGasto>[] = [
     celda: (g) => <Categoria g={g} />,
   },
   { titulo: 'Proveedor', celda: (g) => g.proveedor ?? NADA },
+  { titulo: 'Factura', celda: (g) => g.comprobante ?? NADA },
   {
     titulo: 'Medio',
     ancho: 'minmax(0,1.5fr)',
