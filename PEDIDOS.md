@@ -9,6 +9,21 @@ completan cuando se verificó el resultado, y se anota cómo.
 
 ## Todos los pedidos
 
+### 222. Recargo sobre el costo en lugar de margen sobre el precio
+Pedido de Santiago (2026-12-10): Costos, Inicio y Reportes calculan y muestran el recargo (ganancia / costo: costo $300 y precio $900 dan 200 %) en lugar del margen (ganancia / precio, 66,7 %). Los ajustes pasan a «Recargo objetivo» y «Recargo mínimo» (de arranque 186 % y 100 %, los equivalentes de 65 % y 50 %); el precio sugerido es costo × (1 + recargo). Reportes → Productos también. El «te queda el X % de lo que vendiste» del balance de Inicio no cambia.
+
+### 221. Preparaciones: recetas dentro de recetas
+Pedido de Santiago (2026-12-10): armar en Costos una preparación (por ejemplo, crema pastelera) con sus insumos y lo que rinde, y sumarla con una cantidad a la receta de un producto. Su costo sigue a sus insumos. Una preparación puede llevar otra, sin que se contenga a sí misma; se mide en gramos, mililitros o unidades. Antes figuraba fuera de esta fase.
+
+### 220. Notas de crédito de proveedores
+Pedido de Santiago (2026-12-10): una nota de crédito queda como saldo a favor del proveedor y se usa como parte del pago de una compra siguiente. Se carga desde la ficha del proveedor o, cuando lo que vino de una compra pagada vino de menos, con «Me dieron una nota de crédito» (el monto viene puesto con lo que faltó). Resta en Mercadería en el mes en que se recibe. Convive con «Me deben el dinero o mercadería». Falta el diseño.
+
+### 219. El número de factura al marcar como pago, y en Pagados
+Pedido de Santiago (2026-12-10): la ventana Marcar como pago muestra siempre el campo del número de factura, opcional, en mercadería y en todo lo demás (si ya venía de la compra, aparece cargado). En Gastos → Pagados, una columna con el número de factura, y un renglón en la tarjeta del celular. Solo el número, sin foto.
+
+### 218. Todo el sistema 100 % responsive
+Pedido de Santiago (2026-12-09): recorrer el sistema entero con el navegador, de arriba abajo (todas las pantallas, piezas y ventanas), primero en la computadora y después en el celular, y corregir todo lo que no se vea bien para que sea 100 % responsive.
+
 ### 217. La base real desde cero, salvo el Menú y los Usuarios
 Pedido de Santiago (2026-12-03): borrar en producción todos los datos de Inicio, Ventas, Caja, Gastos, Costos, Reportes, Compras, Proveedores y Materia prima, sin tocar el Menú ni los Usuarios. Para las pruebas está la base de pruebas.
 
@@ -845,6 +860,11 @@ La pestaña del navegador no muestra ningún ícono. Va la medialuna 🥐, como 
 
 | # | Pedido | Qué falta |
 |---|---|---|
+| 222 | Recargo sobre el costo en lugar de margen | Sin empezar: va después del 218 |
+| 221 | Preparaciones: recetas dentro de recetas | Sin empezar: va después del 218 |
+| 220 | Notas de crédito de proveedores | Sin empezar: falta el diseño |
+| 219 | El número de factura al marcar como pago, y en Pagados | Sin empezar: va después del 218 |
+| 218 | Todo el sistema 100 % responsive | En curso en `fix/todo-responsive`: recorrido con Playwright en la computadora y el celular, y arreglos con test primero |
 | 206 | Todo el sistema prolijo en la computadora y en el celular | Hecho con TDD en `dev`, sin commit. Recorridas con Playwright contra mantecatest las 54 pantallas del panel (admin), las 6 de Caja, la carta, el ingreso, el registro y el cambio de contraseña, en 1440, 1180, 820, 390 y 360 px, más 21 ventanas en la computadora y el celular: sin nada que se deslice de costado, se corte o se encime. Pasan tipos, lint, los puros (salvo la falla vieja de `Acceso.tsx`), los 20 tests de `e2e/prolijo.spec.ts` (28 corridas entre los dos tamaños, el 2026-12-01; el resto se saltea a propósito), los dos de la carta y los dos de `responsive.spec.ts` que se tocaron; Cobrar abre su ventana en los dos tamaños. Lo de la tablet y las tarjetas compactas del celular se miró además en capturas de 820 y 390 px, y en 1440 no cambió nada. Falta el `npm run e2e` entero. Fallaban desde antes de este pedido, por piezas que ya no existen: `e2e/vender.spec.ts` (busca un grupo «Categorías», que desde el 2026-11-22 es una navegación) y pruebas de `responsive.spec.ts` y `responsive-tablet.spec.ts` (paginación con «Ir a la página», «Fijo · Todos», «Ver los pagados», `.grid.grid-cols-2` en Ventas) |
 | 205 | Lo por pagar de una compra dice a quién y qué | Hecho con TDD en `dev`, sin commit. Pasan tipos, lint, los puros (salvo la falla vieja de `Acceso.tsx`) y la prueba de base de la lectura. Falta el e2e y verlo en el navegador |
 | 204 | El mismo artículo dos veces en una compra se suma | Hecho con TDD en `dev`, sin commit. Pasan tipos, lint y los puros (salvo la falla vieja de `Acceso.tsx`). Falta el e2e y verlo en el navegador |
