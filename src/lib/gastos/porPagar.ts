@@ -21,6 +21,8 @@ export type Pendiente = {
   compra_id?: string | null;
   /** De una compra: la factura y algunos artículos (pedido 205). */
   productos?: string | null;
+  /** El número de factura, si ya lo tenía (pedido 219). */
+  comprobante?: string | null;
 };
 
 /** Una fila de Próximos pagos: lo ya cargado por pagar, o el próximo pago de un fijo. */
@@ -46,6 +48,7 @@ export type ItemPorPagar = {
   quitado?: boolean;
   /** De una compra: la factura y algunos artículos, debajo del nombre (pedido 205). */
   productos?: string | null;
+  comprobante?: string | null;
 };
 
 const detalleDe = (pendiente: Pendiente) =>
@@ -67,6 +70,7 @@ function deLoCargado(pendiente: Pendiente): ItemPorPagar {
     montoCentavos: pendiente.monto_centavos,
     medio: pendiente.medio_de_pago,
     compraId: pendiente.compra_id ?? null,
+    comprobante: pendiente.comprobante ?? null,
   };
 }
 
@@ -115,6 +119,7 @@ export function pagoInicial(item: ItemPorPagar, hoy: string, clave: string): Dat
     fecha: hoy,
     monto: montoParaEditar(item.montoCentavos),
     medioDePago: (item.medio ?? '') as DatosDePago['medioDePago'],
+    comprobante: item.comprobante ?? '',
     clave,
   };
 }

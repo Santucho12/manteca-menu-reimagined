@@ -23,6 +23,12 @@ describe('nombreDelGasto', () => {
 });
 
 describe('detalleDelGasto', () => {
+  it('suma el número de factura, si lo tiene (pedido 219)', () => {
+    expect(detalleDelGasto({ ...base, comprobante: 'A-0001-123' })).toBe(
+      'Transferencia · Factura A-0001-123',
+    );
+  });
+
   it('la categoría si el nombre es la descripción, el proveedor si tiene y el medio', () => {
     const conTodo = { ...base, descripcion: 'Harina', proveedor: 'Granja El Nido' };
     expect(detalleDelGasto(conTodo)).toBe('Mercadería · Granja El Nido · Transferencia');

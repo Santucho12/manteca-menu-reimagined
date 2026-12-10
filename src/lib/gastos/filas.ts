@@ -24,10 +24,15 @@ type ConNombre = { descripcion: string | null; categoria: string };
 export const nombreDelGasto = (gasto: ConNombre) => gasto.descripcion ?? gasto.categoria;
 
 export function detalleDelGasto(
-  gasto: ConNombre & { proveedor: string | null; medio_de_pago: MedioDePago },
+  gasto: ConNombre & {
+    proveedor: string | null;
+    medio_de_pago: MedioDePago;
+    comprobante?: string | null;
+  },
 ): string {
   const categoria = gasto.descripcion ? gasto.categoria : null;
-  return [categoria, gasto.proveedor, nombreDeMedio(gasto.medio_de_pago)]
+  const factura = gasto.comprobante ? `Factura ${gasto.comprobante}` : null;
+  return [categoria, gasto.proveedor, nombreDeMedio(gasto.medio_de_pago), factura]
     .filter(Boolean)
     .join(' · ');
 }

@@ -104,6 +104,8 @@ export const esquemaPago = (hoy: string) =>
       fecha: fecha.refine((dia) => dia <= hoy, 'La fecha del pago no puede ser futura.'),
       monto: camposDeGasto.monto,
       medioDePago: z.enum(MEDIOS_A_MANO, SIN_MEDIO),
+      // El número de factura (pedido 219): vacío borra el que tenía lo por pagar.
+      comprobante: z.string().trim().max(60, 'Hasta 60 caracteres.').optional(),
       clave: z.uuid(),
     })
     .refine((datos) => Boolean(datos.porPagarId) !== Boolean(datos.fijoId && datos.vencimiento), {
@@ -172,6 +174,7 @@ export function pagoParaLaBase(datos: DatosDePago, porPagarId: string, categoria
     fecha: datos.fecha,
     monto_centavos: centavosDeMonto(datos.monto)!,
     medio_de_pago: datos.medioDePago,
+    comprobante: datos.comprobante,
     clave: datos.clave,
   };
 }
