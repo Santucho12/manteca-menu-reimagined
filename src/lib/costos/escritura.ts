@@ -69,8 +69,8 @@ export async function guardarPackagingDeCategoria(cliente: Cliente, datos: Datos
 
 export function guardarMargenes(cliente: Cliente, datos: DatosDeMargenes) {
   const fila = {
-    margen_objetivo_porcentaje: datos.objetivo,
-    margen_minimo_porcentaje: datos.minimo,
+    recargo_objetivo_porcentaje: datos.objetivo,
+    recargo_minimo_porcentaje: datos.minimo,
   };
   const tabla = 'configuracion_de_costos';
   // RLS deja ver solo la fila del local de la sesion: el update sin filtro toca solo esa.

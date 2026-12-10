@@ -170,7 +170,7 @@ function deCostos(cantidad = 0): Aviso[] {
   const detalle = 'Revisá su precio o su receta en Costos.';
   return [
     {
-      texto: `${texto} debajo del margen mínimo.`,
+      texto: `${texto} debajo del recargo mínimo.`,
       enlace: '/admin/costos?filtro=debajo',
       detalle,
       accion: 'Ver costos',

@@ -30,7 +30,7 @@ function Cifras({ cifras }: { cifras: CifrasDeCostos }) {
       <Cifra
         grande
         ancho="mitad"
-        etiqueta="Ganancia promedio"
+        etiqueta="Recargo promedio"
         valor={cifras.promedio === null ? '—' : textoDelPorcentaje(cifras.promedio)}
         nota="De lo que cobrás, lo que te queda después del costo"
         icono={Percent}

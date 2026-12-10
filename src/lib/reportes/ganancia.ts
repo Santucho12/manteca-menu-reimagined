@@ -11,8 +11,7 @@ export type GananciaLeida = {
   sin_costo: number;
 };
 
-/** La ganancia como parte de lo vendido que tiene costo: ganancia / (ganancia + costo). */
+/** El recargo de lo vendido con costo: ganancia / costo (pedido 222). */
 export function porcentajeDe(ganancia: number, costo: number): number | null {
-  const conCosto = ganancia + costo;
-  return conCosto > 0 ? (ganancia * 100) / conCosto : null;
+  return costo > 0 ? (ganancia * 100) / costo : null;
 }

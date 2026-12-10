@@ -89,6 +89,8 @@ export const CAMPOS: Record<string, string> = {
   medio_de_pago: 'Medio de pago',
   margen_minimo_porcentaje: 'Margen mínimo',
   margen_objetivo_porcentaje: 'Margen objetivo',
+  recargo_minimo_porcentaje: 'Recargo mínimo',
+  recargo_objetivo_porcentaje: 'Recargo objetivo',
   detalle: 'Detalle',
   monto_centavos: 'Monto',
   motivo_anulacion: 'Motivo de la anulación',
