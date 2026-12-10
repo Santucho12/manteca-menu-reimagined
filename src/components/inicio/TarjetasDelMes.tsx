@@ -55,7 +55,7 @@ export function TarjetasDelMes({ items }: { items: NumeroDelMes[] }) {
                 <dt className="text-[10px] font-bold text-slate-500 uppercase tracking-widest leading-tight">
                   {item.etiqueta}
                 </dt>
-                <dd className="font-display text-xl sm:text-2xl 2xl:text-3xl font-bold tracking-tight text-slate-900 break-all">
+                <dd className="font-display text-xl sm:text-2xl 2xl:text-3xl font-bold tracking-tight text-slate-900 wrap-break-word">
                   {item.valor}
                 </dd>
               </div>

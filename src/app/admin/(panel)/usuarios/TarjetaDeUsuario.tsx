@@ -20,7 +20,8 @@ export function TarjetaDeUsuario({ fila, yo }: { fila: FilaDeUsuario; yo: string
   const deRol = TONOS[tonoDeRol(fila.rol)];
   return (
     <li className={TARJETA}>
-      <div className="flex items-start gap-3.5">
+      {/* En el celular el estado va debajo del email: a su lado lo partía en dos (pedido 218). */}
+      <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3.5 gap-y-2 sm:flex">
         <span
           aria-hidden="true"
           className={cn(
@@ -45,7 +46,9 @@ export function TarjetaDeUsuario({ fila, yo }: { fila: FilaDeUsuario; yo: string
           {/* Un email no tiene espacios: se parte donde haga falta para leerse entero. */}
           <p className="wrap-anywhere text-[13px] text-slate-500">{fila.email}</p>
         </div>
-        <Chip tono={tono}>{estado}</Chip>
+        <span className="max-sm:col-start-2">
+          <Chip tono={tono}>{estado}</Chip>
+        </span>
       </div>
       <div className="mt-auto border-t border-slate-100 pt-4">
         <AccionesDeUsuario

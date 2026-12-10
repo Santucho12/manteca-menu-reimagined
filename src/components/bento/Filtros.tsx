@@ -33,7 +33,7 @@ export function Filtros({
 }
 
 const PILDORA =
-  'relative inline-flex h-10 items-center gap-2 rounded-full bg-white pl-4 pr-3 text-sm font-semibold text-slate-700 ring-1 ring-slate-200 transition-all hover:ring-slate-300 hover:shadow-md focus-within:ring-2 focus-within:ring-slate-900';
+  'relative inline-flex h-10 pointer-coarse:h-11 items-center gap-2 rounded-full bg-white pl-4 pr-3 text-sm font-semibold text-slate-700 ring-1 ring-slate-200 transition-all hover:ring-slate-300 hover:shadow-md focus-within:ring-2 focus-within:ring-slate-900';
 
 type Opcion = { valor: string; texto: string };
 type PropsDeSeleccion = {
@@ -59,7 +59,7 @@ export function PildoraDeSeleccion(props: PropsDeSeleccion) {
         name={name}
         defaultValue={valor}
         aria-label={etiqueta}
-        className="selector-del-panel cursor-pointer appearance-none bg-transparent pr-5 outline-none [&>option]:text-slate-900"
+        className="selector-del-panel cursor-pointer appearance-none bg-transparent pr-5 pointer-coarse:leading-11 outline-none [&>option]:text-slate-900"
       >
         {opciones.map((o) => (
           <option key={o.valor} value={o.valor}>

@@ -108,7 +108,7 @@ function Categorias({
           aria-pressed={c.id === elegida}
           onClick={() => elegir(c.id)}
           className={cn(
-            'h-10 shrink-0 rounded-full px-4 text-sm font-semibold transition-all active:scale-95',
+            'h-10 shrink-0 rounded-full px-4 text-sm font-semibold transition-all active:scale-95 pointer-coarse:h-11',
             c.id === elegida
               ? `${tonoEnLista(i).solido} text-white shadow-md`
               : `${tonoEnLista(i).suave} ${tonoEnLista(i).texto} hover:brightness-95`,
