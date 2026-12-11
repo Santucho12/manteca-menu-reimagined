@@ -105,16 +105,26 @@ export async function recetaDelProducto(
   return armarTodo(producto, recetas, costos);
 }
 
-export type InsumoParaReceta = { id: string; nombre: string; unidad: Unidad };
+export type InsumoParaReceta = {
+  id: string;
+  nombre: string;
+  unidad: Unidad;
+  esPreparacion: boolean;
+};
 
 /** Los insumos activos para elegir en una receta, por nombre. */
 export async function insumosParaReceta(cliente: Cliente): Promise<InsumoParaReceta[]> {
   const { data, error } = await cliente
     .from('insumos')
-    .select('id, nombre, unidad_de_uso')
+    .select('id, nombre, unidad_de_uso, es_preparacion')
     .eq('activo', true)
     .order('nombre')
     .limit(1000);
   if (error) throw new Error(`No pudimos leer los insumos: ${error.message}`);
-  return data.map((i) => ({ id: i.id, nombre: i.nombre, unidad: i.unidad_de_uso }));
+  return data.map((i) => ({
+    id: i.id,
+    nombre: i.nombre,
+    unidad: i.unidad_de_uso,
+    esPreparacion: i.es_preparacion,
+  }));
 }

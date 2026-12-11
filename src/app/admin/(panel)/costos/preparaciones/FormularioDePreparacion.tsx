@@ -1,5 +1,6 @@
 'use client';
 
+import { opcionesDeInsumos } from '@/lib/costos/opcionesDeInsumos';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { CookingPot, Package, Plus, Save, Trash2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -59,10 +60,7 @@ type PropsDeInsumos = { formulario: Formulario; insumos: InsumoParaReceta[] };
 function Insumos({ formulario, insumos }: PropsDeInsumos) {
   const renglones = useFieldArray({ control: formulario.control, name: 'renglones' });
   const errores = formulario.formState.errors.renglones;
-  const opciones = [
-    { valor: '', texto: 'Elegí un insumo' },
-    ...insumos.map((i) => ({ valor: i.id, texto: `${i.nombre} (${i.unidad})` })),
-  ];
+  const opciones = opcionesDeInsumos(insumos);
   return (
     <Bloque titulo="Lo que lleva" icono={Package} tono="naranja">
       <ul className="space-y-3">
