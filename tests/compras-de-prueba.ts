@@ -40,8 +40,16 @@ export class SiembraDeCompras {
   }
 
   async borrar() {
-    await borrarComprasDe(this.proveedores);
     const secreto = clienteSecretoDePruebas();
+    // Las notas de crédito apuntan al proveedor y a la compra: van antes (pedido 220).
+    const notas = await secreto
+      .from('gastos')
+      .select('id')
+      .in('proveedor_id', this.proveedores)
+      .or('es_nota_de_credito.eq.true,credito_usado_centavos.gt.0');
+    this.gastos.push(...(notas.data ?? []).map((n) => n.id));
+    await secreto.from('gastos').delete().in('id', this.gastos);
+    await borrarComprasDe(this.proveedores);
     await secreto.from('gastos').delete().in('id', this.gastos);
     await secreto.from('gastos_por_pagar').delete().in('id', this.porPagar);
     await secreto

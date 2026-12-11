@@ -216,6 +216,14 @@ describe('pagar lo por pagar', () => {
     );
   });
 
+  it('el saldo a favor usado va en centavos; vacío, no usa nada (pedido 220)', () => {
+    const guardado = (credito: string) =>
+      pagoParaLaBase(esquemaPago(HOY).parse({ ...pago, credito }), PROVEEDOR, CATEGORIA);
+    expect(guardado('1.000').credito_usado_centavos).toBe(100000);
+    expect(guardado('').credito_usado_centavos).toBeUndefined();
+    expect(esquemaPago(HOY).safeParse({ ...pago, credito: 'mil' }).success).toBe(false);
+  });
+
   it('el pago va a la base con lo por pagar, la categoria y la clave', () => {
     const datos = esquemaPago(HOY).parse(pago);
     expect(pagoParaLaBase(datos, PROVEEDOR, CATEGORIA)).toEqual({
