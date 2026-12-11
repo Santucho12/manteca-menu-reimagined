@@ -69,7 +69,7 @@ describe('datosDeLaReceta', () => {
 });
 
 describe('insumosDeLaReceta', () => {
-  const activos = [{ id: 'i1', nombre: 'Harina', unidad: 'g' as const }];
+  const activos = [{ id: 'i1', nombre: 'Harina', unidad: 'g' as const, esPreparacion: false }];
 
   it('suma los desactivados que ya estan en la receta, marcados', () => {
     const conApagado = receta({
@@ -81,7 +81,10 @@ describe('insumosDeLaReceta', () => {
       },
     });
     expect(insumosDeLaReceta(activos, conApagado)).toEqual({
-      insumos: [...activos, { id: 'i9', nombre: 'Leche (desactivado)', unidad: 'g' }],
+      insumos: [
+        ...activos,
+        { id: 'i9', nombre: 'Leche (desactivado)', unidad: 'g', esPreparacion: false },
+      ],
       desactivados: ['i9'],
     });
   });
