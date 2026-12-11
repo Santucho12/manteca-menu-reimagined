@@ -17,6 +17,7 @@ import { opcionesDeMedio } from '@/lib/gastos/pantalla';
 import { pagoInicial, type ItemPorPagar } from '@/lib/gastos/porPagar';
 import { ayudaDelMontoDelPago } from '@/lib/gastos/montoDeCompra';
 import { useGuardar } from '@/lib/gastos/useGuardar';
+import { montoParaEditar } from '@/lib/gastos/plata';
 import { formatearPesos } from '@/lib/plata';
 import { sumarDias } from '@/lib/reportes/periodos';
 import { pagarDesdeElPanel } from './acciones';
@@ -34,19 +35,36 @@ const CorregirLoQueVino = ({ compraId }: { compraId: string }) => (
 );
 
 /** El saldo a favor del proveedor, por notas de crédito, para usar en este pago (pedido 220). */
+type PropsDelSaldo = { saldo: number; error: string | undefined; usarTodo: () => void };
 const SaldoAFavor = ({
   saldo,
+  usarTodo,
   ...campo
-}: { saldo: number; error: string | undefined } & ReturnType<UseFormRegister<DatosDePago>>) => (
-  <Entrada
-    id="credito-del-pago"
-    etiqueta="Saldo a favor que usás"
-    prefijo="$"
-    inputMode="decimal"
-    ayuda={`Tenés ${formatearPesos(saldo)} a favor por notas de crédito.`}
-    {...campo}
-  />
+}: PropsDelSaldo & ReturnType<UseFormRegister<DatosDePago>>) => (
+  <div className="space-y-3 rounded-[22px] bg-emerald-50 p-4 ring-1 ring-emerald-200">
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <p className="text-sm font-semibold text-emerald-800">
+        Tenés <span className="text-base font-bold">{formatearPesos(saldo)}</span> a favor por notas
+        de crédito
+      </p>
+      <Boton estilo="suave" tamano="chico" onClick={usarTodo}>
+        Usar todo
+      </Boton>
+    </div>
+    <Entrada
+      id="credito-del-pago"
+      etiqueta="Saldo a favor que usás"
+      prefijo="$"
+      inputMode="decimal"
+      ayuda="Se descuenta del saldo de este proveedor."
+      {...campo}
+    />
+  </div>
 );
+
+/** Usar todo: el saldo, sin pasar de lo que se paga. */
+const creditoParaUsar = (item: ItemPorPagar) =>
+  montoParaEditar(Math.min(item.saldoAFavorCentavos ?? 0, item.montoCentavos));
 
 type PropsDeFecha = { control: Control<DatosDePago>; hoy: string; error: string | undefined };
 const FechaDelPago = ({ control, hoy, error }: PropsDeFecha) => (
@@ -79,7 +97,7 @@ function FormularioDePago({ item, hoy, cerrar }: Props & { cerrar: () => void })
     toast.success('Pago anotado');
     router.refresh();
   });
-  const { register, handleSubmit, control, formState } = useForm<DatosDePago>({
+  const { register, handleSubmit, control, formState, setValue } = useForm<DatosDePago>({
     resolver: zodResolver(esquemaPago(hoy)),
     defaultValues: pagoInicial(item, hoy, clave),
   });
@@ -102,6 +120,7 @@ function FormularioDePago({ item, hoy, cerrar }: Props & { cerrar: () => void })
         <SaldoAFavor
           saldo={item.saldoAFavorCentavos}
           error={errors.credito?.message}
+          usarTodo={() => setValue('credito', creditoParaUsar(item))}
           {...register('credito')}
         />
       ) : null}
