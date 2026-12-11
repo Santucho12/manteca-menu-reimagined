@@ -124,6 +124,13 @@ describe('el número de factura al pagar (pedido 219)', () => {
   });
 });
 
+describe('el saldo a favor al pagar (pedido 220)', () => {
+  it('lo por pagar de un proveedor con saldo lo ofrece', () => {
+    const [conSaldo] = itemsPorPagar([pendiente('harina', { saldo_a_favor: 300_000 })], []);
+    expect(conSaldo!.saldoAFavorCentavos).toBe(300_000);
+  });
+});
+
 describe('tomadosDe', () => {
   it('cada fijo con la fecha que ya tiene cargada', () => {
     const tomados = tomadosDe([{ recurrente_id: 'fijo-a', vencimiento: '2026-11-05' }]);

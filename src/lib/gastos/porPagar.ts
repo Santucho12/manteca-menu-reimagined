@@ -23,6 +23,9 @@ export type Pendiente = {
   productos?: string | null;
   /** El número de factura, si ya lo tenía (pedido 219). */
   comprobante?: string | null;
+  proveedor_id?: string | null;
+  /** El saldo a favor de su proveedor, por notas de crédito (pedido 220). */
+  saldo_a_favor?: number;
 };
 
 /** Una fila de Próximos pagos: lo ya cargado por pagar, o el próximo pago de un fijo. */
@@ -49,6 +52,8 @@ export type ItemPorPagar = {
   /** De una compra: la factura y algunos artículos, debajo del nombre (pedido 205). */
   productos?: string | null;
   comprobante?: string | null;
+  /** Lo que se puede usar del saldo a favor del proveedor al pagarlo (pedido 220). */
+  saldoAFavorCentavos?: number;
 };
 
 const detalleDe = (pendiente: Pendiente) =>
@@ -71,6 +76,7 @@ function deLoCargado(pendiente: Pendiente): ItemPorPagar {
     medio: pendiente.medio_de_pago,
     compraId: pendiente.compra_id ?? null,
     comprobante: pendiente.comprobante ?? null,
+    saldoAFavorCentavos: pendiente.saldo_a_favor ?? 0,
   };
 }
 

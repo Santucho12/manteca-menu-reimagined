@@ -25,13 +25,14 @@ describe('qué se puede elegir con la diferencia', () => {
     opcionesDeLaDiferencia(saldo, deCaja).map((o) => o.valor);
 
   it('si vino de menos: me deben, me devolvieron el dinero o no lo recupero', () => {
-    expect(valores(500)).toEqual(['a_favor', 'devuelta', 'perdida']);
+    expect(valores(500)).toEqual(['a_favor', 'nota_de_credito', 'devuelta', 'perdida']);
   });
 
   // Santiago, 2026-11-30 (pedido 197).
   it('dicen que te pueden deber dinero o mercadería', () => {
     expect(opcionesDeLaDiferencia(500, false).map((o) => o.texto)).toEqual([
       'Me deben el dinero o mercadería',
+      'Me dieron una nota de crédito',
       'Me devolvieron el dinero',
       'No lo recupero',
     ]);
@@ -51,7 +52,7 @@ describe('qué se puede elegir con la diferencia', () => {
   });
 
   it('lo que pagó la caja no se corrige desde acá', () => {
-    expect(valores(500, true)).toEqual(['a_favor', 'perdida']);
+    expect(valores(500, true)).toEqual(['a_favor', 'nota_de_credito', 'perdida']);
     expect(valores(-500, true)).toEqual(['por_pagar']);
   });
 
@@ -137,5 +138,17 @@ describe('faltaElegirQuePaso', () => {
 
   it('lo que pagó la caja no se devuelve desde acá: esa opción no cuenta', () => {
     expect(faltaElegirQuePaso({ como: 'devuelta', vencimiento: '' }, 5_000, true)).toBe(true);
+  });
+});
+
+describe('nota de crédito (pedido 220)', () => {
+  it('lo que vino de menos se puede resolver con una nota de crédito, aun de la caja', () => {
+    const valores = (deCaja: boolean) => opcionesDeLaDiferencia(500, deCaja).map((o) => o.valor);
+    expect(valores(false)).toContain('nota_de_credito');
+    expect(valores(true)).toContain('nota_de_credito');
+    expect(opcionesDeLaDiferencia(500, false)).toContainEqual({
+      valor: 'nota_de_credito',
+      texto: 'Me dieron una nota de crédito',
+    });
   });
 });
