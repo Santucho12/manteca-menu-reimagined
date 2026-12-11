@@ -25,16 +25,14 @@ describe('qué se puede elegir con la diferencia', () => {
     opcionesDeLaDiferencia(saldo, deCaja).map((o) => o.valor);
 
   it('si vino de menos: me deben, me devolvieron el dinero o no lo recupero', () => {
-    expect(valores(500)).toEqual(['a_favor', 'nota_de_credito', 'devuelta', 'perdida']);
+    // Santiago, 2026-12-10: lo pagado de más se resuelve solo con una nota de crédito.
+    expect(valores(500)).toEqual(['nota_de_credito']);
   });
 
   // Santiago, 2026-11-30 (pedido 197).
   it('dicen que te pueden deber dinero o mercadería', () => {
     expect(opcionesDeLaDiferencia(500, false).map((o) => o.texto)).toEqual([
-      'Me deben el dinero o mercadería',
       'Me dieron una nota de crédito',
-      'Me devolvieron el dinero',
-      'No lo recupero',
     ]);
     const lineas = lineasDelPago({
       valorCentavos: 9_000,
@@ -52,7 +50,7 @@ describe('qué se puede elegir con la diferencia', () => {
   });
 
   it('lo que pagó la caja no se corrige desde acá', () => {
-    expect(valores(500, true)).toEqual(['a_favor', 'nota_de_credito', 'perdida']);
+    expect(valores(500, true)).toEqual(['nota_de_credito']);
     expect(valores(-500, true)).toEqual(['por_pagar']);
   });
 
@@ -108,7 +106,7 @@ describe('lo pagado, debajo de lo que vino', () => {
 });
 
 describe('lo elegido tiene que valer para la diferencia de ahora', () => {
-  const aFavor = { como: 'a_favor' as const, vencimiento: '' };
+  const aFavor = { como: 'nota_de_credito' as const, vencimiento: '' };
 
   it('si sigue para el mismo lado, queda', () => {
     expect(diferenciaValida(aFavor, 500, false)).toEqual(aFavor);
@@ -132,7 +130,7 @@ describe('faltaElegirQuePaso', () => {
 
   it('con diferencia, hace falta una opción que valga para ese lado', () => {
     expect(faltaElegirQuePaso(nada, 5_000, false)).toBe(true);
-    expect(faltaElegirQuePaso({ como: 'a_favor', vencimiento: '' }, 5_000, false)).toBe(false);
+    expect(faltaElegirQuePaso({ como: 'nota_de_credito', vencimiento: '' }, 5_000, false)).toBe(false);
     expect(faltaElegirQuePaso({ como: 'por_pagar', vencimiento: '' }, 5_000, false)).toBe(true);
   });
 

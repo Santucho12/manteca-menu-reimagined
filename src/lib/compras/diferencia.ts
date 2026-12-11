@@ -25,11 +25,9 @@ export const saldoDeLaCompra = ({ pagadoCentavos, aparteCentavos = 0, valorCenta
 export type OpcionDeLaDiferencia = { valor: ComoSeResuelve; texto: string };
 
 const DE_MENOS: OpcionDeLaDiferencia[] = [
-  { valor: 'a_favor', texto: 'Me deben el dinero o mercadería' },
-  // Queda como saldo a favor del proveedor (pedido 220).
+  // Lo pagado de más queda como saldo a favor del proveedor: es la única salida (Santiago,
+  // 2026-12-10). Las compras viejas con «Me deben» o «Pérdida» se siguen mostrando como estaban.
   { valor: 'nota_de_credito', texto: 'Me dieron una nota de crédito' },
-  { valor: 'devuelta', texto: 'Me devolvieron el dinero' },
-  { valor: 'perdida', texto: 'No lo recupero' },
 ];
 const DE_MAS: OpcionDeLaDiferencia[] = [
   { valor: 'por_pagar', texto: 'Lo pago después' },
