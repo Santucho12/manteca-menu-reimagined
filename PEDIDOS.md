@@ -863,7 +863,7 @@ La pestaña del navegador no muestra ningún ícono. Va la medialuna 🥐, como 
 | # | Pedido | Qué falta |
 |---|---|---|
 | 222 | Recargo sobre el costo en lugar de margen | Hecho con TDD: tipos, lint, los 1928 puros, los de base de Costos y su e2e en la computadora. Migración en pruebas y real. Publicado el 10/12 con OK de Santiago, sin la corrida entera |
-| 221 | Preparaciones: recetas dentro de recetas | Sin empezar: va después del 218 |
+| 221 | Preparaciones: recetas dentro de recetas | Hecho con TDD: tipos, lint, los 1931 puros, los de base de Costos y preparaciones y su e2e en la computadora. Migración en pruebas y real. Publicado el 10/12 con OK de Santiago, sin la corrida entera |
 | 220 | Notas de crédito de proveedores | Sin empezar: falta el diseño |
 | 219 | El número de factura al marcar como pago, y en Pagados | Hecho con TDD: tipos, lint, tests de Gastos y su e2e en la computadora. Migración en pruebas y real. Publicado el 10/12 con OK de Santiago, sin la corrida entera |
 | 218 | Todo el sistema 100 % responsive | En `fix/todo-responsive`, arreglos commiteados con su prueba (`e2e/todo-responsive.spec.ts`, 16 en verde en el celular). Lint, tipos y los 1924 tests puros, en verde. Falta: 4 tests de base que fallaron (3 por tiempo; uno de RLS de cierres, con un gasto de más) y `npm run e2e` entero. En `main` desde el 10/12, por excepción de Santiago |
