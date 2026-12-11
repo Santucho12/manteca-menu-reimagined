@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Facturación de Manteca</title>
+<meta name="description" content="Unas preguntas para conectar el sistema de Manteca con ARCA y facturar desde el mostrador. Lleva unos 10 minutos.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#f9fafb">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_AR">
+<meta property="og:url" content="https://facturacion-manteca.vercel.app/">
+<meta property="og:title" content="Facturación de Manteca">
+<meta property="og:description" content="Unas preguntas para conectar el sistema con ARCA. Lleva unos 10 minutos.">
+<meta property="og:image" content="https://facturacion-manteca.vercel.app/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23121B2B'/%3E%3Cg fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' transform='translate(4 4)'%3E%3Cpath d='M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z'/%3E%3Cpath d='M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8'/%3E%3Cpath d='M12 17.5v-11'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: cercano y claro, con voseo; se siente una pantalla más del sistema de Manteca
+   IDEA: una pantalla del panel: tarjetas blancas que flotan sobre gris frío
+   PICTURE: el formulario mismo, con el recorrido cobrar → ARCA → ticket en tarjetas de número
+   COLOUR and TYPE: fondo #f9fafb, tinta #121B2B, grises fríos; verde = bien, rojo = falta; violeta y naranja distinguen; Outfit + Inter, como el panel
+   LAYOUT: una columna de 760 px; logo, encabezado con ícono en cuadrado oscuro, barra fija abajo con avance y envío */
+:root{color-scheme:light;--bg:#f9fafb;--card:#fff;--ink:#121B2B;--texto:#334155;--gris:#64748b;--gris2:#94a3b8;--linea:#e2e8f0;--borde:#eef1f5;--suave:#f1f5f9;--verde:#059669;--verde2:#10b981;--verde-claro:#ecfdf5;--rojo:#e11d48;--rojo-claro:#fff1f2;--sombra:0 1px 2px rgba(18,27,43,.04),0 8px 24px rgba(18,27,43,.06);--izq:max(16px,env(safe-area-inset-left));--der:max(16px,env(safe-area-inset-right))}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-padding-bottom:160px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;padding-bottom:140px}
+main{max-width:760px;margin:0 auto;padding:clamp(20px,4vw,40px) var(--der) 32px var(--izq)}
+h1,h2{font-family:Outfit,Inter,sans-serif;margin:0;letter-spacing:-.015em;text-wrap:balance}
+h1{font-size:clamp(28px,6vw,40px);font-weight:800;line-height:1.05}
+h2{font-size:clamp(19px,2.6vw,21px);font-weight:700;line-height:1.25}
+p{margin:0}
+b{font-weight:600}
+p,li,small,.nota span,.tt{text-wrap:pretty}
+.logo{display:block;width:108px;height:auto;margin:0 0 clamp(20px,3vw,28px)}
+.enc{display:flex;gap:18px;align-items:center;margin-bottom:28px}
+.cuadro{flex:none;width:64px;height:64px;border-radius:18px;background:var(--ink);color:#fff;display:grid;place-items:center;box-shadow:0 10px 24px rgba(18,27,43,.22)}
+.enc p{margin-top:6px;color:var(--gris);font-size:clamp(15px,2.2vw,17px);line-height:1.45}
+.tarjeta{background:var(--card);border:1px solid var(--borde);border-radius:28px;box-shadow:var(--sombra);padding:clamp(20px,5vw,34px) clamp(20px,5vw,34px) clamp(28px,6vw,38px);margin:0 0 clamp(22px,3.5vw,28px)}
+.intro p+p{margin-top:14px}
+.nota{display:flex;gap:10px;align-items:flex-start;background:var(--suave);border-radius:16px;padding:12px 14px;margin-top:16px;font-size:15px;line-height:1.5;color:var(--texto)}
+.nota svg{flex:none;margin-top:2px;color:#2563eb}
+.nota ul{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.ast{color:var(--rojo);font-weight:700;margin-left:3px}
+.suelto{margin-top:36px}
+.camino{list-style:none;padding:0;margin:16px 0 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.paso{background:var(--card);border:1px solid var(--borde);border-radius:22px;box-shadow:var(--sombra);padding:16px;display:grid;grid-template-columns:1fr auto;grid-template-areas:"n d" "t t";align-items:center;align-content:start;row-gap:10px}
+.paso b{grid-area:n;font:800 28px/1 Outfit,sans-serif}
+.paso i{grid-area:d;width:10px;height:10px;border-radius:50%;background:var(--c)}
+.paso span{grid-area:t;align-self:start;font-size:14px;line-height:1.45;color:var(--gris)}
+.bajada{color:var(--gris);margin:16px 0 28px}
+.cab{display:grid;grid-template-columns:44px minmax(0,1fr);grid-template-areas:"i t" ". s";column-gap:14px;align-items:center;margin-bottom:10px}
+.cab .circ{grid-area:i}
+.cab h2{grid-area:t}
+.cab p{grid-area:s;margin-top:4px;color:var(--gris);font-size:15px;line-height:1.5}
+.circ{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center}
+.violeta{background:#f5f3ff;color:#7c3aed}.naranja{background:#fff7ed;color:#ea580c}.rojo{background:var(--rojo-claro);color:var(--rojo)}.verde{background:var(--verde-claro);color:var(--verde)}
+/* La separación va arriba de cada pregunta: así la última de la tarjeta no suma aire abajo, aunque la que la sigue esté oculta. */
+.q{margin-top:clamp(28px,5vw,34px);padding-top:clamp(28px,5vw,34px);border-top:1px solid var(--linea)}
+.cab+.q{margin-top:0;border-top:0;padding-top:20px}
+.t{display:flex;gap:10px;align-items:flex-start;font-weight:600;line-height:1.4;margin-bottom:14px}
+.n{flex:none;min-width:34px;padding:0 8px;border-radius:999px;background:var(--suave);color:var(--gris);font:700 13px/22px Outfit,sans-serif;text-align:center;transition:background-color .2s,color .2s}
+.q.lista .n{background:var(--verde-claro);color:var(--verde)}
+.tt{flex:1}
+.nw{white-space:nowrap}
+.nota .ast{margin-left:0}
+.opc{font-weight:400;font-size:14px;color:var(--gris2)}
+.ayuda{margin:-4px 0 14px;font-size:14px;line-height:1.5;color:var(--gris)}
+.cuerpo .nota{margin:0 0 14px}
+.campo,.extra{display:block;width:100%;min-height:50px;padding:12px 18px;border:1px solid var(--linea);border-radius:999px;background:#fff;color:var(--ink);font:16px/1.4 Inter,sans-serif;-webkit-appearance:none;appearance:none;transition:border-color .15s,box-shadow .15s}
+textarea.campo{min-height:96px;border-radius:20px;resize:vertical}
+.campo::placeholder,.extra::placeholder{color:var(--gris2);opacity:1}
+.campo:hover,.extra:hover{border-color:#cbd5e1}
+.campo:focus,.extra:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px rgba(18,27,43,.12)}
+.ops{display:grid;gap:14px}
+.op{border:1px solid var(--linea);border-radius:18px;background:#fff;transition:border-color .15s,background-color .15s}
+.op:hover{border-color:#cbd5e1}
+.op:has(input:checked){border-color:var(--ink);background:var(--suave)}
+.op label{display:flex;gap:12px;align-items:flex-start;min-height:54px;padding:15px 16px;cursor:pointer}
+.op input[type=radio]{-webkit-appearance:none;appearance:none;flex:none;display:grid;place-items:center;width:20px;height:20px;margin:1px 0 0;border:2px solid #cbd5e1;border-radius:50%;background:#fff;cursor:pointer;transition:border-color .15s}
+.op input[type=radio]::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--ink);transform:scale(0);transition:transform .15s}
+.op input[type=radio]:checked{border-color:var(--ink)}
+.op input[type=radio]:checked::before{transform:scale(1)}
+.op input[type=radio]:focus-visible{outline:3px solid rgba(18,27,43,.25);outline-offset:2px}
+.tx{flex:1;line-height:1.4}
+.tx small{display:block;margin-top:4px;font-size:14px;line-height:1.45;color:var(--gris)}
+.op .extra{width:calc(100% - 32px);margin:0 16px 16px}
+.q[data-falta=op] .op,.q[data-falta=campo] .campo,.q[data-falta=extra] .extra{border-color:var(--rojo)}
+.err{margin-top:10px;font-size:14px;font-weight:500;color:var(--rojo)}
+.err:empty{display:none}
+.pasos{list-style:none;margin:10px 0 0;padding:0;counter-reset:p}
+.pasos li{counter-increment:p;position:relative;min-height:46px;padding:8px 0 8px 42px;line-height:1.5}
+.pasos li::before{content:counter(p);position:absolute;left:0;top:6px;width:30px;height:30px;border-radius:50%;background:var(--suave);color:var(--ink);font:700 14px/30px Outfit,sans-serif;text-align:center}
+.gracias{margin-top:16px;font-weight:600}
+.borrar{display:inline-flex;align-items:center;min-height:44px;margin-top:4px;padding:0;border:0;background:none;color:var(--gris);font:500 14px Inter,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.borrar.peligro{color:var(--rojo)}
+.borrar:focus-visible{outline:3px solid rgba(18,27,43,.25);outline-offset:2px;border-radius:6px}
+.barra{position:fixed;left:0;right:0;bottom:0;z-index:20;padding:12px var(--der) calc(12px + env(safe-area-inset-bottom)) var(--izq);background:rgba(255,255,255,.94);-webkit-backdrop-filter:saturate(1.4) blur(12px);backdrop-filter:saturate(1.4) blur(12px);border-top:1px solid var(--linea);box-shadow:0 -8px 24px rgba(18,27,43,.05);transition:transform .25s ease}
+.barra-in{max-width:728px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px}
+.avance{flex:1 1 220px}
+.avance-t{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--gris)}
+.avance-t b{color:var(--ink)}
+.riel{height:8px;margin-top:6px;border-radius:99px;background:var(--suave);overflow:hidden}
+.riel i{display:block;height:100%;width:0;border-radius:99px;background:var(--verde2);transition:width .3s ease}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border:1px solid transparent;border-radius:999px;font:600 16px/1 Inter,sans-serif;text-decoration:none;white-space:nowrap;cursor:pointer;-webkit-user-select:none;user-select:none;transition:background-color .15s,color .15s,box-shadow .15s,transform .1s}
+.btn:active{transform:scale(.98)}
+.btn:focus-visible{outline:3px solid rgba(18,27,43,.3);outline-offset:2px}
+.sec{background:#fff;color:var(--ink);border-color:var(--linea)}
+.sec:hover{background:var(--suave)}
+.wpp{background:var(--verde);color:#fff;box-shadow:0 8px 20px rgba(5,150,105,.25)}
+.wpp:hover{background:#047857}
+.wpp.bloq{background:var(--suave);color:var(--gris);box-shadow:none;cursor:not-allowed}
+.wpp.bloq:hover{background:#e8edf3}
+.wpp.bloq svg{display:none}
+.msj{flex-basis:100%;margin:0;font-size:14px;font-weight:500;line-height:1.45}
+.msj:empty{display:none}
+#aviso{color:var(--rojo)}
+#ok{color:var(--verde)}
+@media(min-width:521px){.cuerpo{padding-left:44px}.op .extra{width:calc(100% - 64px);margin-left:48px}}
+@media(max-width:600px){
+  .enc{gap:14px}
+  .cuadro{width:52px;height:52px;border-radius:15px}
+  .cuadro svg{width:24px;height:24px}
+  .cab{grid-template-areas:"i t" "s s"}
+  .cab p{margin-top:12px}
+  .camino{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+/* La barra pasa a dos renglones antes que el resto: con «Enviar por WhatsApp» no entra en uno solo por debajo de unos 680 px. */
+@media(max-width:700px){
+  .barra-in{display:grid;grid-template-columns:48px minmax(0,1fr);gap:10px}
+  .avance,.msj{grid-column:1/-1}
+  .sec{width:48px;padding:0}
+  .sec .txt{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .btn{padding:0 14px}
+}
+@media(max-width:420px){
+  .camino{grid-template-columns:minmax(0,1fr);gap:10px}
+  .paso{grid-template-columns:18px minmax(0,1fr) auto;grid-template-areas:"n t d";column-gap:14px;padding:12px 16px;border-radius:18px}
+  .paso b{font-size:22px}
+  .paso span{align-self:center}
+}
+@media(max-width:350px){.enc{flex-direction:column;align-items:flex-start;gap:14px}}
+@media(max-width:360px){.btn{padding:0 12px;font-size:15px}.cab{grid-template-columns:40px minmax(0,1fr);column-gap:12px}.circ{width:40px;height:40px}}
+body.escribiendo .barra{transform:translateY(calc(100% + 2px))}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <img class="logo" src="logo.png" width="480" height="152" alt="Manteca">
+  <header class="enc">
+    <div class="cuadro" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 17.5v-11"/></svg></div>
+    <div>
+      <h1>Facturación desde el sistema</h1>
+      <p>Unas preguntas para conectar Manteca con ARCA.</p>
+    </div>
+  </header>
+
+  <div class="tarjeta intro">
+    <p>¡Hola! La idea es que, cuando cobres una venta en el mostrador, el sistema <b>haga la factura solo</b>, conectado directo con ARCA. Así no necesitás otro programa para facturar.</p>
+    <p>Para dejarlo andando necesito conocer algunos datos de Manteca. Son 5 temas y lleva unos 10 minutos. Elegí una opción o escribí tu respuesta; al final, el botón <b>Enviar por WhatsApp</b> arma el mensaje con todo.</p>
+    <div class="nota"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg><ul>
+      <li>Las que tienen <span class="ast">*</span> son obligatorias.</li>
+      <li>Si alguna no la sabés, elegí «No sé» o escribilo: lo vemos con tu contador.</li>
+      <li>Lo que completás queda guardado en este teléfono o compu, así que podés seguir después.</li>
+    </ul></div>
+  </div>
+
+  <h2 class="suelto">¿Cómo va a funcionar?</h2>
+  <ol class="camino">
+    <li class="paso"><b>1</b><i style="--c:#7c3aed"></i><span>Cobrás la venta, como hoy</span></li>
+    <li class="paso"><b>2</b><i style="--c:#ea580c"></i><span>El sistema le pide la factura a ARCA, solo y en segundos</span></li>
+    <li class="paso"><b>3</b><i style="--c:#2563eb"></i><span>ARCA la autoriza y le pone un código</span></li>
+    <li class="paso"><b>4</b><i style="--c:#059669"></i><span>Sale el ticket, impreso o en PDF</span></li>
+  </ol>
+  <p class="bajada">Vos seguís cobrando igual que ahora. La diferencia es que la factura sale en el mismo paso.</p>
+
+  <form id="f" novalidate></form>
+
+  <section class="tarjeta despues" aria-labelledby="s_fin">
+    <div class="cab"><div class="circ verde"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg></div><h2 id="s_fin">¿Qué pasa después?</h2></div>
+    <ol class="pasos">
+      <li>Con tus respuestas, armo la facturación en el sistema.</li>
+      <li>La probamos en el <b>modo de prueba de ARCA</b>: son facturas de mentira, sin validez, para comprobar que todo sale bien.</li>
+      <li>Sacamos el certificado y el punto de venta nuevo, como elegiste en el punto 3.</li>
+      <li><b>Empezás a facturar desde el sistema.</b></li>
+    </ol>
+    <div class="nota"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg><span>Si tenés a mano una factura que hayas hecho hace poco, mandame también una foto por WhatsApp: me sirve para que el ticket nuevo salga parecido.</span></div>
+    <p class="gracias">¡Gracias! Cualquier duda, escribime.</p>
+    <button type="button" class="borrar" id="borrar">Borrar mis respuestas</button>
+  </section>
+</main>
+
+<div class="barra" id="barra">
+  <div class="barra-in">
+    <div class="avance">
+      <div class="avance-t"><span id="cuenta">Cargando…</span><b id="pct"></b></div>
+      <div class="riel" aria-hidden="true"><i id="riel"></i></div>
+    </div>
+    <button type="button" class="btn sec" id="copiar" aria-label="Copiar las respuestas"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span class="txt">Copiar</span></button>
+    <a class="btn wpp bloq" id="wpp" role="button" tabindex="0" aria-disabled="true" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg><span id="wpp-t">Enviar por WhatsApp</span></a>
+    <p class="msj" id="aviso" aria-live="polite"></p>
+    <p class="msj" id="ok" aria-live="polite"></p>
+  </div>
+</div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = x => String(x).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ico = (d, t) => '<svg width="' + (t || 22) + '" height="' + (t || 22) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
+const INFO = '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>';
+const TICKETERA = ["Impresa en una ticketera", "Las dos cosas, según el cliente"];
+
+// Cada pregunta: t = texto en pantalla, c = etiqueta corta para el mensaje de WhatsApp.
+// En ops, cada opción es [texto, aclaración, ejemplo del dato que hay que escribir si se elige].
+const SECCIONES = [
+  {t:"Datos de Manteca ante ARCA", color:"violeta", sub:"Van impresos en cada factura. Si tenés una factura a mano, los copiás de ahí.",
+   ic:'<path d="M3 9l1.5-5h15L21 9"/><path d="M3 9h18v2a3 3 0 0 1-6 0a3 3 0 0 1-6 0a3 3 0 0 1-6 0Z"/><path d="M5 13v8h14v-8"/><path d="M10 21v-5h4v5"/>', q:[
+    {id:"cuit", c:"CUIT", t:"CUIT", tipo:"texto", ph:"Ej.: 30-71234567-8", valida:"cuit", modo:"numeric"},
+    {id:"razon", c:"Razón social", t:"Razón social (el nombre que figura en ARCA)", tipo:"texto"},
+    {id:"fantasia", c:"Nombre en el ticket", t:"Nombre del local tal como querés que salga en el ticket", tipo:"texto", ph:"Ej.: Manteca Bakery"},
+    {id:"iva", c:"Condición frente al IVA", t:"¿Cómo estás inscripto en ARCA?", tipo:"op", ops:[
+      ["Responsable inscripto", "Al público le hacés Factura B, y a empresas con CUIT, Factura A"],
+      ["Monotributista", "Hacés Factura C a todos"],
+      ["No sé", "Lo consultamos con tu contador"]]},
+    {id:"direccion", c:"Dirección del local", t:"Dirección del local (la que va impresa en la factura)", tipo:"texto", ph:"Calle, número y ciudad"},
+    {id:"inicio", c:"Inicio de actividades", t:"Fecha de inicio de actividades", tipo:"texto", ph:"Ej.: 03/2021"},
+    {id:"iibb", c:"Ingresos Brutos", t:"Número de Ingresos Brutos (o «Convenio Multilateral»)", tipo:"texto", ph:"Número de inscripción"},
+    {id:"alicuota", c:"Alícuotas de IVA", t:"¿Todo lo que vendés lleva IVA del 21 %, o hay productos al 10,5 %?", tipo:"op", si:["iva", ["Responsable inscripto"]],
+     ayuda:"Algunos productos de panadería pueden ir al 10,5 %. Si no estás seguro, elegí «No sé».", ops:[
+      ["Todo al 21 %"],
+      ["Hay productos al 10,5 %", "Escribí cuáles", "Ej.: pan y facturas"],
+      ["No sé", "Lo vemos con tu contador"]]}]},
+  {t:"Cómo vendés y facturás hoy", color:"naranja",
+   ic:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>', q:[
+    {id:"hoy", c:"Hoy factura con", t:"¿Con qué facturás hoy?", tipo:"op", ops:[["Con Fudo"], ["Desde la página de ARCA"], ["Con una impresora fiscal"], ["Otra forma", null, "¿Cuál?"]]},
+    {id:"cuando", c:"Cuándo hacer la factura", t:"¿Cómo querés que el sistema haga las facturas?", tipo:"op", ops:[
+      ["Sola, en cada venta", "Cada vez que cobrás, sale la factura"],
+      ["Con un botón", "Elegís en qué ventas hacer la factura"]]},
+    {id:"apps", c:"Ventas por apps", t:"Las ventas que entran por apps (PedidosYa, Rappi u otras), ¿las facturás vos?", tipo:"op", ops:[["Sí, las facturo yo"], ["No, no las facturo"], ["No vendo por apps"], ["No sé"]]},
+    {id:"anombre", c:"Factura a nombre de alguien", t:"¿Te piden factura a nombre de alguien?", ayuda:"Por ejemplo, una empresa que te pide la factura con su CUIT, o una persona con su DNI.", tipo:"op", ops:[["Casi nunca"], ["A veces"], ["Seguido"]]}]},
+  {t:"Los permisos para conectarnos con ARCA", color:"violeta", sub:"ARCA pide un certificado digital: es como una «llave» que le permite al sistema facturar a nombre de Manteca. Se saca una sola vez, con clave fiscal, y lleva menos de media hora.",
+   ic:'<circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3"/>', q:[
+    {id:"clave", c:"Clave fiscal", t:"¿Quién tiene la clave fiscal de Manteca?", tipo:"op", ops:[["Yo"], ["Mi contador"], ["Los dos"]]},
+    {id:"nivel", c:"Nivel de la clave fiscal", t:"¿De qué nivel es esa clave fiscal?", ayuda:"Para sacar el certificado, ARCA pide nivel 3 o más. Si es más bajo, te ayudo a subirlo.", tipo:"op", ops:[["Nivel 3 o más"], ["Nivel 2 o menos"], ["No sé"]]},
+    {id:"certificado", c:"Cómo sacar el certificado", t:"¿Cómo preferís sacar el certificado?", tipo:"op", ops:[
+      ["Juntos, en una llamada", "Vos entrás con tu clave fiscal y te voy guiando paso a paso"],
+      ["Lo hace mi contador", "Le paso una guía simple para que lo haga"],
+      ["Me delegan el acceso", "Vos o tu contador me dan permiso en ARCA para hacerlo yo"]]},
+    {id:"pvnuevo", c:"Punto de venta nuevo", t:"¿Estás de acuerdo con crear un punto de venta nuevo en ARCA para el sistema?", ayuda:"Es gratis y no cambia nada de lo que ya tenés.", tipo:"op",
+     nota:"El «punto de venta» es el número que aparece al principio de cada factura: en 0003-00001234, el punto de venta es 0003. Cada sistema que factura usa el suyo, con su propia numeración.", ops:[["Sí"], ["Prefiero hablarlo antes"]]}]},
+  {t:"El ticket que se lleva el cliente", color:"naranja",
+   ic:'<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/>', q:[
+    {id:"ticket", c:"Cómo entrega la factura", t:"¿Cómo le querés dar la factura al cliente?", tipo:"op", ops:[
+      [TICKETERA[0], "Escribí la marca y el modelo", "Ej.: Epson TM-T20"],
+      ["Impresa, pero todavía no tengo ticketera", "Te recomiendo una que ande con el sistema"],
+      ["Por WhatsApp o mail, en PDF"],
+      [TICKETERA[1], "Escribí la marca y el modelo de la ticketera", "Ej.: Epson TM-T20"]]},
+    {id:"conexion", c:"Conexión de la ticketera", t:"¿Cómo se conecta la ticketera?", si:["ticket", TICKETERA], tipo:"op", ops:[["Con cable USB"], ["Por Bluetooth"], ["Por wifi o cable de red"], ["No sé"]]},
+    {id:"aparato", c:"Aparato para cobrar", t:"¿Desde qué aparato cobran en el mostrador?", tipo:"op", ops:[["Una compu"], ["Una tablet"], ["Un celular"], ["Otro", null, "¿Cuál?"]]},
+    {id:"extra", c:"Extra en el ticket", t:"¿Querés sumarle algo al ticket?", ayuda:"Por ejemplo, el logo, el Instagram o un «¡Gracias por venir!».", tipo:"area", opcional:true, ph:"Contame qué te gustaría"}]},
+  {t:"Casos especiales", color:"rojo",
+   ic:'<path d="m21.7 18-8-14a2 2 0 0 0-3.4 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3Z"/><path d="M12 9v4M12 17h.01"/>', q:[
+    {id:"nc", c:"Quién hace notas de crédito", t:"¿Quién puede hacer una nota de crédito?", ayuda:"Es una factura «al revés»: se hace cuando hay que devolver plata o corregir una factura.", tipo:"op", ops:[["Solo yo (administrador)"], ["Yo y quien está en la caja"]]},
+    {id:"sinred", c:"Sin internet o sin ARCA", t:"Si se corta internet o ARCA no responde, ¿qué hacemos?", tipo:"op", ops:[
+      ["Cobrar igual", "La venta queda guardada y la factura sale sola cuando vuelve la conexión"],
+      ["Esperar", "No se cobra hasta que la factura salga"]]},
+    {id:"desde", c:"Desde cuándo", t:"¿Desde cuándo querés facturar con el sistema?", tipo:"op", ops:[["Lo antes posible"], ["Desde una fecha", null, "Ej.: 1 de febrero"]]},
+    {id:"contador", c:"Contador", t:"Nombre y teléfono de tu contador", ayuda:"Por si surge alguna duda técnica. Si no tenés contador, escribí «no tengo».", tipo:"texto", ph:"Ej.: Laura, 11 5555-5555"}]}
+];
+const Q = SECCIONES.flatMap(s => s.q);
+const f = $("f");
+
+function campo(q) {
+  const desc = (q.ayuda ? "a_" + q.id + " " : "") + "e_" + q.id, req = q.opcional ? "" : ' aria-required="true"';
+  if (q.tipo === "op") return '<div class="ops" role="radiogroup" aria-labelledby="t_' + q.id + '" aria-describedby="' + desc + '"' + req + '>' + q.ops.map((o, i) =>
+    '<div class="op"><label><input type="radio" name="' + q.id + '" value="' + esc(o[0]) + '" data-i="' + i + '"><span class="tx">' + esc(o[0]) + (o[1] ? '<small>' + esc(o[1]) + '</small>' : '') + '</span></label>' +
+    (o[2] ? '<input type="text" class="extra" id="' + q.id + '_x' + i + '" placeholder="' + esc(o[2]) + '" aria-label="' + esc(o[0] + ": " + (o[1] || o[2])) + '" autocomplete="off" hidden>' : '') + '</div>').join("") + '</div>';
+  const comun = ' class="campo" id="' + q.id + '" name="' + q.id + '" placeholder="' + esc(q.ph || "") + '" aria-describedby="' + desc + '" autocomplete="off"' + req;
+  return q.tipo === "area" ? '<textarea rows="3"' + comun + '></textarea>' : '<input type="text"' + comun + (q.modo ? ' inputmode="' + q.modo + '"' : '') + '>';
+}
+function titulo(q) {
+  const tag = q.tipo === "op" ? "div" : "label", para = q.tipo === "op" ? "" : ' for="' + q.id + '"';
+  const marca = q.opcional ? ' <span class="opc">(opcional)</span>' : '<span class="ast" aria-hidden="true">*</span>';
+  // El asterisco viaja pegado a la última palabra: nunca queda solo en un renglón.
+  const corte = q.t.lastIndexOf(" "), cabeza = q.t.slice(0, corte + 1), cola = q.t.slice(corte + 1);
+  return '<' + tag + ' class="t" id="t_' + q.id + '"' + para + '><span class="n"></span><span class="tt">' + esc(cabeza) + '<span class="nw">' + esc(cola) + (q.opcional ? '</span>' + marca : marca + '</span>') + '</span></' + tag + '>';
+}
+f.innerHTML = SECCIONES.map((s, si) => '<section class="tarjeta" aria-labelledby="s_' + si + '"><div class="cab"><div class="circ ' + s.color + '">' + ico(s.ic) + '</div><h2 id="s_' + si + '">' + (si + 1) + '. ' + esc(s.t) + '</h2>' + (s.sub ? '<p>' + esc(s.sub) + '</p>' : '') + '</div>' +
+  s.q.map(q => '<div class="q" id="q_' + q.id + '">' + titulo(q) + '<div class="cuerpo">' + (q.ayuda ? '<p class="ayuda" id="a_' + q.id + '">' + esc(q.ayuda) + '</p>' : '') +
+    (q.nota ? '<div class="nota">' + ico(INFO, 18) + '<span>' + esc(q.nota) + '</span></div>' : '') + campo(q) + '<p class="err" id="e_' + q.id + '"></p></div></div>').join("") + '</section>').join("");
+
+const elegido = id => { const r = f.querySelector('input[name="' + id + '"]:checked'); return r ? r.value : ""; };
+const visible = q => !q.si || q.si[1].includes(elegido(q.si[0]));
+const soloDigitos = v => v.replace(/\D/g, "");
+const formatoCuit = d => d.slice(0, 2) + "-" + d.slice(2, 10) + "-" + d.slice(10);
+function errorCuit(v) {
+  const d = soloDigitos(v);
+  if (d.length !== 11) return "El CUIT tiene 11 números. Revisalo.";
+  const pesos = [5, 4, 3, 2, 7, 6, 5, 4, 3, 2];
+  let suma = 0;
+  for (let i = 0; i < 10; i++) suma += Number(d[i]) * pesos[i];
+  let dv = 11 - (suma % 11);
+  if (dv === 11) dv = 0;
+  if (dv === 10) dv = 9;
+  return dv === Number(d[10]) ? "" : "Ese CUIT no es válido: revisá los números.";
+}
+// Devuelve [mensaje, qué falta]; el mensaje vacío quiere decir que la respuesta está completa.
+function motivo(q) {
+  if (q.tipo === "op") {
+    const r = f.querySelector('input[name="' + q.id + '"]:checked');
+    if (!r) return ["Elegí una opción.", "op"];
+    const x = $(q.id + "_x" + r.dataset.i);
+    return x && !x.value.trim() ? ["Completá el dato de la opción que elegiste.", "extra"] : ["", ""];
+  }
+  const v = $(q.id).value.trim();
+  if (!v) return ["Completá este dato.", "campo"];
+  const m = q.valida === "cuit" ? errorCuit(v) : "";
+  return [m, m ? "campo" : ""];
+}
+function valor(q) {
+  if (motivo(q)[0]) return "";
+  if (q.tipo !== "op") return q.valida === "cuit" ? formatoCuit(soloDigitos($(q.id).value)) : $(q.id).value.trim();
+  const r = f.querySelector('input[name="' + q.id + '"]:checked'), x = $(q.id + "_x" + r.dataset.i);
+  return r.value + (x ? " (" + x.value.trim() + ")" : "");
+}
+function marcar(q, m) {
+  const el = $("q_" + q.id), blanco = el.querySelector(q.tipo === "op" ? ".ops" : ".campo");
+  el.classList.toggle("mal", !!m[0]);
+  if (m[0]) { el.dataset.falta = m[1]; blanco.setAttribute("aria-invalid", "true"); }
+  else { delete el.dataset.falta; blanco.removeAttribute("aria-invalid"); }
+  $("e_" + q.id).textContent = m[0];
+}
+function mensaje() {
+  const lineas = ["*Facturación de Manteca: respuestas*"];
+  SECCIONES.forEach((s, si) => {
+    lineas.push("", "*" + (si + 1) + ". " + s.t + "*");
+    s.q.filter(visible).forEach(q => lineas.push("• " + q.c + ": " + (valor(q) || "—")));
+  });
+  return lineas.join("\n");
+}
+function refrescar() {
+  let total = 0, hechas = 0;
+  SECCIONES.forEach((s, si) => {
+    let k = 0;
+    s.q.forEach(q => {
+      const el = $("q_" + q.id), ver = visible(q);
+      el.hidden = !ver;
+      if (!ver) { if (el.classList.contains("mal")) marcar(q, ["", ""]); return; }
+      el.querySelector(".n").textContent = (si + 1) + "." + (++k);
+      const lista = !!valor(q);
+      el.classList.toggle("lista", lista);
+      if (!q.opcional) { total++; if (lista) hechas++; }
+      if (el.classList.contains("mal")) marcar(q, q.opcional ? ["", ""] : motivo(q));
+    });
+  });
+  f.querySelectorAll(".op").forEach(op => { const x = op.querySelector(".extra"); if (x) x.hidden = !op.querySelector("input").checked; });
+  const faltan = total - hechas, listo = faltan === 0, w = $("wpp");
+  $("cuenta").textContent = hechas + " de " + total + " respondidas";
+  $("pct").textContent = Math.round(hechas / total * 100) + " %";
+  $("riel").style.width = (hechas / total * 100) + "%";
+  // Sin href el enlace no puede abrir WhatsApp: nadie envía con preguntas sin responder.
+  if (listo) w.href = "https://wa.me/?text=" + encodeURIComponent(mensaje()); else w.removeAttribute("href");
+  w.classList.toggle("bloq", !listo);
+  w.setAttribute("aria-disabled", String(!listo));
+  $("wpp-t").textContent = listo ? "Enviar por WhatsApp" : faltan === 1 ? "Falta 1 respuesta" : "Faltan " + faltan + " respuestas";
+  if (listo) $("aviso").textContent = "";
+}
+function validar() {
+  let primera = null;
+  Q.forEach(q => {
+    const m = visible(q) && !q.opcional ? motivo(q) : ["", ""];
+    marcar(q, m);
+    if (m[0] && !primera) primera = $("q_" + q.id);
+  });
+  $("aviso").textContent = primera ? "Completá las preguntas marcadas en rojo." : "";
+  if (primera) primera.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
+  return !primera;
+}
+
+// Las opciones se guardan por su posición y no por su texto: corregir una redacción no borra lo que ya se eligió.
+const CLAVE = "manteca-facturacion-v3";
+function guardar() {
+  const d = {};
+  f.querySelectorAll("input,textarea").forEach(e => { if (e.type === "radio") { if (e.checked) d[e.name] = e.dataset.i; } else if (e.value) d[e.id] = e.value; });
+  try { localStorage.setItem(CLAVE, JSON.stringify(d)); } catch (e) {}
+}
+function cargar() {
+  let d = {};
+  try { d = JSON.parse(localStorage.getItem(CLAVE) || "{}") || {}; } catch (e) {}
+  f.querySelectorAll("input,textarea").forEach(e => { if (e.type === "radio") e.checked = d[e.name] === e.dataset.i; else if (typeof d[e.id] === "string") e.value = d[e.id]; });
+}
+async function copiarTexto(texto) {
+  try { await navigator.clipboard.writeText(texto); return true; } catch (e) {}
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = texto; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    const ok = document.execCommand("copy"); ta.remove(); return ok;
+  } catch (e) { return false; }
+}
+
+function alCambiar(e) {
+  const t = e.target;
+  if (e.type === "change" && t.type === "radio") { const x = $(t.name + "_x" + t.dataset.i); if (x) { x.hidden = false; x.focus(); } }
+  $("ok").textContent = "";
+  guardar();
+  refrescar();
+}
+f.addEventListener("input", alCambiar);
+f.addEventListener("change", alCambiar);
+f.addEventListener("submit", e => e.preventDefault());
+$("cuit").addEventListener("blur", () => {
+  const v = $("cuit").value.trim();
+  if (!v) return;
+  const m = errorCuit(v);
+  if (!m) $("cuit").value = formatoCuit(soloDigitos(v));
+  marcar(Q[0], [m, m ? "campo" : ""]);
+  guardar();
+  refrescar();
+});
+
+const w = $("wpp");
+w.addEventListener("click", e => {
+  refrescar();
+  if (!validar()) { e.preventDefault(); return; }
+  $("ok").textContent = "Se abre WhatsApp con el mensaje armado: elegí el chat de Santiago y tocá enviar.";
+});
+w.addEventListener("keydown", e => {
+  if (e.key !== "Enter" && e.key !== " ") return;
+  if (!w.hasAttribute("href")) { e.preventDefault(); validar(); }
+  else if (e.key === " ") { e.preventDefault(); w.click(); }
+});
+$("copiar").addEventListener("click", async () => {
+  refrescar();
+  if (!validar()) return;
+  $("ok").textContent = await copiarTexto(mensaje()) ? "Copiado. Pegalo en el chat de Santiago en WhatsApp." : "No se pudo copiar: usá el botón Enviar por WhatsApp.";
+});
+
+let armado = 0;
+$("borrar").addEventListener("click", () => {
+  const b = $("borrar");
+  if (Date.now() - armado > 4000) {
+    armado = Date.now();
+    b.textContent = "Tocá de nuevo para borrar todo";
+    b.classList.add("peligro");
+    setTimeout(() => { if (Date.now() - armado >= 4000) { b.textContent = "Borrar mis respuestas"; b.classList.remove("peligro"); } }, 4100);
+    return;
+  }
+  armado = 0;
+  try { localStorage.removeItem(CLAVE); } catch (e) {}
+  f.reset();
+  Q.forEach(q => marcar(q, ["", ""]));
+  $("aviso").textContent = "";
+  $("ok").textContent = "";
+  b.textContent = "Borrar mis respuestas";
+  b.classList.remove("peligro");
+  refrescar();
+  window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+});
+
+// Con el teclado del celular abierto, la barra se esconde para no tapar lo que se escribe.
+// Se mira el alto visible y no solo el foco: en Android el teclado se cierra con «atrás» sin
+// salir del campo. Algunos navegadores achican la vista con el teclado y otros la ventana entera:
+// por eso se compara con el alto que había sin escribir.
+const vista = window.visualViewport;
+const escribe = el => !!el && !!el.matches && el.matches("input[type=text],textarea");
+let altoLibre = window.innerHeight, anchoLibre = window.innerWidth;
+function teclado() {
+  const enCampo = escribe(document.activeElement);
+  if (!enCampo || window.innerWidth !== anchoLibre) { altoLibre = window.innerHeight; anchoLibre = window.innerWidth; }
+  const alto = vista ? vista.height : window.innerHeight;
+  document.body.classList.toggle("escribiendo", enCampo && alto < altoLibre * 0.8);
+}
+if (vista) vista.addEventListener("resize", teclado);
+window.addEventListener("resize", teclado);
+document.addEventListener("focusin", teclado);
+document.addEventListener("focusout", () => setTimeout(teclado, 60));
+
+const barra = $("barra");
+const ajustar = () => { document.body.style.paddingBottom = (barra.offsetHeight + 24) + "px"; };
+const observador = new ResizeObserver(ajustar);
+observador.observe(barra);
+
+cargar();
+refrescar();
+}
+</script>
+</body>
+</html>
