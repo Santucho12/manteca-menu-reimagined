@@ -38,9 +38,9 @@ describe('las pantallas de Compras', () => {
     expect(nueva).toContain('cargarComprasDesdeElPanel');
   });
 
-  // Santiago, 2026-11-30: al pedir todavía no hay factura; llega con la mercadería.
-  it('la factura no se pide al pedir: se anota al editar', () => {
-    expect(carpeta('nueva')).not.toContain('etiqueta="Factura"');
+  // Santiago, 2026-12-10: al cargar es opcional, por si ya la tiene; si no, se anota al editar.
+  it('la factura es opcional al cargar y se anota al editar', () => {
+    expect(carpeta('nueva')).toContain('etiqueta="Número de factura (opcional)"');
     expect(leer('[id]/editar/FormularioDeLoQueVino.tsx')).toContain('etiqueta="Factura"');
   });
 
