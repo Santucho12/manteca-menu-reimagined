@@ -17,8 +17,9 @@ const contrasena = leerEntornoPruebas().CONTRASENA_USUARIOS_PRUEBA;
 const admin = await iniciarSesion('prueba.admin@manteca.test', contrasena);
 const caja = await iniciarSesion('prueba.caja@manteca.test', contrasena);
 const local = await idDelLocalPrincipal(secreto);
-const hoy = diaEnArgentina(new Date());
-const dias = Number(hoy.slice(8, 10)) - 1;
+// HASTA (sin incluir) y DIAS llenan otro período: HASTA=2026-12-01 DIAS=30 es noviembre.
+const hoy = process.env.HASTA ?? diaEnArgentina(new Date());
+const dias = Number(process.env.DIAS ?? Number(hoy.slice(8, 10)) - 1);
 
 const usuario = async (email: string) => {
   const { data } = await secreto.auth.admin.listUsers({ perPage: 1000 });
@@ -34,10 +35,15 @@ const { data: yaCerrados } = await secreto
   .from('cierres_de_caja')
   .select('fecha, turno')
   .eq('local_id', local)
-  .gte('fecha', `${hoy.slice(0, 7)}-01`);
+  .lte('fecha', hoy);
 const cerrado = new Set((yaCerrados ?? []).map((c) => `${c.fecha}:${c.turno}`));
 
-const plan = planDeEjemplo(1212, hoy, await formasDelLocal(caja), dias);
+const plan = planDeEjemplo(
+  Number(process.env.SEMILLA ?? 1212),
+  hoy,
+  await formasDelLocal(caja),
+  dias,
+);
 const canales = await idsPorNombre(secreto, 'canales_de_venta', local);
 const soloGastos = process.env.SOLO === 'gastos';
 const canalLocal = canales.get('Local')!;
