@@ -86,7 +86,7 @@ test('edita una compra pagada y dice qué pasó con la diferencia', async ({ pag
   await esperarHidratacion(page.getByLabel('Cantidad', { exact: true }));
   await page.getByLabel('Cantidad', { exact: true }).fill('1');
   await expect(page.getByText('Pagaste $30.000,00 más de lo que vino.').first()).toBeVisible();
-  await page.getByText('Me deben el dinero o mercadería', { exact: true }).click();
+  await page.getByText('Me dieron una nota de crédito', { exact: true }).click();
   await page.getByRole('button', { name: 'Guardar lo que vino' }).click();
   await expect(page.getByRole('heading', { name: `Compra a ${proveedor.nombre}` })).toBeVisible();
 });
