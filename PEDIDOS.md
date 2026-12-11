@@ -15,6 +15,8 @@ Pedido de Santiago (2026-12-10): Costos, Inicio y Reportes calculan y muestran e
 ### 221. Preparaciones: recetas dentro de recetas
 Pedido de Santiago (2026-12-10): armar en Costos una preparación (por ejemplo, crema pastelera) con sus insumos y lo que rinde, y sumarla con una cantidad a la receta de un producto. Su costo sigue a sus insumos. Una preparación puede llevar otra, sin que se contenga a sí misma; se mide en gramos, mililitros o unidades. Antes figuraba fuera de esta fase.
 
+**Excepción (Santiago, 2026-12-10): a `main` sin verificar.** Tres arreglos que pidió sobre la marcha van sin `npm run verificar` ni `npm run e2e`: la lista de insumos marca las preparaciones; al editar lo que vino aparece lo de la compra aunque su insumo esté desactivado; el gasto lleva «Número de factura (opcional)» al cargarlo y al editarlo. Quedó sin hacer: la prueba `e2e/gastos.spec.ts` del número de factura falla y no se revisó por qué, y el 218 sigue con sus 4 tests de base pendientes.
+
 ### 220. Notas de crédito de proveedores
 Pedido de Santiago (2026-12-10): una nota de crédito queda como saldo a favor del proveedor y se usa como parte del pago de una compra siguiente. Se carga desde la ficha del proveedor o, cuando lo que vino de una compra pagada vino de menos, con «Me dieron una nota de crédito» (el monto viene puesto con lo que faltó). Resta en Mercadería en el mes en que se recibe. Convive con «Me deben el dinero o mercadería». Falta el diseño.
 

@@ -1,5 +1,6 @@
 'use client';
 
+import { opcionesDeInsumos } from '@/lib/costos/opcionesDeInsumos';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Coins, ArrowDown, CheckCircle2, Package, Plus, Scale, Trash2 } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -37,10 +38,7 @@ const idDe = (formulario: Formulario, nombre: string) => {
   return tamano ? `${nombre}-${tamano}` : nombre;
 };
 
-const opcionesDe = (insumos: InsumoParaReceta[]) => [
-  { valor: '', texto: 'Elegí un insumo' },
-  ...insumos.map((i) => ({ valor: i.id, texto: `${i.nombre} (${i.unidad})` })),
-];
+const opcionesDe = opcionesDeInsumos;
 
 type PropsDeRenglon = {
   formulario: Formulario;

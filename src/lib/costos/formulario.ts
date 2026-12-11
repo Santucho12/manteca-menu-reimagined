@@ -46,6 +46,7 @@ export function insumosDeLaReceta(insumos: InsumoParaReceta[], receta: RecetaDel
         id: r.insumoId,
         nombre: `${r.nombre} (desactivado)`,
         unidad: r.unidad,
+        esPreparacion: false,
       })),
     ],
     desactivados: unicos.map((r) => r.insumoId),

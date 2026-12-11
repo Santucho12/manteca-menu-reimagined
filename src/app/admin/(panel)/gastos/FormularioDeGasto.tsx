@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { Controller, useForm, useWatch, type Control, type FieldErrors } from 'react-hook-form';
 import { toast } from 'sonner';
+import { Entrada } from '@/components/bento/Campos';
 import { FechaConAtajos, Opciones } from '@/components/bento/Formulario';
 import { Bloque, CLASES_DE_GRILLA } from '@/components/bento/Grilla';
 import { conValorInicial } from '@/lib/formularios/valorInicial';
@@ -177,6 +178,14 @@ export function FormularioDeGasto({ inicial, id, categorias, proveedores, ...res
             deCompra={deCompra}
             medioOpcional={quedaPorPagar({ seRepite, yaPagado })}
           />
+          {seRepite === 'no' ? (
+            <Entrada
+              id="factura-del-gasto"
+              etiqueta="Número de factura (opcional)"
+              error={formState.errors.comprobante?.message}
+              {...register('comprobante')}
+            />
+          ) : null}
         </div>
       </Bloque>
       <ResumenDeLaCarga

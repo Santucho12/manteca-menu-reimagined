@@ -193,3 +193,38 @@ test('una tarjeta por categoria con sus gastos y su total', async ({ page }) => 
   await expect(ventana.getByRole('listitem')).toHaveCount(2);
   await expect(ventana.getByRole('link')).toHaveCount(0);
 });
+
+// Santiago, 2026-12-10: el número de factura también se anota al editar el gasto.
+test('al editar el gasto se anota el número de factura', async ({ page }) => {
+  const { id: categoriaId } = await categoria();
+  const gasto = await sembrarGasto({ categoriaId, fecha: HOY, montoCentavos: 50000 });
+  await page.goto(`/admin/gastos/${gasto.id}`);
+  await esperarHidratacion(page.getByLabel('Número de factura (opcional)'));
+  await page.getByLabel('Número de factura (opcional)').fill('A-0001-77');
+  await page.getByRole('button', { name: 'Guardar cambios' }).click();
+  await page.goto(`/admin/gastos/${gasto.id}`);
+  await expect(page.getByLabel('Número de factura (opcional)')).toHaveValue('A-0001-77');
+});
+
+// Santiago, 2026-12-10: el número de factura se anota al cargar y al editar, siempre opcional.
+const FACTURA = 'Número de factura (opcional)';
+
+test('al cargar y al editar el gasto se anota el número de factura', async ({ page }) => {
+  const { id: categoriaId, nombre } = await categoria();
+  await page.goto('/admin/gastos/nuevo');
+  await esperarHidratacion(page.getByLabel('Categoría'));
+  await page.getByLabel('Categoría').selectOption({ label: nombre });
+  await page.getByLabel('Monto').fill('700');
+  await elegirEnLaLista(page.getByLabel('Medio de pago'), 'Otro');
+  await page.getByLabel(FACTURA).fill('A-0001-76');
+  await page.getByRole('button', { name: 'Cargar gasto' }).click();
+  await expect(page.getByText('A-0001-76').first()).toBeVisible();
+
+  const gasto = await sembrarGasto({ categoriaId, fecha: HOY, montoCentavos: 50000 });
+  await page.goto(`/admin/gastos/${gasto.id}`);
+  await esperarHidratacion(page.getByLabel(FACTURA));
+  await page.getByLabel(FACTURA).fill('A-0001-77');
+  await page.getByRole('button', { name: 'Guardar cambios' }).click();
+  await page.goto(`/admin/gastos/${gasto.id}`);
+  await expect(page.getByLabel(FACTURA)).toHaveValue('A-0001-77');
+});
