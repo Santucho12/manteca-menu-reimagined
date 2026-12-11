@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   agregadoParaLaBase,
+  esquemaPreparacion,
+  preparacionParaLaBase,
   esquemaAgregado,
   esquemaPackagingDeCategoria,
   esquemaMargenes,
@@ -93,5 +95,32 @@ describe('el desperdicio llega hasta el 100 % (Santiago, 2026-11-28)', () => {
     });
     expect(esquemaReceta.safeParse(receta('100')).success).toBe(true);
     expect(esquemaReceta.safeParse(receta('101')).success).toBe(false);
+  });
+});
+
+describe('esquemaPreparacion (pedido 221)', () => {
+  const buena = {
+    id: '',
+    nombre: 'Crema pastelera',
+    unidad: 'g',
+    rinde: '1000',
+    renglones: [{ insumoId: '11111111-1111-4111-8111-111111111111', cantidad: '500' }],
+  };
+  it('pide nombre, una unidad de medida, cuánto rinde y al menos un insumo', () => {
+    expect(esquemaPreparacion.safeParse(buena).success).toBe(true);
+    expect(esquemaPreparacion.safeParse({ ...buena, nombre: ' ' }).success).toBe(false);
+    expect(esquemaPreparacion.safeParse({ ...buena, unidad: 'kg' }).success).toBe(false);
+    expect(esquemaPreparacion.safeParse({ ...buena, rinde: '0' }).success).toBe(false);
+    expect(esquemaPreparacion.safeParse({ ...buena, renglones: [] }).success).toBe(false);
+  });
+
+  it('va a la base con números', () => {
+    expect(preparacionParaLaBase(esquemaPreparacion.parse({ ...buena, rinde: '1,5' }))).toEqual({
+      id: null,
+      nombre: 'Crema pastelera',
+      unidad_de_uso: 'g',
+      rinde: 1.5,
+      renglones: [{ insumo_id: '11111111-1111-4111-8111-111111111111', cantidad: 500 }],
+    });
   });
 });

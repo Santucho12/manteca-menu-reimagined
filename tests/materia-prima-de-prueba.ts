@@ -126,9 +126,22 @@ export async function filaDe(tabla: 'insumos' | 'formas_de_compra', id: string) 
 }
 
 /** Borra los insumos que creo un test, sus formas de compra y la auditoria de todo. */
+/** Los renglones de las preparaciones, que apuntan a los insumos: van antes (pedido 221). */
+async function borrarRenglonesDePreparacion(ids: string[]): Promise<void> {
+  const secreto = clienteSecretoDePruebas();
+  const renglones = await secreto
+    .from('renglones_de_preparacion')
+    .select('id')
+    .or(`preparacion_id.in.(${ids}),insumo_id.in.(${ids})`);
+  const deRenglones = (renglones.data ?? []).map((fila) => fila.id);
+  await secreto.from('renglones_de_preparacion').delete().in('id', deRenglones);
+  await secreto.from('auditoria').delete().in('registro_id', deRenglones);
+}
+
 export async function borrarInsumos(ids: string[]): Promise<void> {
   if (ids.length === 0) return;
   const secreto = clienteSecretoDePruebas();
+  await borrarRenglonesDePreparacion(ids);
   const { data } = await secreto.from('formas_de_compra').select('id').in('insumo_id', ids);
   const formas = (data ?? []).map((fila) => fila.id);
   const uniones = await secreto
