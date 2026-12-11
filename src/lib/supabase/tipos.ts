@@ -1244,6 +1244,8 @@ export type Database = {
       }
       insumos: {
         Row: {
+          es_preparacion: boolean
+          rinde_preparacion: number | null
           activo: boolean
           busqueda: string | null
           fecha_actualizacion: string
@@ -1255,6 +1257,8 @@ export type Database = {
           unidad_de_uso: Database["public"]["Enums"]["unidad_de_uso"]
         }
         Insert: {
+          es_preparacion?: boolean
+          rinde_preparacion?: number | null
           activo?: boolean
           busqueda?: string | null
           fecha_actualizacion?: string
@@ -1266,6 +1270,8 @@ export type Database = {
           unidad_de_uso: Database["public"]["Enums"]["unidad_de_uso"]
         }
         Update: {
+          es_preparacion?: boolean
+          rinde_preparacion?: number | null
           activo?: boolean
           busqueda?: string | null
           fecha_actualizacion?: string
@@ -1959,6 +1965,61 @@ export type Database = {
           },
         ]
       }
+      renglones_de_preparacion: {
+        Row: {
+          activo: boolean
+          cantidad: number
+          fecha_actualizacion: string
+          fecha_creacion: string
+          id: string
+          insumo_id: string
+          local_id: string
+          preparacion_id: string
+        }
+        Insert: {
+          activo?: boolean
+          cantidad: number
+          fecha_actualizacion?: string
+          fecha_creacion?: string
+          id?: string
+          insumo_id: string
+          local_id: string
+          preparacion_id: string
+        }
+        Update: {
+          activo?: boolean
+          cantidad?: number
+          fecha_actualizacion?: string
+          fecha_creacion?: string
+          id?: string
+          insumo_id?: string
+          local_id?: string
+          preparacion_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "renglones_de_preparacion_insumo_id_fkey"
+            columns: ["insumo_id"]
+            isOneToOne: false
+            referencedRelation: "insumos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "renglones_de_preparacion_local_id_fkey"
+            columns: ["local_id"]
+            isOneToOne: false
+            referencedRelation: "locales"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "renglones_de_preparacion_preparacion_id_fkey"
+            columns: ["preparacion_id"]
+            isOneToOne: false
+            referencedRelation: "insumos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       renglones_de_receta: {
         Row: {
           activo: boolean
@@ -2594,6 +2655,15 @@ export type Database = {
           origen: string
         }[]
       }
+      costo_de_insumos_comprados: {
+        Args: never
+        Returns: {
+          costo_por_unidad: number
+          fecha_origen: string
+          insumo_id: string
+          origen: string
+        }[]
+      }
       costo_de_los_renglones: {
         Args: { el_desperdicio: number; el_rinde: number; la_receta: string }
         Returns: number
@@ -2785,6 +2855,7 @@ export type Database = {
         Args: { datos: Json; el_local: string }
         Returns: undefined
       }
+      preparaciones_guardar: { Args: { datos: Json }; Returns: string }
       recetas_guardar: { Args: { datos: Json }; Returns: string }
       recetas_rinde_en_gramos: {
         Args: { el_producto: string }

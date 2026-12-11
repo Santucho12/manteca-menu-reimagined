@@ -1,5 +1,12 @@
 import type { Metadata } from 'next';
-import { Calculator, CircleAlert, Percent, SlidersHorizontal, TriangleAlert } from 'lucide-react';
+import {
+  Calculator,
+  CircleAlert,
+  Percent,
+  CookingPot,
+  SlidersHorizontal,
+  TriangleAlert,
+} from 'lucide-react';
 import { BotonEnlace } from '@/components/bento/Botones';
 import { Buscador } from '@/components/bento/Buscador';
 import { Cifra } from '@/components/bento/Cifra';
@@ -99,9 +106,14 @@ export default async function Costos({
       subtitulo="Cuánto te cuesta cada producto y cuánto te deja con el precio del menú."
       icono={Calculator}
       acciones={
-        <BotonEnlace href="/admin/costos/ajustes" icono={SlidersHorizontal}>
-          Márgenes y packaging
-        </BotonEnlace>
+        <>
+          <BotonEnlace href="/admin/costos/preparaciones" icono={CookingPot}>
+            Preparaciones
+          </BotonEnlace>
+          <BotonEnlace href="/admin/costos/ajustes" icono={SlidersHorizontal}>
+            Recargos y packaging
+          </BotonEnlace>
+        </>
       }
       ayuda="costos"
     >

@@ -57,7 +57,8 @@ type Filtrable<T> = {
 
 /** `ids`: los insumos del proveedor elegido; null si no se filtra por proveedor. */
 function filtrar<T extends Filtrable<T>>(consulta: T, filtros: FiltrosDeInsumos, ids: Ids): T {
-  const porEstado = consulta.eq('activo', !filtros.desactivados);
+  // Las preparaciones viven en Costos, no en Materia prima (pedido 221).
+  const porEstado = consulta.eq('activo', !filtros.desactivados).eq('es_preparacion', false);
   const porProveedor = ids ? porEstado.in('id', ids) : porEstado;
   return filtros.busqueda
     ? porProveedor.ilike('busqueda', patronDe(sinAcentos(filtros.busqueda)))

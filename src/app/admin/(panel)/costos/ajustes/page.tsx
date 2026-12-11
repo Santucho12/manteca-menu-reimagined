@@ -12,7 +12,7 @@ import {
 import { montoParaEditar } from '@/lib/gastos/plata';
 import { FormularioDeMargenes, FormularioDePackaging } from './Formularios';
 
-export const metadata: Metadata = { title: 'Márgenes y packaging' };
+export const metadata: Metadata = { title: 'Recargos y packaging' };
 
 /** Las formas de una categoría: cuánto es cada una lo dice el Menú; acá va lo que se le suma. */
 function Categoria({ categoria }: { categoria: CategoriaParaAjustar }) {
@@ -45,7 +45,7 @@ export default async function AjustesDeCostos() {
   const [margenes, categorias] = datos;
   return (
     <Escena
-      titulo="Márgenes y packaging"
+      titulo="Recargos y packaging"
       subtitulo="Lo que querés ganar y lo que se suma a cada forma de venta, como la caja."
       icono={SlidersHorizontal}
       arriba={<Volver href="/admin/costos">Costos</Volver>}
@@ -53,8 +53,8 @@ export default async function AjustesDeCostos() {
     >
       <Grilla>
         <Bloque
-          titulo="Márgenes"
-          nota="De lo que cobrás, qué parte querés que te quede."
+          titulo="Recargos"
+          nota="Cuánto querés ganarle al costo de cada producto."
           icono={Percent}
           tono="bien"
         >

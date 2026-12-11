@@ -17,10 +17,11 @@ export const MENSAJES_DE_COSTOS: Record<string, string> = {
   PK303: 'Un insumo está dos veces en la receta.',
   PK304: 'Agregá al menos un insumo.',
   PK305: 'Esa presentación ya usa la receta del producto. Recargá la página.',
+  PK306: 'Una preparación no puede llevarse a sí misma.',
 };
 const GENERICO = 'No pudimos guardarlo. Revisá los datos e intentá de nuevo.';
 
-const mensajeDe = (error: { code?: string | null }) =>
+export const mensajeDe = (error: { code?: string | null }) =>
   MENSAJES_DE_COSTOS[error.code ?? ''] ?? GENERICO;
 
 /** La receta entera, en una transaccion de la base. */
