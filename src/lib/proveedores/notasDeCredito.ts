@@ -37,6 +37,35 @@ export async function cargarNotaDeCredito(
   return error ? fallo(mensajeDe(error)) : exito(undefined);
 }
 
+export type NotaDeCredito = {
+  id: string;
+  fecha: string;
+  proveedorId: string;
+  proveedor: string;
+  numero: string | null;
+  montoCentavos: number;
+};
+
+/** Las notas de crédito sin anular, de la más nueva a la más vieja. */
+export async function listarNotasDeCredito(cliente: Cliente): Promise<NotaDeCredito[]> {
+  const { data, error } = await cliente
+    .from('gastos')
+    .select('id, fecha, proveedor_id, comprobante, monto_centavos, proveedores(nombre)')
+    .eq('es_nota_de_credito', true)
+    .eq('anulado', false)
+    .order('fecha', { ascending: false })
+    .limit(500);
+  if (error) throw new Error(`No pudimos leer las notas de crédito: ${error.message}`);
+  return data.map((n) => ({
+    id: n.id,
+    fecha: n.fecha,
+    proveedorId: n.proveedor_id ?? '',
+    proveedor: n.proveedores?.nombre ?? '',
+    numero: n.comprobante,
+    montoCentavos: -n.monto_centavos,
+  }));
+}
+
 /** El saldo a favor de cada proveedor que tiene: lo de sus notas menos lo ya usado. */
 export async function saldosAFavor(cliente: Cliente): Promise<Map<string, number>> {
   const { data, error } = await cliente.rpc('saldos_a_favor');
