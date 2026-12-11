@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<title>Imagen para compartir</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Fuente de og.jpg: se abre a 1200 x 630 y se le saca una captura. No se publica. */
+*{box-sizing:border-box;margin:0}
+html,body{width:1200px;height:630px;overflow:hidden}
+body{background:#f9fafb;color:#121B2B;font-family:Inter,sans-serif;-webkit-font-smoothing:antialiased}
+.marco{display:grid;grid-template-columns:560px 1fr;gap:56px;align-items:center;height:100%;padding:0 72px}
+.logo{display:block;width:150px;height:auto;margin-bottom:34px}
+h1{font:800 62px/1.03 Outfit,sans-serif;letter-spacing:-.02em}
+.sub{text-wrap:balance;margin-top:18px;font-size:26px;line-height:1.35;color:#64748b}
+.pill{display:inline-flex;align-items:center;gap:10px;margin-top:30px;padding:12px 20px;border-radius:999px;background:#ecfdf5;color:#059669;font-weight:600;font-size:20px}
+.tarjeta{background:#fff;border:1px solid #eef1f5;border-radius:32px;box-shadow:0 1px 2px rgba(18,27,43,.04),0 18px 40px rgba(18,27,43,.08);padding:30px}
+.q{display:flex;gap:12px;align-items:center;text-wrap:balance;margin-bottom:16px;font-weight:600;font-size:21px}
+.n{padding:0 10px;border-radius:999px;background:#ecfdf5;color:#059669;font:700 15px/26px Outfit,sans-serif}
+.op{display:flex;gap:14px;align-items:center;margin-top:10px;padding:15px 18px;border:1px solid #e2e8f0;border-radius:18px;font-size:19px}
+.op.sel{border-color:#121B2B;background:#f1f5f9}
+.r{flex:none;display:grid;place-items:center;width:22px;height:22px;border:2px solid #cbd5e1;border-radius:50%}
+.sel .r{border-color:#121B2B}
+.sel .r::before{content:"";width:11px;height:11px;border-radius:50%;background:#121B2B}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:22px;padding:16px;border-radius:999px;background:#059669;color:#fff;font-weight:600;font-size:19px;box-shadow:0 8px 20px rgba(5,150,105,.25)}
+</style>
+</head>
+<body>
+<div class="marco">
+  <div>
+    <img class="logo" src="logo.png" alt="Manteca">
+    <h1>Facturación desde el sistema</h1>
+    <p class="sub">Unas preguntas para conectar Manteca con ARCA.</p>
+    <span class="pill">Lleva unos 10 minutos</span>
+  </div>
+  <div class="tarjeta">
+    <div class="q"><span class="n">1.4</span>¿Cómo estás inscripto en ARCA?</div>
+    <div class="op sel"><span class="r"></span>Responsable inscripto</div>
+    <div class="op"><span class="r"></span>Monotributista</div>
+    <div class="op"><span class="r"></span>No sé</div>
+    <div class="btn"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>Enviar por WhatsApp</div>
+  </div>
+</div>
+</body>
+</html>
