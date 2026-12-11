@@ -73,7 +73,8 @@ function formaDe(u: UnionDeLaBase, precios: Map<string, UltimoPagado>): FormaPar
   return {
     id: f.id,
     proveedorId: u.proveedor_id,
-    insumo: f.insumos.nombre,
+    // Lo de una compra cuyo insumo se desactivó se sigue viendo al editarla.
+    insumo: f.insumos.activo ? f.insumos.nombre : `${f.insumos.nombre} (desactivado)`,
     unidad: f.insumos.unidad_de_uso,
     comoSeCompra: f.como_se_compra,
     contenido: f.contenido,
@@ -82,22 +83,37 @@ function formaDe(u: UnionDeLaBase, precios: Map<string, UltimoPagado>): FormaPar
   };
 }
 
-/** Lo que se le compra a cada proveedor, con su ultimo precio, para una compra o un pedido. */
-export async function formasParaComprar(cliente: Cliente): Promise<FormaParaComprar[]> {
-  const [respuesta, precios] = await Promise.all([
-    cliente
-      .from('proveedores_de_formas')
-      .select(COLUMNAS_DE_UNION)
-      .eq('activo', true)
-      .eq('formas_de_compra.activo', true)
-      .eq('formas_de_compra.insumos.activo', true)
-      .limit(5000),
+const activas = (cliente: Cliente) =>
+  cliente
+    .from('proveedores_de_formas')
+    .select(COLUMNAS_DE_UNION)
+    .eq('activo', true)
+    .eq('formas_de_compra.activo', true)
+    .eq('formas_de_compra.insumos.activo', true)
+    .limit(5000);
+
+/** Las de la compra que se edita, esten o no activas (Santiago, 2026-12-10). */
+const deLaCompra = (cliente: Cliente, ids: string[]) =>
+  cliente.from('proveedores_de_formas').select(COLUMNAS_DE_UNION).in('forma_de_compra_id', ids);
+
+/**
+ * Lo que se le compra a cada proveedor, con su ultimo precio, para una compra o un pedido. Al
+ * editar una compra, `tambien` suma sus formas aunque se hayan desactivado.
+ */
+export async function formasParaComprar(
+  cliente: Cliente,
+  tambien: string[] = [],
+): Promise<FormaParaComprar[]> {
+  const [uno, dos, precios] = await Promise.all([
+    activas(cliente),
+    tambien.length ? deLaCompra(cliente, tambien) : Promise.resolve({ data: [], error: null }),
     ultimosPrecios(cliente),
   ]);
-  if (respuesta.error) {
-    throw new Error(`No pudimos leer las formas de compra: ${respuesta.error.message}`);
-  }
-  return (respuesta.data as unknown as UnionDeLaBase[])
+  const error = uno.error ?? dos.error;
+  if (error) throw new Error(`No pudimos leer las formas de compra: ${error.message}`);
+  const todas = [...(uno.data ?? []), ...(dos.data ?? [])] as unknown as UnionDeLaBase[];
+  const unicas = new Map(todas.map((u) => [`${u.formas_de_compra.id}:${u.proveedor_id}`, u]));
+  return [...unicas.values()]
     .map((u) => formaDe(u, precios))
     .sort((a, b) => a.insumo.localeCompare(b.insumo, 'es'));
 }
