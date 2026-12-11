@@ -2,7 +2,7 @@
 
 import { Trash2, Truck } from 'lucide-react';
 import { Controller, useWatch, type UseFormReturn } from 'react-hook-form';
-import { Lista } from '@/components/bento/Campos';
+import { Entrada, Lista } from '@/components/bento/Campos';
 import { FechaConAtajos } from '@/components/bento/Formulario';
 import { Bloque } from '@/components/bento/Grilla';
 import type { DatosDeCompras } from '@/lib/compras/esquemas';
@@ -60,7 +60,6 @@ function ElProveedor({
       accion={quitar ? <Quitar quitar={quitar} /> : null}
     >
       <div className="space-y-5">
-        {/* Sin factura: al pedir todavía no hay; llega con la mercadería y se anota al editar. */}
         <Lista
           id={`proveedor-${indice}`}
           etiqueta="Proveedor"
@@ -82,6 +81,13 @@ function ElProveedor({
               error={errores?.fecha?.message}
             />
           )}
+        />
+        {/* Opcional: si ya la tiene; si no, se anota al editar lo que vino (Santiago, 2026-12-10). */}
+        <Entrada
+          id={`factura-${indice}`}
+          etiqueta="Número de factura (opcional)"
+          error={errores?.factura?.message}
+          {...register(`compras.${indice}.factura`)}
         />
       </div>
     </Bloque>
