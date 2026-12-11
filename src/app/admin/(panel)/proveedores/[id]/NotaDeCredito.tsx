@@ -72,15 +72,19 @@ function FormularioDeNota({ proveedorId, hoy, cerrar }: Props & { cerrar: () => 
 export function NotaDeCredito({ saldoCentavos, ...props }: Props & { saldoCentavos: number }) {
   const [abierta, setAbierta] = useState(false);
   return (
-    <div className="space-y-3">
-      <p className="text-sm font-semibold text-slate-700">
-        Saldo a favor: {formatearPesos(saldoCentavos)}
-      </p>
+    <div className="flex flex-col gap-4 rounded-[22px] bg-emerald-50 p-5 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <p className="text-[13px] font-semibold text-emerald-700">Saldo a favor</p>
+        <p className="font-display text-[28px] font-bold tabular-nums text-emerald-900">
+          {formatearPesos(saldoCentavos)}
+        </p>
+        <p className="text-[13px] text-emerald-700">Se usa al pagarle a este proveedor.</p>
+      </div>
       <Boton
-        estilo="suave"
-        tamano="chico"
+        estilo="principal"
         icono={ReceiptText}
         onClick={() => setAbierta(true)}
+        className="w-full sm:w-auto"
       >
         Cargar nota de crédito
       </Boton>

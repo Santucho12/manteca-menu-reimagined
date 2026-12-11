@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Archive, Plus, Truck, Wallet, Hourglass, Users } from 'lucide-react';
+import { Archive, Plus, ReceiptText, Truck, Wallet, Hourglass, Users } from 'lucide-react';
 import { BotonEnlace } from '@/components/bento/Botones';
 import { Buscador } from '@/components/bento/Buscador';
 import { Filtros, PildoraDeSeleccion } from '@/components/bento/Filtros';
@@ -119,9 +119,14 @@ export default async function Proveedores({
       subtitulo="A quién le comprás, cómo contactarlo, cuánto le pagaste y cuánto le debés."
       icono={Truck}
       acciones={
-        <BotonEnlace href="/admin/proveedores/nuevo" estilo="principal" icono={Plus}>
-          Nuevo proveedor
-        </BotonEnlace>
+        <>
+          <BotonEnlace href="/admin/proveedores/notas-de-credito" icono={ReceiptText}>
+            Notas de crédito
+          </BotonEnlace>
+          <BotonEnlace href="/admin/proveedores/nuevo" estilo="principal" icono={Plus}>
+            Nuevo proveedor
+          </BotonEnlace>
+        </>
       }
       ayuda="proveedores"
     >
