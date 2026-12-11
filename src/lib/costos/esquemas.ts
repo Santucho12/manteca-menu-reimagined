@@ -71,3 +71,26 @@ export function recetaParaLaBase(datos: DatosDeReceta) {
 export function agregadoParaLaBase(datos: DatosDeAgregado) {
   return { agregado_centavos: centavosDeMonto(datos.agregado) ?? 0 };
 }
+
+/** Una preparación (pedido 221): la crema pastelera, con sus insumos y lo que rinde. */
+export const esquemaPreparacion = z.object({
+  id: z.union([z.literal(''), z.uuid()]),
+  nombre: z.string().trim().min(1, 'Escribí el nombre.').max(100, 'Hasta 100 caracteres.'),
+  unidad: z.enum(['g', 'ml', 'unidad'], 'Elegí en qué se mide.'),
+  rinde: positivo('Escribí cuánto rinde, por ejemplo 1000.'),
+  renglones: esquemaReceta.shape.renglones,
+});
+export type DatosDePreparacion = z.infer<typeof esquemaPreparacion>;
+
+export function preparacionParaLaBase(datos: DatosDePreparacion) {
+  return {
+    id: datos.id === '' ? null : datos.id,
+    nombre: datos.nombre,
+    unidad_de_uso: datos.unidad,
+    rinde: contenidoDeTexto(datos.rinde)!,
+    renglones: datos.renglones.map((renglon) => ({
+      insumo_id: renglon.insumoId,
+      cantidad: contenidoDeTexto(renglon.cantidad)!,
+    })),
+  };
+}

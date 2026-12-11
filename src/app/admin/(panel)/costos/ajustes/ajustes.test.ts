@@ -22,7 +22,7 @@ describe('los Ajustes de Costos', () => {
     const costos = readFileSync(`${carpeta}/page.tsx`, 'utf8');
     for (const archivo of [pagina, costos]) {
       expect(archivo).not.toContain('Márgenes y unidades');
-      expect(archivo).toContain('Márgenes y packaging');
+      expect(archivo).toContain('Recargos y packaging');
     }
   });
 
