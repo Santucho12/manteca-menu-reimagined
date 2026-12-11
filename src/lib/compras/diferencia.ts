@@ -5,9 +5,16 @@ import { formatearPesos } from '../plata';
 // Editar lo que vino (Santiago, 2026-11-30, pedido 190): lo pagado no cambia solo, y la diferencia
 // con lo que vino se nombra. La base aplica la misma regla en compras_resolver_diferencia.
 
-export const COMO_SE_RESUELVE = ['a_favor', 'devuelta', 'perdida', 'por_pagar', 'pagada'] as const;
+export const COMO_SE_RESUELVE = [
+  'a_favor',
+  'nota_de_credito',
+  'devuelta',
+  'perdida',
+  'por_pagar',
+  'pagada',
+] as const;
 export type ComoSeResuelve = (typeof COMO_SE_RESUELVE)[number];
-export type NombreDeLaDiferencia = 'a_favor' | 'perdida';
+export type NombreDeLaDiferencia = 'a_favor' | 'perdida' | 'nota_de_credito';
 
 type Saldo = { pagadoCentavos: number; aparteCentavos?: number; valorCentavos: number };
 
@@ -19,6 +26,8 @@ export type OpcionDeLaDiferencia = { valor: ComoSeResuelve; texto: string };
 
 const DE_MENOS: OpcionDeLaDiferencia[] = [
   { valor: 'a_favor', texto: 'Me deben el dinero o mercadería' },
+  // Queda como saldo a favor del proveedor (pedido 220).
+  { valor: 'nota_de_credito', texto: 'Me dieron una nota de crédito' },
   { valor: 'devuelta', texto: 'Me devolvieron el dinero' },
   { valor: 'perdida', texto: 'No lo recupero' },
 ];
@@ -91,6 +100,11 @@ const NOMBRES: Record<NombreDeLaDiferencia | 'sin', Omit<LineaDelPago, 'montoCen
     titulo: 'Te deben',
     detalle: 'Pagaste más de lo que vino: queda hasta que lo traigan o te devuelvan el dinero.',
     tono: 'naranja',
+  },
+  nota_de_credito: {
+    titulo: 'Nota de crédito',
+    detalle: 'Te dieron una nota de crédito: queda como saldo a favor del proveedor.',
+    tono: 'bien',
   },
   perdida: { titulo: 'Pérdida', detalle: 'Pagado y no vino: no se recupera.', tono: 'mal' },
   sin: { titulo: 'Sin resolver', detalle: 'Editá lo que vino y decí qué pasó.', tono: 'mal' },

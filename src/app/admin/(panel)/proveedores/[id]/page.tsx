@@ -7,6 +7,7 @@ import {
   Hourglass,
   MessageCircle,
   Pencil,
+  ReceiptText,
   Truck,
   TriangleAlert,
   Wallet,
@@ -45,6 +46,8 @@ import { EstadoDelProveedor } from '../EstadoDelProveedor';
 import { LoPagado } from './LoPagado';
 import { LoQueLeCompras } from './LoQueLeCompras';
 import { LoQueLeDebes } from './LoQueLeDebes';
+import { NotaDeCredito } from './NotaDeCredito';
+import { saldosAFavor } from '@/lib/proveedores/notasDeCredito';
 
 export const metadata: Metadata = { title: 'Proveedor' };
 
@@ -53,13 +56,15 @@ export const metadata: Metadata = { title: 'Proveedor' };
 async function leerLaPlata(cliente: Cliente, id: string, hoy: string, pagina: number) {
   const anio = hoy.slice(0, 4);
   const delAnio = { desde: `${anio}-01-01`, hasta: `${anio}-12-31`, proveedorId: id, pagina };
-  const [gastos, cuantos, pendientes, suyas] = await Promise.all([
+  const [gastos, cuantos, pendientes, suyas, saldos] = await Promise.all([
     listarGastos(cliente, delAnio),
     cuantosPagadosDelAnio(cliente, id, hoy),
     pagosPendientes(cliente),
     idsPorPagarDelProveedor(cliente, id),
+    saldosAFavor(cliente),
   ]);
-  return { gastos, cuantos, deudas: deudasDelProveedor(pendientes, suyas, hoy) };
+  const deudas = deudasDelProveedor(pendientes, suyas, hoy);
+  return { gastos, cuantos, deudas, saldoCentavos: saldos.get(id) ?? 0 };
 }
 
 async function leer(cliente: Cliente, id: string, hoy: string, pagina: number) {
@@ -235,6 +240,13 @@ export default async function FichaDelProveedor({ params, searchParams }: PropsD
           {/* Qué le comprás y lo que le pediste; lo que le compraste está en Lo pagado (pedido 118). */}
           <div className="bloque-lleno space-y-4 md:col-span-6 xl:col-span-8">
             <LoQueLeDebes deudas={plata.deudas} />
+            <Bloque lleno titulo="Notas de crédito" icono={ReceiptText} tono="bien">
+              <NotaDeCredito
+                proveedorId={proveedor.id}
+                hoy={hoy}
+                saldoCentavos={plata.saldoCentavos}
+              />
+            </Bloque>
             <LoQueLeCompras
               proveedorId={proveedor.id}
               uniones={uniones}

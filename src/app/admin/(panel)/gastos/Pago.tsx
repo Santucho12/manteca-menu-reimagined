@@ -5,7 +5,7 @@ import { Check, HandCoins } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, type Control, type UseFormRegister } from 'react-hook-form';
 import { toast } from 'sonner';
 import { Boton } from '@/components/bento/Botones';
 import { Entrada, ErrorDeEnvio } from '@/components/bento/Campos';
@@ -33,6 +33,43 @@ const CorregirLoQueVino = ({ compraId }: { compraId: string }) => (
   </Link>
 );
 
+/** El saldo a favor del proveedor, por notas de crédito, para usar en este pago (pedido 220). */
+const SaldoAFavor = ({
+  saldo,
+  ...campo
+}: { saldo: number; error: string | undefined } & ReturnType<UseFormRegister<DatosDePago>>) => (
+  <Entrada
+    id="credito-del-pago"
+    etiqueta="Saldo a favor que usás"
+    prefijo="$"
+    inputMode="decimal"
+    ayuda={`Tenés ${formatearPesos(saldo)} a favor por notas de crédito.`}
+    {...campo}
+  />
+);
+
+type PropsDeFecha = { control: Control<DatosDePago>; hoy: string; error: string | undefined };
+const FechaDelPago = ({ control, hoy, error }: PropsDeFecha) => (
+  <Controller
+    control={control}
+    name="fecha"
+    render={({ field }) => (
+      <FechaConAtajos
+        id="fecha-del-pago"
+        etiqueta="Fecha del pago"
+        valor={field.value}
+        alCambiar={field.onChange}
+        hasta={hoy}
+        atajos={[
+          { texto: 'Hoy', fecha: hoy },
+          { texto: 'Ayer', fecha: sumarDias(hoy, -1) },
+        ]}
+        error={error}
+      />
+    )}
+  />
+);
+
 function FormularioDePago({ item, hoy, cerrar }: Props & { cerrar: () => void }) {
   const router = useRouter();
   // Una clave por ventana abierta: un toque repetido no anota dos pagos.
@@ -47,27 +84,9 @@ function FormularioDePago({ item, hoy, cerrar }: Props & { cerrar: () => void })
     defaultValues: pagoInicial(item, hoy, clave),
   });
   const { errors } = formState;
-  const atajos = [
-    { texto: 'Hoy', fecha: hoy },
-    { texto: 'Ayer', fecha: sumarDias(hoy, -1) },
-  ];
   return (
     <form onSubmit={handleSubmit(guardado.enviar)} noValidate className="space-y-5">
-      <Controller
-        control={control}
-        name="fecha"
-        render={({ field }) => (
-          <FechaConAtajos
-            id="fecha-del-pago"
-            etiqueta="Fecha del pago"
-            valor={field.value}
-            alCambiar={field.onChange}
-            hasta={hoy}
-            atajos={atajos}
-            error={errors.fecha?.message}
-          />
-        )}
-      />
+      <FechaDelPago control={control} hoy={hoy} error={errors.fecha?.message} />
       <Entrada
         id="monto-del-pago"
         etiqueta="Monto"
@@ -79,6 +98,13 @@ function FormularioDePago({ item, hoy, cerrar }: Props & { cerrar: () => void })
         {...register('monto')}
       />
       {item.compraId ? <CorregirLoQueVino compraId={item.compraId} /> : null}
+      {item.saldoAFavorCentavos ? (
+        <SaldoAFavor
+          saldo={item.saldoAFavorCentavos}
+          error={errors.credito?.message}
+          {...register('credito')}
+        />
+      ) : null}
       <Controller
         control={control}
         name="medioDePago"

@@ -839,6 +839,9 @@ export type Database = {
       }
       gastos: {
         Row: {
+          credito_usado_centavos: number
+          es_nota_de_credito: boolean
+          nota_de_la_compra: string | null
           anotado_en_el_turno: boolean
           anulado: boolean
           anulado_por: string | null
@@ -866,6 +869,9 @@ export type Database = {
           vencimiento: string | null
         }
         Insert: {
+          credito_usado_centavos?: number
+          es_nota_de_credito?: boolean
+          nota_de_la_compra?: string | null
           anotado_en_el_turno?: boolean
           anulado?: boolean
           anulado_por?: string | null
@@ -893,6 +899,9 @@ export type Database = {
           vencimiento?: string | null
         }
         Update: {
+          credito_usado_centavos?: number
+          es_nota_de_credito?: boolean
+          nota_de_la_compra?: string | null
           anotado_en_el_turno?: boolean
           anulado?: boolean
           anulado_por?: string | null
@@ -2849,6 +2858,8 @@ export type Database = {
           proveedor: string
           recurrente_id: string
           vencimiento: string
+          comprobante: string
+          proveedor_id: string
         }[]
       }
       recetas_controlar: {
@@ -2856,7 +2867,12 @@ export type Database = {
         Returns: undefined
       }
       preparaciones_guardar: { Args: { datos: Json }; Returns: string }
+      notas_de_credito_cargar: { Args: { datos: Json }; Returns: string }
       recetas_guardar: { Args: { datos: Json }; Returns: string }
+      saldos_a_favor: {
+        Args: never
+        Returns: { proveedor_id: string; saldo_centavos: number }[]
+      }
       recetas_rinde_en_gramos: {
         Args: { el_producto: string }
         Returns: boolean

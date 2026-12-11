@@ -2,6 +2,7 @@ import { resumenesDeCompras } from '../compras/consultas';
 import { conSuCompra } from '../compras/resumen';
 import { exito, fallo, type Resultado } from '../resultado';
 import type { Cliente } from '../supabase/cliente';
+import { saldosAFavor } from '../proveedores/notasDeCredito';
 import { recurrentePorId } from './consultas';
 import { sumarDias } from '../reportes/periodos';
 import { alCambiar, alCrear, mensajeDe, MENSAJES_DE_GASTOS } from './escritura';
@@ -15,7 +16,15 @@ export async function pagosPendientes(cliente: Cliente): Promise<Pendiente[]> {
   const pendientes = (data ?? []) as unknown as Pendiente[];
   // Una compra dice a quién y qué, no solo «Compra» (pedido 205).
   const ids = pendientes.flatMap((p) => (p.compra_id ? [p.compra_id] : []));
-  return conSuCompra(pendientes, await resumenesDeCompras(cliente, ids));
+  const [compras, saldos] = await Promise.all([
+    resumenesDeCompras(cliente, ids),
+    saldosAFavor(cliente),
+  ]);
+  // El saldo a favor de cada proveedor se ofrece al pagarle (pedido 220).
+  return conSuCompra(pendientes, compras).map((p) => ({
+    ...p,
+    saldo_a_favor: saldos.get(p.proveedor_id ?? '') ?? 0,
+  }));
 }
 
 /** Los vencimientos de fijos después de hoy que ya tienen su por pagar: pagados o anulados. */

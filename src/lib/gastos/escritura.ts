@@ -45,6 +45,9 @@ export const MENSAJES_DE_GASTOS = {
   pagadoNoSeEdita: 'Ya está pagado: corregilo desde Pagados.',
   delFijoNoSeEdita: 'La fecha, la categoría y el proveedor son los del gasto fijo.',
   posibleRepetido: MENSAJE_DE_REPETIDO,
+  saldoNoSeUsa: 'Ese saldo a favor no se puede usar en este pago.',
+  sinSaldo: 'No te alcanza el saldo a favor de este proveedor.',
+  notaNoSeCarga: 'No pudimos cargar la nota: revisá el proveedor y el monto.',
   generico: 'No pudimos guardarlo. Revisá los datos e intentá de nuevo.',
 } as const;
 
@@ -70,6 +73,9 @@ const POR_CODIGO: Record<string, string> = {
   PG216: MENSAJES_DE_GASTOS.pagadoNoSeEdita,
   PG217: MENSAJES_DE_GASTOS.delFijoNoSeEdita,
   PG213: MENSAJES_DE_GASTOS.mercaderiaFija,
+  PG220: MENSAJES_DE_GASTOS.saldoNoSeUsa,
+  PG221: MENSAJES_DE_GASTOS.sinSaldo,
+  PG222: MENSAJES_DE_GASTOS.notaNoSeCarga,
 };
 
 type Respuesta = {

@@ -2,6 +2,8 @@
 
 import { z } from 'zod';
 import { ejecutarAccion } from '@/lib/acceso/servidor';
+import { diaEnArgentina } from '@/lib/fechas';
+import { cargarNotaDeCredito, esquemaNotaDeCredito } from '@/lib/proveedores/notasDeCredito';
 import { exito } from '@/lib/resultado';
 import { esquemaIdDeProveedor, esquemaProveedor } from '@/lib/proveedores/esquemas';
 import { crearProveedorConLoQueLeCompras } from '@/lib/proveedores/alta';
@@ -37,6 +39,14 @@ export async function cambiarEstadoDesdeElPanel(datos: unknown) {
   const esquema = esquemaIdDeProveedor.extend({ activo: z.boolean() });
   return ejecutarAccion('admin', esquema, datos, ({ cliente }, { id, activo }) =>
     cambiarEstadoDeProveedor(cliente, id, activo),
+  );
+}
+
+// Notas de crédito (pedido 220): el esquema es el mismo en la ventana y acá.
+export async function cargarNotaDeCreditoDesdeElPanel(datos: unknown) {
+  const esquema = esquemaNotaDeCredito(diaEnArgentina(new Date()));
+  return ejecutarAccion('admin', esquema, datos, ({ cliente }, nota) =>
+    cargarNotaDeCredito(cliente, nota),
   );
 }
 
