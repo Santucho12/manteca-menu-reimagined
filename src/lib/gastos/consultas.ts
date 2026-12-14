@@ -200,6 +200,8 @@ export type Gasto = {
   por_pagar_id: string | null;
   /** La compra que lo generó, directo o por lo por pagar que pagó (pedido 96). */
   compra_id: string | null;
+  /** El saldo a favor del proveedor que se usó al pagarlo (pedido 225). */
+  credito_usado_centavos: number;
   turno?: number | null;
   anotado_en_el_turno?: boolean;
 };
@@ -217,7 +219,8 @@ export async function gastoPorId(cliente: Cliente, id: string): Promise<Gasto | 
     .select(
       'id, fecha, categoria_id, monto_centavos, descripcion, proveedor_id, medio_de_pago, ' +
         'comprobante, anulado, motivo_anulacion, recurrente_id, cierre_id, por_pagar_id, ' +
-        'compra_id, turno, anotado_en_el_turno, pago:gastos_por_pagar(compra_id)',
+        'compra_id, credito_usado_centavos, turno, anotado_en_el_turno, ' +
+        'pago:gastos_por_pagar(compra_id)',
     )
     .eq('id', id)
     .maybeSingle();

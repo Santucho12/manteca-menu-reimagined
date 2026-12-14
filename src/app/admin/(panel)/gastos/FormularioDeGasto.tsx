@@ -117,11 +117,13 @@ type Props = {
   deCompra?: boolean;
   hoy: string;
   pie?: ReactNode;
+  /** El saldo a favor que se usó al pagarlo (pedido 225). */
+  creditoUsadoCentavos?: number;
 };
 
 /** Cargar (sin id) un gasto suelto, por pagar o fijo, o corregir (con id) un gasto ya cargado. */
 export function FormularioDeGasto({ inicial, id, categorias, proveedores, ...resto }: Props) {
-  const { deCaja = false, deCompra = false, hoy, pie } = resto;
+  const { deCaja = false, deCompra = false, hoy, pie, creditoUsadoCentavos } = resto;
   const router = useRouter();
   const guardar = (datos: DatosDeCarga) =>
     id ? editarGastoDesdeElPanel({ ...datos, id }) : cargarGastoDesdeElPanel(datos);
@@ -195,6 +197,7 @@ export function FormularioDeGasto({ inicial, id, categorias, proveedores, ...res
         cargarIgual={cargarIgual}
         nuevo={!id}
         pie={pie}
+        creditoUsadoCentavos={creditoUsadoCentavos}
       />
     </form>
   );

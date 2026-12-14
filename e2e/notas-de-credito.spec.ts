@@ -73,4 +73,12 @@ test('una nota de crédito queda a favor y se usa al pagarle', async ({ page }) 
     .filter({ has: page.getByText('Mercadería', { exact: true }) });
   await expect(mercaderia.getByText(/^\d+ notas?$/)).toBeVisible();
   await expect(page.getByText(/^\d+ gastos? · \d+ notas? de crédito$/)).toBeVisible();
+
+  // Pedido 225: la ficha del gasto dice en su resumen el saldo usado y lo pagado de verdad.
+  await pagados.filter({ hasText: 'Harina con nota' }).getByRole('link').first().click();
+  const resumen = page.getByLabel('Lo que se pagó', { exact: true });
+  await expect(resumen).toContainText('Saldo a favor usado');
+  await expect(resumen).toContainText('−$1.000,00');
+  await expect(resumen).toContainText('Pagaste');
+  await expect(resumen).toContainText('$7.000,00');
 });

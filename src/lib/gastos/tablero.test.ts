@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { FilaDeRecurrente } from './consultas';
 import type { Pendiente } from './porPagar';
 import {
+  saldoDelResumen,
   anchoDeBarra,
   proximosDelTablero,
   resumenDeLaCarga,
@@ -209,3 +210,17 @@ function categoria(id: string, gastos: [string, number][]) {
     })),
   };
 }
+
+describe('el saldo a favor en el resumen del gasto (pedido 225)', () => {
+  it('dice el saldo usado y lo que se pagó de verdad', () => {
+    expect(saldoDelResumen(125_000_000, 3_600_000)).toEqual({
+      usado: '−$36.000,00',
+      pagado: '$1.214.000,00',
+    });
+  });
+
+  it('sin saldo usado, o sin monto que se lea, no dice nada', () => {
+    expect(saldoDelResumen(125_000_000, 0)).toBeNull();
+    expect(saldoDelResumen(null, 3_600_000)).toBeNull();
+  });
+});

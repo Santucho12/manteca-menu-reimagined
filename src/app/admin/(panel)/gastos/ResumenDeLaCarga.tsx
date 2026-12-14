@@ -9,7 +9,7 @@ import { Bloque } from '@/components/bento/Grilla';
 import type { TipoDeCarga } from '@/lib/gastos/escritura';
 import { MENSAJE_DE_REPETIDO, type DatosDeCarga } from '@/lib/gastos/esquemas';
 import { fechaParaMostrar } from '@/lib/gastos/pantalla';
-import { resumenDeLaCarga } from '@/lib/gastos/tablero';
+import { resumenDeLaCarga, saldoDelResumen } from '@/lib/gastos/tablero';
 import { formatearPesos } from '@/lib/plata';
 import { cn } from '@/lib/utils';
 
@@ -38,18 +38,44 @@ function Repetido({ enviando, cargarIgual }: { enviando: boolean; cargarIgual: (
   );
 }
 
+/** Pagado en parte con saldo a favor: cuánto saldo se usó y cuánto se pagó de verdad (pedido 225). */
+function SaldoUsado({ montoCentavos, creditoUsadoCentavos }: PropsDelSaldo) {
+  const saldo = saldoDelResumen(montoCentavos, creditoUsadoCentavos);
+  if (!saldo) return null;
+  return (
+    <dl
+      aria-label="Lo que se pagó"
+      className="mt-4 space-y-1.5 border-t border-white/25 pt-3 text-[13px]"
+    >
+      <div className="flex items-baseline justify-between gap-3">
+        <dt className="text-white/80">Saldo a favor usado</dt>
+        <dd className="font-semibold tabular-nums">{saldo.usado}</dd>
+      </div>
+      <div className="flex items-baseline justify-between gap-3">
+        <dt className="text-white/80">Pagaste</dt>
+        <dd className="font-semibold tabular-nums">{saldo.pagado}</dd>
+      </div>
+    </dl>
+  );
+}
+
+type PropsDelSaldo = { montoCentavos: number | null; creditoUsadoCentavos: number };
+
 type Props = {
   control: Control<DatosDeCarga>;
   enviando: boolean;
   mensaje: string | null;
   cargarIgual: () => void;
   nuevo: boolean;
+  /** El saldo a favor que se usó al pagarlo, si se editó un gasto ya pagado (pedido 225). */
+  creditoUsadoCentavos?: number;
   /** Debajo de los botones: quién lo cargó. */
   pie?: ReactNode;
 };
 
 /** Al costado: qué va a quedar anotado, por cuánto y cuándo, con los botones para guardar. */
-export function ResumenDeLaCarga({ control, enviando, mensaje, cargarIgual, nuevo, pie }: Props) {
+export function ResumenDeLaCarga({ control, nuevo, pie, ...resto }: Props) {
+  const { enviando, mensaje, cargarIgual, creditoUsadoCentavos = 0 } = resto;
   const [seRepite, yaPagado, monto, fecha] = useWatch({
     control,
     name: ['seRepite', 'yaPagado', 'monto', 'fecha'],
@@ -78,6 +104,10 @@ export function ResumenDeLaCarga({ control, enviando, mensaje, cargarIgual, nuev
             <CalendarDays size={14} aria-hidden="true" /> {fechaParaMostrar(fecha)}
           </p>
         ) : null}
+        <SaldoUsado
+          montoCentavos={resumen.montoCentavos}
+          creditoUsadoCentavos={creditoUsadoCentavos}
+        />
       </div>
       <div className="mt-5 space-y-2.5">
         {mensaje === MENSAJE_DE_REPETIDO ? (
