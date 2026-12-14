@@ -58,13 +58,19 @@ test('una nota de crédito queda a favor y se usa al pagarle', async ({ page }) 
   await expect(pagados.filter({ hasText: numero })).toContainText('Nota de crédito');
 
   // Pedido 223: lo pagado con saldo lo dice debajo, y las notas no se cuentan como gastos.
-  await expect(pagados.filter({ hasText: 'Harina con nota' })).toContainText(
+  // Pedido 224: una píldora debajo del monto; lo pagado de verdad, en su descripción.
+  const pildora = pagados
+    .filter({ hasText: 'Harina con nota' })
+    .getByText('−$1.000,00 de saldo a favor', { exact: true });
+  await expect(pildora).toBeVisible();
+  await expect(pildora).toHaveAttribute(
+    'title',
     'Usaste $1.000,00 de saldo a favor · pagaste $7.000,00',
   );
   const mercaderia = page
     .getByRole('list', { name: 'Categorías del mes' })
     .getByRole('listitem')
     .filter({ has: page.getByText('Mercadería', { exact: true }) });
-  await expect(mercaderia).toContainText(/\d+ notas? de crédito/);
+  await expect(mercaderia.getByText(/^\d+ notas?$/)).toBeVisible();
   await expect(page.getByText(/^\d+ gastos? · \d+ notas? de crédito$/)).toBeVisible();
 });

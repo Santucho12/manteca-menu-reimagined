@@ -2,6 +2,7 @@
 
 import { PieChart } from 'lucide-react';
 import { useState } from 'react';
+import { Chip } from '@/components/bento/Pildoras';
 import { Ventana } from '@/components/bento/Ventana';
 import { fechaParaMostrar, type FiltrosDeGastos } from '@/lib/gastos/pantalla';
 import { conteoDeLaFila, gastosYNotas, type ResumenDeCategoria } from '@/lib/gastos/porCategoria';
@@ -67,14 +68,14 @@ function Categoria({ categoria, ancho, activa }: PropsDeCategoria) {
               style={{ width: `${ancho}%` }}
             />
           </span>
+          {/* Las notas de crédito no son gastos: una píldora aparte, en el mismo renglón (pedido 224). */}
+          {conteo.notas ? (
+            <Chip tono="bien" className="shrink-0">
+              {conteo.notas}
+            </Chip>
+          ) : null}
           <span className="w-16 shrink-0 text-right text-xs text-slate-500">{conteo.gastos}</span>
         </span>
-        {/* Las notas de crédito no son gastos: van aparte, debajo (pedido 223). */}
-        {conteo.notas ? (
-          <span className="mt-1 block text-right text-xs font-medium text-emerald-700">
-            {conteo.notas}
-          </span>
-        ) : null}
       </button>
       <Ventana
         abierta={abierta}

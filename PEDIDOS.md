@@ -9,6 +9,9 @@ completan cuando se verificó el resultado, y se anota cómo.
 
 ## Todos los pedidos
 
+### 224. Píldoras para el saldo a favor y las notas de crédito
+Pedido de Santiago (2026-12-13): lo del 223 se veía suelto. En Pagados, una píldora verde debajo del monto («−$36.000,00 de saldo a favor», con lo pagado al pasar el mouse); en Por categoría, «2 notas» en una píldora en el mismo renglón que los gastos. Publicado con su e2e en los dos tamaños, tipos, lint y puros de Gastos; sin la corrida entera.
+
 ### 223. El saldo a favor usado, en Pagados, y las notas de crédito contadas aparte
 Pedido de Santiago (2026-12-13), sobre dos propuestas del 10/12: en Gastos → Pagados, lo que se pagó usando parte del saldo a favor de un proveedor lo dice debajo («Usaste $36.000,00 de saldo a favor · pagaste $1.214.000,00»). En Por categoría y en lo pagado del mes, las notas de crédito se cuentan aparte de los gastos («3 gastos · 2 notas de crédito» en lugar de «5 gastos»).
 

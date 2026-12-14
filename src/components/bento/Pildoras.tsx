@@ -9,15 +9,19 @@ export function Chip({
   tono = 'apagado',
   icono: Icono,
   className,
+  title,
   children,
 }: {
   tono?: Tono;
   icono?: LucideIcon;
   className?: string | undefined;
+  /** El texto entero, si el chip lo dice corto: al pasar el mouse y para el lector de pantalla. */
+  title?: string;
   children: ReactNode;
 }) {
   return (
     <span
+      title={title}
       className={cn(
         'inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold',
         TONOS[tono].suave,

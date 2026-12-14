@@ -4,6 +4,7 @@ import {
   fechaCorta,
   marcasDelGasto,
   nombreDelGasto,
+  pildoraDelSaldo,
   saldoUsadoDelGasto,
   tonoDeLaMarca,
   vaPintadoDeMercaderia,
@@ -115,5 +116,25 @@ describe('el saldo a favor usado en un pago', () => {
 
   it('anulado no dice nada: el saldo volvió al proveedor', () => {
     expect(saldoUsadoDelGasto(pago(3_600_000, true))).toBeNull();
+  });
+});
+
+describe('la píldora del saldo a favor, debajo del monto (pedido 224)', () => {
+  const pago = (credito_usado_centavos: number, anulado = false) => ({
+    monto_centavos: 125_000_000,
+    credito_usado_centavos,
+    anulado,
+  });
+
+  it('dice corto cuánto saldo se usó, y entero lo que se pagó de verdad', () => {
+    expect(pildoraDelSaldo(pago(3_600_000))).toEqual({
+      corto: '−$36.000,00 de saldo a favor',
+      completo: 'Usaste $36.000,00 de saldo a favor · pagaste $1.214.000,00',
+    });
+  });
+
+  it('sin saldo usado o anulado, no hay píldora', () => {
+    expect(pildoraDelSaldo(pago(0))).toBeNull();
+    expect(pildoraDelSaldo(pago(3_600_000, true))).toBeNull();
   });
 });
