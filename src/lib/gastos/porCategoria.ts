@@ -69,5 +69,5 @@ export function gastosYNotas({ cantidad, notas }: Conteo): string {
 /** En la fila de una categoría, los gastos van al lado de la barra y las notas debajo (pedido 223). */
 export const conteoDeLaFila = ({ cantidad, notas }: Conteo) => ({
   gastos: cantidad > 0 ? textoDeGastos(cantidad) : null,
-  notas: notas > 0 ? textoDeNotas(notas) : null,
+  notas: notas > 0 ? (notas === 1 ? '1 nota' : `${notas} notas`) : null,
 });

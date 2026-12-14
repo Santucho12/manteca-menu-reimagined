@@ -53,6 +53,20 @@ export function saldoUsadoDelGasto(gasto: {
   return `Usaste ${usado} de saldo a favor · pagaste ${pagado}`;
 }
 
+/**
+ * La píldora debajo del monto: corta, cuánto saldo se usó; entera (al pasar el mouse y para el
+ * lector de pantalla), también lo que se pagó de verdad (pedido 224).
+ */
+export function pildoraDelSaldo(gasto: {
+  monto_centavos: number;
+  credito_usado_centavos: number;
+  anulado: boolean;
+}): { corto: string; completo: string } | null {
+  const completo = saldoUsadoDelGasto(gasto);
+  if (!completo) return null;
+  return { corto: `−${formatearPesos(gasto.credito_usado_centavos)} de saldo a favor`, completo };
+}
+
 /** La mercadería se distingue con su color; anulada, queda apagada como el resto (pedido 180). */
 export function vaPintadoDeMercaderia(gasto: { mercaderia: boolean; anulado: boolean }): boolean {
   return gasto.mercaderia && !gasto.anulado;

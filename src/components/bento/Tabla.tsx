@@ -24,8 +24,6 @@ type Props<T> = {
   clase?: (fila: T) => string | undefined;
   /** Una franja que va antes de una fila (por ejemplo, el corte de un turno), o nada. */
   franja?: (fila: T, anterior: T | undefined) => ReactNode;
-  /** Un renglón debajo de la fila, a todo su ancho (pedido 223), o nada. */
-  debajo?: (fila: T) => ReactNode;
 };
 
 const plantilla = (anchos: string[], conFlecha: boolean): CSSProperties => ({
@@ -74,18 +72,10 @@ type PropsDeFilaDeColumnas<T> = {
   estilo: CSSProperties;
   href: string | undefined;
   clases: string;
-  debajo: ReactNode;
 };
 
-/** Una fila de la computadora: sus celdas y, si hay, un renglón debajo a todo el ancho. */
-function FilaDeColumnas<T>({
-  fila,
-  columnas,
-  estilo,
-  href,
-  clases,
-  debajo,
-}: PropsDeFilaDeColumnas<T>) {
+/** Una fila de la computadora, con sus celdas. */
+function FilaDeColumnas<T>({ fila, columnas, estilo, href, clases }: PropsDeFilaDeColumnas<T>) {
   return (
     <div role="row" style={estilo} className={clases}>
       {columnas.map((c, i) => (
@@ -99,11 +89,6 @@ function FilaDeColumnas<T>({
           aria-hidden="true"
           className="text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-slate-500"
         />
-      ) : null}
-      {debajo ? (
-        <div role="cell" aria-colspan={columnas.length} className="col-span-full -mt-1.5">
-          {debajo}
-        </div>
       ) : null}
     </div>
   );
@@ -120,7 +105,6 @@ export function Tabla<T>({
   apagada,
   franja,
   clase,
-  debajo,
 }: Props<T>) {
   const estilo = plantilla(
     columnas.map((c) => c.ancho ?? 'minmax(0,1fr)'),
@@ -163,7 +147,6 @@ export function Tabla<T>({
                   apagada?.(f) && 'opacity-60',
                   clase?.(f),
                 )}
-                debajo={debajo?.(f)}
               />
             </Fragment>
           ))}

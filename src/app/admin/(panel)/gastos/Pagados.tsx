@@ -12,7 +12,7 @@ import {
   detalleDelGasto,
   fechaCorta,
   nombreDelGasto,
-  saldoUsadoDelGasto,
+  pildoraDelSaldo,
   vaPintadoDeMercaderia,
 } from '@/lib/gastos/filas';
 import { esElMesDeHoy } from '@/lib/gastos/meses';
@@ -145,21 +145,26 @@ const COLUMNAS: Columna<FilaDeGasto>[] = [
           {formatearPesos(g.monto_centavos)}
         </span>
         {g.anulado ? <Chip>Anulado</Chip> : null}
+        <PildoraDelSaldo g={g} />
       </span>
     ),
   },
 ];
 
-/** Lo pagado usando saldo a favor lo dice debajo, en verde como el saldo (pedido 223). */
-function saldoUsadoEnLaTabla(g: FilaDeGasto) {
-  const texto = saldoUsadoDelGasto(g);
-  return texto ? <p className="text-right text-xs font-medium text-emerald-700">{texto}</p> : null;
+/** Lo pagado usando saldo a favor: una píldora verde debajo del monto (pedidos 223 y 224). */
+function PildoraDelSaldo({ g }: { g: FilaDeGasto }) {
+  const pildora = pildoraDelSaldo(g);
+  if (!pildora) return null;
+  return (
+    <Chip tono="bien" className="cursor-help" title={pildora.completo}>
+      {pildora.corto}
+    </Chip>
+  );
 }
 
 function TarjetaDeGasto({ g, sinFrecuencia }: { g: FilaDeGasto; sinFrecuencia?: boolean }) {
   const { dia, mes } = fechaCorta(g.fecha);
   const conFrecuencia = !sinFrecuencia && Boolean(g.frecuencia || esDeCaja(g));
-  const saldoUsado = saldoUsadoDelGasto(g);
   return (
     <Fila
       href={`/admin/gastos/${g.id}`}
@@ -173,14 +178,7 @@ function TarjetaDeGasto({ g, sinFrecuencia }: { g: FilaDeGasto; sinFrecuencia?: 
         />
       }
       titulo={nombreDelGasto(g)}
-      detalle={
-        <>
-          {detalleDelGasto(g)}
-          {saldoUsado ? (
-            <span className="block font-medium text-emerald-700">{saldoUsado}</span>
-          ) : null}
-        </>
-      }
+      detalle={detalleDelGasto(g)}
       // Lo anulado lo dice también en el celular, no solo con el gris y el tachado (pedido 211).
       chips={
         g.anulado || conFrecuencia ? (
@@ -190,7 +188,13 @@ function TarjetaDeGasto({ g, sinFrecuencia }: { g: FilaDeGasto; sinFrecuencia?: 
           </>
         ) : undefined
       }
-      derecha={<Monto valor={formatearPesos(g.monto_centavos)} tachado={g.anulado} />}
+      derecha={
+        <Monto
+          valor={formatearPesos(g.monto_centavos)}
+          tachado={g.anulado}
+          nota={pildoraDelSaldo(g) ? <PildoraDelSaldo g={g} /> : undefined}
+        />
+      }
     />
   );
 }
@@ -220,7 +224,6 @@ export function TablaDePagados({ filas, vacio, sinFrecuencia }: PropsDePagados) 
       enlace={(g) => `/admin/gastos/${g.id}`}
       apagada={(g) => g.anulado}
       clase={filaPintada}
-      debajo={saldoUsadoEnLaTabla}
       tarjeta={(g) => <TarjetaDeGasto g={g} sinFrecuencia={sinFrecuencia} />}
     />
   );

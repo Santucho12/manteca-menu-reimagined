@@ -45,15 +45,15 @@ describe('las notas de crédito, contadas aparte', () => {
     expect(gastosYNotas({ cantidad: 0, notas: 0 })).toBe('0 gastos');
   });
 
-  it('en la fila, los gastos van al lado de la barra y las notas debajo', () => {
+  it('en la fila, los gastos y una píldora corta con las notas, en el mismo renglón (pedido 224)', () => {
     expect(conteoDeLaFila({ cantidad: 3, notas: 2 })).toEqual({
       gastos: '3 gastos',
-      notas: '2 notas de crédito',
+      notas: '2 notas',
     });
     expect(conteoDeLaFila({ cantidad: 1, notas: 0 })).toEqual({ gastos: '1 gasto', notas: null });
     expect(conteoDeLaFila({ cantidad: 0, notas: 1 })).toEqual({
       gastos: null,
-      notas: '1 nota de crédito',
+      notas: '1 nota',
     });
   });
 });
