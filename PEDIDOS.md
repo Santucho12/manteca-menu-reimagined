@@ -9,6 +9,9 @@ completan cuando se verificó el resultado, y se anota cómo.
 
 ## Todos los pedidos
 
+### 225. El saldo a favor usado, en la ficha del gasto
+Pedido de Santiago (2026-12-14): en el Resumen de la ficha de un gasto pagado en parte con saldo a favor, debajo de la fecha, «Saldo a favor usado −$36.000,00» y «Pagaste $1.214.000,00». El monto grande sigue siendo el de la compra entera.
+
 ### 224. Píldoras para el saldo a favor y las notas de crédito
 Pedido de Santiago (2026-12-13): lo del 223 se veía suelto. En Pagados, una píldora verde debajo del monto («−$36.000,00 de saldo a favor», con lo pagado al pasar el mouse); en Por categoría, «2 notas» en una píldora en el mismo renglón que los gastos. Publicado con su e2e en los dos tamaños, tipos, lint y puros de Gastos; sin la corrida entera.
 
@@ -1029,6 +1032,7 @@ cómo se verificó cada uno.
 
 | # | Pedido | Fecha | Cómo se verificó |
 |---|---|---|---|
+| 225 | El saldo a favor usado, en la ficha del gasto | 2026-12-14 | Por decisión de Santiago, sin la corrida entera. Tipos, lint, puros de Gastos, el test de base del saldo y el e2e de notas de crédito en los dos tamaños en verde; capturas a 1440 y 360 px revisadas |
 | 224 | Píldoras para el saldo a favor y las notas de crédito | 2026-12-13 | Por decisión de Santiago, sin la corrida entera. E2E de notas de crédito en los dos tamaños, tipos, lint y puros de Gastos en verde; capturas a 1440 y 360 px revisadas. Publicado (PR #43) |
 | 223 | El saldo a favor usado, en Pagados, y las notas de crédito aparte | 2026-12-13 | Por excepción de Santiago (2026-12-13), sin el e2e entero. Lint, tipos, 1944 puros, los de base de Gastos y build en verde. E2E acotado en los dos tamaños (Gastos, notas de crédito, Proveedores, recortes, prolijo y responsive): 152 pasaron. Quedan 6 fallas ajenas al cambio (número de factura, proveedores.spec:235, prolijo.spec:49 y :229, responsive.spec:72) y 17 de base de ventas, cierres, costos y ejemplos, que siguen sin arreglar. Capturas a 1440 y 360 px revisadas. Publicado (PR #41) |
 | 217 | La base real desde cero, salvo el Menú y los Usuarios | 2026-12-03 | Sin código. Conteo de todas las tablas de la real antes y después: ventas, pagos, renglones, cierres, retiros, gastos, por pagar, fijos y proveedores en 0; Menú y cuentas con las mismas filas que antes; un solo local; el respaldo con las mismas filas que lo borrado. La carta en mantecabakeryar.com responde con sus 6 categorías |

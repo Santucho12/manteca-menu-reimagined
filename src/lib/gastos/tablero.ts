@@ -1,3 +1,4 @@
+import { formatearPesos } from '../plata';
 import type { TonoDeLaRegla } from '../panel/tonosDeLaRegla';
 import { sumarDias } from '../reportes/periodos';
 import type { FilaDeRecurrente } from './consultas';
@@ -131,6 +132,18 @@ const TITULOS: Record<TipoDeCarga, string> = {
 export function resumenDeLaCarga(datos: Preguntas & { monto: string }) {
   const tipo = tipoDeLaCarga(datos);
   return { tipo, titulo: TITULOS[tipo], montoCentavos: centavosDeMonto(datos.monto) ?? null };
+}
+
+/** En el resumen del gasto: el saldo a favor usado y lo que se pagó de verdad (pedido 225). */
+export function saldoDelResumen(
+  montoCentavos: number | null,
+  creditoUsadoCentavos: number,
+): { usado: string; pagado: string } | null {
+  if (montoCentavos === null || creditoUsadoCentavos <= 0) return null;
+  return {
+    usado: `−${formatearPesos(creditoUsadoCentavos)}`,
+    pagado: formatearPesos(montoCentavos - creditoUsadoCentavos),
+  };
 }
 
 const SOLO: Record<TipoDeGasto, string> = {

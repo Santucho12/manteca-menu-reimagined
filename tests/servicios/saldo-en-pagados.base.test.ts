@@ -1,6 +1,6 @@
 // Santiago, 2026-12-13 (pedido 223): Pagados dice el saldo a favor que se usó al pagar.
 import { afterAll, describe, expect, it } from 'vitest';
-import { listarGastos } from '../../src/lib/gastos/consultas';
+import { gastoPorId, listarGastos } from '../../src/lib/gastos/consultas';
 import { SiembraDeCompras } from '../compras-de-prueba';
 import { sembrarGasto } from '../gastos-de-prueba';
 import { clienteComo } from '../sesiones';
@@ -35,5 +35,8 @@ describe('el saldo a favor usado, en Pagados', () => {
     const usado = (id: string) => lista.filas.find((f) => f.id === id)?.credito_usado_centavos;
     expect(usado(pago.id)).toBe(100_000);
     expect(usado(nota.id)).toBe(0);
+    // Pedido 225: la ficha del gasto también lo trae, para su resumen.
+    const ficha = await gastoPorId(await clienteComo('admin'), pago.id);
+    expect(ficha?.credito_usado_centavos).toBe(100_000);
   });
 });

@@ -131,6 +131,8 @@ cambió, está en `12-compras.md`.
     «−$36.000,00 de saldo a favor»; al pasar el mouse dice «Usaste $36.000,00 de saldo a favor ·
     pagaste $1.214.000,00» (pedido 224). El monto de la fila sigue siendo el de la compra entera.
     Anulado no la lleva, porque el saldo volvió al proveedor.
+  - En la ficha del gasto, el Resumen dice debajo de la fecha «Saldo a favor usado −$36.000,00» y
+    «Pagaste $1.214.000,00» (Santiago, 2026-12-14, pedido 225).
 
 ## Pantallas (pedido 58, 2026-10-27)
 

@@ -98,6 +98,7 @@ export default async function FichaDeGasto({ params }: { params: Promise<{ id: s
           deCompra={detalle !== null}
           hoy={diaEnArgentina(new Date())}
           pie={pie}
+          creditoUsadoCentavos={gasto.credito_usado_centavos}
           {...opciones}
           categorias={categoriasSinMercaderia(opciones.categorias, datos.categoriaId)}
         />
