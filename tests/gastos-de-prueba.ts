@@ -13,6 +13,10 @@ export type SemillaDeGasto = {
   proveedorId?: string | null;
   anulado?: boolean;
   descripcion?: string | null;
+  /** Una nota de crédito: va con el monto en negativo (pedido 220). */
+  esNotaDeCredito?: boolean;
+  /** El saldo a favor del proveedor usado al pagarlo (pedido 220). */
+  creditoUsadoCentavos?: number;
 };
 export type SemillaDeRecurrente = {
   categoria?: string;
@@ -91,6 +95,8 @@ async function filaDeGasto(secreto: Cliente, semilla: SemillaDeGasto) {
     medio_de_pago: 'transferencia' as const,
     anulado: semilla.anulado ?? false,
     motivo_anulacion: semilla.anulado ? 'Cargado de mas' : null,
+    es_nota_de_credito: semilla.esNotaDeCredito ?? false,
+    credito_usado_centavos: semilla.creditoUsadoCentavos ?? 0,
   };
 }
 

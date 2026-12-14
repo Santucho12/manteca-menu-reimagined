@@ -22,9 +22,13 @@ test('una nota de crédito queda a favor y se usa al pagarle', async ({ page }) 
   await cargar.click();
   const ventana = page.getByRole('dialog', { name: 'Nota de crédito' });
   await ventana.getByLabel('Monto').fill('3.000');
-  await ventana.getByLabel('Número (opcional)').fill('NC-0001');
+  // Un número propio: la base de pruebas ya tiene notas sembradas como NC-0001.
+  const numero = `NC-${crypto.randomUUID().slice(0, 8)}`;
+  await ventana.getByLabel('Número (opcional)').fill(numero);
   await ventana.getByRole('button', { name: 'Cargar la nota' }).click();
-  await expect(page.getByText('Saldo a favor: $3.000,00')).toBeVisible();
+  // El saldo se destaca en su recuadro, con el monto debajo (PR #35 y #37 del 10/12).
+  const saldo = page.getByText('Saldo a favor', { exact: true }).locator('xpath=..');
+  await expect(saldo).toContainText('$3.000,00');
 
   const { id } = await sembrarPorPagar({
     proveedorId: proveedor.id,
@@ -34,7 +38,9 @@ test('una nota de crédito queda a favor y se usa al pagarle', async ({ page }) 
   });
   siembra.porPagar.push(id);
   await page.goto('/admin/gastos');
-  await (await filasDeLaTabla(page, 'Próximos pagos'))
+  await (
+    await filasDeLaTabla(page, 'Próximos pagos')
+  )
     .filter({ hasText: 'Harina con nota' })
     .getByRole('button', { name: 'Marcar como pago' })
     .click();
@@ -49,5 +55,16 @@ test('una nota de crédito queda a favor y se usa al pagarle', async ({ page }) 
     .eq('por_pagar_id', id);
   expect(data).toEqual([{ credito_usado_centavos: 100_000 }]);
   const pagados = await filasDeLaTabla(page, 'Gastos pagados');
-  await expect(pagados.filter({ hasText: 'NC-0001' })).toContainText('Nota de crédito');
+  await expect(pagados.filter({ hasText: numero })).toContainText('Nota de crédito');
+
+  // Pedido 223: lo pagado con saldo lo dice debajo, y las notas no se cuentan como gastos.
+  await expect(pagados.filter({ hasText: 'Harina con nota' })).toContainText(
+    'Usaste $1.000,00 de saldo a favor · pagaste $7.000,00',
+  );
+  const mercaderia = page
+    .getByRole('list', { name: 'Categorías del mes' })
+    .getByRole('listitem')
+    .filter({ has: page.getByText('Mercadería', { exact: true }) });
+  await expect(mercaderia).toContainText(/\d+ notas? de crédito/);
+  await expect(page.getByText(/^\d+ gastos? · \d+ notas? de crédito$/)).toBeVisible();
 });

@@ -152,6 +152,7 @@ export const AYUDAS_DE_LA_BASE: Partial<Record<ClaveDeAyuda, Ayuda>> = {
           'Muestra las primeras 8 filas de la página: Ver N más despliega el resto y Ver menos lo vuelve a cerrar. Las páginas aparecen al desplegarla, salvo que la página tenga 8 o menos.',
           'Buscar un gasto lo encuentra por su descripción, su comprobante o su proveedor, con o sin tildes, en todos los meses: mientras buscás, Pagados dice En todos los meses y el total suma lo encontrado. Borrá lo escrito para volver al mes.',
           'Fijo marca el pago de un gasto fijo, con cada cuánto se repite. De caja marca uno que vino de la caja, con su turno (por ejemplo, De caja · Mediodía 21/11). Lo que anota Caja en el momento o en su cierre figura acá enseguida. Única vez es uno que cargaste a mano y no se repite.',
+          'Lo que pagaste usando parte del saldo a favor de un proveedor lo dice debajo, por ejemplo: Usaste $36.000,00 de saldo a favor · pagaste $1.214.000,00. El monto es el de la compra entera.',
         ],
       },
       {
@@ -170,6 +171,7 @@ export const AYUDAS_DE_LA_BASE: Partial<Record<ClaveDeAyuda, Ayuda>> = {
         titulo: 'Por categoría',
         puntos: [
           'Por categoría muestra cuánto suma cada una en el mes que mirás, la que más primero. Tocá una para ver sus gastos.',
+          'Las notas de crédito de un proveedor restan del total de su categoría, pero no se cuentan como gastos: van aparte, por ejemplo, 3 gastos · 2 notas de crédito. Lo mismo arriba, en Pagado en el mes.',
         ],
       },
       {

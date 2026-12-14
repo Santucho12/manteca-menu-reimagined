@@ -9,6 +9,9 @@ completan cuando se verificó el resultado, y se anota cómo.
 
 ## Todos los pedidos
 
+### 223. El saldo a favor usado, en Pagados, y las notas de crédito contadas aparte
+Pedido de Santiago (2026-12-13), sobre dos propuestas del 10/12: en Gastos → Pagados, lo que se pagó usando parte del saldo a favor de un proveedor lo dice debajo («Usaste $36.000,00 de saldo a favor · pagaste $1.214.000,00»). En Por categoría y en lo pagado del mes, las notas de crédito se cuentan aparte de los gastos («3 gastos · 2 notas de crédito» en lugar de «5 gastos»).
+
 ### 222. Recargo sobre el costo en lugar de margen sobre el precio
 Pedido de Santiago (2026-12-10): Costos, Inicio y Reportes calculan y muestran el recargo (ganancia / costo: costo $300 y precio $900 dan 200 %) en lugar del margen (ganancia / precio, 66,7 %). Los ajustes pasan a «Recargo objetivo» y «Recargo mínimo» (de arranque 186 % y 100 %, los equivalentes de 65 % y 50 %); el precio sugerido es costo × (1 + recargo). Reportes → Productos también. El «te queda el X % de lo que vendiste» del balance de Inicio no cambia.
 
@@ -864,6 +867,7 @@ La pestaña del navegador no muestra ningún ícono. Va la medialuna 🥐, como 
 
 | # | Pedido | Qué falta |
 |---|---|---|
+| 223 | El saldo a favor usado, en Pagados, y las notas de crédito aparte | Publicado el 13/12 por decisión de Santiago, con e2e acotado (excepción de Santiago): Gastos, notas de crédito, Proveedores, recortes, prolijo y responsive, en los dos tamaños, 152 pasaron. Fallan 6 ajenas al cambio: el número de factura (gastos.spec, 2), proveedores.spec:235 (busca el monto en la copia oculta del celular), prolijo.spec:49 y :229 y responsive.spec:72 en el celular. En los tests de base fallan 17 de ventas, cierres, costos y la siembra de ejemplos, ninguno de Gastos. Lint, tipos, puros (1944) y build en verde. Falta el e2e entero |
 | 222 | Recargo sobre el costo en lugar de margen | Hecho con TDD: tipos, lint, los 1928 puros, los de base de Costos y su e2e en la computadora. Migración en pruebas y real. Publicado el 10/12 con OK de Santiago, sin la corrida entera |
 | 221 | Preparaciones: recetas dentro de recetas | Hecho con TDD: tipos, lint, los 1931 puros, los de base de Costos y preparaciones y su e2e en la computadora. Migración en pruebas y real. Publicado el 10/12 con OK de Santiago, sin la corrida entera |
 | 220 | Notas de crédito de proveedores | Hecho el 10/12: la nota es un gasto de Mercadería en negativo con su proveedor (resta el mes en que llega) y deja saldo a favor; desde la ficha del proveedor se carga («Cargar nota de crédito»), al marcar como pago se usa el saldo («Saldo a favor que usás») y una compra pagada que vino de menos ofrece «Me dieron una nota de crédito». Migración en pruebas y en la real. En verde: tipos, lint, 1934 puros, 102 de base de gastos y compras, e2e de notas y factura en computadora. Falta: `npm run e2e` entero y el celular |

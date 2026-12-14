@@ -4,6 +4,7 @@ import {
   fechaCorta,
   marcasDelGasto,
   nombreDelGasto,
+  saldoUsadoDelGasto,
   tonoDeLaMarca,
   vaPintadoDeMercaderia,
 } from './filas';
@@ -91,5 +92,28 @@ describe('qué gastos van pintados como mercadería (pedido 180)', () => {
 
   it('lo anulado queda apagado, sin color', () => {
     expect(vaPintadoDeMercaderia({ mercaderia: true, anulado: true })).toBe(false);
+  });
+});
+
+// Santiago, 2026-12-13 (pedido 223): Pagados dice el saldo a favor que se usó al pagar.
+describe('el saldo a favor usado en un pago', () => {
+  const pago = (credito_usado_centavos: number, anulado = false) => ({
+    monto_centavos: 125_000_000,
+    credito_usado_centavos,
+    anulado,
+  });
+
+  it('dice cuánto saldo se usó y cuánto se pagó de verdad', () => {
+    expect(saldoUsadoDelGasto(pago(3_600_000))).toBe(
+      'Usaste $36.000,00 de saldo a favor · pagaste $1.214.000,00',
+    );
+  });
+
+  it('sin saldo usado no dice nada', () => {
+    expect(saldoUsadoDelGasto(pago(0))).toBeNull();
+  });
+
+  it('anulado no dice nada: el saldo volvió al proveedor', () => {
+    expect(saldoUsadoDelGasto(pago(3_600_000, true))).toBeNull();
   });
 });

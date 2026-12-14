@@ -122,6 +122,13 @@ cambió, está en `12-compras.md`.
 - «Para clasificar» queda para lo viejo, sin «Es una compra»: se elige la categoría y, si es
   Mercadería, el detalle se agrega desde el gasto.
 - Solo el admin. Caja anota sus gastos como siempre y nunca ve ni carga un detalle.
+- **Notas de crédito y saldo a favor** (Santiago, 2026-12-13, pedido 223). Una nota de crédito
+  resta del total de Mercadería, pero no se cuenta como gasto:
+  - Por categoría dice «3 gastos» al lado de la barra y «2 notas de crédito» debajo, en verde.
+    Su ventana y lo pagado del mes, arriba, dicen «3 gastos · 2 notas de crédito».
+  - En Pagados, lo que se pagó usando saldo a favor lo dice debajo, en verde: «Usaste $36.000,00
+    de saldo a favor · pagaste $1.214.000,00». El monto de la fila sigue siendo el de la compra
+    entera. Anulado no lo dice, porque el saldo volvió al proveedor.
 
 ## Pantallas (pedido 58, 2026-10-27)
 
@@ -312,6 +319,12 @@ Pedido 65 (2026-10-28): lo por pagar (diseño en
   estaba cargado pagado.
 - **Lectura:** `pagos_pendientes()` lista lo vigente, con RLS.
 - **Migración:** `20261028150000_gastos_por_pagar`.
+
+Pedido 223 (2026-12-13), sin migración: `listarGastos` trae `credito_usado_centavos`, y
+`resumenPorCategoria` trae `es_nota_de_credito` y cuenta aparte las notas (`notas` en cada
+categoría). Los textos salen de `saldoUsadoDelGasto` (`src/lib/gastos/filas.ts`), y de
+`gastosYNotas` y `conteoDeLaFila` (`src/lib/gastos/porCategoria.ts`). `Tabla` acepta `debajo`: un
+renglón a todo el ancho debajo de la fila.
 
 ## Revisión del 2026-11-28 (pedido 138)
 

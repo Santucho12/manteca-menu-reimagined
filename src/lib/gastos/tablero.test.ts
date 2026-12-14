@@ -170,7 +170,21 @@ describe('el tablero de Gastos', () => {
       ]),
       categoria('b', [['2026-11-03', 250]]),
     ];
-    expect(totalDelResumen(resumen)).toEqual({ totalCentavos: 1_750, cantidad: 3 });
+    expect(totalDelResumen(resumen)).toEqual({ totalCentavos: 1_750, cantidad: 3, notas: 0 });
+  });
+
+  it('lo pagado en el mes cuenta aparte las notas de crédito (pedido 223)', () => {
+    const conNotas = {
+      ...categoria('m', [
+        ['2026-11-01', 1_000],
+        ['2026-11-02', -200],
+        ['2026-11-04', -100],
+      ]),
+      cantidad: 1,
+      notas: 2,
+    };
+    const resumen = [conNotas, categoria('a', [['2026-11-03', 250]])];
+    expect(totalDelResumen(resumen)).toEqual({ totalCentavos: 950, cantidad: 2, notas: 2 });
   });
 
   it('lo que falta pagar: rojo si hay algo vencido, naranja si hay algo, verde si nada', () => {
@@ -185,6 +199,7 @@ function categoria(id: string, gastos: [string, number][]) {
     categoriaId: id,
     nombre: id,
     cantidad: gastos.length,
+    notas: 0,
     totalCentavos: gastos.reduce((t, [, m]) => t + m, 0),
     gastos: gastos.map(([fecha, montoCentavos], i) => ({
       id: id + i,

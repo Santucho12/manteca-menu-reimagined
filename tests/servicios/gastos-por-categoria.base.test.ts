@@ -35,4 +35,19 @@ describe('resumenPorCategoria', () => {
       { categoriaId: b.id, nombre: b.nombre, cantidad: 1, totalCentavos: 7000 },
     ]);
   });
+
+  // Santiago, 2026-12-13 (pedido 223): las notas de crédito no se cuentan como gastos.
+  it('cuenta aparte las notas de crédito, que restan del total', async () => {
+    const c = await categoria();
+    const gasto = (centavos: number, extra = {}) =>
+      sembrarGasto({ categoriaId: c.id, fecha: '2019-03-12', montoCentavos: centavos, ...extra });
+    await gasto(100000);
+    await gasto(-30000, { esNotaDeCredito: true });
+    const resumen = await resumenPorCategoria(await clienteComo('admin'), MARZO);
+    expect(resumen.find((r) => r.categoriaId === c.id)).toMatchObject({
+      cantidad: 1,
+      notas: 1,
+      totalCentavos: 70000,
+    });
+  });
 });

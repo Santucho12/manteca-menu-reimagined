@@ -143,11 +143,12 @@ const SOLO: Record<TipoDeGasto, string> = {
 export const etiquetaDelPagado = (mes: string, tipo: TipoDeGasto | null) =>
   `Pagado en ${nombreDelMes(mes)}${tipo ? ` · ${SOLO[tipo]}` : ''}`;
 
-/** Lo pagado en el mes, de todas las categorías juntas. */
+/** Lo pagado en el mes, de todas las categorías juntas: las notas de crédito, aparte (pedido 223). */
 export function totalDelResumen(resumen: ResumenDeCategoria[]) {
   return {
     totalCentavos: resumen.reduce((total, c) => total + c.totalCentavos, 0),
     cantidad: resumen.reduce((total, c) => total + c.cantidad, 0),
+    notas: resumen.reduce((total, c) => total + c.notas, 0),
   };
 }
 

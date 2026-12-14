@@ -20,6 +20,8 @@ export type FilaDeGasto = {
   anotado_en_el_turno?: boolean;
   /** El número de factura (pedido 219). */
   comprobante: string | null;
+  /** El saldo a favor del proveedor que se usó al pagarlo (pedidos 220 y 223). */
+  credito_usado_centavos: number;
   categoria: string;
   proveedor: string | null;
   /** La frecuencia del fijo que lo cargó, o null si no lo cargó un fijo. */
@@ -53,7 +55,7 @@ export type OpcionDeCategoria = Opcion & { pide_proveedor: boolean; es_mercaderi
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const COLUMNAS_DE_FILA =
   'id, fecha, monto_centavos, descripcion, medio_de_pago, anulado, recurrente_id, cierre_id, ' +
-  'turno, anotado_en_el_turno, compra_id, comprobante, ' +
+  'turno, anotado_en_el_turno, compra_id, comprobante, credito_usado_centavos, ' +
   'categoria:categorias_de_gasto(nombre, es_mercaderia), proveedor:proveedores(nombre), ' +
   'recurrente:gastos_recurrentes(frecuencia), pago:gastos_por_pagar(compra_id)';
 

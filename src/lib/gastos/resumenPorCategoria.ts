@@ -18,7 +18,8 @@ type Leido = Omit<GastoParaAgrupar, 'categoria'> & { categoria: { nombre: string
 
 const POR_LECTURA = 1000;
 const COLUMNAS =
-  'id, fecha, descripcion, categoria_id, monto_centavos, categoria:categorias_de_gasto(nombre)';
+  'id, fecha, descripcion, categoria_id, monto_centavos, es_nota_de_credito, ' +
+  'categoria:categorias_de_gasto(nombre)';
 
 function lectura(cliente: Cliente, rango: Rango, desde: number) {
   let consulta = cliente

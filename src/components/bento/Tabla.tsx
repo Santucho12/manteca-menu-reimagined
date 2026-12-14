@@ -24,6 +24,8 @@ type Props<T> = {
   clase?: (fila: T) => string | undefined;
   /** Una franja que va antes de una fila (por ejemplo, el corte de un turno), o nada. */
   franja?: (fila: T, anterior: T | undefined) => ReactNode;
+  /** Un renglón debajo de la fila, a todo su ancho (pedido 223), o nada. */
+  debajo?: (fila: T) => ReactNode;
 };
 
 const plantilla = (anchos: string[], conFlecha: boolean): CSSProperties => ({
@@ -66,6 +68,47 @@ function Celda({
   );
 }
 
+type PropsDeFilaDeColumnas<T> = {
+  fila: T;
+  columnas: Columna<T>[];
+  estilo: CSSProperties;
+  href: string | undefined;
+  clases: string;
+  debajo: ReactNode;
+};
+
+/** Una fila de la computadora: sus celdas y, si hay, un renglón debajo a todo el ancho. */
+function FilaDeColumnas<T>({
+  fila,
+  columnas,
+  estilo,
+  href,
+  clases,
+  debajo,
+}: PropsDeFilaDeColumnas<T>) {
+  return (
+    <div role="row" style={estilo} className={clases}>
+      {columnas.map((c, i) => (
+        <Celda key={c.titulo} primera={i === 0} href={href}>
+          {c.celda(fila)}
+        </Celda>
+      ))}
+      {href ? (
+        <ChevronRight
+          size={16}
+          aria-hidden="true"
+          className="text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-slate-500"
+        />
+      ) : null}
+      {debajo ? (
+        <div role="cell" aria-colspan={columnas.length} className="col-span-full -mt-1.5">
+          {debajo}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 /** Una tabla de columnas en la computadora y filas-tarjeta en el celular. */
 export function Tabla<T>({
   etiqueta,
@@ -77,6 +120,7 @@ export function Tabla<T>({
   apagada,
   franja,
   clase,
+  debajo,
 }: Props<T>) {
   const estilo = plantilla(
     columnas.map((c) => c.ancho ?? 'minmax(0,1fr)'),
@@ -106,36 +150,23 @@ export function Tabla<T>({
           ))}
         </div>
         <div role="rowgroup" className="space-y-0.5 pt-1.5">
-          {filas.map((f, i) => {
-            const href = enlace?.(f);
-            return (
-              <Fragment key={clave(f)}>
-                {franja?.(f, filas[i - 1])}
-                <div
-                  role="row"
-                  style={estilo}
-                  className={cn(
-                    'group relative grid min-h-[50px] items-center gap-3 rounded-2xl px-3 py-2 transition-colors hover:bg-slate-50',
-                    apagada?.(f) && 'opacity-60',
-                    clase?.(f),
-                  )}
-                >
-                  {columnas.map((c, i) => (
-                    <Celda key={c.titulo} primera={i === 0} href={href}>
-                      {c.celda(f)}
-                    </Celda>
-                  ))}
-                  {href ? (
-                    <ChevronRight
-                      size={16}
-                      aria-hidden="true"
-                      className="text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-slate-500"
-                    />
-                  ) : null}
-                </div>
-              </Fragment>
-            );
-          })}
+          {filas.map((f, i) => (
+            <Fragment key={clave(f)}>
+              {franja?.(f, filas[i - 1])}
+              <FilaDeColumnas
+                fila={f}
+                columnas={columnas}
+                estilo={estilo}
+                href={enlace?.(f)}
+                clases={cn(
+                  'group relative grid min-h-[50px] items-center gap-3 rounded-2xl px-3 py-2 transition-colors hover:bg-slate-50',
+                  apagada?.(f) && 'opacity-60',
+                  clase?.(f),
+                )}
+                debajo={debajo?.(f)}
+              />
+            </Fragment>
+          ))}
         </div>
       </div>
     </>
