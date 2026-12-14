@@ -33,7 +33,7 @@ import {
   type ParametrosDeGastos,
   type TipoDeGasto,
 } from '@/lib/gastos/pantalla';
-import type { ResumenDeCategoria } from '@/lib/gastos/porCategoria';
+import { gastosYNotas, type ResumenDeCategoria } from '@/lib/gastos/porCategoria';
 import { resumenPorCategoria } from '@/lib/gastos/resumenPorCategoria';
 import {
   etiquetaDelPagado,
@@ -97,7 +97,7 @@ function Cifras({ resumen, proximos, mes, tipo }: PropsDeCifras) {
         ancho="mitad"
         etiqueta={etiquetaDelPagado(mes, tipo)}
         valor={formatearPesos(pagado.totalCentavos)}
-        nota={pagado.cantidad === 1 ? '1 gasto' : `${pagado.cantidad} gastos`}
+        nota={gastosYNotas(pagado)}
         icono={Wallet}
         tono="violeta"
       />

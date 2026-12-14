@@ -12,6 +12,7 @@ import {
   detalleDelGasto,
   fechaCorta,
   nombreDelGasto,
+  saldoUsadoDelGasto,
   vaPintadoDeMercaderia,
 } from '@/lib/gastos/filas';
 import { esElMesDeHoy } from '@/lib/gastos/meses';
@@ -149,9 +150,16 @@ const COLUMNAS: Columna<FilaDeGasto>[] = [
   },
 ];
 
+/** Lo pagado usando saldo a favor lo dice debajo, en verde como el saldo (pedido 223). */
+function saldoUsadoEnLaTabla(g: FilaDeGasto) {
+  const texto = saldoUsadoDelGasto(g);
+  return texto ? <p className="text-right text-xs font-medium text-emerald-700">{texto}</p> : null;
+}
+
 function TarjetaDeGasto({ g, sinFrecuencia }: { g: FilaDeGasto; sinFrecuencia?: boolean }) {
   const { dia, mes } = fechaCorta(g.fecha);
   const conFrecuencia = !sinFrecuencia && Boolean(g.frecuencia || esDeCaja(g));
+  const saldoUsado = saldoUsadoDelGasto(g);
   return (
     <Fila
       href={`/admin/gastos/${g.id}`}
@@ -165,7 +173,14 @@ function TarjetaDeGasto({ g, sinFrecuencia }: { g: FilaDeGasto; sinFrecuencia?: 
         />
       }
       titulo={nombreDelGasto(g)}
-      detalle={detalleDelGasto(g)}
+      detalle={
+        <>
+          {detalleDelGasto(g)}
+          {saldoUsado ? (
+            <span className="block font-medium text-emerald-700">{saldoUsado}</span>
+          ) : null}
+        </>
+      }
       // Lo anulado lo dice también en el celular, no solo con el gris y el tachado (pedido 211).
       chips={
         g.anulado || conFrecuencia ? (
@@ -205,6 +220,7 @@ export function TablaDePagados({ filas, vacio, sinFrecuencia }: PropsDePagados) 
       enlace={(g) => `/admin/gastos/${g.id}`}
       apagada={(g) => g.anulado}
       clase={filaPintada}
+      debajo={saldoUsadoEnLaTabla}
       tarjeta={(g) => <TarjetaDeGasto g={g} sinFrecuencia={sinFrecuencia} />}
     />
   );

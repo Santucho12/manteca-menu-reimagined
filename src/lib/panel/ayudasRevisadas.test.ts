@@ -178,3 +178,9 @@ describe('el filtro Sin costo de Costos (pedido 143)', () => {
     noDice('costos', ['Sin receta, los que todavía no la tienen']);
   });
 });
+
+describe('Gastos: el saldo a favor y las notas de crédito (pedido 223)', () => {
+  it('cuenta el saldo usado debajo de lo pagado y las notas contadas aparte', () => {
+    dice('gastos', ['de saldo a favor · pagaste', '3 gastos · 2 notas de crédito']);
+  });
+});

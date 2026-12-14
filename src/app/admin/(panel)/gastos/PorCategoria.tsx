@@ -4,14 +4,12 @@ import { PieChart } from 'lucide-react';
 import { useState } from 'react';
 import { Ventana } from '@/components/bento/Ventana';
 import { fechaParaMostrar, type FiltrosDeGastos } from '@/lib/gastos/pantalla';
-import type { ResumenDeCategoria } from '@/lib/gastos/porCategoria';
+import { conteoDeLaFila, gastosYNotas, type ResumenDeCategoria } from '@/lib/gastos/porCategoria';
 import { anchoDeBarra } from '@/lib/gastos/tablero';
 import { formatearPesos } from '@/lib/plata';
 import { cn } from '@/lib/utils';
 
 type Props = { resumen: ResumenDeCategoria[]; filtros: FiltrosDeGastos };
-
-const cantidadDe = (n: number) => (n === 1 ? '1 gasto' : `${n} gastos`);
 
 function GastosDeLaCategoria({ categoria }: { categoria: ResumenDeCategoria }) {
   return (
@@ -43,6 +41,7 @@ type PropsDeCategoria = {
 /** Una categoría con su barra; tocarla abre sus gastos del mes. */
 function Categoria({ categoria, ancho, activa }: PropsDeCategoria) {
   const [abierta, setAbierta] = useState(false);
+  const conteo = conteoDeLaFila(categoria);
   return (
     <li>
       <button
@@ -68,16 +67,20 @@ function Categoria({ categoria, ancho, activa }: PropsDeCategoria) {
               style={{ width: `${ancho}%` }}
             />
           </span>
-          <span className="w-16 shrink-0 text-right text-xs text-slate-500">
-            {cantidadDe(categoria.cantidad)}
-          </span>
+          <span className="w-16 shrink-0 text-right text-xs text-slate-500">{conteo.gastos}</span>
         </span>
+        {/* Las notas de crédito no son gastos: van aparte, debajo (pedido 223). */}
+        {conteo.notas ? (
+          <span className="mt-1 block text-right text-xs font-medium text-emerald-700">
+            {conteo.notas}
+          </span>
+        ) : null}
       </button>
       <Ventana
         abierta={abierta}
         cerrar={() => setAbierta(false)}
         titulo={categoria.nombre}
-        nota={`${cantidadDe(categoria.cantidad)} · ${formatearPesos(categoria.totalCentavos)}`}
+        nota={`${gastosYNotas(categoria)} · ${formatearPesos(categoria.totalCentavos)}`}
         icono={PieChart}
         tono="violeta"
       >

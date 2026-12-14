@@ -1,3 +1,4 @@
+import { formatearPesos } from '../plata';
 import { marcaDeCaja } from './deCaja';
 import type { MedioDePago } from './esquemas';
 import { nombreDeFrecuencia, nombreDeMedio } from './pantalla';
@@ -35,6 +36,21 @@ export function detalleDelGasto(
   return [categoria, gasto.proveedor, nombreDeMedio(gasto.medio_de_pago), factura]
     .filter(Boolean)
     .join(' · ');
+}
+
+/**
+ * Lo pagado usando parte del saldo a favor del proveedor: cuánto saldo se usó y cuánto se pagó de
+ * verdad (pedido 223). Anulado no dice nada, porque el saldo volvió al proveedor.
+ */
+export function saldoUsadoDelGasto(gasto: {
+  monto_centavos: number;
+  credito_usado_centavos: number;
+  anulado: boolean;
+}): string | null {
+  if (gasto.anulado || gasto.credito_usado_centavos <= 0) return null;
+  const usado = formatearPesos(gasto.credito_usado_centavos);
+  const pagado = formatearPesos(gasto.monto_centavos - gasto.credito_usado_centavos);
+  return `Usaste ${usado} de saldo a favor · pagaste ${pagado}`;
 }
 
 /** La mercadería se distingue con su color; anulada, queda apagada como el resto (pedido 180). */
