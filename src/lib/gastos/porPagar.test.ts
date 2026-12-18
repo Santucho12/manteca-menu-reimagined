@@ -183,3 +183,19 @@ describe('dentroDeLosProximos', () => {
     expect(dentroDeLosProximos(items, '2026-10-28')).toHaveLength(4);
   });
 });
+
+describe('lo pagado en parte (pedido 227)', () => {
+  it('dice cuánto falta y de cuánto era', () => {
+    const [item] = itemsPorPagar(
+      [pendiente('resto', { monto_centavos: 10_000_000, original_centavos: 15_000_000 })],
+      [],
+    );
+    expect(item!.parcial).toBe('Faltan $100.000,00 de $150.000,00');
+    expect(item!.detalle).toBe('Faltan $100.000,00 de $150.000,00 · Mercadería · Granja El Nido');
+  });
+
+  it('lo que no se pagó en parte no dice nada', () => {
+    const [item] = itemsPorPagar([pendiente('entera')], []);
+    expect(item!.parcial).toBeNull();
+  });
+});

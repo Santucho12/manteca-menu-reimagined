@@ -11,6 +11,8 @@ export type Deuda = {
   vencida: boolean;
   /** A Gastos con el pago abierto; null si Gastos todavia no lo muestra. */
   enlace: string | null;
+  /** Pagado en parte: «Faltan $X de $Y» (pedido 227). */
+  parcial: string | null;
 };
 
 /** Lo anotado a este proveedor sin pagar, lo que vence antes primero. */
@@ -25,11 +27,11 @@ export function deudasDelProveedor(
   );
   // Proximos pagos de Gastos solo lista lo vencido y lo de los proximos 30 dias.
   const enGastos = new Set(dentroDeLosProximos(items, hoy).map((i) => i.clave));
-  return items.map(({ clave, nombre, montoCentavos, fecha }) => {
+  return items.map(({ clave, nombre, montoCentavos, fecha, parcial }) => {
     const vencida = fecha < hoy;
     const vence = `${vencida ? 'Venció' : 'Vence'} el ${fechaParaMostrar(fecha)}`;
     const enlace = enGastos.has(clave) ? `/admin/gastos?pagar=${clave}` : null;
-    return { clave, nombre, montoCentavos, vence, vencida, enlace };
+    return { clave, nombre, montoCentavos, vence, vencida, enlace, parcial: parcial ?? null };
   });
 }
 

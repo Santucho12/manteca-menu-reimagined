@@ -5,6 +5,8 @@ import { ejecutarAccion } from '@/lib/acceso/servidor';
 import { diaEnArgentina } from '@/lib/fechas';
 import { cargarNotaDeCredito, esquemaNotaDeCredito } from '@/lib/proveedores/notasDeCredito';
 import { exito } from '@/lib/resultado';
+import { datosDeLaDeuda, esquemaDeLaDeuda } from '@/lib/proveedores/esquemaDeLaDeuda';
+import { pagarDeuda } from '@/lib/proveedores/pagarDeuda';
 import { esquemaIdDeProveedor, esquemaProveedor } from '@/lib/proveedores/esquemas';
 import { crearProveedorConLoQueLeCompras } from '@/lib/proveedores/alta';
 import { cambiarEstadoDeProveedor, editarProveedor } from '@/lib/proveedores/escritura';
@@ -72,5 +74,13 @@ export async function cambiarEstadoDeUnionDesdeElPanel(datos: unknown) {
   const esquema = deUnion.extend({ activo: z.boolean() });
   return ejecutarAccion('admin', esquema, datos, ({ cliente }, { id, activo }) =>
     cambiarEstadoDeUnion(cliente, id, activo),
+  );
+}
+
+// Pagar la deuda (pedido 227): varias cosas por pagar juntas o un monto; reparte la base.
+export async function pagarDeudaDesdeElPanel(datos: unknown) {
+  const esquema = esquemaDeLaDeuda(diaEnArgentina(new Date()));
+  return ejecutarAccion('admin', esquema, datos, ({ cliente }, deuda) =>
+    pagarDeuda(cliente, datosDeLaDeuda(deuda)),
   );
 }
