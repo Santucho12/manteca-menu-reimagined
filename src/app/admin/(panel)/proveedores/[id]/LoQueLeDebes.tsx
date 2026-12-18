@@ -7,9 +7,9 @@ import type { Deuda } from '@/lib/proveedores/ficha';
 import { PagarDeuda } from './PagarDeuda';
 
 /** Lo anotado a este proveedor sin pagar (pedido 124); sin nada, no aparece. */
-type Props = { deudas: Deuda[]; proveedorId: string; hoy: string };
+type Props = { deudas: Deuda[]; proveedorId: string; hoy: string; saldoCentavos: number };
 
-export function LoQueLeDebes({ deudas, proveedorId, hoy }: Props) {
+export function LoQueLeDebes({ deudas, proveedorId, hoy, saldoCentavos }: Props) {
   if (deudas.length === 0) return null;
   return (
     <Bloque
@@ -18,7 +18,14 @@ export function LoQueLeDebes({ deudas, proveedorId, hoy }: Props) {
       nota="Tocá uno para anotar el pago en Gastos. Lo de más de 30 días aparece allá cuando se acerque."
       icono={Hourglass}
       tono="naranja"
-      accion={<PagarDeuda proveedorId={proveedorId} deudas={deudas} hoy={hoy} />}
+      accion={
+        <PagarDeuda
+          proveedorId={proveedorId}
+          deudas={deudas}
+          hoy={hoy}
+          saldoCentavos={saldoCentavos}
+        />
+      }
     >
       <Filas etiqueta="Lo que le debés">
         {deudas.map((d) => (

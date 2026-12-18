@@ -239,7 +239,7 @@ export default async function FichaDelProveedor({ params, searchParams }: PropsD
           />
           {/* Qué le comprás y lo que le pediste; lo que le compraste está en Lo pagado (pedido 118). */}
           <div className="bloque-lleno space-y-4 md:col-span-6 xl:col-span-8">
-            <LoQueLeDebes deudas={plata.deudas} proveedorId={proveedor.id} hoy={hoy} />
+            <LoQueLeDebes {...plata} proveedorId={proveedor.id} hoy={hoy} />
             <Bloque lleno titulo="Notas de crédito" icono={ReceiptText} tono="bien">
               <NotaDeCredito
                 proveedorId={proveedor.id}

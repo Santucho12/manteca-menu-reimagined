@@ -9,6 +9,9 @@ completan cuando se verificó el resultado, y se anota cómo.
 
 ## Todos los pedidos
 
+### 228. Saldo a favor al pagar la deuda
+Pedido de Santiago (2026-12-17): en «Pagar deuda» se puede usar el saldo a favor del proveedor, dentro de lo que se paga.
+
 ### 227. Pagar la deuda a un proveedor
 Pedido de Santiago (2026-12-17): desde la ficha del proveedor, «Pagar deuda» paga varias cosas por pagar juntas o un monto; lo que no alcanza queda pagado en parte y sigue en Próximos pagos con lo que falta. Un pago por cada cosa pagada, de lo más viejo a lo más nuevo, sin pagar de más. Cambia la regla del pedido 65 (sin pagos parciales). Diseño en `docs/superpowers/specs/2026-12-17-pagar-deuda-a-proveedor-design.md`.
 
@@ -1038,6 +1041,7 @@ cómo se verificó cada uno.
 
 | # | Pedido | Fecha | Cómo se verificó |
 |---|---|---|---|
+| 228 | Saldo a favor al pagar la deuda | 2026-12-18 | Por decisión de Santiago, sin la corrida entera. En verde: lint, tipos, 1965 puros y el e2e de Pagar deuda (6) en los dos tamaños. Sin cambios en la base |
 | 227 | Pagar la deuda a un proveedor | 2026-12-17 | Por decisión de Santiago, sin la corrida entera. En verde: lint, tipos, 1961 puros, 75 de base de gastos/compras/proveedores y el e2e nuevo en los dos tamaños; capturas revisadas. Migración en pruebas y en la real (autorizada por Santiago). Falta: usar el saldo a favor desde la ventana |
 | 226 | Facturas sin elegir cuáles | 2026-12-17 | Por decisión de Santiago, sin la corrida entera (se cortó por memoria). En verde: lint, tipos, 1951 puros, 79 de base de ventas y costos, y el e2e de Vender en los dos tamaños; capturas revisadas. Migración en pruebas y en la real (autorizada por Santiago). Falta el e2e de ventas, caja, costos y reportes |
 | 225 | El saldo a favor usado, en la ficha del gasto | 2026-12-14 | Por decisión de Santiago, sin la corrida entera. Tipos, lint, puros de Gastos, el test de base del saldo y el e2e de notas de crédito en los dos tamaños en verde; capturas a 1440 y 360 px revisadas |

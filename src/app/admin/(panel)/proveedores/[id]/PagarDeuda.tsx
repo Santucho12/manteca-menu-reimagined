@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Check, HandCoins } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { Controller, useForm, useWatch, type Control } from 'react-hook-form';
+import { Controller, useForm, useWatch, type Control, type UseFormRegister } from 'react-hook-form';
 import { toast } from 'sonner';
 import { Boton } from '@/components/bento/Botones';
 import { Entrada, ErrorDeEnvio } from '@/components/bento/Campos';
@@ -19,9 +19,10 @@ import { formatearPesos } from '@/lib/plata';
 import type { Deuda } from '@/lib/proveedores/ficha';
 import { esquemaDeLaDeuda, type FormularioDeLaDeuda } from '@/lib/proveedores/esquemaDeLaDeuda';
 import { repartoDeLaDeuda } from '@/lib/proveedores/repartoDeLaDeuda';
+import { saldoDeLaDeuda } from '@/lib/proveedores/saldoDeLaDeuda';
 import { pagarDeudaDesdeElPanel } from '../acciones';
 
-type Props = { proveedorId: string; deudas: Deuda[]; hoy: string };
+type Props = { proveedorId: string; deudas: Deuda[]; hoy: string; saldoCentavos: number };
 type Form = Control<FormularioDeLaDeuda>;
 
 const sumaDe = (deudas: Deuda[], ids: string[]) =>
@@ -67,6 +68,20 @@ function LoTildado({
   );
 }
 
+/** Cuánto del saldo a favor sale en este pago (pedido 228). */
+function ConElSaldo({ control, saldoCentavos }: { control: Form; saldoCentavos: number }) {
+  const [monto, credito] = useWatch({ control, name: ['monto', 'credito'] });
+  const aCentavos = (m: string | undefined) => centavosDeMonto(m ?? '') ?? 0;
+  const { texto, error } = saldoDeLaDeuda(aCentavos(credito), aCentavos(monto), saldoCentavos);
+  if (error)
+    return (
+      <p role="alert" className="text-[13px] font-semibold text-rose-700">
+        {error}
+      </p>
+    );
+  return texto ? <p className="text-[13px] text-emerald-700">{texto}</p> : null;
+}
+
 /** Cómo queda: cuántas enteras, cuánto de la siguiente y lo que le queda. */
 function ComoQueda({ control, deudas }: { control: Form; deudas: Deuda[] }) {
   const [ids, monto] = useWatch({ control, name: ['ids', 'monto'] });
@@ -83,7 +98,42 @@ function ComoQueda({ control, deudas }: { control: Form; deudas: Deuda[] }) {
   ) : null;
 }
 
-function FormularioDeLaDeuda({ proveedorId, deudas, hoy, cerrar }: Props & { cerrar: () => void }) {
+/** El saldo a favor, si tiene: va dentro de lo que se paga (pedido 228). */
+function UsarSaldo({
+  control,
+  register,
+  error,
+  saldoCentavos,
+}: {
+  control: Form;
+  register: UseFormRegister<FormularioDeLaDeuda>;
+  error: string | undefined;
+  saldoCentavos: number;
+}) {
+  if (saldoCentavos <= 0) return null;
+  return (
+    <>
+      <Entrada
+        id="saldo-de-la-deuda"
+        etiqueta="Saldo a favor que usás"
+        prefijo="$"
+        inputMode="decimal"
+        ayuda={`Tiene ${formatearPesos(saldoCentavos)} a favor. Va dentro de lo que pagás.`}
+        error={error}
+        {...register('credito')}
+      />
+      <ConElSaldo control={control} saldoCentavos={saldoCentavos} />
+    </>
+  );
+}
+
+function FormularioDeLaDeuda({
+  proveedorId,
+  deudas,
+  hoy,
+  saldoCentavos,
+  cerrar,
+}: Props & { cerrar: () => void }) {
   const router = useRouter();
   const guardado = useGuardar(pagarDeudaDesdeElPanel, () => {
     cerrar();
@@ -121,6 +171,12 @@ function FormularioDeLaDeuda({ proveedorId, deudas, hoy, cerrar }: Props & { cer
         {...register('monto')}
       />
       <ComoQueda control={control} deudas={deudas} />
+      <UsarSaldo
+        control={control}
+        register={register}
+        error={errors.credito?.message}
+        saldoCentavos={saldoCentavos}
+      />
       <Controller
         control={control}
         name="medioDePago"
