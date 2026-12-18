@@ -147,8 +147,9 @@ nueva, que reemplaza a la anterior, o a la ventana de pago si se venía de ahí.
    caja se anula desde la caja: acá solo se le edita lo que vino.
 4. Un pedido sin recibir se anula sin tocar nada más.
 5. Lo que vino se edita (pedido 190; antes se sacaba y se cargaba de nuevo): la versión anterior
-   queda anulada, «Se corrigió lo que vino», y la nueva toma su lugar. Por pagar, lo que se debe
-   pasa a ser lo que vino. Ya pagada, lo pagado no cambia solo: si no da lo mismo, se elige qué
+   queda anulada, «Se corrigió lo que vino», y la nueva toma su lugar. Por pagar, si vino más, lo que se
+   debe sube a lo que vino; si vino menos, lo que se debe queda como dice la factura y la
+   diferencia se carga como nota de crédito, a favor del proveedor (Santiago, 2026-12-18, pedido 229). Ya pagada, lo pagado no cambia solo: si no da lo mismo, se elige qué
    pasó con la diferencia. Vino de menos: «Me deben el dinero o mercadería» (queda a favor en esa
    compra, con un aviso en Inicio, hasta que lo traen o lo devuelven; pedido 197), «Me devolvieron
    el dinero» (lo pagado baja) o «No lo recupero» (queda como pérdida).

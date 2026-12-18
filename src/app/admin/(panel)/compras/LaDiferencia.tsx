@@ -18,10 +18,12 @@ type Props = {
   /** Lo pagado menos lo que vino: más de cero, se pagó de más. */
   saldo: number;
   deCaja: boolean;
+  /** Por pagar, la diferencia es con la factura (pedido 229). */
+  pagada?: boolean;
 };
 
 /** Si lo pagado y lo que vino no dan lo mismo, qué pasó con la diferencia (pedido 190). */
-export function LaDiferencia({ control, errores, saldo, deCaja }: Props) {
+export function LaDiferencia({ control, errores, saldo, deCaja, pagada = true }: Props) {
   const como = useWatch({ control, name: 'diferencia.como' });
   if (saldo === 0) return null;
   const opciones = opcionesDeLaDiferencia(saldo, deCaja);
@@ -32,7 +34,7 @@ export function LaDiferencia({ control, errores, saldo, deCaja }: Props) {
     <Bloque
       id={ID_DE_LA_DIFERENCIA}
       titulo="La diferencia"
-      nota={textoDeLaDiferencia(saldo)}
+      nota={textoDeLaDiferencia(saldo, pagada)}
       icono={Scale}
       tono={marcada ? 'mal' : 'naranja'}
       className={marcada ? 'outline-2 outline-rose-400' : ''}

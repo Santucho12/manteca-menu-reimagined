@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  resumenPorPagar,
+  saldoAlEditar,
   diferenciaValida,
   faltaElegirQuePaso,
   lineasDelPago,
@@ -130,7 +132,9 @@ describe('faltaElegirQuePaso', () => {
 
   it('con diferencia, hace falta una opción que valga para ese lado', () => {
     expect(faltaElegirQuePaso(nada, 5_000, false)).toBe(true);
-    expect(faltaElegirQuePaso({ como: 'nota_de_credito', vencimiento: '' }, 5_000, false)).toBe(false);
+    expect(faltaElegirQuePaso({ como: 'nota_de_credito', vencimiento: '' }, 5_000, false)).toBe(
+      false,
+    );
     expect(faltaElegirQuePaso({ como: 'por_pagar', vencimiento: '' }, 5_000, false)).toBe(true);
   });
 
@@ -148,5 +152,47 @@ describe('nota de crédito (pedido 220)', () => {
       valor: 'nota_de_credito',
       texto: 'Me dieron una nota de crédito',
     });
+  });
+});
+
+describe('la diferencia al editar una compra por pagar (pedido 229)', () => {
+  const porPagar = {
+    pagada: false,
+    pagadoCentavos: 0,
+    aparteCentavos: 0,
+    facturadoCentavos: 20_000_000,
+  };
+
+  it('si vino menos, pregunta por lo que falta', () => {
+    expect(saldoAlEditar(porPagar, 12_000_000)).toBe(8_000_000);
+  });
+
+  it('si vino más, no pregunta: lo que se debe sube', () => {
+    expect(saldoAlEditar(porPagar, 25_000_000)).toBe(0);
+  });
+
+  it('pagada, es lo pagado menos lo que vino', () => {
+    const pagada = { ...porPagar, pagada: true, pagadoCentavos: 20_000_000 };
+    expect(saldoAlEditar(pagada, 25_000_000)).toBe(-5_000_000);
+  });
+});
+
+describe('el texto de la diferencia por pagar (pedido 229)', () => {
+  it('habla de la factura, no de lo pagado', () => {
+    expect(textoDeLaDiferencia(8_000_000, false)).toBe(
+      'La factura dice $80.000,00 más de lo que vino.',
+    );
+  });
+});
+
+describe('el resumen de una compra por pagar al editarla (pedido 229)', () => {
+  it('vino menos: se sigue debiendo la factura', () => {
+    expect(resumenPorPagar(20_000_000, 8_000_000)).toBe(
+      'Le seguís debiendo $200.000,00, lo que dice la factura. La diferencia queda a tu favor.',
+    );
+  });
+
+  it('vino igual o más: lo que se debe pasa a ser lo que vino', () => {
+    expect(resumenPorPagar(20_000_000, 0)).toBe('Lo que queda por pagar pasa a ser este total.');
   });
 });

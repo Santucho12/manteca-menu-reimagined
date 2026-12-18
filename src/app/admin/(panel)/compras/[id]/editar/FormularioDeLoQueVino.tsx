@@ -9,7 +9,12 @@ import { toast } from 'sonner';
 import { Entrada } from '@/components/bento/Campos';
 import { Costado, VistaPrevia } from '@/components/bento/Costado';
 import { Bloque, CLASES_DE_GRILLA } from '@/components/bento/Grilla';
-import { diferenciaValida, saldoDeLaCompra, textoDeLaDiferencia } from '@/lib/compras/diferencia';
+import {
+  diferenciaValida,
+  resumenPorPagar,
+  saldoAlEditar,
+  textoDeLaDiferencia,
+} from '@/lib/compras/diferencia';
 import { adondeVolver, type CompraParaEditar } from '@/lib/compras/edicion';
 import { esquemaLoQueVino, type DatosDeLoQueVino } from '@/lib/compras/esquemas';
 import type { FormaParaComprar } from '@/lib/compras/formas';
@@ -46,8 +51,8 @@ function useEdicion({ compra, desdeElPago }: Pick<Props, 'compra' | 'desdeElPago
     },
   );
   const valorCentavos = useValorDeLoQueVino(formulario.control as never);
-  // Por pagar no hay diferencia: lo que se debe pasa a ser lo que vino.
-  const saldo = compra.pagada ? saldoDeLaCompra({ ...compra, valorCentavos }) : 0;
+  // Por pagar y vino menos, la diferencia es una nota de crédito (pedido 229).
+  const saldo = saldoAlEditar(compra, valorCentavos);
   const marcar = (message: string) => formulario.setError('diferencia.como', { message });
   const enviar = formulario.handleSubmit(async (datos) => {
     if (!pedirLaDiferencia(datos.diferencia, saldo, compra.deCaja, marcar)) return;
@@ -101,6 +106,7 @@ export function FormularioDeLoQueVino({ compra, formas, desdeElPago, volver }: P
           errores={errores as never}
           saldo={saldo}
           deCaja={compra.deCaja}
+          pagada={compra.pagada}
         />
       </div>
       <Costado
@@ -128,7 +134,7 @@ function Resumen({ compra, valorCentavos, saldo }: PropsDelResumen) {
           <p>{saldo === 0 ? 'Da lo mismo que lo pagado.' : textoDeLaDiferencia(saldo)}</p>
         </>
       ) : (
-        <p>Lo que queda por pagar pasa a ser este total.</p>
+        <p>{resumenPorPagar(compra.facturadoCentavos, saldo)}</p>
       )}
     </VistaPrevia>
   );

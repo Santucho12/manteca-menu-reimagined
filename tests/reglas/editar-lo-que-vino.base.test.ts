@@ -86,6 +86,48 @@ const diferenciasDe = async (gasto: unknown) =>
       .order('fecha_creacion')
   ).data ?? []) as Fila[];
 
+describe('por pagar y vino menos: nota de crédito (pedido 229)', () => {
+  const notasDe = async (compra: unknown) => {
+    const notas = clienteSecretoDePruebas().from('gastos').select('monto_centavos, anulado');
+    return (await notas.eq('nota_de_la_compra' as never, compra as never)).data as Fila[];
+  };
+
+  it('lo que se debe queda como estaba y la diferencia queda a favor', async () => {
+    await preparar();
+    const antes = await cargar(POR_PAGAR, 2);
+    const { data: nueva, error } = await editar(antes.id, [renglon(1)], {
+      como: 'nota_de_credito',
+    });
+    expect(error).toBeNull();
+    expect(await leer('gastos_por_pagar', antes.por_pagar_id)).toMatchObject({
+      monto_centavos: 18_000,
+    });
+    expect(await leer('compras', nueva)).toMatchObject({
+      total_centavos: 9_000,
+      diferencia: 'nota_de_credito',
+    });
+    expect(await notasDe(nueva)).toEqual([{ monto_centavos: -9_000, anulado: false }]);
+  });
+
+  it('sin decir qué pasó no se guarda', async () => {
+    await preparar();
+    const antes = await cargar(POR_PAGAR, 2);
+    expect((await editar(antes.id, [renglon(1)])).error?.code).toBe('PU313');
+  });
+
+  it('al volver a editar, la nota se vuelve a calcular', async () => {
+    await preparar();
+    const antes = await cargar(POR_PAGAR, 3);
+    const { data: una } = await editar(antes.id, [renglon(1)], { como: 'nota_de_credito' });
+    const { data: otra } = await editar(una, [renglon(2)], { como: 'nota_de_credito' });
+    expect(await notasDe(una)).toEqual([{ monto_centavos: -18_000, anulado: true }]);
+    expect(await notasDe(otra)).toEqual([{ monto_centavos: -9_000, anulado: false }]);
+    expect(await leer('gastos_por_pagar', antes.por_pagar_id)).toMatchObject({
+      monto_centavos: 27_000,
+    });
+  });
+});
+
 describe('por pagar', () => {
   it('lo que se debe pasa a ser lo que vino, y la versión anterior queda anulada', async () => {
     await preparar();
@@ -134,7 +176,7 @@ describe('por pagar', () => {
     await (
       await admin()
     ).rpc('compras_recibir', { datos: { ...datos, clave: unaClave(), renglones: llego } });
-    const { data: nueva } = await editar(compra, [renglon(2)]);
+    const { data: nueva } = await editar(compra, [renglon(2)], { como: 'nota_de_credito' });
     const { data: renglones } = await clienteSecretoDePruebas()
       .from('renglones_de_compra')
       .select('forma_de_compra_id, cantidad, cantidad_pedida')

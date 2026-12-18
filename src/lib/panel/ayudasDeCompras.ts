@@ -28,7 +28,7 @@ export const AYUDAS_DE_COMPRAS: Partial<Record<ClaveDeAyuda, Ayuda>> = {
       {
         titulo: 'Si llegó distinto',
         puntos: [
-          'Editá la compra. Por pagar, lo que debés pasa a ser lo que vino; ya pagada, elegís qué pasó con la diferencia: me deben el dinero o mercadería, me devolvieron el dinero, no lo recupero, lo pago después o ya se lo pagué.',
+          'Editá la compra. Por pagar, si vino más, lo que debés sube a lo que vino; si vino menos, seguís debiendo la factura y la diferencia queda como nota de crédito a tu favor. Ya pagada y vino menos, elegís «Me dieron una nota de crédito»; si vino más, lo pagás después o ya se lo pagaste.',
           'La factura llega con la mercadería: anotala al editar la compra.',
           'Si vino menos de lo pedido, Inicio avisa que llegó incompleto. Lo que te deben queda como aviso en Inicio hasta que se resuelve.',
         ],

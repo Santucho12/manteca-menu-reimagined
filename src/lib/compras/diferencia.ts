@@ -22,6 +22,20 @@ type Saldo = { pagadoCentavos: number; aparteCentavos?: number; valorCentavos: n
 export const saldoDeLaCompra = ({ pagadoCentavos, aparteCentavos = 0, valorCentavos }: Saldo) =>
   pagadoCentavos + aparteCentavos - valorCentavos;
 
+type ParaEditar = {
+  pagada: boolean;
+  pagadoCentavos: number;
+  aparteCentavos: number;
+  /** Por pagar: lo que dice la factura, que no baja solo (pedido 229). */
+  facturadoCentavos: number;
+};
+
+/** Pagada, lo pagado menos lo que vino; por pagar, solo si vino menos de lo facturado. */
+export function saldoAlEditar(compra: ParaEditar, valorCentavos: number): number {
+  if (compra.pagada) return saldoDeLaCompra({ ...compra, valorCentavos });
+  return Math.max(0, compra.facturadoCentavos - valorCentavos);
+}
+
 export type OpcionDeLaDiferencia = { valor: ComoSeResuelve; texto: string };
 
 const DE_MENOS: OpcionDeLaDiferencia[] = [
@@ -62,8 +76,9 @@ export const faltaElegirQuePaso = (elegida: DiferenciaElegida, saldo: number, de
 export const ID_DE_LA_DIFERENCIA = 'la-diferencia';
 export const FALTA_QUE_PASO = 'Elegí qué pasó con la diferencia.';
 
-export function textoDeLaDiferencia(saldo: number): string {
+export function textoDeLaDiferencia(saldo: number, pagada = true): string {
   const monto = formatearPesos(Math.abs(saldo));
+  if (!pagada) return `La factura dice ${monto} más de lo que vino.`;
   return saldo > 0
     ? `Pagaste ${monto} más de lo que vino.`
     : `Vino ${monto} más de lo que pagaste.`;
@@ -126,4 +141,10 @@ export function lineasDelPago(datos: DatosDelPago): LineaDelPago[] {
     tono: 'apagado',
   };
   return [pagaste, ...datos.aparte.map(lineaDeAparte), ...lineaDelSaldo(saldo, datos.diferencia)];
+}
+
+/** Editar una compra por pagar: si vino menos, se sigue debiendo la factura (pedido 229). */
+export function resumenPorPagar(facturadoCentavos: number, saldo: number): string {
+  if (saldo <= 0) return 'Lo que queda por pagar pasa a ser este total.';
+  return `Le seguís debiendo ${formatearPesos(facturadoCentavos)}, lo que dice la factura. La diferencia queda a tu favor.`;
 }
