@@ -1,5 +1,5 @@
 import { armarPaquetes, type Paquetes } from './cuenta';
-import { surtidasDe } from './surtidas';
+import { conSurtidas } from './surtidas';
 import { claveDe, type ItemDelCatalogo, type RenglonDelTicket } from './ticket';
 
 /** Lo que devuelve catalogo_para_vender: una fila por producto y forma de venta, en orden. */
@@ -41,8 +41,6 @@ function productoDe(categoria: CategoriaParaVender, f: FilaDelCatalogo): Product
   return nuevo;
 }
 
-export const MOSTRAR_SURTIDAS = false;
-
 /** Las categorías con sus productos y las formas de venta de cada uno, en el orden del menú. */
 export function catalogoDeFilas(filas: FilaDelCatalogo[]): CategoriaParaVender[] {
   const categorias: CategoriaParaVender[] = [];
@@ -54,14 +52,7 @@ export function catalogoDeFilas(filas: FilaDelCatalogo[]): CategoriaParaVender[]
     }
     productoDe(categoria, f).formas.push(formaDe(f));
   }
-  // Surtidas, oculta por ahora (Santiago, 2026-11-20): con MOSTRAR_SURTIDAS vuelve a aparecer.
-  if (MOSTRAR_SURTIDAS) {
-    for (const categoria of categorias) {
-      const surtidas = surtidasDe(categoria);
-      if (surtidas) categoria.productos.unshift(surtidas);
-    }
-  }
-  return categorias;
+  return categorias.map(conSurtidas);
 }
 
 /** Los paquetes de la docena variada de cada categoría: Docena, Media docena y Unidad. */

@@ -7,7 +7,8 @@ import {
   type CategoriaSembrada,
   type ProductoSembrado,
 } from '../tests/menu-de-prueba';
-import { borrarVentas, idsDeVentasDelProducto, ventaDe } from '../tests/ventas-de-prueba';
+import { sembrarUnidades } from '../tests/costos-de-prueba';
+import { borrarVentas, idsDeVentasDeLasFormas, ventaDe } from '../tests/ventas-de-prueba';
 import {
   SESIONES,
   abrirVender,
@@ -28,13 +29,17 @@ test.beforeEach(async () => {
     presentaciones: ['Docena', 'Unidad'],
     compartidos: [1800000, 200000],
   });
+  // Cuánto trae cada forma, como en las Facturas del Menú: sin eso no hay tarjeta surtida.
+  await sembrarUnidades(categoria, 0, 12);
+  await sembrarUnidades(categoria, 1, 1);
   medialuna = await sembrarProducto(categoria, { precios: [null, null] });
 });
 
+const formas = () => categoria.presentaciones.map((p) => p.id);
+const ventasDeLaCategoria = () => idsDeVentasDeLasFormas(formas());
+
 test.afterEach(async () => {
-  await borrarVentas(await idsDeVentasDelProducto(medialuna.id), {
-    categoriasDelMenu: [categoria.id],
-  });
+  await borrarVentas(await ventasDeLaCategoria(), { categoriasDelMenu: [categoria.id] });
 });
 
 async function abrirLaCategoria(page: Page) {
@@ -45,12 +50,13 @@ async function abrirLaCategoria(page: Page) {
     .click();
 }
 
-const sumar = (page: Page, forma: string) => formaDelProducto(page, medialuna.nombre, forma);
+// Con precio para todos, la categoría es una sola tarjeta, sin elegir cuáles (pedido 226).
+const sumar = (page: Page, forma: string) => formaDelProducto(page, categoria.nombre, forma);
 const renglones = (page: Page) => cuenta(page).getByRole('listitem');
 
-async function ventaDeLaMedialuna() {
-  await expect.poll(async () => (await idsDeVentasDelProducto(medialuna.id)).length).toBe(1);
-  return ventaDe((await idsDeVentasDelProducto(medialuna.id))[0]!);
+async function laVenta() {
+  await expect.poll(async () => (await ventasDeLaCategoria()).length).toBe(1);
+  return ventaDe((await ventasDeLaCategoria())[0]!);
 }
 
 test.describe('con la sesion de caja', () => {
@@ -63,7 +69,7 @@ test.describe('con la sesion de caja', () => {
     await sumar(page, 'Unidad').click();
     await expect(renglones(page)).toHaveCount(2);
     const unidad = renglones(page).filter({ hasText: 'Unidad' });
-    await unidad.getByRole('button', { name: `Uno menos de ${medialuna.nombre}` }).click();
+    await unidad.getByRole('button', { name: `Uno menos de ${categoria.nombre} surtidas` }).click();
     await expect(renglones(page)).toHaveCount(1);
     await expect(renglones(page)).toContainText('Docena');
     await irAlCobro(page);
@@ -75,9 +81,23 @@ test.describe('con la sesion de caja', () => {
     const vuelto = page.getByRole('dialog', { name: 'Calcular vuelto' });
     await vuelto.getByLabel('Con cuánto pagó').fill('40.000');
     await expect(vuelto).toContainText('$4.000,00');
-    const venta = await ventaDeLaMedialuna();
+    const venta = await laVenta();
     expect(venta).toMatchObject({ origen: 'mostrador', en_la_caja: true, total_centavos: 3600000 });
     expect(venta.pagos).toMatchObject([{ medio: 'efectivo', monto_centavos: 3600000 }]);
+  });
+
+  test('las facturas se cobran sin elegir cuáles (pedido 226)', async ({ page }) => {
+    await abrirLaCategoria(page);
+    const productos = page.getByRole('region', { name: 'Productos' });
+    await expect(productos.getByText(medialuna.nombre)).toHaveCount(0);
+    await sumar(page, 'Docena').click();
+    await expect(renglones(page)).toContainText(`${categoria.nombre} surtidas`);
+    await irAlCobro(page);
+    await medioDePago(page, 'QR').click();
+    await ventanaDeCobro(page).getByRole('button', { name: 'Confirmar cobro' }).click();
+    await expect(page.getByText('Venta guardada: $18.000,00')).toBeVisible();
+    const venta = await laVenta();
+    expect(venta.renglones).toMatchObject([{ producto_id: null, surtida: true, cantidad: 1 }]);
   });
 
   test('cobra con dos medios: una parte en efectivo y el resto con débito', async ({ page }) => {
@@ -92,7 +112,7 @@ test.describe('con la sesion de caja', () => {
     await expect(ventanaDeCobro(page)).toContainText('Con Tarjeta de débito van $13.000,00.');
     await ventanaDeCobro(page).getByRole('button', { name: 'Confirmar cobro' }).click();
     await expect(page.getByText('Venta guardada: $18.000,00')).toBeVisible();
-    const venta = await ventaDeLaMedialuna();
+    const venta = await laVenta();
     const pagos = venta.pagos.map((p) => [p.medio, p.monto_centavos]).sort();
     expect(pagos).toEqual([
       ['debito', 1300000],
@@ -117,7 +137,7 @@ test.describe('con la sesion de caja', () => {
     await volverALosProductos(page);
     await expect(sumar(page, 'Docena')).toContainText('$19.000');
     await expect(renglones(page)).toHaveCount(1);
-    expect(await idsDeVentasDelProducto(medialuna.id)).toEqual([]);
+    expect(await ventasDeLaCategoria()).toEqual([]);
   });
 
   test('las categorías se ven enteras: ninguna queda cortada', async ({ page }) => {

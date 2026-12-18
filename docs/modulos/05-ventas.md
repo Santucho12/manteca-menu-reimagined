@@ -45,10 +45,13 @@ en el celular. A la izquierda, lo que se vende; a la derecha, la cuenta del clie
 - **Docena variada** (pedido 102). Las facturas sueltas de una categoría se juntan: cada 12 se
   cobra la docena y, si sobran 6 o más, la media docena, aunque sean distintas, solo si así sale
   menos. En la cuenta dicen «por cantidad», con el desglose y cuánto se ahorra.
-- **Surtidas** (pedido 102). Una tarjeta para cobrar Docena, Media docena o Unidad de una
-  categoría sin elegir cuáles, que se arman después de cobrar. Está oculta por ahora (Santiago,
-  2026-11-20) y vuelve con `MOSTRAR_SURTIDAS` en `src/lib/vender/catalogo.ts`. Si vuelve, hay que
-  rehacer la ventana para armarlas: se borró con el frente anterior.
+- **Surtidas** (pedido 102; Santiago, 2026-12-17, pedido 226). La caja cobra antes de saber qué
+  facturas elige el cliente: una categoría con «Mismo precio para todos» y formas por unidades (hoy,
+  Facturas) es una sola tarjeta con Docena, Media docena y Unidad, sin elegir cuáles ni armarlas
+  después. En la cuenta dicen «Facturas surtidas · Docena». Las facturas una por una no aparecen en
+  Vender (en la carta, sí); un producto con una forma de precio propio sigue, solo con esa forma.
+  El costo de lo surtido es el promedio del costo de esa forma en las facturas con receta; sin
+  ninguna, queda sin costo. Reportes las muestra como «Facturas surtidas».
 - **La cuenta.** Cada renglón con el producto, la forma, la cantidad (con − y +) y el subtotal, y
   el total abajo. Se puede sacar un renglón. «Cambiar precio» le pone otro precio a un producto,
   con motivo (pedido 102).
@@ -277,6 +280,7 @@ Migraciones aplicadas solo en `mantecatest`; falta pasarlas a la base de pruebas
 | `20261120140000_cuenta_del_mostrador` | La docena variada y la venta por peso; la cuenta es la de `src/lib/vender/cuenta.ts` |
 | `20261120150000_editar_ventas` | Editar una venta con motivo: `editada`, `motivo_edicion`, `editada_por`, `fecha_edicion` y `ventas_editar`; Caja ve las de los últimos 30 minutos |
 | `20261120160000_descuento_en_el_cobro` | El descuento al cobrar, por porcentaje o por monto, con motivo |
+| `20261217120000_costo_de_las_surtidas` | El costo de lo surtido: el promedio de las facturas con receta (pedido 226) |
 | `20261120170000_facturas_surtidas` | El renglón surtido, `ventas_por_armar` y `ventas_armar` |
 | `20261120180000_descuento_porcentaje` | El porcentaje del descuento, para mostrarlo |
 | `20261120190000_ventas_por_empleado` | Ventas se filtra por quién la cobró, también en los totales |

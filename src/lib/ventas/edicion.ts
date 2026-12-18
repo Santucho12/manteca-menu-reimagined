@@ -43,6 +43,19 @@ export type RenglonGuardado = {
   cantidad: number;
 };
 
+type Forma = CategoriaParaVender['productos'][number]['formas'][number];
+
+/**
+ * La forma del menú de un renglón: la de su producto o, si esa va en la tarjeta surtida (lo surtido,
+ * o una factura vendida suelta antes), la surtida de su forma (pedido 226).
+ */
+function formaDelRenglon(formas: Forma[], r: RenglonGuardado): Forma | undefined {
+  const propia = formas.find(
+    (f) => f.productoId === r.producto_id && f.presentacionId === r.presentacion_id,
+  );
+  return propia ?? formas.find((f) => f.surtida && f.presentacionId === r.presentacion_id);
+}
+
 /**
  * El ticket de una venta guardada, con los precios del menú de hoy: al guardar se cobra a esos.
  * Lo pesado vuelve a gramos (1,2 cuartos son 300 g). Lo que ya no está en el menú no entra.
@@ -51,9 +64,7 @@ export function ticketDeLaVenta(renglones: RenglonGuardado[], catalogo: Categori
   const formas = catalogo.flatMap((c) => c.productos.flatMap((p) => p.formas));
   const ticket: RenglonDelTicket[] = [];
   for (const r of renglones) {
-    const forma = formas.find(
-      (f) => f.productoId === r.producto_id && f.presentacionId === r.presentacion_id,
-    );
+    const forma = formaDelRenglon(formas, r);
     if (!forma) continue;
     const gramos = forma.gramosDeLaForma
       ? Math.round(r.cantidad * forma.gramosDeLaForma)
