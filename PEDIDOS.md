@@ -879,7 +879,6 @@ La pestaña del navegador no muestra ningún ícono. Va la medialuna 🥐, como 
 
 | # | Pedido | Qué falta |
 |---|---|---|
-| 227 | Pagar la deuda a un proveedor | En curso |
 | 222 | Recargo sobre el costo en lugar de margen | Hecho con TDD: tipos, lint, los 1928 puros, los de base de Costos y su e2e en la computadora. Migración en pruebas y real. Publicado el 10/12 con OK de Santiago, sin la corrida entera |
 | 221 | Preparaciones: recetas dentro de recetas | Hecho con TDD: tipos, lint, los 1931 puros, los de base de Costos y preparaciones y su e2e en la computadora. Migración en pruebas y real. Publicado el 10/12 con OK de Santiago, sin la corrida entera |
 | 220 | Notas de crédito de proveedores | Hecho el 10/12: la nota es un gasto de Mercadería en negativo con su proveedor (resta el mes en que llega) y deja saldo a favor; desde la ficha del proveedor se carga («Cargar nota de crédito»), al marcar como pago se usa el saldo («Saldo a favor que usás») y una compra pagada que vino de menos ofrece «Me dieron una nota de crédito». Migración en pruebas y en la real. En verde: tipos, lint, 1934 puros, 102 de base de gastos y compras, e2e de notas y factura en computadora. Falta: `npm run e2e` entero y el celular |
@@ -1039,6 +1038,7 @@ cómo se verificó cada uno.
 
 | # | Pedido | Fecha | Cómo se verificó |
 |---|---|---|---|
+| 227 | Pagar la deuda a un proveedor | 2026-12-17 | Por decisión de Santiago, sin la corrida entera. En verde: lint, tipos, 1961 puros, 75 de base de gastos/compras/proveedores y el e2e nuevo en los dos tamaños; capturas revisadas. Migración en pruebas y en la real (autorizada por Santiago). Falta: usar el saldo a favor desde la ventana |
 | 226 | Facturas sin elegir cuáles | 2026-12-17 | Por decisión de Santiago, sin la corrida entera (se cortó por memoria). En verde: lint, tipos, 1951 puros, 79 de base de ventas y costos, y el e2e de Vender en los dos tamaños; capturas revisadas. Migración en pruebas y en la real (autorizada por Santiago). Falta el e2e de ventas, caja, costos y reportes |
 | 225 | El saldo a favor usado, en la ficha del gasto | 2026-12-14 | Por decisión de Santiago, sin la corrida entera. Tipos, lint, puros de Gastos, el test de base del saldo y el e2e de notas de crédito en los dos tamaños en verde; capturas a 1440 y 360 px revisadas |
 | 224 | Píldoras para el saldo a favor y las notas de crédito | 2026-12-13 | Por decisión de Santiago, sin la corrida entera. E2E de notas de crédito en los dos tamaños, tipos, lint y puros de Gastos en verde; capturas a 1440 y 360 px revisadas. Publicado (PR #43) |
