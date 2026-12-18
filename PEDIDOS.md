@@ -9,6 +9,9 @@ completan cuando se verificó el resultado, y se anota cómo.
 
 ## Todos los pedidos
 
+### 227. Pagar la deuda a un proveedor
+Pedido de Santiago (2026-12-17): desde la ficha del proveedor, «Pagar deuda» paga varias cosas por pagar juntas o un monto; lo que no alcanza queda pagado en parte y sigue en Próximos pagos con lo que falta. Un pago por cada cosa pagada, de lo más viejo a lo más nuevo, sin pagar de más. Cambia la regla del pedido 65 (sin pagos parciales). Diseño en `docs/superpowers/specs/2026-12-17-pagar-deuda-a-proveedor-design.md`.
+
 ### 226. Facturas sin elegir cuáles
 Pedido de Santiago (2026-12-17): la caja cobra antes de saber qué facturas elige el cliente. En Vender, Facturas pasa a ser una sola tarjeta con Docena, Media docena y Unidad, sin elegir cuáles ni armarlas después (vuelven las Surtidas del pedido 102, sin el armado). Las facturas una por una no aparecen en Vender; en la carta, sí. El costo de lo surtido es el promedio del de las facturas con receta. Santiago autorizó la migración en la base real al publicar.
 
@@ -876,6 +879,7 @@ La pestaña del navegador no muestra ningún ícono. Va la medialuna 🥐, como 
 
 | # | Pedido | Qué falta |
 |---|---|---|
+| 227 | Pagar la deuda a un proveedor | En curso |
 | 222 | Recargo sobre el costo en lugar de margen | Hecho con TDD: tipos, lint, los 1928 puros, los de base de Costos y su e2e en la computadora. Migración en pruebas y real. Publicado el 10/12 con OK de Santiago, sin la corrida entera |
 | 221 | Preparaciones: recetas dentro de recetas | Hecho con TDD: tipos, lint, los 1931 puros, los de base de Costos y preparaciones y su e2e en la computadora. Migración en pruebas y real. Publicado el 10/12 con OK de Santiago, sin la corrida entera |
 | 220 | Notas de crédito de proveedores | Hecho el 10/12: la nota es un gasto de Mercadería en negativo con su proveedor (resta el mes en que llega) y deja saldo a favor; desde la ficha del proveedor se carga («Cargar nota de crédito»), al marcar como pago se usa el saldo («Saldo a favor que usás») y una compra pagada que vino de menos ofrece «Me dieron una nota de crédito». Migración en pruebas y en la real. En verde: tipos, lint, 1934 puros, 102 de base de gastos y compras, e2e de notas y factura en computadora. Falta: `npm run e2e` entero y el celular |
