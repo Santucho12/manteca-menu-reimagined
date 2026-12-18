@@ -26,7 +26,7 @@ type CompraDeLaBase = {
   proveedor: { nombre: string } | null;
   detalle: { forma_de_compra_id: string; cantidad: number; precio_unitario_centavos: number }[];
   gasto: Pago | null;
-  por_pagar: { id: string; anulado: boolean; pagos: Pago[] } | null;
+  por_pagar: { id: string; anulado: boolean; monto_centavos: number; pagos: Pago[] } | null;
 };
 
 export type CompraParaEditar = {
@@ -41,6 +41,8 @@ export type CompraParaEditar = {
   pagadoCentavos: number;
   /** Lo que quedó por pagar aparte y ya se pagó: suma a lo pagado. */
   aparteCentavos: number;
+  /** Por pagar: lo que dice la factura; si vino menos, la diferencia es nota de crédito (pedido 229). */
+  facturadoCentavos: number;
   deCaja: boolean;
   pagoId: string | null;
   porPagarId: string | null;
@@ -53,7 +55,7 @@ const COLUMNAS =
   'proveedor:proveedores(nombre), ' +
   'detalle:renglones_de_compra(forma_de_compra_id, cantidad, precio_unitario_centavos), ' +
   `gasto:gastos!compras_gasto_id_fkey(${DEL_PAGO}), ` +
-  `por_pagar:gastos_por_pagar!compras_por_pagar_id_fkey(id, anulado, pagos:gastos(${DEL_PAGO}))`;
+  `por_pagar:gastos_por_pagar!compras_por_pagar_id_fkey(id, anulado, monto_centavos, pagos:gastos(${DEL_PAGO}))`;
 
 const vigente = (pago: Pago | null | undefined) => (pago && !pago.anulado ? pago : null);
 
@@ -99,6 +101,7 @@ function paraEditar(c: CompraDeLaBase, pago: Pago | null, aparteCentavos: number
     pagada: pago !== null,
     pagadoCentavos: pago?.monto_centavos ?? 0,
     aparteCentavos,
+    facturadoCentavos: c.por_pagar?.monto_centavos ?? 0,
     deCaja: Boolean(pago && (pago.cierre_id || pago.anotado_en_el_turno)),
     pagoId: pago?.id ?? null,
     porPagarId: c.por_pagar?.id ?? null,

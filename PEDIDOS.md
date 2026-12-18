@@ -9,6 +9,9 @@ completan cuando se verificó el resultado, y se anota cómo.
 
 ## Todos los pedidos
 
+### 229. Nota de crédito en una compra por pagar
+Pedido de Santiago (2026-12-18): al editar lo que vino de una compra por pagar y vino menos, lo que se debe queda como dice la factura y la diferencia se carga como nota de crédito (opción A). Antes la deuda bajaba sola y no quedaba nota.
+
 ### 228. Saldo a favor al pagar la deuda
 Pedido de Santiago (2026-12-17): en «Pagar deuda» se puede usar el saldo a favor del proveedor, dentro de lo que se paga.
 
