@@ -66,12 +66,11 @@ describe('cierres_con_resultado', () => {
     });
   });
 
-  it('caja ve solo los suyos y el encargado y el admin ven todos', async () => {
+  it.each(['caja', 'encargado', 'admin'] as const)('%s ve los de otras personas', async (rol) => {
     const fecha = diaLibre();
-    await guardar('admin', fecha);
-    expect((await resultado('caja', fecha)).data).toHaveLength(0);
-    expect((await resultado('encargado', fecha)).data).toHaveLength(1);
-    expect((await resultado('admin', fecha)).data).toHaveLength(1);
+    await guardar(rol === 'admin' ? 'caja' : 'admin', fecha);
+    expect((await resultado(rol, fecha)).data).toHaveLength(1);
+    expect((await resultado('adminOtroLocal', fecha)).data).toHaveLength(0);
   });
 
   it.each(['invitado', 'desactivado'] as const)('%s es rechazado', async (rol) => {

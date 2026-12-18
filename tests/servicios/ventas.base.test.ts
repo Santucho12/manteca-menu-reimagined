@@ -140,6 +140,15 @@ describe('lista y totales', () => {
     });
   });
 
+  it('una venta de otro local no está disponible para anular', async () => {
+    const ajena = await sembrarVenta({ otroLocal: true });
+    ventas.push(ajena.id);
+    expect(await anularVenta(await clienteComo('admin'), ajena.id, 'x')).toEqual({
+      ok: false,
+      mensaje: MENSAJES_DE_VENTAS.noDisponible,
+    });
+  });
+
   it('las ventas de un día van de la última a la primera por su hora de cobro', async () => {
     const dia = diaLibre();
     // La de la noche se carga primero: ordenar por cuándo se cargó daría el orden al revés.
@@ -150,20 +159,16 @@ describe('lista y totales', () => {
     expect(filas.map((f) => f.id)).toEqual([noche.id, manana.id]);
   });
 
-  // Caja ve solo las ventas de los últimos 30 minutos (pedido 102); lo anterior, no.
-  it('caja no ve las ventas de hace más de media hora', async () => {
+  // Caja ve todo lo vendido, con sus totales: ya no cuenta la caja a ciegas (pedido 231).
+  it('caja ve las ventas de cualquier día igual que el admin', async () => {
     const dia = diaLibre();
-    const vieja = await sembrarVenta({ fecha: dia, cerradaEn: `${dia}T13:00:00Z` });
-    ventas.push(vieja.id);
-    const { filas } = await listarVentas(await clienteComo('caja'), filtros(dia));
-    expect(filas).toEqual([]);
-  });
-
-  it('caja ve las ventas de los últimos 30 minutos', async () => {
-    const reciente = await sembrarVenta({ fecha: HOY, cerradaEn: new Date().toISOString() });
-    ventas.push(reciente.id);
-    const { filas } = await listarVentas(await clienteComo('caja'), filtros(HOY));
-    expect(filas.map((f) => f.id)).toContain(reciente.id);
+    const id = await guardar(dia);
+    const visto = await listarVentas(await clienteComo('caja'), filtros(dia));
+    expect(visto.filas).toEqual([
+      expect.objectContaining({ id, canal: 'Mayorista', cargada_por: 'Prueba Admin' }),
+    ]);
+    expect(visto.totales).toMatchObject({ cobradas: 1, cobradoCentavos: 300000 });
+    expect(visto).toEqual(await listarVentas(await clienteComo('admin'), filtros(dia)));
   });
 });
 

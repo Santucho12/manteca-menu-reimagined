@@ -11,6 +11,7 @@ const cierres: string[] = [];
 const canales: string[] = [];
 let deCaja: string;
 let delAdmin: string;
+let diaDelAdmin: string;
 let delOtroLocal: string;
 
 async function controlSembrado(cierre: string, canal: string, otroLocal = false) {
@@ -30,7 +31,7 @@ beforeAll(async () => {
   const canal = await sembrarCanal();
   canales.push(canal.id);
   deCaja = (await sembrarCierre({ cargadoPor: 'caja' })).id;
-  delAdmin = (await sembrarCierre({ cargadoPor: 'admin' })).id;
+  ({ id: delAdmin, fecha: diaDelAdmin } = await sembrarCierre({ cargadoPor: 'admin' }));
   delOtroLocal = (await sembrarCierre({ otroLocal: true, cargadoPor: 'adminOtroLocal' })).id;
   cierres.push(deCaja, delAdmin, delOtroLocal);
   await controlSembrado(deCaja, canal.id);
@@ -54,8 +55,8 @@ async function cierresQueVe(rol: RolDePrueba) {
 }
 
 describe('RLS de los controles del cierre: lectura', () => {
-  it.each(['admin', 'encargado'] as const)(
-    'el %s ve los de su local y no los del otro',
+  it.each(['admin', 'encargado', 'caja'] as const)(
+    '%s ve los de su local y no los del otro',
     async (rol) => {
       const { error, ids } = await cierresQueVe(rol);
       expect(error).toBeNull();
@@ -64,10 +65,11 @@ describe('RLS de los controles del cierre: lectura', () => {
     },
   );
 
-  it('caja ve solo los de sus cierres', async () => {
-    const { ids } = await cierresQueVe('caja');
-    expect(ids).toContain(deCaja);
-    expect(ids).not.toContain(delAdmin);
+  it('caja los lee contra lo vendido, también en el cierre de otra persona', async () => {
+    const periodo = { desde: diaDelAdmin, hasta: diaDelAdmin };
+    const { data, error } = await (await clienteComo('caja')).rpc('cierres_controles', periodo);
+    expect(error).toBeNull();
+    expect(data?.map((control) => control.cierre_id)).toContain(delAdmin);
   });
 
   it.each(['invitado', 'desactivado'] as const)('%s no ve ninguno', async (rol) => {

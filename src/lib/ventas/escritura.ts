@@ -30,6 +30,7 @@ const POR_CODIGO: Record<string, string> = {
   PV307: MENSAJES_DE_VENTAS.deFudo,
   PV309: MENSAJES_DE_VENTAS.canalConVentas,
   PV312: MENSAJES_DE_VENTAS.canalDelSistema,
+  PV316: MENSAJES_DE_VENTAS.noDisponible,
   // Local no se controla: lo frena una restriccion de la tabla.
   '23514': MENSAJES_DE_VENTAS.canalDelSistema,
   '23505': MENSAJES_DE_VENTAS.canalRepetido,
@@ -57,15 +58,14 @@ export async function guardarVenta(
   return error ? fallo(mensajeDe(error)) : exito({ id: data });
 }
 
-/** Una venta a mano no se edita: se anula con motivo y se carga de nuevo. */
-export async function anularVenta(cliente: Cliente, id: string, motivo: string) {
-  return alCambiar(
-    await cliente
-      .from('ventas')
-      .update({ anulado: true, motivo_anulacion: motivo })
-      .eq('id', id)
-      .select('id'),
-  );
+/** Anula con motivo. Quién puede y hasta cuándo lo decide la base (pedido 231). */
+export async function anularVenta(
+  cliente: Cliente,
+  id: string,
+  motivo: string,
+): Promise<Resultado> {
+  const { error } = await cliente.rpc('ventas_anular', { la_venta: id, el_motivo: motivo });
+  return error ? fallo(mensajeDe(error)) : exito(undefined);
 }
 
 export async function crearCanal(

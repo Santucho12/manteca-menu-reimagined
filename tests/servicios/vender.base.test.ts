@@ -178,10 +178,9 @@ describe('guardar una venta del mostrador', () => {
   });
 });
 
-describe('lo que Caja no puede', () => {
-  // Desde el pedido 102, Caja ve las ventas de los últimos 30 minutos para corregirlas: la que
-  // acaba de cargar la ve, pero anular sigue siendo del admin.
-  it('ve la que acaba de cargar, pero no la anula', async () => {
+describe('lo que Caja hace con lo que vendió', () => {
+  // Desde el pedido 231 la ve siempre y la anula con motivo, hasta que su turno tiene cierre.
+  it('ve la que acaba de cargar y la anula', async () => {
     const datos = venta(
       [renglon(hereda, unidad(), 200000)],
       [{ medio: 'efectivo', montoCentavos: 400000 }],
@@ -191,7 +190,10 @@ describe('lo que Caja no puede', () => {
     const caja = await clienteComo('caja');
     const { data } = await caja.from('ventas').select('id').eq('id', id);
     expect(data).toEqual([{ id }]);
-    expect((await anularVenta(caja, id, 'Me equivoqué')).ok).toBe(false);
-    expect((await ventaDe(id)).anulado).toBe(false);
+    expect((await anularVenta(caja, id, 'Me equivoqué')).ok).toBe(true);
+    expect(await ventaDe(id)).toMatchObject({
+      anulado: true,
+      anulado_por: await idDeCuentaDePrueba('caja'),
+    });
   });
 });

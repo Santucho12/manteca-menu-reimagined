@@ -2703,6 +2703,7 @@ export type Database = {
       }
       es_admin_activo: { Args: never; Returns: boolean }
       es_caja_activa: { Args: never; Returns: boolean }
+      es_encargado_o_admin: { Args: never; Returns: boolean }
       es_vencimiento_del_fijo: {
         Args: {
           el_dia: string
@@ -3035,9 +3036,14 @@ export type Database = {
         Returns: Database["public"]["Enums"]["rol_usuario"]
       }
       tiene_precio: { Args: { el_producto: string }; Returns: boolean }
+      trabaja_en_el_local: { Args: never; Returns: boolean }
       usar_accion: {
         Args: { cuenta: string; tipos: string[] }
         Returns: Record<string, unknown>
+      }
+      ventas_anular: {
+        Args: { el_motivo: string; la_venta: string }
+        Returns: undefined
       }
       ventas_anotar_descuento: {
         Args: { datos: Json; el_local: string; la_venta: string }

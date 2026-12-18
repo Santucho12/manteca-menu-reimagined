@@ -40,9 +40,15 @@ describe('cierreConFondoAnterior', () => {
     expect(await cierreConFondoAnterior(admin, 'no-es-un-id')).toBeNull();
   });
 
-  it('Caja no ve el cierre de otra persona', async () => {
-    const [ajeno] = await sembrar({ cargadoPor: 'admin' });
-    expect(await cierreConFondoAnterior(await clienteComo('caja'), ajeno!.id)).toBeNull();
+  it('Caja ve el cierre de otra persona de su local, no el de otro local', async () => {
+    const [delAdmin, ajeno] = await sembrar(
+      { cargadoPor: 'admin' },
+      { cargadoPor: 'adminOtroLocal', otroLocal: true },
+    );
+    const caja = await clienteComo('caja');
+    const visto = await cierreConFondoAnterior(caja, delAdmin!.id);
+    expect(visto?.cierre).toEqual(await cierrePorId(await clienteComo('admin'), delAdmin!.id));
+    expect(await cierreConFondoAnterior(caja, ajeno!.id)).toBeNull();
   });
 });
 

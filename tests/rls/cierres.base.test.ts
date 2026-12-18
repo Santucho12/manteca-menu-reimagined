@@ -47,10 +47,10 @@ describe('RLS de cierres: lectura', () => {
     },
   );
 
-  it('caja ve solo sus cierres y no la tolerancia', async () => {
+  it('caja ve los cierres de todo el local y no la tolerancia', async () => {
     const ids = await idsQueVe('caja', 'cierres_de_caja');
-    expect(ids).toContain(deCaja.id);
-    expect(ids).not.toContain(deAdmin.id);
+    expect(ids).toEqual(expect.arrayContaining([deCaja.id, deAdmin.id]));
+    expect(ids).not.toContain(deOtroLocal.id);
     expect(await idsQueVe('caja', 'configuracion_de_caja')).toEqual([]);
   });
 
@@ -121,19 +121,24 @@ describe('RLS de gastos: los que salieron de un cierre', () => {
   const guardados: string[] = [];
   afterAll(() => borrarCierres(guardados));
 
-  it('caja ve los gastos de sus cierres, y ninguno mas', async () => {
-    const caja = await clienteComo('caja');
-    const { data: id } = await caja.rpc('cierres_guardar', { datos: datosDeCierre(diaLibre()) });
-    guardados.push(id!);
-    const { data: delAdmin } = await (
-      await clienteComo('admin')
-    ).rpc('cierres_guardar', { datos: datosDeCierre(diaLibre()) });
-    guardados.push(delAdmin!);
-    // Solo los de estos dos cierres: en la base de pruebas quedan otros cierres de caja.
-    const { data } = await caja
+  async function guardarComo(rol: RolDePrueba) {
+    const datos = datosDeCierre(diaLibre());
+    const { data, error } = await (await clienteComo(rol)).rpc('cierres_guardar', { datos });
+    if (error) throw new Error(`No pude guardar el cierre de ${rol}: ${error.message}`);
+    guardados.push(data);
+    return data;
+  }
+
+  it('caja ve los de los cierres de su local, los haya cargado quien sea', async () => {
+    const suyo = await guardarComo('caja');
+    const delAdmin = await guardarComo('admin');
+    const ajeno = await guardarComo('adminOtroLocal');
+    const { data } = await (
+      await clienteComo('caja')
+    )
       .from('gastos')
       .select('cierre_id')
-      .in('cierre_id', [id!, delAdmin!]);
-    expect(data).toEqual([{ cierre_id: id }]);
+      .in('cierre_id', [suyo, delAdmin, ajeno]);
+    expect(data?.map((gasto) => gasto.cierre_id).sort()).toEqual([suyo, delAdmin].sort());
   });
 });

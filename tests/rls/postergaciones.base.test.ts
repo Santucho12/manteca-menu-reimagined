@@ -51,8 +51,8 @@ async function fechasQueVe(rol: RolDePrueba) {
 }
 
 describe('RLS de las postergaciones: lectura', () => {
-  it.each(['admin', 'encargado'] as const)(
-    'el %s ve las de su local y no las del otro',
+  it.each(['admin', 'encargado', 'caja'] as const)(
+    '%s ve las de su local y no las del otro',
     async (rol) => {
       const { error, fechas } = await fechasQueVe(rol);
       expect(error).toBeNull();
@@ -60,12 +60,6 @@ describe('RLS de las postergaciones: lectura', () => {
       expect(fechas).not.toContain(delOtroLocal);
     },
   );
-
-  it('caja ve solo las suyas', async () => {
-    const { fechas } = await fechasQueVe('caja');
-    expect(fechas).toContain(deCaja);
-    expect(fechas).not.toContain(delAdmin);
-  });
 
   it.each(['invitado', 'desactivado'] as const)('%s no ve ninguna', async (rol) => {
     expect(await fechasQueVe(rol)).toEqual({ error: null, fechas: [] });

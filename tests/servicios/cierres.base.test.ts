@@ -5,7 +5,6 @@ import {
   fechaDelFondoSugerido,
   fondoSugerido,
   listarCierres,
-  misCierres,
   personasDeCaja,
   toleranciaDeCaja,
 } from '../../src/lib/caja/consultas';
@@ -126,13 +125,12 @@ describe('guardar un cierre', () => {
 });
 
 describe('listas', () => {
-  it('caja ve los suyos; el control filtra por dia, persona y estado', async () => {
+  it('caja y el admin ven los del día; se filtran por dia, persona y estado', async () => {
     const fecha = diaLibre();
     const id = await guardarComo('caja', fecha);
-    const caja = await idDeCuentaDePrueba('caja');
-    expect((await misCierres(await clienteComo('caja'), caja)).map((c) => c.id)).toContain(id);
     const admin = await clienteComo('admin');
     const delDia = await listarCierres(admin, filtros(fecha));
+    expect(await listarCierres(await clienteComo('caja'), filtros(fecha))).toEqual(delDia);
     expect(delDia.filas).toEqual([
       expect.objectContaining({ id, fecha, estado: 'con_diferencia', persona: 'Prueba Caja' }),
     ]);
@@ -144,9 +142,11 @@ describe('listas', () => {
     expect((await personasDeCaja(admin)).map((p) => p.nombre)).toContain('Prueba Caja');
   });
 
-  it('caja no lee un cierre ajeno', async () => {
+  it('caja lee el cierre de otra persona igual que el admin', async () => {
     const id = await guardarComo('admin', diaLibre());
-    expect(await cierrePorId(await clienteComo('caja'), id)).toBeNull();
+    const visto = await cierrePorId(await clienteComo('caja'), id);
+    expect(visto).toMatchObject({ id });
+    expect(visto).toEqual(await cierrePorId(await clienteComo('admin'), id));
     expect(await cierrePorId(await clienteComo('caja'), 'no-es-un-id')).toBeNull();
   });
 });
