@@ -9,6 +9,9 @@ completan cuando se verificó el resultado, y se anota cómo.
 
 ## Todos los pedidos
 
+### 227. Pagar la deuda a un proveedor
+Pedido de Santiago (2026-12-17): desde la ficha del proveedor, «Pagar deuda» paga varias cosas por pagar juntas o un monto; lo que no alcanza queda pagado en parte y sigue en Próximos pagos con lo que falta. Un pago por cada cosa pagada, de lo más viejo a lo más nuevo, sin pagar de más. Cambia la regla del pedido 65 (sin pagos parciales). Diseño en `docs/superpowers/specs/2026-12-17-pagar-deuda-a-proveedor-design.md`.
+
 ### 226. Facturas sin elegir cuáles
 Pedido de Santiago (2026-12-17): la caja cobra antes de saber qué facturas elige el cliente. En Vender, Facturas pasa a ser una sola tarjeta con Docena, Media docena y Unidad, sin elegir cuáles ni armarlas después (vuelven las Surtidas del pedido 102, sin el armado). Las facturas una por una no aparecen en Vender; en la carta, sí. El costo de lo surtido es el promedio del de las facturas con receta. Santiago autorizó la migración en la base real al publicar.
 
@@ -1035,6 +1038,7 @@ cómo se verificó cada uno.
 
 | # | Pedido | Fecha | Cómo se verificó |
 |---|---|---|---|
+| 227 | Pagar la deuda a un proveedor | 2026-12-17 | Por decisión de Santiago, sin la corrida entera. En verde: lint, tipos, 1961 puros, 75 de base de gastos/compras/proveedores y el e2e nuevo en los dos tamaños; capturas revisadas. Migración en pruebas y en la real (autorizada por Santiago). Falta: usar el saldo a favor desde la ventana |
 | 226 | Facturas sin elegir cuáles | 2026-12-17 | Por decisión de Santiago, sin la corrida entera (se cortó por memoria). En verde: lint, tipos, 1951 puros, 79 de base de ventas y costos, y el e2e de Vender en los dos tamaños; capturas revisadas. Migración en pruebas y en la real (autorizada por Santiago). Falta el e2e de ventas, caja, costos y reportes |
 | 225 | El saldo a favor usado, en la ficha del gasto | 2026-12-14 | Por decisión de Santiago, sin la corrida entera. Tipos, lint, puros de Gastos, el test de base del saldo y el e2e de notas de crédito en los dos tamaños en verde; capturas a 1440 y 360 px revisadas |
 | 224 | Píldoras para el saldo a favor y las notas de crédito | 2026-12-13 | Por decisión de Santiago, sin la corrida entera. E2E de notas de crédito en los dos tamaños, tipos, lint y puros de Gastos en verde; capturas a 1440 y 360 px revisadas. Publicado (PR #43) |

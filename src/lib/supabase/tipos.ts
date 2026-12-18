@@ -1005,6 +1005,8 @@ export type Database = {
           creado_por: string | null
           descripcion: string | null
           diferencia_de: string | null
+          original_id: string | null
+          queda_de_pago: string | null
           fecha_actualizacion: string
           fecha_anulacion: string | null
           fecha_creacion: string
@@ -1027,6 +1029,8 @@ export type Database = {
           creado_por?: string | null
           descripcion?: string | null
           diferencia_de?: string | null
+          original_id?: string | null
+          queda_de_pago?: string | null
           fecha_actualizacion?: string
           fecha_anulacion?: string | null
           fecha_creacion?: string
@@ -1049,6 +1053,8 @@ export type Database = {
           creado_por?: string | null
           descripcion?: string | null
           diferencia_de?: string | null
+          original_id?: string | null
+          queda_de_pago?: string | null
           fecha_actualizacion?: string
           fecha_anulacion?: string | null
           fecha_creacion?: string
@@ -2860,8 +2866,10 @@ export type Database = {
           vencimiento: string
           comprobante: string
           proveedor_id: string
+          original_centavos: number
         }[]
       }
+      proveedores_pagar_deuda: { Args: { datos: Json }; Returns: number }
       recetas_controlar: {
         Args: { datos: Json; el_local: string }
         Returns: undefined

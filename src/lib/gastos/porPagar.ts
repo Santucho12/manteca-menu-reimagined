@@ -1,3 +1,4 @@
+import { formatearPesos } from '../plata';
 import type { DatosDePago, MedioDePago } from './esquemas';
 import { nombreDelGasto } from './filas';
 import type { ProximoPago } from './fijos';
@@ -26,6 +27,8 @@ export type Pendiente = {
   proveedor_id?: string | null;
   /** El saldo a favor de su proveedor, por notas de crédito (pedido 220). */
   saldo_a_favor?: number;
+  /** Pagado en parte: de cuánto era lo primero (pedido 227). */
+  original_centavos?: number | null;
 };
 
 /** Una fila de Próximos pagos: lo ya cargado por pagar, o el próximo pago de un fijo. */
@@ -54,6 +57,8 @@ export type ItemPorPagar = {
   comprobante?: string | null;
   /** Lo que se puede usar del saldo a favor del proveedor al pagarlo (pedido 220). */
   saldoAFavorCentavos?: number;
+  /** Pagado en parte: «Faltan $X de $Y» (pedido 227). */
+  parcial?: string | null;
 };
 
 const detalleDe = (pendiente: Pendiente) =>
@@ -61,14 +66,21 @@ const detalleDe = (pendiente: Pendiente) =>
     ? nombreDeFrecuencia(pendiente.frecuencia)
     : [pendiente.categoria, pendiente.proveedor].filter(Boolean).join(' · ');
 
+const parcialDe = (p: Pendiente) =>
+  p.original_centavos
+    ? `Faltan ${formatearPesos(p.monto_centavos)} de ${formatearPesos(p.original_centavos)}`
+    : null;
+
 function deLoCargado(pendiente: Pendiente): ItemPorPagar {
+  const parcial = parcialDe(pendiente);
   return {
+    parcial,
     clave: pendiente.id,
     porPagarId: pendiente.id,
     fijoId: pendiente.recurrente_id,
     vencimiento: pendiente.vencimiento,
     nombre: nombreDelGasto(pendiente),
-    detalle: pendiente.productos || detalleDe(pendiente),
+    detalle: [parcial, pendiente.productos || detalleDe(pendiente)].filter(Boolean).join(' · '),
     productos: pendiente.productos ?? null,
     frecuencia: pendiente.frecuencia,
     fecha: pendiente.vencimiento,
