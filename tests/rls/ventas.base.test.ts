@@ -5,7 +5,7 @@ import { clienteComo } from '../sesiones';
 import { borrarVentas, sembrarVenta, ventaDe } from '../ventas-de-prueba';
 
 const TABLAS = ['ventas', 'renglones_de_venta', 'pagos_de_venta', 'canales_de_venta'] as const;
-const SIN_PERMISO: RolDePrueba[] = ['invitado', 'encargado', 'desactivado'];
+const SIN_PERMISO: RolDePrueba[] = ['invitado', 'desactivado'];
 // Cobradas hace mucho: Caja ve solo las de los últimos 30 minutos (pedido 102).
 const HACE_MUCHO = { fecha: '2026-10-05', cerradaEn: '2026-10-05T15:00:00Z' };
 const sembradas: string[] = [];
@@ -29,12 +29,15 @@ async function idsQueVe(rol: RolDePrueba, tabla: (typeof TABLAS)[number], solo?:
 }
 
 describe('RLS de ventas: lectura', () => {
-  it('el admin ve las ventas y los canales de su local, no los de otro', async () => {
-    const ids = await idsQueVe('admin', 'ventas', [delLocal.id, deOtroLocal.id]);
-    expect(ids).toContain(delLocal.id);
-    expect(ids).not.toContain(deOtroLocal.id);
-    expect((await idsQueVe('admin', 'canales_de_venta')).length).toBeGreaterThanOrEqual(4);
-  });
+  it.each(['admin', 'encargado'] as const)(
+    'el %s ve las ventas y los canales de su local, no los de otro',
+    async (rol) => {
+      const ids = await idsQueVe(rol, 'ventas', [delLocal.id, deOtroLocal.id]);
+      expect(ids).toContain(delLocal.id);
+      expect(ids).not.toContain(deOtroLocal.id);
+      expect((await idsQueVe(rol, 'canales_de_venta')).length).toBeGreaterThanOrEqual(4);
+    },
+  );
 
   it.each(SIN_PERMISO)('%s no ve nada', async (rol) => {
     for (const tabla of TABLAS) expect(await idsQueVe(rol, tabla), tabla).toEqual([]);
@@ -83,7 +86,7 @@ describe('RLS de ventas: escritura', () => {
     expect(error?.code).toBe('42501');
   });
 
-  it.each([...SIN_PERMISO, 'adminOtroLocal'] as RolDePrueba[])(
+  it.each([...SIN_PERMISO, 'encargado', 'adminOtroLocal'] as RolDePrueba[])(
     '%s no anula una venta de este local',
     async (rol) => {
       await (
