@@ -26,7 +26,7 @@ type Props = {
 export function LaDiferencia({ control, errores, saldo, deCaja, pagada = true }: Props) {
   const como = useWatch({ control, name: 'diferencia.como' });
   if (saldo === 0) return null;
-  const opciones = opcionesDeLaDiferencia(saldo, deCaja);
+  const opciones = opcionesDeLaDiferencia(saldo, deCaja, pagada);
   const elegida = opciones.some((o) => o.valor === como) ? como : '';
   // Se quiso guardar sin elegir: en rojo hasta que se elija (pedido 196).
   const marcada = elegida === '' ? errores?.diferencia?.como?.message : undefined;

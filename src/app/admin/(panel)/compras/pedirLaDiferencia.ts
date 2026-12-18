@@ -15,8 +15,9 @@ export function pedirLaDiferencia(
   saldo: number,
   deCaja: boolean,
   marcar: (mensaje: string) => void,
+  pagada = true,
 ): boolean {
-  if (!faltaElegirQuePaso(elegida, saldo, deCaja)) return true;
+  if (!faltaElegirQuePaso(elegida, saldo, deCaja, pagada)) return true;
   marcar(FALTA_QUE_PASO);
   bajarSuaveHasta(ID_DE_LA_DIFERENCIA);
   return false;

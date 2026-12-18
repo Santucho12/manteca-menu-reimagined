@@ -25,14 +25,10 @@ const teDeben = async () =>
   (await leerProveedoresParaAvisar(await admin(), HOY)).teDeben.map((c) => c.compraId);
 
 type Fila = Record<string, unknown>;
-const leer = async (tabla: 'compras' | 'gastos' | 'gastos_por_pagar', id: unknown) =>
-  (
-    await clienteSecretoDePruebas()
-      .from(tabla)
-      .select('*')
-      .eq('id', id as string)
-      .single()
-  ).data as Fila;
+const leer = async (tabla: 'compras' | 'gastos' | 'gastos_por_pagar', id: unknown) => {
+  const filas = clienteSecretoDePruebas().from(tabla).select('*');
+  return (await filas.eq('id', id as string).single()).data as Fila;
+};
 
 let proveedor = '';
 let forma = { id: '', insumoId: '' };
@@ -77,14 +73,11 @@ async function editarComo(
   return respuesta as unknown as { data: string | null; error: { code?: string } | null };
 }
 
-const diferenciasDe = async (gasto: unknown) =>
-  ((
-    await clienteSecretoDePruebas()
-      .from('gastos_por_pagar')
-      .select('*')
-      .eq('diferencia_de' as never, gasto as never)
-      .order('fecha_creacion')
-  ).data ?? []) as Fila[];
+const diferenciasDe = async (gasto: unknown) => {
+  const filas = clienteSecretoDePruebas().from('gastos_por_pagar').select('*');
+  const de = filas.eq('diferencia_de' as never, gasto as never);
+  return ((await de.order('fecha_creacion')).data ?? []) as Fila[];
+};
 
 describe('por pagar y vino menos: nota de crédito (pedido 229)', () => {
   const notasDe = async (compra: unknown) => {
@@ -107,6 +100,14 @@ describe('por pagar y vino menos: nota de crédito (pedido 229)', () => {
       diferencia: 'nota_de_credito',
     });
     expect(await notasDe(nueva)).toEqual([{ monto_centavos: -9_000, anulado: false }]);
+  });
+
+  it('pagando solo lo que vino, lo que se debe baja y no hay nota (pedido 230)', async () => {
+    await preparar();
+    const antes = await cargar(POR_PAGAR, 2);
+    const { data: nueva } = await editar(antes.id, [renglon(1)], { como: 'pago_menos' });
+    expect((await leer('gastos_por_pagar', antes.por_pagar_id)).monto_centavos).toBe(9_000);
+    expect(await notasDe(nueva)).toEqual([]);
   });
 
   it('sin decir qué pasó no se guarda', async () => {

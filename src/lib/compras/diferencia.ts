@@ -12,6 +12,7 @@ export const COMO_SE_RESUELVE = [
   'perdida',
   'por_pagar',
   'pagada',
+  'pago_menos',
 ] as const;
 export type ComoSeResuelve = (typeof COMO_SE_RESUELVE)[number];
 export type NombreDeLaDiferencia = 'a_favor' | 'perdida' | 'nota_de_credito';
@@ -43,6 +44,11 @@ const DE_MENOS: OpcionDeLaDiferencia[] = [
   // 2026-12-10). Las compras viejas con «Me deben» o «Pérdida» se siguen mostrando como estaban.
   { valor: 'nota_de_credito', texto: 'Me dieron una nota de crédito' },
 ];
+// Por pagar, también se puede pagar solo lo que vino (Santiago, 2026-12-18, pedido 230).
+const DE_MENOS_POR_PAGAR: OpcionDeLaDiferencia[] = [
+  { valor: 'pago_menos', texto: 'Le pago solo lo que vino' },
+  ...DE_MENOS,
+];
 const DE_MAS: OpcionDeLaDiferencia[] = [
   { valor: 'por_pagar', texto: 'Lo pago después' },
   { valor: 'pagada', texto: 'Ya se lo pagué' },
@@ -51,8 +57,13 @@ const DE_MAS: OpcionDeLaDiferencia[] = [
 const CORRIGE_LO_PAGADO: ComoSeResuelve[] = ['devuelta', 'pagada'];
 
 /** Qué se puede elegir según para qué lado da la diferencia; si da lo mismo, nada. */
-export function opcionesDeLaDiferencia(saldo: number, deCaja: boolean): OpcionDeLaDiferencia[] {
-  const opciones = saldo > 0 ? DE_MENOS : saldo < 0 ? DE_MAS : [];
+export function opcionesDeLaDiferencia(
+  saldo: number,
+  deCaja: boolean,
+  pagada = true,
+): OpcionDeLaDiferencia[] {
+  const deMenos = pagada ? DE_MENOS : DE_MENOS_POR_PAGAR;
+  const opciones = saldo > 0 ? deMenos : saldo < 0 ? DE_MAS : [];
   return opciones.filter((o) => !deCaja || !CORRIGE_LO_PAGADO.includes(o.valor));
 }
 
@@ -63,14 +74,19 @@ export function diferenciaValida(
   elegida: DiferenciaElegida,
   saldo: number,
   deCaja: boolean,
+  pagada = true,
 ): DiferenciaElegida {
-  const vale = opcionesDeLaDiferencia(saldo, deCaja).some((o) => o.valor === elegida.como);
+  const vale = opcionesDeLaDiferencia(saldo, deCaja, pagada).some((o) => o.valor === elegida.como);
   return vale ? elegida : { como: '', vencimiento: '' };
 }
 
 /** Con diferencia y sin una opción que valga para ese lado, no se guarda (pedido 196). */
-export const faltaElegirQuePaso = (elegida: DiferenciaElegida, saldo: number, deCaja: boolean) =>
-  saldo !== 0 && diferenciaValida(elegida, saldo, deCaja).como === '';
+export const faltaElegirQuePaso = (
+  elegida: DiferenciaElegida,
+  saldo: number,
+  deCaja: boolean,
+  pagada = true,
+) => saldo !== 0 && diferenciaValida(elegida, saldo, deCaja, pagada).como === '';
 
 /** Adónde baja la pantalla si falta elegir, y lo que dice en rojo. */
 export const ID_DE_LA_DIFERENCIA = 'la-diferencia';
@@ -144,7 +160,7 @@ export function lineasDelPago(datos: DatosDelPago): LineaDelPago[] {
 }
 
 /** Editar una compra por pagar: si vino menos, se sigue debiendo la factura (pedido 229). */
-export function resumenPorPagar(facturadoCentavos: number, saldo: number): string {
-  if (saldo <= 0) return 'Lo que queda por pagar pasa a ser este total.';
+export function resumenPorPagar(facturadoCentavos: number, saldo: number, como = ''): string {
+  if (saldo <= 0 || como === 'pago_menos') return 'Lo que queda por pagar pasa a ser este total.';
   return `Le seguís debiendo ${formatearPesos(facturadoCentavos)}, lo que dice la factura. La diferencia queda a tu favor.`;
 }

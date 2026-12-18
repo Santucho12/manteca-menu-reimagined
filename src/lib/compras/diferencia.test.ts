@@ -196,3 +196,22 @@ describe('el resumen de una compra por pagar al editarla (pedido 229)', () => {
     expect(resumenPorPagar(20_000_000, 0)).toBe('Lo que queda por pagar pasa a ser este total.');
   });
 });
+
+describe('por pagar y vino menos: pagar solo lo que vino (pedido 230)', () => {
+  it('ofrece pagar solo lo que vino o la nota de crédito', () => {
+    expect(opcionesDeLaDiferencia(500, false, false)).toEqual([
+      { valor: 'pago_menos', texto: 'Le pago solo lo que vino' },
+      { valor: 'nota_de_credito', texto: 'Me dieron una nota de crédito' },
+    ]);
+  });
+
+  it('pagada, no ofrece pagar menos', () => {
+    expect(opcionesDeLaDiferencia(500, false).map((o) => o.valor)).not.toContain('pago_menos');
+  });
+
+  it('el resumen dice que se debe lo que vino', () => {
+    expect(resumenPorPagar(20_000_000, 8_000_000, 'pago_menos')).toBe(
+      'Lo que queda por pagar pasa a ser este total.',
+    );
+  });
+});

@@ -9,6 +9,10 @@ completan cuando se verificó el resultado, y se anota cómo.
 
 ## Todos los pedidos
 
+### 230. Pagar solo lo que vino en una compra por pagar
+
+Al editar una compra por pagar que vino de menos, además de «Me dieron una nota de crédito» se puede elegir «Le pago solo lo que vino»: lo que se debe baja a lo que vino y no se anota nota.
+
 ### 229. Nota de crédito en una compra por pagar
 Pedido de Santiago (2026-12-18): al editar lo que vino de una compra por pagar y vino menos, lo que se debe queda como dice la factura y la diferencia se carga como nota de crédito (opción A). Antes la deuda bajaba sola y no quedaba nota.
 
@@ -1044,6 +1048,7 @@ cómo se verificó cada uno.
 
 | # | Pedido | Fecha | Cómo se verificó |
 |---|---|---|---|
+| 230 | Pagar solo lo que vino en una compra por pagar | 2026-12-18 | Por decisión de Santiago, sin la corrida entera. En verde: lint, tipos, 1974 puros, editar-lo-que-vino (21) contra la base y el e2e de Compras (13) en los dos tamaños. Migración aplicada en pruebas y en la real |
 | 229 | Nota de crédito en una compra por pagar | 2026-12-18 | Por decisión de Santiago, sin la corrida entera. En verde: lint, tipos, 1971 puros, los tests de base de compras y notas, y el e2e de Compras (12) en los dos tamaños. Migración aplicada en pruebas y en la real |
 | 228 | Saldo a favor al pagar la deuda | 2026-12-18 | Por decisión de Santiago, sin la corrida entera. En verde: lint, tipos, 1965 puros y el e2e de Pagar deuda (6) en los dos tamaños. Sin cambios en la base |
 | 227 | Pagar la deuda a un proveedor | 2026-12-17 | Por decisión de Santiago, sin la corrida entera. En verde: lint, tipos, 1961 puros, 75 de base de gastos/compras/proveedores y el e2e nuevo en los dos tamaños; capturas revisadas. Migración en pruebas y en la real (autorizada por Santiago). Falta: usar el saldo a favor desde la ventana |

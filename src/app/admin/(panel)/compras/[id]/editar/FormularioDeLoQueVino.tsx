@@ -55,10 +55,10 @@ function useEdicion({ compra, desdeElPago }: Pick<Props, 'compra' | 'desdeElPago
   const saldo = saldoAlEditar(compra, valorCentavos);
   const marcar = (message: string) => formulario.setError('diferencia.como', { message });
   const enviar = formulario.handleSubmit(async (datos) => {
-    if (!pedirLaDiferencia(datos.diferencia, saldo, compra.deCaja, marcar)) return;
+    if (!pedirLaDiferencia(datos.diferencia, saldo, compra.deCaja, marcar, compra.pagada)) return;
     await guardado.enviar({
       ...datos,
-      diferencia: diferenciaValida(datos.diferencia, saldo, compra.deCaja),
+      diferencia: diferenciaValida(datos.diferencia, saldo, compra.deCaja, compra.pagada),
     });
   });
   return { formulario, guardado, valorCentavos, saldo, enviar };
@@ -113,7 +113,14 @@ export function FormularioDeLoQueVino({ compra, formas, desdeElPago, volver }: P
         titulo="Resumen"
         icono={ShoppingCart}
         tono="bien"
-        vista={<Resumen compra={compra} valorCentavos={valorCentavos} saldo={saldo} />}
+        vista={
+          <Resumen
+            compra={compra}
+            valorCentavos={valorCentavos}
+            saldo={saldo}
+            como={formulario.watch('diferencia.como')}
+          />
+        }
         mensaje={guardado.mensaje}
         enviando={guardado.enviando}
         texto="Guardar lo que vino"
@@ -123,9 +130,14 @@ export function FormularioDeLoQueVino({ compra, formas, desdeElPago, volver }: P
   );
 }
 
-type PropsDelResumen = { compra: CompraParaEditar; valorCentavos: number; saldo: number };
+type PropsDelResumen = {
+  compra: CompraParaEditar;
+  valorCentavos: number;
+  saldo: number;
+  como: string;
+};
 
-function Resumen({ compra, valorCentavos, saldo }: PropsDelResumen) {
+function Resumen({ compra, valorCentavos, saldo, como }: PropsDelResumen) {
   return (
     <VistaPrevia icono={ShoppingCart} titulo={formatearPesos(valorCentavos)} nota="Lo que vino">
       {compra.pagada ? (
@@ -134,7 +146,7 @@ function Resumen({ compra, valorCentavos, saldo }: PropsDelResumen) {
           <p>{saldo === 0 ? 'Da lo mismo que lo pagado.' : textoDeLaDiferencia(saldo)}</p>
         </>
       ) : (
-        <p>{resumenPorPagar(compra.facturadoCentavos, saldo)}</p>
+        <p>{resumenPorPagar(compra.facturadoCentavos, saldo, como)}</p>
       )}
     </VistaPrevia>
   );
