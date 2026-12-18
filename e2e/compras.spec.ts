@@ -133,3 +133,28 @@ test('vuelve a pedir lo mismo desde la ficha de una compra', async ({ page }) =>
   await expect(page.getByLabel('Proveedor', { exact: true })).toHaveValue(proveedor.id);
   await expect(page.getByLabel('Cantidad', { exact: true })).toHaveValue('3');
 });
+
+// Por pagar y vino menos, también se puede pagar solo lo que vino (Santiago, 2026-12-18, pedido 230).
+test('edita una compra por pagar que vino de menos y le paga solo lo que vino', async ({
+  page,
+}) => {
+  const proveedor = await siembra.proveedor();
+  await siembra.forma(proveedor.id);
+  await page.goto(`/admin/compras/nueva?proveedor=${proveedor.id}`);
+  await esperarHidratacion(page.getByLabel('Proveedor', { exact: true }));
+  await cargarArticulo(page, '2', '30.000');
+  await page.getByText('Lo pago el…', { exact: true }).click();
+  await page.getByRole('button', { name: 'En 7 días' }).click();
+  await page.getByRole('button', { name: 'Cargar compra' }).click();
+  await page.getByRole('link', { name: 'Editar', exact: true }).click();
+  await esperarHidratacion(page.getByLabel('Cantidad', { exact: true }));
+  await page.getByLabel('Cantidad', { exact: true }).fill('1');
+  await page.getByText('Le pago solo lo que vino', { exact: true }).click();
+  await expect(page.getByText('Lo que queda por pagar pasa a ser este total.')).toBeVisible();
+  await page.getByRole('button', { name: 'Guardar lo que vino' }).click();
+  await expect(page.getByRole('heading', { name: `Compra a ${proveedor.nombre}` })).toBeVisible();
+  await page.goto(`/admin/proveedores/${proveedor.id}`);
+  await expect(page.getByRole('list', { name: 'Lo que le debés' })).toContainText('$30.000,00');
+  const saldo = page.getByText('Saldo a favor', { exact: true }).locator('xpath=..');
+  await expect(saldo).not.toContainText('$30.000,00');
+});
