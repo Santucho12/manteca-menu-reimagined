@@ -74,10 +74,20 @@ describe('ticketDeLaVenta', () => {
       ],
       CATALOGO,
     );
+    // La factura con precio para todos vuelve como surtida: Vender ya no la ofrece suelta (pedido 226).
     expect(ticket).toMatchObject([
-      { productoId: U(1), cantidad: 3, precioCentavos: 300000 },
+      { surtida: true, presentacionId: U(2), cantidad: 3, precioCentavos: 300000 },
       { productoId: U(3), cantidad: 1, gramos: 300 },
     ]);
+    expect(faltan).toBe(0);
+  });
+
+  it('lo surtido, sin producto, vuelve a la cuenta con su forma (pedido 226)', () => {
+    const { ticket, faltan } = ticketDeLaVenta(
+      [{ producto_id: null, presentacion_id: U(2), cantidad: 2 }],
+      CATALOGO,
+    );
+    expect(ticket).toMatchObject([{ surtida: true, presentacionId: U(2), cantidad: 2 }]);
     expect(faltan).toBe(0);
   });
 

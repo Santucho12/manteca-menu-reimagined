@@ -33,9 +33,11 @@ const CATALOGO = catalogoDeFilas([
   fila(2, 'Unidad', 300000, { unidades: 1 }),
   fila(3, 'Cuarto', 800000, { gramos: 250, compartido: false, categoria_id: 'clasicos' }),
 ]);
+// Las facturas con precio para todos van en la tarjeta surtida (pedido 226): el número de producto
+// solo distingue lo que no entra en ella.
 const forma = (producto: number, presentacion: string): ItemDelCatalogo =>
   CATALOGO.flatMap((c) => c.productos.flatMap((p) => p.formas)).find(
-    (f) => f.productoId === UUID(producto) && f.presentacion === presentacion,
+    (f) => (f.surtida || f.productoId === UUID(producto)) && f.presentacion === presentacion,
   )!;
 
 describe('el catálogo con sus medidas', () => {

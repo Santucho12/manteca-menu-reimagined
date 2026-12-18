@@ -9,6 +9,9 @@ completan cuando se verificó el resultado, y se anota cómo.
 
 ## Todos los pedidos
 
+### 226. Facturas sin elegir cuáles
+Pedido de Santiago (2026-12-17): la caja cobra antes de saber qué facturas elige el cliente. En Vender, Facturas pasa a ser una sola tarjeta con Docena, Media docena y Unidad, sin elegir cuáles ni armarlas después (vuelven las Surtidas del pedido 102, sin el armado). Las facturas una por una no aparecen en Vender; en la carta, sí. El costo de lo surtido es el promedio del de las facturas con receta. Santiago autorizó la migración en la base real al publicar.
+
 ### 225. El saldo a favor usado, en la ficha del gasto
 Pedido de Santiago (2026-12-14): en el Resumen de la ficha de un gasto pagado en parte con saldo a favor, debajo de la fecha, «Saldo a favor usado −$36.000,00» y «Pagaste $1.214.000,00». El monto grande sigue siendo el de la compra entera.
 
@@ -1032,6 +1035,7 @@ cómo se verificó cada uno.
 
 | # | Pedido | Fecha | Cómo se verificó |
 |---|---|---|---|
+| 226 | Facturas sin elegir cuáles | 2026-12-17 | Por decisión de Santiago, sin la corrida entera (se cortó por memoria). En verde: lint, tipos, 1951 puros, 79 de base de ventas y costos, y el e2e de Vender en los dos tamaños; capturas revisadas. Migración en pruebas y en la real (autorizada por Santiago). Falta el e2e de ventas, caja, costos y reportes |
 | 225 | El saldo a favor usado, en la ficha del gasto | 2026-12-14 | Por decisión de Santiago, sin la corrida entera. Tipos, lint, puros de Gastos, el test de base del saldo y el e2e de notas de crédito en los dos tamaños en verde; capturas a 1440 y 360 px revisadas |
 | 224 | Píldoras para el saldo a favor y las notas de crédito | 2026-12-13 | Por decisión de Santiago, sin la corrida entera. E2E de notas de crédito en los dos tamaños, tipos, lint y puros de Gastos en verde; capturas a 1440 y 360 px revisadas. Publicado (PR #43) |
 | 223 | El saldo a favor usado, en Pagados, y las notas de crédito aparte | 2026-12-13 | Por excepción de Santiago (2026-12-13), sin el e2e entero. Lint, tipos, 1944 puros, los de base de Gastos y build en verde. E2E acotado en los dos tamaños (Gastos, notas de crédito, Proveedores, recortes, prolijo y responsive): 152 pasaron. Quedan 6 fallas ajenas al cambio (número de factura, proveedores.spec:235, prolijo.spec:49 y :229, responsive.spec:72) y 17 de base de ventas, cierres, costos y ejemplos, que siguen sin arreglar. Capturas a 1440 y 360 px revisadas. Publicado (PR #41) |

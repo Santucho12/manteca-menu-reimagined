@@ -184,3 +184,9 @@ describe('Gastos: el saldo a favor y las notas de crédito (pedido 223)', () => 
     dice('gastos', ['de saldo a favor · pagaste', '3 gastos · 2 notas de crédito']);
   });
 });
+
+describe('Vender: las facturas sin elegir cuáles (pedido 226)', () => {
+  it('dice que las facturas son una sola tarjeta y se cobran sin elegir cuáles', () => {
+    dice('vender', ['Facturas es una sola tarjeta', 'sin elegir cuáles']);
+  });
+});

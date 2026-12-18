@@ -1,21 +1,14 @@
 import type { CategoriaParaVender, ProductoParaVender } from './catalogo';
 
-/** Cuántas facturas faltan elegir para completar lo cobrado. */
-export const faltanParaArmar = (total: number, elegidas: Record<string, number>) =>
-  total - Object.values(elegidas).reduce((suma, n) => suma + n, 0);
-
-export const armadoCompleto = (total: number, elegidas: Record<string, number>) =>
-  faltanParaArmar(total, elegidas) === 0;
-
 /**
  * Surtidas: las formas con unidades y precio para todos de la categoría (Docena, Media, Unidad),
- * para cobrar la cantidad sin elegir cuáles; se arman después de cobrar (pedido 102).
+ * para cobrar la cantidad sin elegir cuáles (pedido 102). Desde el pedido 226 no se arman después.
  */
 export function surtidasDe(categoria: CategoriaParaVender): ProductoParaVender | null {
   const id = `surtidas:${categoria.id}`;
   const formas = new Map<string, ProductoParaVender['formas'][number]>();
   for (const f of categoria.productos.flatMap((p) => p.formas)) {
-    if (!f.compartido || !f.unidades || f.gramosDeLaForma || formas.has(f.presentacionId)) continue;
+    if (!esSurtible(f) || formas.has(f.presentacionId)) continue;
     formas.set(f.presentacionId, {
       ...f,
       productoId: id,
@@ -23,17 +16,23 @@ export function surtidasDe(categoria: CategoriaParaVender): ProductoParaVender |
       surtida: true,
     });
   }
-  return formas.size ? { id, nombre: 'Surtidas', formas: [...formas.values()] } : null;
+  return formas.size ? { id, nombre: categoria.nombre, formas: [...formas.values()] } : null;
 }
 
-/** Lo que se manda al armar: cada factura elegida con sus unidades. */
-export const detalleDelArmado = (elegidas: Record<string, number>) =>
-  Object.entries(elegidas)
-    .filter(([, unidades]) => unidades > 0)
-    .map(([productoId, unidades]) => ({ producto_id: productoId, unidades }));
+type Forma = ProductoParaVender['formas'][number];
 
-/** Las facturas de la categoría para elegir al armar, sin la tarjeta de Surtidas. */
-export const productosParaArmar = (catalogo: CategoriaParaVender[], categoriaId: string) =>
-  (catalogo.find((c) => c.id === categoriaId)?.productos ?? [])
-    .filter((p) => !p.id.startsWith('surtidas:'))
-    .map((p) => ({ id: p.id, nombre: p.nombre }));
+/** Lo que entra en la tarjeta surtida: precio para todos y por unidades, no por peso. */
+export const esSurtible = (f: Forma) => Boolean(f.compartido && f.unidades && !f.gramosDeLaForma);
+
+/**
+ * La categoría con su tarjeta surtida primero y, de cada producto, solo lo que no cubre: las
+ * facturas una por una no se eligen en el mostrador (Santiago, 2026-12-17, pedido 226).
+ */
+export function conSurtidas(categoria: CategoriaParaVender): CategoriaParaVender {
+  const surtidas = surtidasDe(categoria);
+  if (!surtidas) return categoria;
+  const resto = categoria.productos
+    .map((p) => ({ ...p, formas: p.formas.filter((f) => !esSurtible(f)) }))
+    .filter((p) => p.formas.length > 0);
+  return { ...categoria, productos: [surtidas, ...resto] };
+}

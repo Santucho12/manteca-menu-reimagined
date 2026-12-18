@@ -12,6 +12,7 @@ export const AYUDAS_DEL_NEGOCIO: Partial<Record<ClaveDeAyuda, Ayuda>> = {
         puntos: [
           'Tocá una categoría para ver sus productos, o buscá uno por su nombre.',
           'Cada producto muestra sus formas de venta con su precio (Docena, Media docena, Unidad, Grande): tocá la que lleva el cliente, y tocá de nuevo para sumar otra. Lo que ya está en la cuenta toma el color de su categoría y un número dice cuántas llevás.',
+          'Facturas es una sola tarjeta con Docena, Media docena y Unidad: se cobran sin elegir cuáles, y en la cuenta dicen «Facturas surtidas».',
           'Lo que va por peso abre la balanza: viene el peso de la forma, lo cambiás con − y + de a 50 g, escribiéndolo o con un atajo (100, 250, 500 g o 1 kg), y el precio sale de la cuenta. Para cambiarlo después, tocá el peso en la cuenta.',
         ],
       },
@@ -20,7 +21,7 @@ export const AYUDAS_DEL_NEGOCIO: Partial<Record<ClaveDeAyuda, Ayuda>> = {
         puntos: [
           'Cada renglón lleva su cantidad y su subtotal: con − y + cambiás la cantidad y con el tacho lo sacás.',
           'Cada producto va con el precio del menú. Si hace falta otro (una promo, el precio de Pedidos Ya), tocá Cambiar precio en su renglón, escribí el precio nuevo y tocá Usar. Con Volver al del menú lo deshacés. Al cobrar se pide el Motivo del precio cambiado, y la venta queda marcada con precio a mano.',
-          'Docena variada: las facturas sueltas se juntan solas. Cada 12 se cobra la docena y, si sobran 6 o más, la media docena, aunque sean distintas, siempre que así le salga menos al cliente. Esas facturas dicen «por cantidad», y abajo se ve cómo se cobran y cuánto ahorra el cliente.',
+          'Docena variada: las facturas sueltas se juntan solas. Cada 12 se cobra la docena y, si sobran 6 o más, la media docena, siempre que así le salga menos al cliente. Esas facturas dicen «por cantidad», y abajo se ve cómo se cobran y cuánto ahorra el cliente.',
           'Abajo de todo, el total y Cobrar.',
         ],
       },

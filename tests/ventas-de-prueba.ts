@@ -179,6 +179,15 @@ export async function idsDeVentasDelProducto(productoId: string): Promise<string
   return [...new Set((data ?? []).map((renglon) => renglon.venta_id))];
 }
 
+/** Las ventas con algo de esas formas de venta: también lo surtido, que no tiene producto. */
+export async function idsDeVentasDeLasFormas(presentaciones: string[]): Promise<string[]> {
+  const { data } = await clienteSecretoDePruebas()
+    .from('renglones_de_venta')
+    .select('venta_id')
+    .in('presentacion_id', presentaciones);
+  return [...new Set((data ?? []).map((renglon) => renglon.venta_id))];
+}
+
 /** Las ventas cargadas por pantalla con ese comentario. */
 export async function idsDeVentasComentadas(comentario: string): Promise<string[]> {
   const { data } = await clienteSecretoDePruebas()
