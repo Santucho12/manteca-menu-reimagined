@@ -90,14 +90,20 @@ describe('guardar una venta a mano', () => {
     expect((await guardar('admin', datosDeVenta(HOY, cheaf, renglones))).error?.code).toBe('PV304');
   });
 
-  it.each(['caja', 'invitado', 'encargado'] as RolDePrueba[])(
-    '%s no guarda ventas',
-    async (rol) => {
-      expect((await guardar(rol, datosDeVenta(HOY, cheaf, dosRenglones()))).error?.code).toBe(
-        '42501',
-      );
-    },
-  );
+  it('el encargado tambien carga una venta a mano, a su nombre', async () => {
+    const { data: id, error } = await guardar(
+      'encargado',
+      datosDeVenta(HOY, cheaf, dosRenglones()),
+    );
+    expect(error).toBeNull();
+    expect(await ventaDe(id!)).toMatchObject({ creado_por: await idDeCuentaDePrueba('encargado') });
+  });
+
+  it.each(['caja', 'invitado'] as RolDePrueba[])('%s no guarda ventas', async (rol) => {
+    expect((await guardar(rol, datosDeVenta(HOY, cheaf, dosRenglones()))).error?.code).toBe(
+      '42501',
+    );
+  });
 });
 
 describe('anular', () => {
@@ -137,6 +143,21 @@ describe('canales', () => {
       .from('canales_de_venta')
       .insert({ nombre: 'CHEAF' });
     expect(error?.code).toBe('23505');
+  });
+
+  // Los tipos de venta son un ajuste del sistema: solo el admin (pedido 231).
+  it('el encargado no carga, no cambia ni ordena los tipos de venta', async () => {
+    const encargado = await clienteComo('encargado');
+    const alta = await encargado.from('canales_de_venta').insert({ nombre: 'Del encargado' });
+    expect(alta.error?.code).toBe('42501');
+    const cambio = await encargado
+      .from('canales_de_venta')
+      .update({ nombre: 'Cambiado' })
+      .eq('id', cheaf)
+      .select('id');
+    expect(cambio.data).toEqual([]);
+    const orden = await encargado.rpc('ventas_ordenar_canales', { los_ids: [cheaf] });
+    expect(orden.error?.code).toBe('42501');
   });
 });
 

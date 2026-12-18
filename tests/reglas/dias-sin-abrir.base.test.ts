@@ -111,7 +111,13 @@ describe('cierres_marcar_sin_abrir', () => {
     expect(await accionesDe(fecha)).toEqual(['alta', 'desactivacion', 'reactivacion']);
   });
 
-  it.each(['caja', 'invitado', 'encargado', 'desactivado'] as const)('%s no marca', async (rol) => {
+  it('el encargado tambien marca un dia sin abrir', async () => {
+    const fecha = dia();
+    expect((await marcar('encargado', fecha)).error).toBeNull();
+    expect((await diaSinAbrirDe(fecha))?.activo).toBe(true);
+  });
+
+  it.each(['caja', 'invitado', 'desactivado'] as const)('%s no marca', async (rol) => {
     const fecha = dia();
     expect((await marcar(rol, fecha)).error?.code).toBe('42501');
     expect(await diaSinAbrirDe(fecha)).toBeNull();

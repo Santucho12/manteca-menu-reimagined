@@ -8,13 +8,7 @@ import {
 } from '../cuentas-temporales';
 import { clienteComo } from '../sesiones';
 
-const SIN_PERMISO: RolDePrueba[] = [
-  'invitado',
-  'caja',
-  'encargado',
-  'desactivado',
-  'adminOtroLocal',
-];
+const SIN_PERMISO: RolDePrueba[] = ['invitado', 'caja', 'desactivado', 'adminOtroLocal'];
 
 describe('RLS de auditoria', () => {
   // Al crearse, la cuenta deja su alta en la auditoria del local A.
@@ -39,8 +33,8 @@ describe('RLS de auditoria', () => {
     return data;
   }
 
-  it('el admin activo ve la auditoria de su local', async () => {
-    expect((await registrosQueVe('admin'))?.length).toBeGreaterThan(0);
+  it.each(['admin', 'encargado'] as const)('el %s ve la auditoria de su local', async (rol) => {
+    expect((await registrosQueVe(rol))?.length).toBeGreaterThan(0);
   });
 
   it.each(SIN_PERMISO)('%s no ve esa auditoria', async (rol) => {

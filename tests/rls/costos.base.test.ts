@@ -4,13 +4,9 @@ import { SiembraDeCostos, sembrarAgregado, sembrarUnidades } from '../costos-de-
 import type { RolDePrueba } from '../cuentas';
 import { clienteComo } from '../sesiones';
 
-const SIN_PERMISO: RolDePrueba[] = [
-  'invitado',
-  'caja',
-  'encargado',
-  'desactivado',
-  'adminOtroLocal',
-];
+const SIN_PERMISO: RolDePrueba[] = ['invitado', 'caja', 'desactivado', 'adminOtroLocal'];
+// El packaging y los recargos son ajustes del sistema: solo el admin (pedido 231).
+const SIN_AJUSTES: RolDePrueba[] = [...SIN_PERMISO, 'encargado'];
 const TABLAS = [
   'recetas',
   'renglones_de_receta',
@@ -42,16 +38,21 @@ beforeAll(async () => {
 afterAll(() => siembra.borrar());
 
 describe('RLS de costos', () => {
-  it('el admin ve la receta y el costo de su local', async () => {
-    const admin = await clienteComo('admin');
-    const { data } = await admin
-      .from('recetas')
-      .select('producto_id')
-      .eq('producto_id', productoId);
-    expect(data).toEqual([{ producto_id: productoId }]);
-    const { data: costos } = await admin.rpc('costos_de_productos');
-    expect((costos ?? []).find((f) => f.presentacion_id === unidadId)?.costo_centavos).toBe(2_000);
-  });
+  it.each(['admin', 'encargado'] as const)(
+    'el %s ve la receta y el costo de su local',
+    async (rol) => {
+      const admin = await clienteComo(rol);
+      const { data } = await admin
+        .from('recetas')
+        .select('producto_id')
+        .eq('producto_id', productoId);
+      expect(data).toEqual([{ producto_id: productoId }]);
+      const { data: costos } = await admin.rpc('costos_de_productos');
+      expect((costos ?? []).find((f) => f.presentacion_id === unidadId)?.costo_centavos).toBe(
+        2_000,
+      );
+    },
+  );
 
   it.each(SIN_PERMISO)('%s no ve recetas, unidades ni costos', async (rol) => {
     const cliente = await clienteComo(rol);
@@ -74,6 +75,12 @@ describe('RLS de costos', () => {
     expect((await visitante.rpc('costos_de_productos')).error?.code).toBe('42501');
     const datos = { producto_id: productoId, renglones: [] };
     expect((await visitante.rpc('recetas_guardar', { datos })).error?.code).toBe('42501');
+  });
+
+  it('el encargado guarda una receta', async () => {
+    const datos = { producto_id: productoId, renglones: [{ insumo_id: insumoId, cantidad: 2 }] };
+    const { error } = await (await clienteComo('encargado')).rpc('recetas_guardar', { datos });
+    expect(error).toBeNull();
   });
 
   it.each(SIN_PERMISO)('%s no guarda recetas', async (rol) => {
@@ -104,7 +111,7 @@ describe('RLS de costos', () => {
     expect(data).toEqual([{ agregado_centavos: 700 }]);
   });
 
-  it.each(SIN_PERMISO)('%s no carga ni cambia el agregado', async (rol) => {
+  it.each(SIN_AJUSTES)('%s no carga ni cambia el agregado', async (rol) => {
     const cliente = await clienteComo(rol);
     const carga = await cliente
       .from('costos_de_presentacion')
@@ -124,12 +131,17 @@ describe('RLS de costos', () => {
     expect(data![0]!.agregado_centavos).not.toBe(1);
   });
 
-  it('caja no cambia los recargos', async () => {
-    const { error } = await (
-      await clienteComo('caja')
-    )
+  it.each(['caja', 'encargado'] as const)('%s no cambia los recargos', async (rol) => {
+    const cliente = await clienteComo(rol);
+    const { error } = await cliente
       .from('configuracion_de_costos')
       .insert({ recargo_objetivo_porcentaje: 10, recargo_minimo_porcentaje: 5 });
     expect(error).not.toBeNull();
+    const cambio = await cliente
+      .from('configuracion_de_costos')
+      .update({ recargo_minimo_porcentaje: 1 })
+      .not('id', 'is', null)
+      .select('id');
+    expect(cambio.data ?? []).toEqual([]);
   });
 });

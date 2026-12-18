@@ -25,21 +25,21 @@ afterAll(async () => {
 });
 
 describe('fotos del menu', () => {
-  it('el admin activo sube una foto a la carpeta de su local', async () => {
-    expect(await subir(await clienteComo('admin'), await localPrincipal())).toBeNull();
-  });
+  it.each(['admin', 'encargado'] as const)(
+    'el %s sube una foto a la carpeta de su local',
+    async (rol) => {
+      expect(await subir(await clienteComo(rol), await localPrincipal())).toBeNull();
+    },
+  );
 
   it('el admin no sube a la carpeta de otro local', async () => {
     const otro = await asegurarLocalB(clienteSecretoDePruebas());
     expect(await subir(await clienteComo('admin'), otro)).not.toBeNull();
   });
 
-  it.each(['caja', 'invitado', 'encargado', 'desactivado'] as const)(
-    '%s no sube fotos',
-    async (rol) => {
-      expect(await subir(await clienteComo(rol), await localPrincipal())).not.toBeNull();
-    },
-  );
+  it.each(['caja', 'invitado', 'desactivado'] as const)('%s no sube fotos', async (rol) => {
+    expect(await subir(await clienteComo(rol), await localPrincipal())).not.toBeNull();
+  });
 
   it('el visitante no sube fotos', async () => {
     expect(await subir(crearClienteSinSesion(), await localPrincipal())).not.toBeNull();

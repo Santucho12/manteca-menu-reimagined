@@ -35,7 +35,7 @@ const venta = () => ({
 });
 
 async function sinPermiso(): Promise<[string, Cliente][]> {
-  const roles = ['invitado', 'encargado', 'desactivado'] as const;
+  const roles = ['invitado', 'desactivado'] as const;
   const conSesion = await Promise.all(
     roles.map(async (rol) => [rol, await clienteComo(rol)] as [string, Cliente]),
   );
@@ -43,7 +43,12 @@ async function sinPermiso(): Promise<[string, Cliente][]> {
 }
 
 describe('vender en el mostrador, por RPC', () => {
-  it('sin ser caja ni admin activos, no se lee el catálogo ni se vende', async () => {
+  it('el encargado lee el catálogo para vender', async () => {
+    const { error } = await rpc(await clienteComo('encargado'))('catalogo_para_vender');
+    expect(error).toBeNull();
+  });
+
+  it('sin ser caja, encargado ni admin activos, no se lee el catálogo ni se vende', async () => {
     for (const [quien, cliente] of await sinPermiso()) {
       expect((await rpc(cliente)('catalogo_para_vender')).error?.code, quien).toBe('42501');
       const guardar = await rpc(cliente)('ventas_guardar_mostrador', { datos: venta() });

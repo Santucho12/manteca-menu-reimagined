@@ -14,7 +14,7 @@ import { asegurarLocalB, idDelLocalPrincipal } from '../locales';
 import { clienteComo } from '../sesiones';
 
 const TABLAS = ['gastos', 'gastos_recurrentes', 'categorias_de_gasto'] as const;
-const SIN_PERMISO: RolDePrueba[] = ['invitado', 'caja', 'encargado', 'desactivado'];
+const SIN_PERMISO: RolDePrueba[] = ['invitado', 'caja', 'desactivado'];
 const gastos: string[] = [];
 const recurrentes: string[] = [];
 const categorias: string[] = [];
@@ -37,13 +37,16 @@ async function idsQueVe(rol: RolDePrueba, tabla: (typeof TABLAS)[number]) {
 }
 
 describe('RLS de gastos: lectura', () => {
-  it('el admin ve lo de su local y no lo de otro', async () => {
-    const ids = await idsQueVe('admin', 'gastos');
-    expect(ids).toContain(delLocal.id);
-    expect(ids).not.toContain(deOtroLocal.id);
-    expect(await idsQueVe('admin', 'gastos_recurrentes')).toContain(recurrentes[0]);
-    expect((await idsQueVe('admin', 'categorias_de_gasto')).length).toBeGreaterThanOrEqual(8);
-  });
+  it.each(['admin', 'encargado'] as const)(
+    'el %s ve lo de su local y no lo de otro',
+    async (rol) => {
+      const ids = await idsQueVe(rol, 'gastos');
+      expect(ids).toContain(delLocal.id);
+      expect(ids).not.toContain(deOtroLocal.id);
+      expect(await idsQueVe(rol, 'gastos_recurrentes')).toContain(recurrentes[0]);
+      expect((await idsQueVe(rol, 'categorias_de_gasto')).length).toBeGreaterThanOrEqual(8);
+    },
+  );
 
   it.each(SIN_PERMISO.filter((rol) => rol !== 'caja'))('%s no ve nada', async (rol) => {
     for (const tabla of TABLAS) expect(await idsQueVe(rol, tabla), tabla).toEqual([]);
@@ -65,26 +68,29 @@ describe('RLS de gastos: lectura', () => {
 });
 
 describe('RLS de gastos: escritura', () => {
-  it('el admin carga un gasto y queda en su local, a su nombre', async () => {
-    const categoria = await idDeCategoria('Alquiler');
-    const { data, error } = await (
-      await clienteComo('admin')
-    )
-      .from('gastos')
-      .insert({
-        fecha: '2026-10-01',
-        categoria_id: categoria,
-        monto_centavos: 1000050,
-        medio_de_pago: 'tarjeta',
-      })
-      .select('id')
-      .single();
-    expect(error).toBeNull();
-    gastos.push(data!.id);
-    const fila = await gastoDe(data!.id);
-    expect(fila.local_id).toBe(await idDelLocalPrincipal(clienteSecretoDePruebas()));
-    expect(fila.creado_por).not.toBeNull();
-  });
+  it.each(['admin', 'encargado'] as const)(
+    'el %s carga un gasto y queda en su local, a su nombre',
+    async (rol) => {
+      const categoria = await idDeCategoria('Alquiler');
+      const { data, error } = await (
+        await clienteComo(rol)
+      )
+        .from('gastos')
+        .insert({
+          fecha: '2026-10-01',
+          categoria_id: categoria,
+          monto_centavos: 1000050,
+          medio_de_pago: 'tarjeta',
+        })
+        .select('id')
+        .single();
+      expect(error).toBeNull();
+      gastos.push(data!.id);
+      const fila = await gastoDe(data!.id);
+      expect(fila.local_id).toBe(await idDelLocalPrincipal(clienteSecretoDePruebas()));
+      expect(fila.creado_por).not.toBeNull();
+    },
+  );
 
   it('no puede mandar el local', async () => {
     const { error } = await (await clienteComo('admin')).from('gastos').insert({
@@ -97,30 +103,33 @@ describe('RLS de gastos: escritura', () => {
     expect(error?.code).toBe('42501');
   });
 
-  it('el admin carga un fijo con su clave y caja no', async () => {
-    const fila = {
-      categoria_id: await idDeCategoria('Alquiler'),
-      monto_centavos: 1000,
-      medio_de_pago: 'transferencia' as const,
-      frecuencia: 'mensual' as const,
-      primer_vencimiento: '2099-04-10',
-    };
-    const { data, error } = await (
-      await clienteComo('admin')
-    )
-      .from('gastos_recurrentes')
-      .insert({ ...fila, clave: crypto.randomUUID() })
-      .select('id')
-      .single();
-    expect(error).toBeNull();
-    recurrentes.push(data!.id);
-    const deCaja = await (
-      await clienteComo('caja')
-    )
-      .from('gastos_recurrentes')
-      .insert({ ...fila, clave: crypto.randomUUID() });
-    expect(deCaja.error?.code).toBe('42501');
-  });
+  it.each(['admin', 'encargado'] as const)(
+    'el %s carga un fijo con su clave y caja no',
+    async (rol) => {
+      const fila = {
+        categoria_id: await idDeCategoria('Alquiler'),
+        monto_centavos: 1000,
+        medio_de_pago: 'transferencia' as const,
+        frecuencia: 'mensual' as const,
+        primer_vencimiento: '2099-04-10',
+      };
+      const { data, error } = await (
+        await clienteComo(rol)
+      )
+        .from('gastos_recurrentes')
+        .insert({ ...fila, clave: crypto.randomUUID() })
+        .select('id')
+        .single();
+      expect(error).toBeNull();
+      recurrentes.push(data!.id);
+      const deCaja = await (
+        await clienteComo('caja')
+      )
+        .from('gastos_recurrentes')
+        .insert({ ...fila, clave: crypto.randomUUID() });
+      expect(deCaja.error?.code).toBe('42501');
+    },
+  );
 
   it('nadie borra un gasto', async () => {
     const { error } = await (
@@ -132,7 +141,8 @@ describe('RLS de gastos: escritura', () => {
     expect(error?.code).toBe('42501');
   });
 
-  it.each([...SIN_PERMISO, 'adminOtroLocal' as const])(
+  // Las categorias son un ajuste del sistema: solo el admin (pedido 231).
+  it.each([...SIN_PERMISO, 'encargado', 'adminOtroLocal'] as RolDePrueba[])(
     '%s no marca una categoría de este local como fija; el admin sí',
     async (rol) => {
       const otra = await sembrarCategoriaDeGasto();
@@ -161,6 +171,19 @@ describe('RLS de gastos: escritura', () => {
       expect(await leer()).toBe(true);
     },
   );
+
+  it('el encargado cambia un gasto de su local', async () => {
+    const otro = await sembrarGasto();
+    gastos.push(otro.id);
+    const { error } = await (
+      await clienteComo('encargado')
+    )
+      .from('gastos')
+      .update({ descripcion: 'Del encargado' })
+      .eq('id', otro.id);
+    expect(error).toBeNull();
+    expect((await gastoDe(otro.id)).descripcion).toBe('Del encargado');
+  });
 
   it.each([...SIN_PERMISO, 'adminOtroLocal' as const])(
     '%s no cambia un gasto de este local',

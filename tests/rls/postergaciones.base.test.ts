@@ -51,12 +51,15 @@ async function fechasQueVe(rol: RolDePrueba) {
 }
 
 describe('RLS de las postergaciones: lectura', () => {
-  it('el admin ve las de su local y no las del otro', async () => {
-    const { error, fechas } = await fechasQueVe('admin');
-    expect(error).toBeNull();
-    expect(fechas).toEqual(expect.arrayContaining([deCaja, delAdmin]));
-    expect(fechas).not.toContain(delOtroLocal);
-  });
+  it.each(['admin', 'encargado'] as const)(
+    'el %s ve las de su local y no las del otro',
+    async (rol) => {
+      const { error, fechas } = await fechasQueVe(rol);
+      expect(error).toBeNull();
+      expect(fechas).toEqual(expect.arrayContaining([deCaja, delAdmin]));
+      expect(fechas).not.toContain(delOtroLocal);
+    },
+  );
 
   it('caja ve solo las suyas', async () => {
     const { fechas } = await fechasQueVe('caja');
@@ -64,7 +67,7 @@ describe('RLS de las postergaciones: lectura', () => {
     expect(fechas).not.toContain(delAdmin);
   });
 
-  it.each(['invitado', 'encargado', 'desactivado'] as const)('%s no ve ninguna', async (rol) => {
+  it.each(['invitado', 'desactivado'] as const)('%s no ve ninguna', async (rol) => {
     expect(await fechasQueVe(rol)).toEqual({ error: null, fechas: [] });
   });
 
@@ -90,18 +93,21 @@ describe('RLS de las postergaciones: escritura', () => {
 });
 
 describe('RLS de la traba: quién la usa', () => {
-  it.each(['invitado', 'encargado', 'desactivado'] as const)(
-    '%s no lee el estado ni posterga',
-    async (rol) => {
-      const cliente = await clienteComo(rol);
-      const estado = await cliente.rpc('caja_estado_del_mostrador');
-      const postergar = await cliente.rpc('caja_postergar_cierre');
-      expect([estado.error?.code, postergar.error?.code]).toEqual(['42501', '42501']);
-    },
-  );
+  it('el encargado lee el estado del mostrador', async () => {
+    const estado = await (await clienteComo('encargado')).rpc('caja_estado_del_mostrador');
+    expect(estado.error).toBeNull();
+  });
 
-  it('caja no cambia las horas de cierre', async () => {
-    const caja = await clienteComo('caja');
+  it.each(['invitado', 'desactivado'] as const)('%s no lee el estado ni posterga', async (rol) => {
+    const cliente = await clienteComo(rol);
+    const estado = await cliente.rpc('caja_estado_del_mostrador');
+    const postergar = await cliente.rpc('caja_postergar_cierre');
+    expect([estado.error?.code, postergar.error?.code]).toEqual(['42501', '42501']);
+  });
+
+  // Las horas de cierre son un ajuste del sistema: solo el admin (pedido 231).
+  it.each(['caja', 'encargado'] as const)('%s no cambia las horas de cierre', async (rol) => {
+    const caja = await clienteComo(rol);
     const { data } = await caja
       .from('configuracion_de_caja')
       .update({ hora_cierre_mediodia: '10:00' })

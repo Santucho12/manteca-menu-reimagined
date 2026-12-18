@@ -53,7 +53,7 @@ function venta(
   return { clave: crypto.randomUUID(), renglones, pagos };
 }
 
-async function vender(datos: VentaDelMostrador, rol: 'caja' | 'admin' = 'caja') {
+async function vender(datos: VentaDelMostrador, rol: 'caja' | 'encargado' | 'admin' = 'caja') {
   const resultado = await guardarVentaDelMostrador(await clienteComo(rol), datos);
   if (resultado.ok) ventas.push(resultado.datos.id);
   return resultado;
@@ -75,8 +75,12 @@ describe('el catálogo para vender', () => {
     expect(await formasDe(desactivado.id)).toBeUndefined();
   });
 
-  it.each(['invitado', 'encargado'] as const)('%s no lo lee', async (rol) => {
-    await expect(catalogoParaVender(await clienteComo(rol))).rejects.toThrow();
+  it('el encargado también lo lee', async () => {
+    expect((await catalogoParaVender(await clienteComo('encargado'))).length).toBeGreaterThan(0);
+  });
+
+  it('el invitado no lo lee', async () => {
+    await expect(catalogoParaVender(await clienteComo('invitado'))).rejects.toThrow();
   });
 });
 
@@ -156,15 +160,15 @@ describe('guardar una venta del mostrador', () => {
     expect(segunda).toEqual(primera);
   });
 
-  it('el admin también vende en el mostrador', async () => {
+  it.each(['admin', 'encargado'] as const)('el %s también vende en el mostrador', async (rol) => {
     const datos = venta(
       [renglon(oculto, unidad(), 200000)],
       [{ medio: 'transferencia', montoCentavos: 400000 }],
     );
-    expect((await vender(datos, 'admin')).ok).toBe(true);
+    expect((await vender(datos, rol)).ok).toBe(true);
   });
 
-  it.each(['invitado', 'encargado'] as const)('%s no vende', async (rol) => {
+  it.each(['invitado'] as const)('%s no vende', async (rol) => {
     const datos = venta(
       [renglon(hereda, unidad(), 200000)],
       [{ medio: 'efectivo', montoCentavos: 400000 }],

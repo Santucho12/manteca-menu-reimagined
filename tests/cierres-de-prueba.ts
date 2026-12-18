@@ -218,6 +218,18 @@ export async function borrarDiasSinAbrir(fechas: string[]): Promise<void> {
   await secreto.from('auditoria').delete().in('registro_id', ids);
 }
 
+/** La tolerancia que tiene hoy el local principal: Santiago la cambia al mirar las pantallas. */
+export async function toleranciaDelLocal(): Promise<number> {
+  const secreto = clienteSecretoDePruebas();
+  const { data, error } = await secreto
+    .from('configuracion_de_caja')
+    .select('tolerancia_centavos')
+    .eq('local_id', await idDelLocalPrincipal(secreto))
+    .single();
+  if (error) throw new Error(`No pude leer la tolerancia: ${error.message}`);
+  return data.tolerancia_centavos;
+}
+
 /** Vuelve la tolerancia del local principal a los $500 de arranque. */
 export async function restaurarTolerancia(): Promise<void> {
   const secreto = clienteSecretoDePruebas();

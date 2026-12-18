@@ -12,13 +12,7 @@ import {
 import { clienteComo } from '../sesiones';
 
 const TABLAS = ['categorias', 'presentaciones', 'productos', 'precios', 'aumentos'] as const;
-const SIN_PERMISO: RolDePrueba[] = [
-  'invitado',
-  'caja',
-  'encargado',
-  'desactivado',
-  'adminOtroLocal',
-];
+const SIN_PERMISO: RolDePrueba[] = ['invitado', 'caja', 'desactivado', 'adminOtroLocal'];
 
 let categoria: CategoriaSembrada;
 let producto: ProductoSembrado;
@@ -39,12 +33,15 @@ async function idsQueVe(rol: RolDePrueba, tabla: (typeof TABLAS)[number]) {
 }
 
 describe('RLS del menu: lectura', () => {
-  it('el admin activo ve la categoria, sus presentaciones, el producto y los precios', async () => {
-    expect(await idsQueVe('admin', 'categorias')).toContain(categoria.id);
-    expect(await idsQueVe('admin', 'presentaciones')).toContain(categoria.presentaciones[0]!.id);
-    expect(await idsQueVe('admin', 'productos')).toContain(producto.id);
-    expect((await idsQueVe('admin', 'precios')).length).toBeGreaterThanOrEqual(2);
-  });
+  it.each(['admin', 'encargado'] as const)(
+    'el %s ve la categoria, sus presentaciones, el producto y los precios',
+    async (rol) => {
+      expect(await idsQueVe(rol, 'categorias')).toContain(categoria.id);
+      expect(await idsQueVe(rol, 'presentaciones')).toContain(categoria.presentaciones[0]!.id);
+      expect(await idsQueVe(rol, 'productos')).toContain(producto.id);
+      expect((await idsQueVe(rol, 'precios')).length).toBeGreaterThanOrEqual(2);
+    },
+  );
 
   it.each(SIN_PERMISO)('%s no ve nada del menu', async (rol) => {
     for (const tabla of TABLAS) expect(await idsQueVe(rol, tabla), tabla).toEqual([]);

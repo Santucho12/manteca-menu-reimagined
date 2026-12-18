@@ -12,16 +12,13 @@ async function localesQueVe(rol: RolDePrueba): Promise<string[]> {
 }
 
 describe('RLS de locales', () => {
-  it('el admin activo ve su local', async () => {
-    expect(await localesQueVe('admin')).toEqual([NOMBRE_DEL_LOCAL_PRINCIPAL]);
+  it.each(['admin', 'encargado'] as const)('el %s ve su local', async (rol) => {
+    expect(await localesQueVe(rol)).toEqual([NOMBRE_DEL_LOCAL_PRINCIPAL]);
   });
 
-  it.each(['invitado', 'caja', 'encargado', 'desactivado'] as const)(
-    '%s no ve ningun local',
-    async (rol) => {
-      expect(await localesQueVe(rol)).toEqual([]);
-    },
-  );
+  it.each(['invitado', 'caja', 'desactivado'] as const)('%s no ve ningun local', async (rol) => {
+    expect(await localesQueVe(rol)).toEqual([]);
+  });
 
   it('el admin de otro local ve solo el suyo', async () => {
     expect(await localesQueVe('adminOtroLocal')).toEqual([NOMBRE_DEL_LOCAL_B]);

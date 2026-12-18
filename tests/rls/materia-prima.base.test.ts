@@ -13,13 +13,7 @@ import {
 } from '../materia-prima-de-prueba';
 import { clienteComo } from '../sesiones';
 
-const SIN_PERMISO: RolDePrueba[] = [
-  'invitado',
-  'caja',
-  'encargado',
-  'desactivado',
-  'adminOtroLocal',
-];
+const SIN_PERMISO: RolDePrueba[] = ['invitado', 'caja', 'desactivado', 'adminOtroLocal'];
 const TABLAS = ['insumos', 'formas_de_compra'] as const;
 const creados: string[] = [];
 let delLocal: InsumoSembrado;
@@ -49,12 +43,15 @@ async function idsQueVe(rol: RolDePrueba, tabla: (typeof TABLAS)[number]): Promi
 }
 
 describe('RLS de materia prima: lectura', () => {
-  it('el admin ve los insumos y formas de su local y no los de otro', async () => {
-    expect(await idsQueVe('admin', 'insumos')).toContain(delLocal.id);
-    expect(await idsQueVe('admin', 'insumos')).not.toContain(deOtroLocal.id);
-    expect(await idsQueVe('admin', 'formas_de_compra')).toContain(formas.delLocal);
-    expect(await idsQueVe('admin', 'formas_de_compra')).not.toContain(formas.deOtroLocal);
-  });
+  it.each(['admin', 'encargado'] as const)(
+    'el %s ve los insumos y formas de su local y no los de otro',
+    async (rol) => {
+      expect(await idsQueVe(rol, 'insumos')).toContain(delLocal.id);
+      expect(await idsQueVe(rol, 'insumos')).not.toContain(deOtroLocal.id);
+      expect(await idsQueVe(rol, 'formas_de_compra')).toContain(formas.delLocal);
+      expect(await idsQueVe(rol, 'formas_de_compra')).not.toContain(formas.deOtroLocal);
+    },
+  );
 
   it.each(SIN_PERMISO.filter((rol) => rol !== 'adminOtroLocal'))('%s no ve nada', async (rol) => {
     for (const tabla of TABLAS) expect(await idsQueVe(rol, tabla)).toEqual([]);
@@ -79,24 +76,27 @@ describe('RLS de materia prima: lectura', () => {
 });
 
 describe('RLS de materia prima: escritura', () => {
-  it('el admin carga un insumo y su forma de compra, en su local', async () => {
-    const admin = await clienteComo('admin');
-    const { data, error } = await admin
-      .from('insumos')
-      .insert({ nombre: nombreDeInsumo(), unidad_de_uso: 'ml' })
-      .select('id, local_id')
-      .single();
-    expect(error).toBeNull();
-    creados.push(data!.id);
-    expect(data!.local_id).toBe(delLocal.local_id);
-    const forma = await admin
-      .from('formas_de_compra')
-      .insert({ insumo_id: data!.id, como_se_compra: 'Bidón de 5 l', contenido: 5000 })
-      .select('local_id')
-      .single();
-    expect(forma.error).toBeNull();
-    expect(forma.data!.local_id).toBe(delLocal.local_id);
-  });
+  it.each(['admin', 'encargado'] as const)(
+    'el %s carga un insumo y su forma de compra, en su local',
+    async (rol) => {
+      const admin = await clienteComo(rol);
+      const { data, error } = await admin
+        .from('insumos')
+        .insert({ nombre: nombreDeInsumo(), unidad_de_uso: 'ml' })
+        .select('id, local_id')
+        .single();
+      expect(error).toBeNull();
+      creados.push(data!.id);
+      expect(data!.local_id).toBe(delLocal.local_id);
+      const forma = await admin
+        .from('formas_de_compra')
+        .insert({ insumo_id: data!.id, como_se_compra: 'Bidón de 5 l', contenido: 5000 })
+        .select('local_id')
+        .single();
+      expect(forma.error).toBeNull();
+      expect(forma.data!.local_id).toBe(delLocal.local_id);
+    },
+  );
 
   it('no puede mandar el local: lo carga la sesion', async () => {
     const otro = await asegurarLocalB(clienteSecretoDePruebas());
@@ -108,28 +108,31 @@ describe('RLS de materia prima: escritura', () => {
     expect(error?.code).toBe('42501');
   });
 
-  it('el admin cambia y desactiva un insumo y una forma de compra', async () => {
-    const admin = await clienteComo('admin');
-    const insumo = await sembrarInsumo();
-    creados.push(insumo.id);
-    const forma = await sembrarFormaDeCompra({ insumoId: insumo.id, localId: insumo.local_id });
-    await admin
-      .from('insumos')
-      .update({ nombre: 'Harina 0000', activo: false })
-      .eq('id', insumo.id);
-    await admin
-      .from('formas_de_compra')
-      .update({ como_se_compra: 'Bolsa de 50 kg', activo: false })
-      .eq('id', forma);
-    expect(await filaDe('insumos', insumo.id)).toMatchObject({
-      nombre: 'Harina 0000',
-      activo: false,
-    });
-    expect(await filaDe('formas_de_compra', forma)).toMatchObject({
-      como_se_compra: 'Bolsa de 50 kg',
-      activo: false,
-    });
-  });
+  it.each(['admin', 'encargado'] as const)(
+    'el %s cambia y desactiva un insumo y una forma de compra',
+    async (rol) => {
+      const admin = await clienteComo(rol);
+      const insumo = await sembrarInsumo();
+      creados.push(insumo.id);
+      const forma = await sembrarFormaDeCompra({ insumoId: insumo.id, localId: insumo.local_id });
+      await admin
+        .from('insumos')
+        .update({ nombre: 'Harina 0000', activo: false })
+        .eq('id', insumo.id);
+      await admin
+        .from('formas_de_compra')
+        .update({ como_se_compra: 'Bolsa de 50 kg', activo: false })
+        .eq('id', forma);
+      expect(await filaDe('insumos', insumo.id)).toMatchObject({
+        nombre: 'Harina 0000',
+        activo: false,
+      });
+      expect(await filaDe('formas_de_compra', forma)).toMatchObject({
+        como_se_compra: 'Bolsa de 50 kg',
+        activo: false,
+      });
+    },
+  );
 
   it('una forma de compra no se pasa a otro insumo', async () => {
     const otro = await sembrarInsumo();
@@ -157,7 +160,7 @@ describe('RLS de materia prima: escritura', () => {
     expect(Number((await filaDe('formas_de_compra', formas.delLocal)).contenido)).toBe(25000);
   });
 
-  it.each(['invitado', 'caja', 'encargado', 'desactivado'] as const)('%s no carga', async (rol) => {
+  it.each(['invitado', 'caja', 'desactivado'] as const)('%s no carga', async (rol) => {
     const cliente = await clienteComo(rol);
     const alta = await cliente
       .from('insumos')

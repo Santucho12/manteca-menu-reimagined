@@ -11,7 +11,7 @@ import type { RolDePrueba } from '../cuentas';
 import { clienteComo } from '../sesiones';
 
 const TABLAS = ['cierres_de_caja', 'retiros_de_caja', 'configuracion_de_caja'] as const;
-const SIN_PERMISO: RolDePrueba[] = ['invitado', 'encargado', 'desactivado'];
+const SIN_PERMISO: RolDePrueba[] = ['invitado', 'desactivado'];
 let deCaja: { id: string };
 let deAdmin: { id: string };
 let deOtroLocal: { id: string };
@@ -31,18 +31,21 @@ async function idsQueVe(rol: RolDePrueba, tabla: (typeof TABLAS)[number]) {
 }
 
 describe('RLS de cierres: lectura', () => {
-  it('el admin ve los cierres de su local y la tolerancia', async () => {
-    const ids = await idsQueVe('admin', 'cierres_de_caja');
-    expect(ids).toEqual(expect.arrayContaining([deCaja.id, deAdmin.id]));
-    expect(ids).not.toContain(deOtroLocal.id);
-    const { data } = await (
-      await clienteComo('admin')
-    )
-      .from('configuracion_de_caja')
-      .select('tolerancia_centavos');
-    // El valor lo cambian otros tests: aca importa que vea una sola fila, la de su local.
-    expect(data).toHaveLength(1);
-  });
+  it.each(['admin', 'encargado'] as const)(
+    'el %s ve los cierres del local y la tolerancia',
+    async (rol) => {
+      const ids = await idsQueVe(rol, 'cierres_de_caja');
+      expect(ids).toEqual(expect.arrayContaining([deCaja.id, deAdmin.id]));
+      expect(ids).not.toContain(deOtroLocal.id);
+      const { data } = await (
+        await clienteComo(rol)
+      )
+        .from('configuracion_de_caja')
+        .select('tolerancia_centavos');
+      // El valor lo cambian otros tests: aca importa que vea una sola fila, la de su local.
+      expect(data).toHaveLength(1);
+    },
+  );
 
   it('caja ve solo sus cierres y no la tolerancia', async () => {
     const ids = await idsQueVe('caja', 'cierres_de_caja');
@@ -97,9 +100,10 @@ describe('RLS de cierres: escritura', () => {
     },
   );
 
-  it('caja no cambia la tolerancia', async () => {
+  // La tolerancia es un ajuste del sistema: solo el admin (pedido 231).
+  it.each(['caja', 'encargado'] as const)('%s no cambia la tolerancia', async (rol) => {
     await (
-      await clienteComo('caja')
+      await clienteComo(rol)
     )
       .from('configuracion_de_caja')
       .update({ tolerancia_centavos: 1 })
@@ -125,7 +129,11 @@ describe('RLS de gastos: los que salieron de un cierre', () => {
       await clienteComo('admin')
     ).rpc('cierres_guardar', { datos: datosDeCierre(diaLibre()) });
     guardados.push(delAdmin!);
-    const { data } = await caja.from('gastos').select('cierre_id');
+    // Solo los de estos dos cierres: en la base de pruebas quedan otros cierres de caja.
+    const { data } = await caja
+      .from('gastos')
+      .select('cierre_id')
+      .in('cierre_id', [id!, delAdmin!]);
     expect(data).toEqual([{ cierre_id: id }]);
   });
 });

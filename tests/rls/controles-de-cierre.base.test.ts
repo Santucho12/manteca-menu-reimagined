@@ -54,12 +54,15 @@ async function cierresQueVe(rol: RolDePrueba) {
 }
 
 describe('RLS de los controles del cierre: lectura', () => {
-  it('el admin ve los de su local y no los del otro', async () => {
-    const { error, ids } = await cierresQueVe('admin');
-    expect(error).toBeNull();
-    expect(ids).toEqual(expect.arrayContaining([deCaja, delAdmin]));
-    expect(ids).not.toContain(delOtroLocal);
-  });
+  it.each(['admin', 'encargado'] as const)(
+    'el %s ve los de su local y no los del otro',
+    async (rol) => {
+      const { error, ids } = await cierresQueVe(rol);
+      expect(error).toBeNull();
+      expect(ids).toEqual(expect.arrayContaining([deCaja, delAdmin]));
+      expect(ids).not.toContain(delOtroLocal);
+    },
+  );
 
   it('caja ve solo los de sus cierres', async () => {
     const { ids } = await cierresQueVe('caja');
@@ -67,7 +70,7 @@ describe('RLS de los controles del cierre: lectura', () => {
     expect(ids).not.toContain(delAdmin);
   });
 
-  it.each(['invitado', 'encargado', 'desactivado'] as const)('%s no ve ninguno', async (rol) => {
+  it.each(['invitado', 'desactivado'] as const)('%s no ve ninguno', async (rol) => {
     expect(await cierresQueVe(rol)).toEqual({ error: null, ids: [] });
   });
 
@@ -94,7 +97,13 @@ describe('RLS de los controles del cierre: escritura', () => {
 });
 
 describe('RLS de los tipos para vender', () => {
-  it.each(['invitado', 'encargado', 'desactivado'] as const)('%s no los lee', async (rol) => {
+  it('el encargado los lee para vender', async () => {
+    const { data, error } = await (await clienteComo('encargado')).rpc('caja_tipos_para_vender');
+    expect(error).toBeNull();
+    expect((data ?? []).length).toBeGreaterThan(0);
+  });
+
+  it.each(['invitado', 'desactivado'] as const)('%s no los lee', async (rol) => {
     const { error } = await (await clienteComo(rol)).rpc('caja_tipos_para_vender');
     expect(error?.code).toBe('42501');
   });
