@@ -13,6 +13,8 @@ completan cuando se verificó el resultado, y se anota cómo.
 
 La nota de crédito que queda al corregir lo que vino en una compra no se usa para pagar esa misma compra: si se le pagó el total de la factura, se pagó el total (Santiago, 2026-12-19). La nota queda como saldo a favor para las otras compras de ese proveedor, también al pagar varias facturas juntas. La base también lo controla.
 
+Al hacerlo se arreglaron dos errores viejos: editar una compra por pagar que ya se había pagado dejaba la nota anterior y sumaba otra, y anular una compra dejaba su nota como saldo a favor. Además, una nota que ya se usó en otro pago no se puede sacar ni achicar hasta anular ese pago.
+
 ### 232. Editar la compra desde su gasto
 
 En el detalle del gasto de una compra, el bloque «Lo que vino» lleva «Editar la compra» en lugar de «Ver la compra»: abre la edición de la compra y, al guardar, vuelve al gasto (Santiago, 2026-12-19).
@@ -901,8 +903,6 @@ La pestaña del navegador no muestra ningún ícono. Va la medialuna 🥐, como 
 
 | # | Pedido | Qué falta |
 |---|---|---|
-| 233 | La nota de crédito de una compra no paga esa misma compra | Todo |
-| 232 | Editar la compra desde su gasto | Todo |
 | 222 | Recargo sobre el costo en lugar de margen | Hecho con TDD: tipos, lint, los 1928 puros, los de base de Costos y su e2e en la computadora. Migración en pruebas y real. Publicado el 10/12 con OK de Santiago, sin la corrida entera |
 | 221 | Preparaciones: recetas dentro de recetas | Hecho con TDD: tipos, lint, los 1931 puros, los de base de Costos y preparaciones y su e2e en la computadora. Migración en pruebas y real. Publicado el 10/12 con OK de Santiago, sin la corrida entera |
 | 220 | Notas de crédito de proveedores | Hecho el 10/12: la nota es un gasto de Mercadería en negativo con su proveedor (resta el mes en que llega) y deja saldo a favor; desde la ficha del proveedor se carga («Cargar nota de crédito»), al marcar como pago se usa el saldo («Saldo a favor que usás») y una compra pagada que vino de menos ofrece «Me dieron una nota de crédito». Migración en pruebas y en la real. En verde: tipos, lint, 1934 puros, 102 de base de gastos y compras, e2e de notas y factura en computadora. Falta: `npm run e2e` entero y el celular |
@@ -1061,6 +1061,8 @@ cómo se verificó cada uno.
 
 | # | Pedido | Fecha | Cómo se verificó |
 |---|---|---|---|
+| 233 | La nota de crédito de una compra no paga esa misma compra | 2026-12-19 | Por decisión de Santiago, sin la corrida entera. En verde: lint, tipos, build, los 2016 puros, los de base (los cortados por la red pasaron al repetirlos; 2 de cierres fallan solo el 19/12, por una venta de prueba de ese día sin cierre) y el e2e de Compras, Gastos, por pagar, Proveedores, Pagar deuda, notas de crédito y ayudas en los dos tamaños, más recortes y responsive (una de recortes la cortó la base por tiempo y pasó al repetirla); capturas revisadas. Migración aplicada en pruebas (con su reversa probada) y en la real, con OK de Santiago |
+| 232 | Editar la compra desde su gasto | 2026-12-19 | Por decisión de Santiago, sin la corrida entera. En verde: lint, tipos, build, los 2016 puros, los de base (los cortados por la red pasaron al repetirlos; 2 de cierres fallan solo el 19/12, por una venta de prueba de ese día sin cierre) y el e2e de Compras, Gastos, por pagar, Proveedores, Pagar deuda, notas de crédito y ayudas en los dos tamaños, más recortes y responsive (una de recortes la cortó la base por tiempo y pasó al repetirla); capturas revisadas. Va junto con el 233 |
 | 231 | Roles y permisos: admin, encargado y caja | 2026-12-19 | `npm run verificar` por partes: lint, tipos, los 2000 puros, los de base (los que fallaron por tiempo o por la red pasaron al repetirlos) y build. `npm run e2e` entero por tandas, en los dos tamaños, repitiendo lo que falló por cortes de la red. Pruebas frágiles arregladas en el camino, sin tocar lo que comprueban. Capturas revisadas: Ventas y Cierres de la caja, Inicio y Costos del encargado. Migraciones aplicadas en pruebas y en la real |
 | 218 | Todo el sistema 100 % responsive | 2026-12-19 | Se completó con la verificación del 231: pasan los tests de base que faltaban (el de RLS de cierres se arregló en la prueba) y la corrida entera del e2e. Esa corrida encontró 3 fallas de este pedido, ya arregladas: dos de prueba y una de pantalla (en el celular, el monto de las tarjetas de Inicio se partía en dos a 360 px) |
 | 230 | Pagar solo lo que vino en una compra por pagar | 2026-12-18 | Por decisión de Santiago, sin la corrida entera. En verde: lint, tipos, 1974 puros, editar-lo-que-vino (21) contra la base y el e2e de Compras (13) en los dos tamaños. Migración aplicada en pruebas y en la real |

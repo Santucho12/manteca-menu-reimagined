@@ -29,8 +29,10 @@ describe('lo por pagar de una compra', () => {
     expect(suelto!.compraId).toBeNull();
   });
 
-  it('se paga por lo que vino: el monto no se cambia en la ventana', () => {
-    expect(ayudaDelMontoDelPago(deCompra!)).toBe('Es una compra: se paga lo que sumó lo que vino.');
+  it('el monto sale de la compra y no se cambia en la ventana', () => {
+    expect(ayudaDelMontoDelPago(deCompra!)).toBe(
+      'Es una compra: el monto sale de ella y no se cambia acá.',
+    );
     expect(ayudaDelMontoDelPago(suelto!)).toBeUndefined();
   });
 
@@ -43,7 +45,7 @@ describe('lo por pagar de una compra', () => {
 describe('el monto en la ficha de un gasto', () => {
   it('el de una compra con lo que vino no se cambia y dice cómo corregirlo', () => {
     expect(ayudaDelMonto({ deCaja: false, deCompra: true })).toBe(
-      'Sale de lo que vino: para corregirlo, editá lo que vino.',
+      'Sale de la compra: para corregirlo, editá la compra.',
     );
     expect(ayudaDelMonto({ deCaja: true, deCompra: false })).toBe(
       'Salió de un cierre: se corrige anulando el cierre.',

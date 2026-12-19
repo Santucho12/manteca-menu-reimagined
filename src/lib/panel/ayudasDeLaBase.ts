@@ -116,6 +116,8 @@ export const AYUDAS_DE_LA_BASE: Partial<Record<ClaveDeAyuda, Ayuda>> = {
           'Arriba, el total pagado en el mes y del año, y lo por pagar. Los totales no cuentan los gastos anulados; un proveedor sin gastos los muestra en cero.',
           'Contacto tiene el teléfono, la ubicación y las observaciones. Cargado por dice quién lo dio de alta y cuándo.',
           'Lo que le debés lista lo anotado sin pagar, con su vencimiento. Tocá uno para anotar el pago en Gastos; lo de más de 30 días aparece allá cuando se acerque.',
+          'Pagar deuda junta varias: tildá lo que pagás, escribí cuánto, y va de lo más viejo a lo más nuevo. Lo que no alcanza queda por pagar, con lo que falta.',
+          'Si tiene saldo a favor por notas de crédito, lo usás en ese pago. La nota de crédito de una compra no paga esa misma compra: queda a favor para las otras de ese proveedor.',
           'Lo pagado este año son sus gastos, del más nuevo al más viejo, de a 25: tocá uno para verlo en Gastos. El número cuenta lo no anulado; lo anulado se ve tachado.',
           'Nueva compra abre una compra en Compras con este proveedor ya elegido; sus compras se ven en Compras, filtrando por él. Desde cada compra le mandás el pedido por WhatsApp o lo copiás.',
         ],
@@ -181,7 +183,8 @@ export const AYUDAS_DE_LA_BASE: Partial<Record<ClaveDeAyuda, Ayuda>> = {
           'Marcar como pago abre una ventana con la fecha de hoy, el monto y el medio ya completos: corregí lo que haga falta y tocá Anotar el pago. Pasa a Pagados con la fecha en que lo pagaste. Un fijo se puede pagar antes de que venza.',
           'Tocá una fila para editarla antes de pagarla: en un gasto de única vez se cambia todo; en uno fijo, solo el monto, la descripción y el medio de ese pago (el resto, en el gasto fijo); y en una compra, la fecha, la descripción y el medio. No se paga lo saca de la lista, con un motivo. En un gasto fijo que todavía no venció se ve en gris: se habilita el día que vence. Si anulás un pago desde Pagados, vuelve a Próximos pagos.',
           'Lo que sacaste con No se paga en los últimos 30 días queda al final de Gastos fijos u Otros gastos, en gris: Volver a por pagar lo trae de nuevo, por si fue un error. Lo de una compra no vuelve: se carga de nuevo con lo que vino.',
-          'Lo de una compra con lo que vino se paga por lo que vino: en la ventana se paga lo que sumó lo que vino y el monto no se cambia. No se paga anula la compra entera, con lo que vino, y cada insumo vuelve al precio anterior.',
+          'En la ventana de pago de una compra, el monto sale de la compra y no se cambia. La nota de crédito de una compra no paga esa misma compra: queda a favor para las otras de ese proveedor.',
+          'En una compra, No se paga anula la compra entera, con lo que vino, y cada insumo vuelve al precio anterior.',
         ],
       },
       {
@@ -204,8 +207,8 @@ export const AYUDAS_DE_LA_BASE: Partial<Record<ClaveDeAyuda, Ayuda>> = {
         puntos: [
           'Las compras de mercadería se cargan en Compras: cada una queda acá, pagada en Pagados o con su fecha en Próximos pagos, y se paga desde acá. Elegí Mercadería en la categoría para verlas; van pintadas de turquesa.',
           'Cargar gasto no ofrece Mercadería. La caja sigue anotando la mercadería que paga en efectivo durante el turno: queda sin detalle de artículos.',
-          'La ficha del gasto de una compra muestra lo que vino, lo pagado y qué pasó con la diferencia. Con Ver la compra la editás o la anulás en Compras.',
-          'Anular el gasto anula también lo que vino y, si se pagó después, el pago.',
+          'La ficha del gasto de una compra muestra lo que vino, lo pagado y qué pasó con la diferencia. Con Editar la compra corregís lo que vino y volvés al gasto.',
+          'Anular el gasto anula también lo que vino, su nota de crédito y, si se pagó después, el pago.',
         ],
       },
       {

@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Check, HandCoins } from 'lucide-react';
+import { Check, HandCoins, Info } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -11,6 +11,7 @@ import { Boton } from '@/components/bento/Botones';
 import { Entrada, ErrorDeEnvio } from '@/components/bento/Campos';
 import { FechaConAtajos } from '@/components/bento/Formulario';
 import { ListaPropia } from '@/components/bento/ListaPropia';
+import { Aviso } from '@/components/bento/Pildoras';
 import { Ventana } from '@/components/bento/Ventana';
 import { esquemaPago, type DatosDePago } from '@/lib/gastos/esquemas';
 import { opcionesDeMedio } from '@/lib/gastos/pantalla';
@@ -19,6 +20,7 @@ import { ayudaDelMontoDelPago } from '@/lib/gastos/montoDeCompra';
 import { useGuardar } from '@/lib/gastos/useGuardar';
 import { montoParaEditar } from '@/lib/gastos/plata';
 import { formatearPesos } from '@/lib/plata';
+import { avisoDeSuNota } from '@/lib/proveedores/saldoDeLaDeuda';
 import { sumarDias } from '@/lib/reportes/periodos';
 import { pagarDesdeElPanel } from './acciones';
 
@@ -123,6 +125,9 @@ function FormularioDePago({ item, hoy, cerrar }: Props & { cerrar: () => void })
           usarTodo={() => setValue('credito', creditoParaUsar(item))}
           {...register('credito')}
         />
+      ) : null}
+      {item.saldoDeSuNotaCentavos ? (
+        <Aviso icono={Info}>{avisoDeSuNota(item.saldoDeSuNotaCentavos)}</Aviso>
       ) : null}
       <Controller
         control={control}

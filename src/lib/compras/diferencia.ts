@@ -159,6 +159,13 @@ export function lineasDelPago(datos: DatosDelPago): LineaDelPago[] {
   return [pagaste, ...datos.aparte.map(lineaDeAparte), ...lineaDelSaldo(saldo, datos.diferencia)];
 }
 
+/** En la ficha de lo por pagar: con una nota de crédito se debe la factura, no lo que vino. */
+export function notaDeLoPorPagar(valorCentavos: number, debeCentavos: number): string {
+  const vino = formatearPesos(valorCentavos);
+  if (debeCentavos <= valorCentavos) return `Total ${vino}: es lo que se debe.`;
+  return `Vino por ${vino} y se debe la factura, ${formatearPesos(debeCentavos)}: la diferencia quedó a tu favor.`;
+}
+
 /** Editar una compra por pagar: si vino menos, se sigue debiendo la factura (pedido 229). */
 export function resumenPorPagar(facturadoCentavos: number, saldo: number, como = ''): string {
   if (saldo <= 0 || como === 'pago_menos') return 'Lo que queda por pagar pasa a ser este total.';

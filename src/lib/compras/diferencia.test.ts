@@ -5,6 +5,7 @@ import {
   diferenciaValida,
   faltaElegirQuePaso,
   lineasDelPago,
+  notaDeLoPorPagar,
   opcionesDeLaDiferencia,
   saldoDeLaCompra,
   textoDeLaDiferencia,
@@ -194,6 +195,19 @@ describe('el resumen de una compra por pagar al editarla (pedido 229)', () => {
 
   it('vino igual o más: lo que se debe pasa a ser lo que vino', () => {
     expect(resumenPorPagar(20_000_000, 0)).toBe('Lo que queda por pagar pasa a ser este total.');
+  });
+});
+
+// Con su nota de crédito se debe la factura, no lo que vino (Santiago, 2026-12-19, pedido 233).
+describe('lo que se debe, en la ficha de lo por pagar de una compra', () => {
+  it('si vino lo que dice la factura, es el total', () => {
+    expect(notaDeLoPorPagar(15_000_000, 15_000_000)).toBe('Total $150.000,00: es lo que se debe.');
+  });
+
+  it('con la diferencia a favor, es la factura', () => {
+    expect(notaDeLoPorPagar(15_000_000, 20_000_000)).toBe(
+      'Vino por $150.000,00 y se debe la factura, $200.000,00: la diferencia quedó a tu favor.',
+    );
   });
 });
 

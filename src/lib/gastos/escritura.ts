@@ -1,4 +1,5 @@
 import { exito, fallo, type Resultado } from '../resultado';
+import { NO_PAGA_LA_SUYA } from '../proveedores/saldoDeLaDeuda';
 import type { Cliente } from '../supabase/cliente';
 import { recurrentePorId } from './consultas';
 import {
@@ -47,6 +48,7 @@ export const MENSAJES_DE_GASTOS = {
   posibleRepetido: MENSAJE_DE_REPETIDO,
   saldoNoSeUsa: 'Ese saldo a favor no se puede usar en este pago.',
   sinSaldo: 'No te alcanza el saldo a favor de este proveedor.',
+  notaYaUsada: 'Esa nota de crédito ya se usó en un pago: primero anulá ese pago.',
   notaNoSeCarga: 'No pudimos cargar la nota: revisá el proveedor y el monto.',
   generico: 'No pudimos guardarlo. Revisá los datos e intentá de nuevo.',
 } as const;
@@ -76,6 +78,8 @@ const POR_CODIGO: Record<string, string> = {
   PG220: MENSAJES_DE_GASTOS.saldoNoSeUsa,
   PG221: MENSAJES_DE_GASTOS.sinSaldo,
   PG222: MENSAJES_DE_GASTOS.notaNoSeCarga,
+  PG223: NO_PAGA_LA_SUYA,
+  PG224: MENSAJES_DE_GASTOS.notaYaUsada,
 };
 
 type Respuesta = {

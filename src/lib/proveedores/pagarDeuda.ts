@@ -4,6 +4,7 @@ import { formatearPesos } from '../plata';
 import { exito, fallo, type Resultado } from '../resultado';
 import type { Cliente } from '../supabase/cliente';
 import type { MedioDePago } from '../gastos/esquemas';
+import { hastaCuantoSaldo } from './saldoDeLaDeuda';
 
 export type DatosDeLaDeuda = {
   proveedorId: string;
@@ -25,6 +26,7 @@ function mensajeDelError(error: ErrorDeLaBase): string {
     return `Le debés ${formatearPesos(Number(error.details))}: no le podés pagar más.`;
   if (error.code === 'PG231') return 'Algo de lo elegido ya no está por pagar. Volvé a abrirlo.';
   if (error.code === 'PG221') return 'No le alcanza el saldo a favor.';
+  if (error.code === 'PG223') return hastaCuantoSaldo(Number(error.details));
   if (error.code === 'PU300') return 'No tenés permiso para hacer esto.';
   return 'No pudimos guardar el pago. Probá de nuevo.';
 }

@@ -1,11 +1,11 @@
-import { PackageCheck, ShoppingCart, Wallet } from 'lucide-react';
+import { PackageCheck, Pencil, ShoppingCart, Wallet } from 'lucide-react';
 import { BotonEnlace } from '@/components/bento/Botones';
 import { Ficha, Fila, Filas, Monto } from '@/components/bento/Filas';
 import { Bloque } from '@/components/bento/Grilla';
 import type { Compra } from '@/lib/compras/consultas';
-import { enlaceDeLaCompra } from '@/lib/compras/destino';
+import { enlaceDeLaCompra, enlaceParaEditarDesdeElGasto } from '@/lib/compras/destino';
 import type { DetalleDelGasto } from '@/lib/compras/detalle';
-import { lineasDelPago } from '@/lib/compras/diferencia';
+import { lineasDelPago, notaDeLoPorPagar } from '@/lib/compras/diferencia';
 import { formatearPesos } from '@/lib/plata';
 import { FilasDeLoQueVino } from '../../compras/FilasDeLoQueVino';
 
@@ -13,9 +13,17 @@ type Props = {
   detalle: DetalleDelGasto | null;
   /** Lo que salió en este gasto: se compara con lo que vino (pedido 190). */
   pagadoCentavos: number;
+  /** Anulado el pago, la compra ya no es la de este gasto: solo se ve. */
+  anulado: boolean;
 };
 
-/** Lo que vino se ve acá y se corrige en su compra, en Compras (pedido 199). */
+/** Lo que vino se corrige desde acá y se vuelve al gasto (Santiago, 2026-12-19, pedido 232). */
+const EditarLaCompra = ({ compraId }: { compraId: string }) => (
+  <BotonEnlace href={enlaceParaEditarDesdeElGasto(compraId)} icono={Pencil}>
+    Editar la compra
+  </BotonEnlace>
+);
+
 const VerLaCompra = ({ compraId }: { compraId: string }) => (
   <BotonEnlace href={enlaceDeLaCompra(compraId)} icono={ShoppingCart}>
     Ver la compra
@@ -23,8 +31,9 @@ const VerLaCompra = ({ compraId }: { compraId: string }) => (
 );
 
 /** Lo que vino en un gasto de una compra (pedido 118), con lo pagado y la diferencia. */
-export function LoQueVino({ detalle, pagadoCentavos }: Props) {
+export function LoQueVino({ detalle, pagadoCentavos, anulado }: Props) {
   if (!detalle) return null;
+  const Accion = anulado ? VerLaCompra : EditarLaCompra;
   // Ya pagada, lo pagado no cambia solo: abajo se ve cuánto fue y qué pasó con la diferencia.
   const pago = lineasDelPago({ ...detalle, valorCentavos: detalle.totalCentavos, pagadoCentavos });
   return (
@@ -34,7 +43,7 @@ export function LoQueVino({ detalle, pagadoCentavos }: Props) {
       nota={`${detalle.factura ? `Factura ${detalle.factura} · ` : ''}Total ${formatearPesos(detalle.totalCentavos)}`}
       icono={PackageCheck}
       tono="bien"
-      accion={<VerLaCompra compraId={detalle.compraId} />}
+      accion={<Accion compraId={detalle.compraId} />}
     >
       <Filas etiqueta="Lo que vino">
         <FilasDeLoQueVino
@@ -55,16 +64,18 @@ export function LoQueVino({ detalle, pagadoCentavos }: Props) {
   );
 }
 
+type PropsPorPagar = { compra: Compra; debeCentavos: number };
+
 /** Lo que vino en algo por pagar de una compra (pedido 190): se ve antes de pagarlo. */
-export function LoQueVinoPorPagar({ compra }: { compra: Compra }) {
+export function LoQueVinoPorPagar({ compra, debeCentavos }: PropsPorPagar) {
   return (
     <Bloque
       lleno
       titulo="Lo que vino"
-      nota={`Total ${formatearPesos(compra.total_centavos)}: es lo que se debe.`}
+      nota={notaDeLoPorPagar(compra.total_centavos, debeCentavos)}
       icono={PackageCheck}
       tono="bien"
-      accion={<VerLaCompra compraId={compra.id} />}
+      accion={<EditarLaCompra compraId={compra.id} />}
     >
       <Filas etiqueta="Lo que vino">
         <FilasDeLoQueVino

@@ -246,12 +246,13 @@ export async function toleranciaDelLocal(): Promise<number> {
   return data.tolerancia_centavos;
 }
 
-/** Vuelve la tolerancia del local principal a los $500 de arranque. */
-export async function restaurarTolerancia(): Promise<void> {
+/** Vuelve la tolerancia del local principal a la que tenía antes de la prueba, no a una fija:
+ * Santiago la cambia al mirar las pantallas. */
+export async function restaurarTolerancia(valor: number): Promise<void> {
   const secreto = clienteSecretoDePruebas();
   await secreto
     .from('configuracion_de_caja')
-    .update({ tolerancia_centavos: 50000 })
+    .update({ tolerancia_centavos: valor })
     .eq('local_id', await idDelLocalPrincipal(secreto));
 }
 

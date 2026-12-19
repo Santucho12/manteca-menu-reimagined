@@ -55,6 +55,10 @@ compras se ven en Compras, con el filtro por proveedor (Santiago sacó «Ver sus
   118 y 180).
 - **Lo que le debés** (pedido 124): lo anotado a ese proveedor sin pagar, con su vencimiento. Lo
   vencido o de los próximos 30 días lleva a Gastos con el pago abierto.
+- **Pagar deuda** (pedidos 227, 228 y 233): se tilda lo que se paga, juntas o un monto, y va de lo
+  más viejo a lo más nuevo; lo que no alcanza queda por pagar con lo que falta. El saldo a favor se
+  usa ahí mismo, pero la nota de crédito de una compra no paga esa misma compra: va a las otras. Si
+  solo está tildada la compra de la nota, la ventana lo dice en lugar de ofrecer el saldo.
 - Al armar un pedido se ve un **total estimado** (último precio pagado o referencia, y cuántos
   artículos no tienen precio); no va en el mensaje. Cada pedido se puede **Cambiar** (se anula
   el anterior y se crea el nuevo en un paso, con la fecha del original) y **Copiar** (el mismo

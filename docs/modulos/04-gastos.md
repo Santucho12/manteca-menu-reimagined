@@ -134,6 +134,12 @@ cambió, está en `12-compras.md`.
     Anulado no la lleva, porque el saldo volvió al proveedor.
   - En la ficha del gasto, el Resumen dice debajo de la fecha «Saldo a favor usado −$36.000,00» y
     «Pagaste $1.214.000,00» (Santiago, 2026-12-14, pedido 225).
+  - La nota de crédito de una compra no paga esa misma compra (Santiago, 2026-12-19, pedido 233):
+    si se debían $200.000 y vinieron $150.000, se pagan los $200.000 y los $50.000 quedan a favor
+    para las otras compras de ese proveedor. La ventana de pago ofrece solo el saldo que se puede
+    usar y dice cuánto queda guardado por ser de esa compra. La base también lo rechaza.
+- Desde la ficha del gasto de una compra, pagado o por pagar, «Editar la compra» corrige lo que vino
+  y vuelve a esa ficha (Santiago, 2026-12-19, pedido 232). Con el gasto anulado dice «Ver la compra».
 
 ## Pantallas (pedido 58, 2026-10-27)
 

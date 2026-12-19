@@ -34,6 +34,7 @@ export const MENSAJES_DE_COMPRAS: Record<string, string> = {
   PU317: 'Agregá al menos un proveedor.',
   PC306: 'Un gasto de la caja se anula desde Caja. Acá podés sacarle lo que vino.',
   PG207: 'El efectivo de la caja sale por el cierre del día: elegí otro medio.',
+  PG224: 'La nota de crédito de esta compra ya se usó en otro pago: primero anulá ese pago.',
 };
 const GENERICO = 'No pudimos guardarla. Revisá los datos e intentá de nuevo.';
 const mensajeDe = (error: { code?: string | null }) =>

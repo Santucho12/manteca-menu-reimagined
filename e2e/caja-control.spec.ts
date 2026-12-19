@@ -9,6 +9,7 @@ import {
   restaurarTolerancia,
   sembrarCierre,
   sembrarCierreConSalidas,
+  toleranciaDelLocal,
 } from '../tests/cierres-de-prueba';
 import { borrarVentas, sembrarVentaConPago } from '../tests/ventas-de-prueba';
 import { SESIONES, esperarHidratacion, filasDeLaTabla, terminarCierre } from './ayudas';
@@ -162,6 +163,7 @@ test('toda la fila del cierre abre su detalle', async ({ page }) => {
 });
 
 test('cambia la tolerancia', async ({ page }) => {
+  const antes = await toleranciaDelLocal();
   try {
     await page.goto('/admin/caja/control');
     await page.getByRole('button', { name: 'Ajustes de caja' }).click();
@@ -172,7 +174,7 @@ test('cambia la tolerancia', async ({ page }) => {
     await page.getByRole('button', { name: 'Ajustes de caja' }).click();
     await expect(page.getByLabel('Tolerancia', { exact: true })).toHaveValue('750');
   } finally {
-    await restaurarTolerancia();
+    await restaurarTolerancia(antes);
   }
 });
 

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { restaurarTolerancia } from '../tests/cierres-de-prueba';
+import { restaurarTolerancia, toleranciaDelLocal } from '../tests/cierres-de-prueba';
 import { SESIONES, abrirSeccion } from './ayudas';
 
 test.use({ storageState: SESIONES.admin });
@@ -36,6 +36,7 @@ test('volver a una sección recién vista no la vuelve a pedir', async ({ page }
 });
 
 test('después de guardar algo, la sección se vuelve a pedir', async ({ page }) => {
+  const antes = await toleranciaDelLocal();
   try {
     await pasarDosVecesPorCaja(page);
     await page.getByRole('button', { name: 'Ajustes de caja' }).click();
@@ -48,6 +49,6 @@ test('después de guardar algo, la sección se vuelve a pedir', async ({ page })
     await irA(page, 'Inicio', 'Inicio');
     expect(pedidos.length).toBeGreaterThan(0);
   } finally {
-    await restaurarTolerancia();
+    await restaurarTolerancia(antes);
   }
 });

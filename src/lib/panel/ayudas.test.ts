@@ -71,7 +71,7 @@ describe('ayudas', () => {
         'no sale de la caja',
         'Filtrá por categoría',
         'se cargan en Compras',
-        'Ver la compra',
+        'Editar la compra',
       ],
     ],
     [

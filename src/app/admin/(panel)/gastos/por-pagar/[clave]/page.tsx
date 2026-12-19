@@ -9,6 +9,7 @@ import { compraPorId } from '@/lib/compras/consultas';
 import { diaEnArgentina } from '@/lib/fechas';
 import { opcionesDeGasto } from '@/lib/gastos/consultas';
 import { porPagarParaEditar } from '@/lib/gastos/editarPorPagar';
+import { centavosDeMonto } from '@/lib/gastos/plata';
 import type { Cliente } from '@/lib/supabase/cliente';
 import { LoQueVinoPorPagar } from '../../[id]/LoQueVino';
 import { FormularioDePorPagar } from './FormularioDePorPagar';
@@ -29,6 +30,7 @@ export default async function EditarPorPagar({ params }: { params: Promise<{ cla
   const { datos } = await exigirPaginaYLeer('encargado', leer(decodeURIComponent(clave)));
   const { porPagar, opciones, compra } = datos;
   if (!porPagar) notFound();
+  const debeCentavos = centavosDeMonto(porPagar.inicial.monto) ?? 0;
   return (
     <Escena
       titulo={porPagar.inicial.descripcion || 'Por pagar'}
@@ -37,7 +39,7 @@ export default async function EditarPorPagar({ params }: { params: Promise<{ cla
       arriba={<Volver href="/admin/gastos">Gastos</Volver>}
       ayuda="gastos"
     >
-      {compra ? <LoQueVinoPorPagar compra={compra} /> : null}
+      {compra ? <LoQueVinoPorPagar compra={compra} debeCentavos={debeCentavos} /> : null}
       <FormularioDePorPagar
         {...porPagar}
         {...opciones}

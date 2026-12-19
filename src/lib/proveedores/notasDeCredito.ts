@@ -72,3 +72,23 @@ export async function saldosAFavor(cliente: Cliente): Promise<Map<string, number
   if (error) throw new Error(`No pudimos leer los saldos a favor: ${error.message}`);
   return new Map((data ?? []).map((f) => [f.proveedor_id, Number(f.saldo_centavos)]));
 }
+
+export type SaldoParaPagar = { usableCentavos: number; deSuNotaCentavos: number };
+
+/**
+ * De cada cosa por pagar, cuánto del saldo a favor se le puede usar y cuánto no, por ser la nota de
+ * crédito de esa misma compra (Santiago, 2026-12-19, pedido 233).
+ */
+export async function saldosParaPagar(cliente: Cliente): Promise<Map<string, SaldoParaPagar>> {
+  const { data, error } = await cliente.rpc('saldos_para_pagar');
+  if (error) throw new Error(`No pudimos leer los saldos a favor: ${error.message}`);
+  return new Map(
+    (data ?? []).map((s) => [
+      s.por_pagar_id,
+      {
+        usableCentavos: Number(s.usable_centavos),
+        deSuNotaCentavos: Number(s.de_su_nota_centavos),
+      },
+    ]),
+  );
+}

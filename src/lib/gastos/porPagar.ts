@@ -25,8 +25,10 @@ export type Pendiente = {
   /** El número de factura, si ya lo tenía (pedido 219). */
   comprobante?: string | null;
   proveedor_id?: string | null;
-  /** El saldo a favor de su proveedor, por notas de crédito (pedido 220). */
+  /** Lo que se le puede usar del saldo a favor de su proveedor, por notas de crédito (pedido 220). */
   saldo_a_favor?: number;
+  /** Lo que no, por ser la nota de crédito de esta misma compra (pedido 233). */
+  saldo_de_su_nota?: number;
   /** Pagado en parte: de cuánto era lo primero (pedido 227). */
   original_centavos?: number | null;
 };
@@ -57,6 +59,8 @@ export type ItemPorPagar = {
   comprobante?: string | null;
   /** Lo que se puede usar del saldo a favor del proveedor al pagarlo (pedido 220). */
   saldoAFavorCentavos?: number;
+  /** A favor por la nota de crédito de esta misma compra: queda para las otras (pedido 233). */
+  saldoDeSuNotaCentavos?: number;
   /** Pagado en parte: «Faltan $X de $Y» (pedido 227). */
   parcial?: string | null;
 };
@@ -70,6 +74,11 @@ const parcialDe = (p: Pendiente) =>
   p.original_centavos
     ? `Faltan ${formatearPesos(p.monto_centavos)} de ${formatearPesos(p.original_centavos)}`
     : null;
+
+const saldosDe = (p: Pendiente) => ({
+  saldoAFavorCentavos: p.saldo_a_favor ?? 0,
+  saldoDeSuNotaCentavos: p.saldo_de_su_nota ?? 0,
+});
 
 function deLoCargado(pendiente: Pendiente): ItemPorPagar {
   const parcial = parcialDe(pendiente);
@@ -88,7 +97,7 @@ function deLoCargado(pendiente: Pendiente): ItemPorPagar {
     medio: pendiente.medio_de_pago,
     compraId: pendiente.compra_id ?? null,
     comprobante: pendiente.comprobante ?? null,
-    saldoAFavorCentavos: pendiente.saldo_a_favor ?? 0,
+    ...saldosDe(pendiente),
   };
 }
 
