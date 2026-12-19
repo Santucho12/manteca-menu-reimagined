@@ -93,7 +93,7 @@ test.describe('sin sesion', () => {
 test.describe('con la sesion de caja', () => {
   test.use({ storageState: SESIONES.caja });
 
-  // Desde el pedido 102, Caja ve también Ventas (las de los últimos 30 minutos).
+  // Desde el pedido 231, Caja ve todas las ventas y los cierres del local.
   test('ve su nombre, sus cinco enlaces y Salir, y nada mas', async ({ page }) => {
     await page.goto('/admin');
     await expect(page.getByRole('heading', { level: 1, name: 'Hola, Prueba Caja' })).toBeVisible();
@@ -101,7 +101,7 @@ test.describe('con la sesion de caja', () => {
       'Vender',
       'Ventas',
       'Cargar cierre',
-      'Mis cierres',
+      'Cierres',
       'Mi cuenta',
     ]);
     await expect(page.getByRole('button', { name: 'Salir' })).toBeVisible();

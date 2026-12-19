@@ -241,23 +241,6 @@ test('en el celular, Vender deja ver el total de la cuenta sin bajar hasta el fi
   await expect(page.getByRole('button', { name: /^Cobrar/ })).toBeInViewport();
 });
 
-test.describe('con la sesión de caja', () => {
-  test.use({ storageState: SESIONES.caja });
-
-  test('sin ventas recientes, la lista no habla de fechas ni filtros que no tiene', async ({
-    page,
-  }) => {
-    await page.goto('/admin/ventas');
-    await expect(page.getByRole('heading', { name: 'Recién cobradas' })).toBeVisible();
-    const vacia = page.getByText('No hay ventas', { exact: true });
-    test.skip(!(await vacia.isVisible()), 'Hubo ventas en los últimos 30 minutos');
-    await expect(
-      page.getByText('No se cobró ninguna venta en los últimos 30 minutos.'),
-    ).toBeVisible();
-    await expect(page.getByText(/otras fechas|algún filtro/)).toHaveCount(0);
-  });
-});
-
 test.describe('con gastos de varias categorías en el mes', () => {
   const categorias: string[] = [];
   test.beforeAll(async ({}, info) => {

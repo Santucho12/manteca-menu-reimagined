@@ -8,7 +8,7 @@ import {
   sembrarCierre,
 } from '../tests/cierres-de-prueba';
 import { borrarVentas, sembrarVentaConPago } from '../tests/ventas-de-prueba';
-import { SESIONES, esperarHidratacion, esperarNoEncontrado, terminarCierre } from './ayudas';
+import { SESIONES, esperarHidratacion, terminarCierre } from './ayudas';
 
 test.use({ storageState: SESIONES.caja });
 
@@ -99,7 +99,9 @@ test('no deja cargar dos cierres del mismo turno', async ({ page }) => {
   await expect(
     page.getByText(`El cierre de la Noche del ${diaYMes} ya está cargado.`),
   ).toBeVisible();
-  await expect(page.getByText('Si hay que corregirlo, avisale al admin.')).toBeVisible();
+  await expect(
+    page.getByText('Si hay que corregirlo, avisale al encargado o al admin.'),
+  ).toBeVisible();
   await expect(page.getByRole('link', { name: 'Ver el cierre' })).toHaveAttribute(
     'href',
     `/admin/caja/cierres/${id}`,
@@ -127,12 +129,13 @@ test('si queda en la caja mas de lo que se conto, avisa que hubo un ingreso', as
   );
 });
 
-test('no ve los cierres de otros ni entra al control', async ({ page }) => {
+// Desde el pedido 231 la caja ve los cierres de todo el local, con las ventas de su turno.
+test('abre el cierre de otra persona con sus ventas, y no entra al control', async ({ page }) => {
   const ajeno = await sembrarCierre({ fecha: dia(), cargadoPor: 'admin' });
   await page.goto('/admin/caja/mis-cierres');
-  await expect(page.getByText(fechaParaMostrar(ajeno.fecha))).toHaveCount(0);
+  await expect(page.getByRole('heading', { level: 1, name: 'Cierres' })).toBeVisible();
   await page.goto(`/admin/caja/cierres/${ajeno.id}`);
-  await esperarNoEncontrado(page);
+  await expect(page.getByText('Ventas del turno', { exact: true })).toBeVisible();
   await page.goto('/admin/caja/control');
   await expect(page).toHaveURL(/\/admin$/);
 });
@@ -178,7 +181,7 @@ test('caja no edita su cierre: no ve Editar y la direccion la saca', async ({ pa
   await page.goto(`/admin/caja/cierres/${id}`);
   await expect(
     page.getByText(
-      '¿Algo está mal? Avisale a un administrador: lo corrige desde el control de cierres.',
+      '¿Algo está mal? Avisale al encargado o a un administrador: lo corrige desde el control de cierres.',
     ),
   ).toBeVisible();
   await expect(page.getByRole('link', { name: 'Editar cierre' })).toHaveCount(0);

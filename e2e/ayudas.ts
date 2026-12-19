@@ -4,6 +4,7 @@ import { expect, type Browser, type Locator, type Page } from '@playwright/test'
 export const SESIONES = {
   admin: 'e2e/.sesiones/admin.json',
   caja: 'e2e/.sesiones/caja.json',
+  encargado: 'e2e/.sesiones/encargado.json',
   invitado: 'e2e/.sesiones/invitado.json',
 } as const;
 

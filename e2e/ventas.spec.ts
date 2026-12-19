@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { diaEnArgentina } from '../src/lib/fechas';
-import { diaLibre } from '../tests/cierres-de-prueba';
+import { diaLibre, turnoSinCierre } from '../tests/cierres-de-prueba';
 import { borrarVentas, idDeCanal, sembrarVenta } from '../tests/ventas-de-prueba';
 import { SESIONES, esperarHidratacion, filasDeLaTabla } from './ayudas';
 
@@ -153,17 +153,25 @@ test('guarda capturas de la lista', async ({ page }, info) => {
   await page.screenshot({ path: `e2e/capturas/ventas-${info.project.name}.png`, fullPage: true });
 });
 
-// Caja ve solo las de los últimos 30 minutos, para corregirlas (pedido 102).
+// Caja ve todas las ventas del local y anula las de hoy antes del cierre de su turno (pedido 231).
 test.describe('con la sesion de caja', () => {
   test.use({ storageState: SESIONES.caja });
 
-  test('ve solo las recién cobradas, sin filtros ni cifras', async ({ page }) => {
+  test('ve las ventas con sus cifras, sin los tipos de venta', async ({ page }) => {
     await page.goto('/admin/ventas');
-    await expect(
-      page.getByText('Las de los últimos 30 minutos: tocá una para verla o corregirla.'),
-    ).toBeVisible();
-    await expect(page.getByRole('combobox', { name: 'Estado' })).toHaveCount(0);
-    await expect(page.getByText('Cobrado', { exact: true })).toHaveCount(0);
+    await expect(page.getByText('Cobrado', { exact: true })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Tipos de venta' })).toHaveCount(0);
+  });
+
+  test('anula una venta de hoy con motivo', async ({ page }) => {
+    const turno = await turnoSinCierre(HOY);
+    test.skip(turno === null, 'Los dos turnos de hoy ya tienen cierre');
+    const id = await venta({ origen: 'mostrador', fecha: HOY, turno: turno ?? 1 });
+    await page.goto(`/admin/ventas/${id}`);
+    await page.getByRole('button', { name: 'Anular' }).click();
+    await page.getByLabel('Motivo').fill('Se cobró dos veces');
+    await page.getByRole('button', { name: 'Confirmar anulación' }).click();
+    await expect(page.getByText('Anulada: Se cobró dos veces')).toBeVisible();
   });
 });
 

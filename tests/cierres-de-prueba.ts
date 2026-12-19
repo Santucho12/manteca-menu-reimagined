@@ -60,6 +60,20 @@ async function filaDeCierre(fecha: string, semilla: SemillaDeCierre) {
   };
 }
 
+/** Un turno de ese dia sin cierre en el local principal, o null si los dos ya tienen. */
+export async function turnoSinCierre(fecha: string): Promise<1 | 2 | null> {
+  const secreto = clienteSecretoDePruebas();
+  const { data, error } = await secreto
+    .from('cierres_de_caja')
+    .select('turno')
+    .eq('local_id', await idDelLocalPrincipal(secreto))
+    .eq('fecha', fecha)
+    .eq('anulado', false);
+  if (error) throw new Error(`No pude leer los cierres del dia: ${error.message}`);
+  const cerrados = data.map((cierre) => cierre.turno);
+  return ([1, 2] as const).find((turno) => !cerrados.includes(turno)) ?? null;
+}
+
 /** Un cierre escrito sin la funcion de guardar, sin retiros ni gastos. */
 export async function sembrarCierre(
   semilla: SemillaDeCierre = {},

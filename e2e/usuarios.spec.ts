@@ -58,6 +58,19 @@ test('quien espera recibe el rol de Caja y entra al recargar', async ({ page, br
   }
 });
 
+test('el admin le da el rol de Encargado a quien espera', async ({ page }) => {
+  const cuenta = await crearCuentaTemporal();
+  try {
+    const fila = await abrirLaCuenta(page, cuenta.email);
+    await fila.getByRole('combobox', { name: 'Rol' }).click();
+    await page.getByRole('option', { name: 'Encargado' }).click();
+    await expect(fila.getByRole('combobox', { name: 'Rol' })).toHaveText('Encargado');
+    await expect(fila.getByText('Activa', { exact: true })).toBeVisible();
+  } finally {
+    await borrarCuentaTemporal(cuenta.id);
+  }
+});
+
 test('una cuenta con rol puede volver a pendiente', async ({ page }) => {
   const cuenta = await crearCuentaTemporal({ rol: 'caja' });
   try {

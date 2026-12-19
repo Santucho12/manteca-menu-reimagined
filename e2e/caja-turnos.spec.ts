@@ -127,7 +127,7 @@ test.describe('con la sesión de caja', () => {
     await expect(ventana(page)).toBeHidden();
   });
 
-  test('en Mis cierres también se ve la ventana', async ({ page }) => {
+  test('en Cierres también se ve la ventana', async ({ page }) => {
     await trabarElMediodia();
     await page.goto('/admin/caja/mis-cierres');
     await expect(ventana(page)).toBeVisible();
