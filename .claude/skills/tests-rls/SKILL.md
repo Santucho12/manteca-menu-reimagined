@@ -37,10 +37,11 @@ Las dos direcciones: quien debe SÍ puede, y quien no debe NO puede.
 |---|---|
 | **Admin** lee y escribe lo de su local | ✅ funciona (control positivo) |
 | **Invitado** lee o escribe cualquier tabla | 🔒 vacío / 0 filas |
-| **Caja** vende en el mostrador, carga el cierre de su turno y lee los suyos | ✅ funciona |
-| **Caja** lee ventas, lo vendido en el día o anula una venta | 🔒 vacío / rechazado |
-| **Caja** lee o cambia el cierre de otro, o cualquier otra tabla | 🔒 vacío / 0 filas |
-| **Encargado** lee o escribe cualquier tabla | 🔒 vacío / 0 filas |
+| **Caja** vende, lee las ventas y los cierres de su local, anota en la caja y carga el cierre de su turno | ✅ funciona |
+| **Caja** edita una venta pasada la hora, o anula una de otro día o de un turno con cierre | 🔒 rechazado |
+| **Caja** cambia el cierre de otro, o lee o escribe cualquier otra tabla | 🔒 vacío / 0 filas |
+| **Encargado** opera lo de su local | ✅ funciona |
+| **Encargado** lee reportes o cambia cuentas o ajustes del sistema | 🔒 rechazado |
 | **Anon** lee el menú publicado (productos y categorías visibles) | ✅ funciona |
 | **Anon** lee productos ocultos, costos, ventas o cualquier otra tabla | 🔒 vacío |
 | Usuario del **local B** lee o escribe datos del **local A** | 🔒 vacío / 0 filas |
@@ -51,7 +52,7 @@ Las dos direcciones: quien debe SÍ puede, y quien no debe NO puede.
 | Cualquier rol intenta **modificar o borrar la auditoría** | 🔒 rechazado |
 | Un no admin lee las **notas personales** | 🔒 vacío |
 
-Si Santiago amplía el alcance de Caja o define el de Encargado, sus filas se reemplazan por
+Si Santiago cambia el alcance de Caja o de Encargado, sus filas se reemplazan por
 lo definido, cada una con su control positivo. El caso del local B se prueba aunque hoy haya un solo local: el
 aislamiento es mucho más barato de garantizar desde la primera tabla.
 

@@ -26,7 +26,7 @@
 
 - Un encargado que escribe `/admin/reportes` o `/admin/usuarios` en la barra, o llama a la API: lo
   manda a Inicio y la base le rechaza reportes, cuentas y ajustes (Tareas 1 y 9).
-- La caja anula una venta de ayer o de un turno ya cerrado: la base lo rechaza con `PV320`/`PV321`
+- La caja anula una venta de ayer o de un turno ya cerrado: la base lo rechaza con `PV324`/`PV325`
   (Tarea 2).
 - La caja edita a los 61 minutos: `PV318`; a los 45, sí (Tarea 2).
 - Alguien de otro local o desactivado: no ve ventas, cierres ni perfiles (Tareas 1 y 2, con
@@ -68,7 +68,7 @@
 
 **Interfaces:**
 - Consumes: `trabaja_en_el_local()`, `es_encargado_o_admin()` (Task 1).
-- Produces: `public.ventas_anular(la_venta uuid, el_motivo text) returns void`. Errores: `42501` sin permiso; `PV316` no está en el local; `PV320` «Solo se anulan las ventas de hoy del mostrador» (caja); `PV321` «El turno ya tiene su cierre: la anula el encargado o el admin» (caja). El motivo, Fudo y lo ya anulado siguen en `reglas_de_ventas` (`PV306`, `PV307`, `PV305`).
+- Produces: `public.ventas_anular(la_venta uuid, el_motivo text) returns void`. Errores: `42501` sin permiso; `PV316` no está en el local; `PV324` «Solo se anulan las ventas de hoy del mostrador» (caja); `PV325` «El turno ya tiene su cierre: la anula el encargado o el admin» (caja). El motivo, Fudo y lo ya anulado siguen en `reglas_de_ventas` (`PV306`, `PV307`, `PV305`).
 
 - [ ] **Step 1: Escribir las pruebas.**
   - La caja ve una venta de hace 3 días, sus pagos y renglones; el cierre, los controles y las postergaciones de otra persona; los gastos de los cierres del local; los perfiles del local, sin los invitados.
@@ -77,7 +77,7 @@
   - `editar-venta-hora`: la caja edita una venta cobrada hace 45 minutos y no una de hace 61 (`PV318`).
   - `anular-venta`:
     - La caja anula una del mostrador de hoy sin cierre.
-    - Una de ayer da `PV320`, igual que una venta a mano de hoy; con cierre del turno, `PV321`.
+    - Una de ayer da `PV324`, igual que una venta a mano de hoy; con cierre del turno, `PV325`.
     - El encargado y el admin anulan una con cierre.
     - Sin motivo da `PV306`; el invitado, `42501`; de otro local, `PV316`.
     - La anulada queda con `anulado_por` y en la auditoría.
@@ -196,7 +196,7 @@
 - [ ] **Step 1: Tests.**
   - `puedeEditar`: caja a los 59 min sí y a los 61 no; encargado, una de ayer, sí.
   - `puedeAnular`: caja hoy sin cierre, sí; con cierre, no; ayer, no; a mano, no. Encargado con cierre, sí. Fudo, nadie.
-  - Los mensajes de `PV320` y `PV321` para la persona.
+  - Los mensajes de `PV324` y `PV325` para la persona.
 - [ ] **Step 2: Verlos fallar.**
 - [ ] **Step 3: Implementar.**
   - La caja ve la pantalla con números y filtros, sin «Tipos de venta», que es solo del admin.

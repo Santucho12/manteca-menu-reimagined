@@ -96,8 +96,8 @@ Auditoría.
   cierres de todo el local.
 - **Editar una venta:** `ventas_controlar_edicion` da a la caja 60 minutos en lugar de 30.
 - **Anular una venta:** `ventas_anular(la_venta, el_motivo)`, `security definer`. La caja: solo
-  del mostrador, de hoy (Argentina) y sin cierre de ese turno; si no, `PV320` («Solo se anulan las
-  ventas de hoy») o `PV321` («El turno ya tiene su cierre: la anula el encargado o el admin»). El
+  del mostrador, de hoy (Argentina) y sin cierre de ese turno; si no, `PV324` («Solo se anulan las
+  ventas de hoy») o `PV325` («El turno ya tiene su cierre: la anula el encargado o el admin»). El
   admin y el encargado: cualquiera de su local. El motivo, Fudo y la auditoría los sigue
   controlando `reglas_de_ventas`.
 - **Fotos del menú** (Storage): el encargado también sube.
@@ -153,3 +153,13 @@ Auditoría.
 - Aplicar la migración a la base real y publicar lo decide Santiago, aparte.
 - `PROPUESTA.md` es para el cliente: no se menciona que el sistema está preparado para varios
   locales.
+
+## Ajustes al construir (2026-12-18)
+
+- Los códigos de la anulación son `PV324` y `PV325`: `PV320` y `PV321` ya existían.
+- `renglones_de_venta.costo_unitario_centavos` no se lee con sesión: el costo de lo vendido es un
+  dato de márgenes.
+- «Se anotó y se sacó», en el detalle de un cierre, queda para el encargado y el admin: la base no
+  le deja leer `movimientos_de_caja` a la caja y es un dato de control.
+- El ticket promedio del aviso de ventas fuera de lo normal sale de `ventas_totales`, que también
+  lee el encargado, y no del reporte por día, que es solo del admin.

@@ -84,7 +84,7 @@ Si tocaste alguna de estas áreas, verificá que se siga cumpliendo lo que dice
 | **Cualquier dato operativo** | No se borra: se **anula con motivo**, quién y cuándo. Lo anulado no cuenta en los números pero sigue en el historial |
 | **Productos, insumos, proveedores** | Se **desactivan**, no se borran, y conservan su historial |
 | **Cualquier escritura** | Dejó su **auditoría** (usuario, fecha, valor anterior y nuevo) |
-| **Usuarios y permisos** | El invitado no ve ni hace nada. Solo el admin asigna roles. Un usuario desactivado no opera. Caja vende en el mostrador, carga el cierre de su turno y ve los suyos, sin ver ventas ni anular; en todo lo demás, caja y encargado reciben rechazo |
+| **Usuarios y permisos** | El invitado no ve ni hace nada. Solo el admin asigna roles. Un usuario desactivado no opera. Caja vende, ve las ventas y los cierres del local, corrige durante la hora siguiente, anula las de hoy antes del cierre y carga el de su turno; el encargado opera todo menos reportes, cuentas, ajustes y la plata del mes; fuera de eso, reciben rechazo |
 | **Ventas en el mostrador** | El precio y el total los calcula el servidor con el menú. Un doble toque no duplica la venta. Suman a la caja esperada del día |
 | **Ventas a mano** | Suman a los reportes, y a la caja esperada solo si se cobraron en la caja del local |
 | **Cierres de caja** | Lo esperado sale de las ventas del día o turno y se calcula en el servidor. El cierre queda a nombre de quien lo cargó |

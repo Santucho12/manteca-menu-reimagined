@@ -137,7 +137,7 @@ Enlace de sección (en PRP es un `button`; en Manteca, `Link` con `aria-current`
   puede cambiar): Inicio `LayoutDashboard`,
   Menú `BookOpen`, Ventas `ShoppingBag`, Proveedores `Truck`, Gastos `Receipt`, Caja `Wallet`,
   Reportes `ChartColumn`, Usuarios `Users`, Auditoría `History`, Mi cuenta `UserCog`; para el
-  rol caja, Cargar cierre `Wallet` y Mis cierres `ListChecks`.
+  rol caja, Cargar cierre `Wallet` y Cierres `ListChecks`.
 
 ### Barras del celular, por debajo de `lg` (`AppSidebar.tsx`)
 

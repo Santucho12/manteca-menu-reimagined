@@ -24,9 +24,9 @@ cargue quede a nombre de quien lo cargó.
 | Rol | Qué puede |
 |---|---|
 | Invitado | Nada. Es el rol de quien se acaba de registrar |
-| Caja | Vender en el mostrador, cargar el cierre de su turno y ver los suyos (pedido 89) |
+| Caja | Vender en el mostrador, ver las ventas y los cierres del local, corregir una venta durante la hora siguiente, anular las de hoy antes del cierre de su turno, anotar en la caja y cargar el cierre de su turno (pedido 231) |
 | Admin | Todo |
-| Encargado | Nada. Existe, pero no se puede asignar en esta fase |
+| Encargado | Operar el local: todo menos Reportes, la plata del mes de Inicio, los recargos de Costos, Usuarios y los ajustes del sistema; cambia precios (pedido 231) |
 
 Una cuenta está **activa** o **desactivada**. Una cuenta desactivada no entra ni opera,
 tenga el rol que tenga, y conserva todo su historial.
@@ -147,7 +147,7 @@ queda pendiente y no ve nada. El estado Rechazada queda solo en cuentas viejas.
 - Entrar con Google u otro proveedor.
 - Segundo factor de autenticación.
 - Vencimiento automático de la sesión.
-- El rol Encargado y los permisos a medida por persona.
+- Los permisos a medida por persona.
 
 ## Decisiones tomadas
 

@@ -166,14 +166,15 @@ resultado, y se anota cómo.
     después de verificar en el servidor que lo pide un admin.
 - No se confía en lo que manda el navegador: usuario y local salen de la sesión; precios,
   costos y totales, de la base o del cálculo en el servidor.
-- **Caja** vende en el mostrador, carga el cierre de su turno y ve sus propios cierres, nada
-  más: no ve las ventas ni lo vendido en el día, para contar la caja a ciegas, y no anula
-  (Santiago, 2026-11-18, pedido 89). Por excepción, ve las ventas de los últimos 30 minutos y
-  puede editarlas en ese tiempo, con motivo (Santiago, 2026-11-20, pedido 102). **Encargado**
-  queda fuera de la primera fase: el rol existe, pero no se puede asignar desde la pantalla
-  y no tiene acceso a nada. Todo lo demás que no sea el menú público es solo para Admin, y
-  los tests comprueban que invitado, caja y encargado reciben rechazo fuera de lo que les
-  corresponde.
+- **Caja** vende en el mostrador, ve las ventas y los cierres del local, anota desde Caja lo que
+  entra o sale de la caja y carga el cierre de su turno. Corrige una venta durante la hora
+  siguiente a cobrarla y anula las de hoy del mostrador mientras su turno no tenga cierre,
+  siempre con motivo; el cierre lo sigue contando a ciegas. **Encargado** opera el local: todo
+  menos Reportes, la plata del mes de Inicio, los recargos de Costos, Usuarios y los ajustes del
+  sistema (horas de cierre, tolerancia, diferencia grande, categorías de gasto, tipos de venta,
+  recargos y packaging); también cambia precios. **Admin**, todo (Santiago, 2026-12-18, pedido
+  231; antes la caja no veía las ventas, pedidos 89 y 102, y el encargado no entraba). Los tests
+  comprueban que invitado, caja y encargado reciben rechazo fuera de lo que les corresponde.
 - **Nada se borra, se anula** con motivo, y toda escritura deja auditoría: usuario, fecha y,
   si modifica, valor anterior y nuevo.
 - **Plata en centavos enteros**: `bigint` en la base y `number` entero en TypeScript, con

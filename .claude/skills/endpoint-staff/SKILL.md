@@ -29,8 +29,8 @@ Definidos en `PROPUESTA.md` §1.
 |---|---|
 | **Anónimo** | Leer el menú publicado (productos y categorías visibles) |
 | **Invitado** | Nada. Es el estado de quien se acaba de registrar |
-| **Caja** | Cargar el cierre de su turno y ver sus propios cierres. Nada más (`CLAUDE.md`) |
-| **Encargado** | Nada. Queda fuera de la primera fase y no se puede asignar |
+| **Caja** | Vender, ver las ventas y los cierres del local, corregir una venta durante la hora siguiente, anular las de hoy antes del cierre, anotar en la caja y cargar el cierre de su turno (`CLAUDE.md`) |
+| **Encargado** | Operar el local: todo menos Reportes, la plata del mes de Inicio, los recargos de Costos, Usuarios y los ajustes del sistema (`CLAUDE.md`) |
 | **Admin** | Todo, incluidos usuarios, roles, precios y revisión de cierres |
 
 Un usuario **desactivado** no opera aunque conserve su rol.
@@ -74,8 +74,8 @@ que recibe el servicio es el real, con la sesión de cada usuario de prueba.
 
 - Sin sesión → error de autenticación.
 - Invitado → error de permisos.
-- Caja y encargado → error de permisos. La única excepción es caja en los cierres: carga el
-  de su turno y ve los suyos, y recibe rechazo sobre los de otro.
+- Caja y encargado → error de permisos fuera de lo suyo (`CLAUDE.md`): cada acción pide su
+  permiso (`'caja'`, `'encargado'` o `'admin'`) y la base lo vuelve a decidir con RLS.
 - Usuario desactivado → no opera.
 - Datos inválidos → rechazo con mensaje claro.
 - Usuario, local y totales enviados por el navegador → ignorados.

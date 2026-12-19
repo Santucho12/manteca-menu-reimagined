@@ -33,8 +33,8 @@ el invitado no ve nada; las ventas se cargan en el mostrador, sin Fudo. Si la im
 documento, eso ya es un hallazgo.
 
 Leer también `docs/producto.md`: delimita la primera fase y dice dónde se aparta de la
-propuesta (la compra de mercadería se carga como gasto; Caja vende y carga su cierre;
-Encargado queda afuera).
+propuesta (la compra de mercadería se carga como gasto; Caja vende, ve las ventas y carga su
+cierre; Encargado opera el local, sin reportes ni ajustes).
 
 Y al revés: hay cosas **explícitamente sin definir**, listadas en "Sin decidir" de
 `docs/producto.md` y de cada `docs/modulos/`. Eso no se resuelve suponiendo.

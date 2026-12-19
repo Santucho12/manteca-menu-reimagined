@@ -11,8 +11,8 @@ En una primera fase, el sistema operará únicamente para Manteca. Posteriorment
 Cada persona del equipo tendrá su cuenta (nos servirá para auditar). Se registra con nombre, email y contraseña. Ni bien se registran, quedan como "invitado" sin poder ver ni hacer nada. Desde el panel de administración desarrollaremos un apartado de Usuarios de staff donde se asigna el rol correspondiente a cada persona:
 
 * **Admin:** acceso total al sistema
-* **Encargado:** (alcance a definir)
-* **Caja:** (alcance a definir)
+* **Encargado:** lleva el local día a día: ventas, caja y cierres, gastos, compras, proveedores, materia prima, costos y menú, con los precios. No ve los reportes, la plata del mes ni los recargos, y no maneja los usuarios ni los ajustes del sistema
+* **Caja:** vende en el mostrador, ve las ventas y los cierres, corrige una venta durante la hora siguiente y anula las del día antes de cerrar, anota lo que entra o sale de la caja y carga el cierre de su turno
 
 También van a poder desactivar usuarios, resetear contraseñas y cambiar permisos cuando sea necesario.
 

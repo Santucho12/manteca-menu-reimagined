@@ -121,7 +121,8 @@ cambió, está en `12-compras.md`.
 - En la lista, «Solo la mercadería» en el tipo de gasto. Cada gasto de Mercadería sin anular va con la fila y la etiqueta en turquesa, tenga o no detalle (pedido 180).
 - «Para clasificar» queda para lo viejo, sin «Es una compra»: se elige la categoría y, si es
   Mercadería, el detalle se agrega desde el gasto.
-- Solo el admin. Caja anota sus gastos como siempre y nunca ve ni carga un detalle.
+- El encargado y el admin (pedido 231). Caja anota sus gastos como siempre y nunca ve ni carga un
+  detalle.
 - **Notas de crédito y saldo a favor** (Santiago, 2026-12-13, pedido 223). Una nota de crédito
   resta del total de Mercadería, pero no se cuenta como gasto:
   - Por categoría dice «3 gastos» al lado de la barra y, en el mismo renglón, una píldora verde
