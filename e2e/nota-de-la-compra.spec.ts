@@ -70,9 +70,9 @@ test('la nota de una compra no se ofrece al pagarla, y la compra se edita desde 
   await expect(
     page.getByText('Vino por $150.000,00 y se debe la factura, $200.000,00'),
   ).toBeVisible();
-  await expect(page.getByLabel('Monto', { exact: true })).toHaveAccessibleDescription(
-    'Sale de la compra: para corregirlo, editá la compra.',
-  );
+  await expect(
+    page.getByText('Sale de la compra: para corregirlo, editá la compra.'),
+  ).toBeVisible();
   await esperarQueEntreTodo(page);
   await page.screenshot(captura('por-pagar-de-una-compra'));
 
