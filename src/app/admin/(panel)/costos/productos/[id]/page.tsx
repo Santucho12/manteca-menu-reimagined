@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Escena } from '@/components/bento/Escena';
 import { Volver } from '@/components/bento/Pildoras';
+import { puedeEntrar } from '@/lib/acceso/estados';
 import { exigirPaginaYLeer } from '@/lib/acceso/servidor';
 import {
   insumosParaReceta,
@@ -13,6 +14,7 @@ import { datosDeLaReceta, insumosDeLaReceta } from '@/lib/costos/formulario';
 import { ayudaDelRinde, rindeEnGramos } from '@/lib/costos/medida';
 import { formatearPesos } from '@/lib/plata';
 import { recetaPorTamano } from '@/lib/costos/resumenDeReceta';
+import { cn } from '@/lib/utils';
 import { Deja } from '../../TablaDeCostos';
 import { FormularioDeReceta } from './FormularioDeReceta';
 
@@ -42,8 +44,13 @@ function Dato({
   );
 }
 
-/** Al costado: lo que cuesta y deja hoy cada presentación (cambia al guardar la receta). */
-function LoQueDeja({ presentaciones }: { presentaciones: PresentacionConCosto[] }) {
+type DeLaReceta = { presentaciones: PresentacionConCosto[]; conMargenes: boolean };
+
+/**
+ * Al costado: lo que cuesta y deja hoy cada presentación (cambia al guardar la receta). El
+ * recargo y el precio sugerido, solo al admin (pedido 231).
+ */
+function LoQueDeja({ presentaciones, conMargenes }: DeLaReceta) {
   return (
     <ul className="space-y-2.5">
       {presentaciones.map((p) => (
@@ -53,15 +60,20 @@ function LoQueDeja({ presentaciones }: { presentaciones: PresentacionConCosto[] 
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm font-bold text-slate-900">{p.nombre}</span>
-            <Deja fila={p} />
+            {conMargenes || p.costo === null ? <Deja fila={p} /> : null}
           </div>
           {p.costo === null ? (
             <p className="mt-2 text-[12px] text-slate-500">Sin costo todavía</p>
           ) : (
-            <div className="mt-3 grid grid-cols-3 gap-2 border-t border-blue-100 pt-3">
+            <div
+              className={cn(
+                'mt-3 grid gap-2 border-t border-blue-100 pt-3',
+                conMargenes ? 'grid-cols-3' : 'grid-cols-2',
+              )}
+            >
               <Dato nombre="Cuesta" centavos={p.costo} />
               <Dato nombre="Se vende a" centavos={p.precio} fuerte />
-              <Dato nombre="Sugerido" centavos={p.sugerido} />
+              {conMargenes ? <Dato nombre="Sugerido" centavos={p.sugerido} /> : null}
             </div>
           )}
         </li>
@@ -72,12 +84,13 @@ function LoQueDeja({ presentaciones }: { presentaciones: PresentacionConCosto[] 
 
 export default async function RecetaDelProductoPagina({ params }: Parametros) {
   const { id } = await params;
-  const { datos } = await exigirPaginaYLeer('admin', (c) =>
+  const { estado, datos } = await exigirPaginaYLeer('encargado', (c) =>
     Promise.all([recetaDelProducto(c, id), insumosParaReceta(c)]),
   );
   const [receta, insumos] = datos;
   if (!receta) notFound();
   const opciones = insumosDeLaReceta(insumos, receta);
+  const conMargenes = puedeEntrar(estado, 'admin');
   return (
     <Escena
       titulo={receta.producto.producto}
@@ -98,6 +111,7 @@ export default async function RecetaDelProductoPagina({ params }: Parametros) {
               ayudaDelRinde={ayudaDelRinde(false)}
               vista={
                 <LoQueDeja
+                  conMargenes={conMargenes}
                   presentaciones={receta.producto.presentaciones.filter(
                     (x) => x.presentacionId === p.id,
                   )}
@@ -112,7 +126,12 @@ export default async function RecetaDelProductoPagina({ params }: Parametros) {
             desactivados={opciones.desactivados}
             tamano={null}
             ayudaDelRinde={ayudaDelRinde(rindeEnGramos(receta.producto.presentaciones))}
-            vista={<LoQueDeja presentaciones={receta.producto.presentaciones} />}
+            vista={
+              <LoQueDeja
+                conMargenes={conMargenes}
+                presentaciones={receta.producto.presentaciones}
+              />
+            }
           />
         )}
       </div>
