@@ -104,7 +104,7 @@ export default async function Proveedores({
 }) {
   const filtros = filtrosDeProveedores(await searchParams);
   const hoy = diaEnArgentina(new Date());
-  const { datos } = await exigirPaginaYLeer('admin', (cliente) =>
+  const { datos } = await exigirPaginaYLeer('encargado', (cliente) =>
     Promise.all([
       listarProveedores(cliente, filtros),
       pagadoPorProveedor(cliente, hoy),

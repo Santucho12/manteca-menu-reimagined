@@ -21,7 +21,7 @@ const VACIO: DatosDeProducto = {
 };
 
 export default async function NuevoProducto() {
-  const { datos: menu } = await exigirPaginaYLeer('admin', leerPanel);
+  const { datos: menu } = await exigirPaginaYLeer('encargado', leerPanel);
   const opciones = menu.map(({ id, nombre, presentaciones, compartidos }) => ({
     id,
     nombre,

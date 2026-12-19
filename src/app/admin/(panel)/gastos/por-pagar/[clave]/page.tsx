@@ -26,7 +26,7 @@ const leer = (clave: string) => async (cliente: Cliente) => {
 
 export default async function EditarPorPagar({ params }: { params: Promise<{ clave: string }> }) {
   const { clave } = await params;
-  const { datos } = await exigirPaginaYLeer('admin', leer(decodeURIComponent(clave)));
+  const { datos } = await exigirPaginaYLeer('encargado', leer(decodeURIComponent(clave)));
   const { porPagar, opciones, compra } = datos;
   if (!porPagar) notFound();
   return (

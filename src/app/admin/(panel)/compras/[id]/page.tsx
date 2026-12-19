@@ -21,7 +21,7 @@ export const metadata: Metadata = { title: 'Compra' };
 /** La ficha de una compra (pedido 199): lo pedido, el pago, mandar el pedido, editarla y anularla. */
 export default async function FichaDeLaCompra({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { datos: compra } = await exigirPaginaYLeer('admin', (c) => compraPorId(c, id));
+  const { datos: compra } = await exigirPaginaYLeer('encargado', (c) => compraPorId(c, id));
   if (!compra || compra.estado !== 'recibida') notFound();
   const factura = compra.factura ? ` · Factura ${compra.factura}` : '';
   return (

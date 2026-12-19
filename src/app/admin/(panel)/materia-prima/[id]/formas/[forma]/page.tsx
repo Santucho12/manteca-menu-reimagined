@@ -19,7 +19,7 @@ type Parametros = {
 
 export default async function EditarForma({ params, searchParams }: Parametros) {
   const [{ id, forma: formaId }, { desde }] = await Promise.all([params, searchParams]);
-  const { datos: insumo } = await exigirPaginaYLeer('admin', (c) => insumoPorId(c, id));
+  const { datos: insumo } = await exigirPaginaYLeer('encargado', (c) => insumoPorId(c, id));
   const forma = insumo?.formas.find((f) => f.id === formaId);
   if (!insumo || !forma) notFound();
   const volver = vueltaDeLasFormas(insumo.id, desde);

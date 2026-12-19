@@ -23,7 +23,7 @@ type Parametros = {
  */
 export default async function NuevaCompra({ searchParams }: Parametros) {
   const { proveedor, forma, repetir } = await searchParams;
-  const { datos } = await exigirPaginaYLeer('admin', (c) =>
+  const { datos } = await exigirPaginaYLeer('encargado', (c) =>
     Promise.all([
       proveedoresParaElegir(c, null),
       formasParaComprar(c),

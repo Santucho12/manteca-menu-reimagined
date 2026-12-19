@@ -80,7 +80,7 @@ export default async function MateriaPrima({
   searchParams: Promise<ParametrosDeInsumos>;
 }) {
   const filtros = filtrosDeInsumos(await searchParams);
-  const { datos } = await exigirPaginaYLeer('admin', (c) =>
+  const { datos } = await exigirPaginaYLeer('encargado', (c) =>
     Promise.all([listarInsumos(c, filtros), proveedoresParaElegir(c, filtros.proveedor)]),
   );
   const [lista, proveedores] = datos;

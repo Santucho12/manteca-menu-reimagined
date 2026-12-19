@@ -28,7 +28,7 @@ const Recomendacion = ({ nombre }: { nombre: string }) => (
 
 export default async function NuevaForma({ params, searchParams }: Props) {
   const [{ id }, { paso, desde }] = await Promise.all([params, searchParams]);
-  const { datos: insumo } = await exigirPaginaYLeer('admin', (c) => insumoPorId(c, id));
+  const { datos: insumo } = await exigirPaginaYLeer('encargado', (c) => insumoPorId(c, id));
   if (!insumo) notFound();
   const alta = esElSegundoPaso(paso);
   const ficha = `/admin/materia-prima/${insumo.id}`;

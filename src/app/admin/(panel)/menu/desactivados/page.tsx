@@ -27,7 +27,7 @@ const listaDe = ({ categorias, productos }: Desactivados): Desactivado[] => [
 ];
 
 export default async function DesactivadosDelMenu() {
-  const { datos: filas } = await exigirPaginaYLeer('admin', leerFilasDelMenu);
+  const { datos: filas } = await exigirPaginaYLeer('encargado', leerFilasDelMenu);
   const lista = listaDe(desactivados(filas));
   return (
     <Escena

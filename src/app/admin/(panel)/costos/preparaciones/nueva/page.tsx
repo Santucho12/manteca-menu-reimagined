@@ -9,7 +9,7 @@ import { FormularioDePreparacion } from '../FormularioDePreparacion';
 export const metadata: Metadata = { title: 'Nueva preparación' };
 
 export default async function NuevaPreparacion() {
-  const { datos: insumos } = await exigirPaginaYLeer('admin', insumosParaReceta);
+  const { datos: insumos } = await exigirPaginaYLeer('encargado', insumosParaReceta);
   return (
     <Escena
       titulo="Nueva preparación"

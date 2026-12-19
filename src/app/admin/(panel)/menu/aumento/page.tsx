@@ -9,7 +9,7 @@ import { FormularioDeAumento } from './FormularioDeAumento';
 export const metadata: Metadata = { title: 'Aumentar precios' };
 
 export default async function AumentarPrecios() {
-  const { datos: menu } = await exigirPaginaYLeer('admin', leerPanel);
+  const { datos: menu } = await exigirPaginaYLeer('encargado', leerPanel);
   return (
     <Escena
       titulo="Aumentar precios"

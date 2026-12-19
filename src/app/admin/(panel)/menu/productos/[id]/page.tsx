@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: 'Editar producto' };
 
 export default async function EditarProducto({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { datos } = await exigirPaginaYLeer('admin', (cliente) =>
+  const { datos } = await exigirPaginaYLeer('encargado', (cliente) =>
     Promise.all([leerPanel(cliente), altaDe(cliente, 'productos', id)]),
   );
   const [menu, alta] = datos;

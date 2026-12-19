@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: 'Preparación' };
 
 export default async function Preparacion({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { datos } = await exigirPaginaYLeer('admin', (c) =>
+  const { datos } = await exigirPaginaYLeer('encargado', (c) =>
     Promise.all([preparacionParaEditar(c, id), insumosParaReceta(c)]),
   );
   const [inicial, insumos] = datos;

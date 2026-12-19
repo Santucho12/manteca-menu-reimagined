@@ -18,13 +18,13 @@ const esquemaDeEstado = esquemaId.extend({ activo: z.boolean() });
 export async function editarFijoDesdeElPanel(datos: unknown) {
   const hoy = diaEnArgentina(new Date());
   const esquema = esquemaFijo(hoy).extend(esquemaId.shape);
-  return ejecutarAccion('admin', esquema, datos, ({ cliente }, { id, ...fijo }) =>
+  return ejecutarAccion('encargado', esquema, datos, ({ cliente }, { id, ...fijo }) =>
     editarRecurrente(cliente, id, fijo, hoy),
   );
 }
 
 export async function cambiarEstadoDeRecurrenteDesdeElPanel(datos: unknown) {
-  return ejecutarAccion('admin', esquemaDeEstado, datos, ({ cliente }, { id, activo }) =>
+  return ejecutarAccion('encargado', esquemaDeEstado, datos, ({ cliente }, { id, activo }) =>
     cambiarEstadoDeRecurrente(cliente, id, activo),
   );
 }

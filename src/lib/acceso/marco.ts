@@ -1,7 +1,7 @@
-import { enlacesDelPanel, type EnlaceDelPanel, type EstadoDeAcceso } from './estados';
+import { enlacesDelPanel, puedeEntrar, type EnlaceDelPanel, type EstadoDeAcceso } from './estados';
 
 export type EnlaceDelMarco = EnlaceDelPanel & { insignia: number | null };
-/** Lo que espera al admin en cada seccion: los mismos casos que los avisos de Inicio. */
+/** Lo que hay para atender en cada seccion: los mismos casos que los avisos de Inicio. */
 export type PendientesDelMarco = {
   usuarios: number;
   caja: number;
@@ -15,14 +15,14 @@ export type PendientesDelMarco = {
 
 const conNumero = (n: number | undefined) => (n && n > 0 ? n : null);
 
-/** Los enlaces del marco. Al admin, cada seccion con algo para atender le dice cuanto hay. */
+/** Los enlaces del marco. Al encargado y al admin, cada seccion les dice cuanto hay para atender. */
 export function enlacesDelMarco(
   estado: EstadoDeAcceso,
   pendientes: PendientesDelMarco,
 ): EnlaceDelMarco[] {
-  const deAdmin = estado === 'admin';
+  const conNumeros = puedeEntrar(estado, 'encargado');
   return enlacesDelPanel(estado).map((enlace) => ({
     ...enlace,
-    insignia: deAdmin ? conNumero(pendientes[enlace.clave as keyof PendientesDelMarco]) : null,
+    insignia: conNumeros ? conNumero(pendientes[enlace.clave as keyof PendientesDelMarco]) : null,
   }));
 }

@@ -10,6 +10,7 @@ import { MENSAJES } from '../usuarios/errores';
 import {
   destinoDe,
   estadoDeAcceso,
+  puedeEntrar,
   type EstadoDeAcceso,
   type Pagina,
   type PerfilDeAcceso,
@@ -107,12 +108,14 @@ export async function ejecutarAccion<T, R>(
   return resultado;
 }
 
-/** Lo que muestra el marco del panel: el nombre y los enlaces, con los pendientes del admin. */
+/** Lo que muestra el marco del panel: el nombre y los enlaces, con lo que hay para atender. */
 export async function datosDelMarco({ cliente, perfil, estado }: Acceso): Promise<{
   nombre: string;
   enlaces: EnlaceDelMarco[];
 }> {
-  const pendientes = estado === 'admin' ? await pendientesDelAdmin(cliente) : SIN_PENDIENTES;
+  const pendientes = puedeEntrar(estado, 'encargado')
+    ? await pendientesDelLocal(cliente, puedeEntrar(estado, 'admin'))
+    : SIN_PENDIENTES;
   return { nombre: perfil.nombre, enlaces: enlacesDelMarco(estado, pendientes) };
 }
 
@@ -139,8 +142,8 @@ async function ventasPendientes(cliente: Cliente, hoy: string): Promise<number> 
 }
 
 // Lo de Costos, Materia prima, Proveedores y Menu (pedidos 120, 121 y 125).
-async function pendientesDelCatalogo(cliente: Cliente, hoy: string) {
-  const casos = await casosDelCatalogo(cliente, hoy);
+async function pendientesDelCatalogo(cliente: Cliente, hoy: string, conMargenes: boolean) {
+  const casos = await casosDelCatalogo(cliente, hoy, conMargenes);
   const delMenu = numerosDeMenu(casos.menu);
   const deMateria = numerosDeMateriaPrima(casos.materiaPrima);
   return {
@@ -171,15 +174,19 @@ async function pendientesDeCaja(cliente: Cliente, hoy: string): Promise<number> 
   return numeroDeCaja(diferencias, deCaja.datos.fondoDistinto, ayer);
 }
 
-// Los mismos casos que los avisos de Inicio, para que la sidebar y el Inicio digan lo mismo.
-async function pendientesDelAdmin(cliente: Cliente): Promise<PendientesDelMarco> {
+// Los mismos casos que los avisos de Inicio, para que la sidebar y el Inicio digan lo mismo. Al
+// encargado no le suman los recargos ni quienes esperan un rol, que la base no le muestra.
+async function pendientesDelLocal(
+  cliente: Cliente,
+  conMargenes: boolean,
+): Promise<PendientesDelMarco> {
   const hoy = diaEnArgentina(new Date());
   const [usuarios, caja, gastos, ventas, catalogo] = await Promise.all([
     pendientesActuales(cliente),
     pendientesDeCaja(cliente, hoy),
     pendientesDeGastos(cliente, hoy),
     ventasPendientes(cliente, hoy),
-    pendientesDelCatalogo(cliente, hoy),
+    pendientesDelCatalogo(cliente, hoy, conMargenes),
   ]);
   return { usuarios, caja, gastos, ventas, ...catalogo };
 }

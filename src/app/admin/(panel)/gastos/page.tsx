@@ -8,6 +8,7 @@ import { Escena } from '@/components/bento/Escena';
 import { Paginado } from '@/components/bento/Filas';
 import { Bloque, Grilla } from '@/components/bento/Grilla';
 import { Chip } from '@/components/bento/Pildoras';
+import { puedeEntrar } from '@/lib/acceso/estados';
 import { exigirPaginaYLeer } from '@/lib/acceso/servidor';
 import { diaEnArgentina } from '@/lib/fechas';
 import { listasAlDia } from '@/lib/gastos/alAbrir';
@@ -72,10 +73,11 @@ const leerGastos = (cliente: Cliente, filtros: FiltrosDeGastos, hoy: string) =>
 async function datosDeGastos(parametros: ParametrosDeGastos, hoy: string) {
   const filtros = filtrosDeGastos(parametros, hoy);
   const leer = (cliente: Cliente) => leerGastos(cliente, filtros, hoy);
-  const { cliente, estado, datos } = await exigirPaginaYLeer('admin', leer);
+  const { cliente, estado, datos } = await exigirPaginaYLeer('encargado', leer);
   // Lo vencido aparece al abrir, sin esperar al proceso de la madrugada.
   const generados = await generarAlAbrir(estado, hoy);
-  return { filtros, listas: await listasAlDia(generados, datos, () => leer(cliente)) };
+  const listas = await listasAlDia(generados, datos, () => leer(cliente));
+  return { filtros, listas, conAjustes: puedeEntrar(estado, 'admin') };
 }
 
 const vencidosEnTexto = (n: number) => (n === 1 ? '1 vencido' : `${n} vencidos`);
@@ -220,13 +222,12 @@ function Pagados({ lista, filtros, hoy, categorias }: PropsDePagados) {
   );
 }
 
-const Acciones = ({
-  categorias,
-}: {
-  categorias: Parameters<typeof BotonDeCategorias>[0]['categorias'];
-}) => (
+type CategoriasDelBoton = Parameters<typeof BotonDeCategorias>[0]['categorias'];
+
+// Las categorías son un ajuste del sistema: solo del admin (pedido 231).
+const Acciones = ({ categorias }: { categorias: CategoriasDelBoton | null }) => (
   <>
-    <BotonDeCategorias categorias={categorias} />
+    {categorias ? <BotonDeCategorias categorias={categorias} /> : null}
     <BotonEnlace href="/admin/gastos/nuevo" estilo="principal" icono={Plus}>
       Cargar gasto
     </BotonEnlace>
@@ -240,7 +241,7 @@ export default async function Gastos({
 }) {
   const hoy = diaEnArgentina(new Date());
   const parametros = await searchParams;
-  const { filtros, listas } = await datosDeGastos(parametros, hoy);
+  const { filtros, listas, conAjustes } = await datosDeGastos(parametros, hoy);
   const [
     lista,
     opciones,
@@ -265,7 +266,7 @@ export default async function Gastos({
       titulo="Gastos"
       subtitulo="Lo que pagaste, lo que viene y lo que se carga solo."
       icono={Wallet}
-      acciones={<Acciones categorias={categorias} />}
+      acciones={<Acciones categorias={conAjustes ? categorias : null} />}
       ayuda="gastos"
     >
       <Grilla>

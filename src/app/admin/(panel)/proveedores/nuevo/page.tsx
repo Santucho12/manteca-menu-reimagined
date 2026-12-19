@@ -17,7 +17,7 @@ const VACIO: DatosDeProveedor = {
 };
 
 export default async function NuevoProveedor() {
-  const { datos: formas } = await exigirPaginaYLeer('admin', (c) => formasParaUnir(c));
+  const { datos: formas } = await exigirPaginaYLeer('encargado', (c) => formasParaUnir(c));
   return (
     <Escena
       titulo="Nuevo proveedor"

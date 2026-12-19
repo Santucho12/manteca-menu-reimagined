@@ -1,4 +1,4 @@
-import type { EstadoDeAcceso } from '../acceso/estados';
+import { puedeEntrar, type EstadoDeAcceso } from '../acceso/estados';
 import type { Cliente } from '../supabase/cliente';
 import { crearClienteSecreto } from '../supabase/secreto';
 
@@ -13,8 +13,8 @@ export async function generarAtrasados(secreto: Cliente, hoy: string): Promise<n
   return data;
 }
 
-/** Al abrir Gastos: la clave secreta corre solo si quien abre es un admin activo. */
+/** Al abrir Gastos: la clave secreta corre solo si quien abre es un encargado o admin activo. */
 export async function generarAlAbrir(estado: EstadoDeAcceso, hoy: string): Promise<number> {
-  if (estado !== 'admin') return 0;
+  if (!puedeEntrar(estado, 'encargado')) return 0;
   return generarAtrasados(crearClienteSecreto(), hoy);
 }

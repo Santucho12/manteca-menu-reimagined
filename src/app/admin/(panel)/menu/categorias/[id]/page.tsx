@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: 'Editar categoría' };
 
 export default async function EditarCategoria({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { datos } = await exigirPaginaYLeer('admin', (cliente) =>
+  const { datos } = await exigirPaginaYLeer('encargado', (cliente) =>
     Promise.all([leerPanel(cliente), localDeQuienPide(cliente)]),
   );
   const [menu, localId] = datos;
