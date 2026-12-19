@@ -148,6 +148,14 @@ test('guarda la captura de la carga', async ({ page }, info) => {
   await page.screenshot({ path: `e2e/capturas/caja-${info.project.name}.png`, fullPage: true });
 });
 
+test('guarda la captura de Cierres', async ({ page }, info) => {
+  await page.goto('/admin/caja/mis-cierres');
+  await expect(page.getByRole('heading', { level: 1, name: 'Cierres' })).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const ruta = `e2e/capturas/cierres-caja-${info.project.name}.png`;
+  await page.screenshot({ path: ruta, fullPage: true });
+});
+
 test.describe('con la sesion de invitado', () => {
   test.use({ storageState: SESIONES.invitado });
 

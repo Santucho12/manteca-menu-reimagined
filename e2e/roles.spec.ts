@@ -70,3 +70,13 @@ test('carga un gasto', async ({ page }) => {
     .eq('categoria_id', id);
   expect(data).toEqual([{ monto_centavos: 123450 }]);
 });
+
+test('guarda las capturas del encargado', async ({ page }, info) => {
+  for (const nombre of ['inicio', 'costos'] as const) {
+    await page.goto(nombre === 'inicio' ? '/admin' : '/admin/costos');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const archivo = `e2e/capturas/encargado-${nombre}-${info.project.name}.png`;
+    await page.screenshot({ path: archivo, fullPage: true });
+  }
+});

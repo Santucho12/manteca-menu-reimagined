@@ -157,10 +157,13 @@ test('guarda capturas de la lista', async ({ page }, info) => {
 test.describe('con la sesion de caja', () => {
   test.use({ storageState: SESIONES.caja });
 
-  test('ve las ventas con sus cifras, sin los tipos de venta', async ({ page }) => {
+  test('ve las ventas con sus cifras, sin los tipos de venta', async ({ page }, info) => {
     await page.goto('/admin/ventas');
     await expect(page.getByText('Cobrado', { exact: true })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Tipos de venta' })).toHaveCount(0);
+    await page.evaluate(() => document.fonts.ready);
+    const ruta = `e2e/capturas/ventas-caja-${info.project.name}.png`;
+    await page.screenshot({ path: ruta, fullPage: true });
   });
 
   test('anula una venta de hoy con motivo', async ({ page }) => {
