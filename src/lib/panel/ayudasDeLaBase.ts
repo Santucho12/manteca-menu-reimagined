@@ -7,6 +7,7 @@ export type Ayuda = {
 
 export type ClaveDeAyuda =
   | 'inicio'
+  | 'inicio-encargado'
   | 'cuenta'
   | 'proveedores'
   | 'compras'
@@ -26,6 +27,22 @@ export type ClaveDeAyuda =
   | 'auditoria';
 
 export const AYUDAS_DE_LA_BASE: Partial<Record<ClaveDeAyuda, Ayuda>> = {
+  'inicio-encargado': {
+    titulo: 'Cómo funciona Inicio',
+    introduccion:
+      'Es lo que hay que atender hoy en el local. Cada aviso sale de lo que está cargado en el sistema.',
+    temas: [
+      {
+        titulo: 'Para atender',
+        puntos: [
+          'Avisa de los cierres con diferencia o sin cargar, los gastos sin clasificar, los pagos vencidos o de la semana, las ventas de hoy para revisar y lo que falta cargar en Materia prima, las recetas, el Menú y Proveedores.',
+          'Tocá un aviso para ir a la pantalla donde se resuelve. Se va solo cuando lo resolvés.',
+          'Con el tacho eliminás un aviso por hoy: antes te pregunta. Vale solo en este equipo y hasta mañana: si sigue sin resolverse, vuelve.',
+          'El número de cada sección del menú cuenta lo mismo que estos avisos.',
+        ],
+      },
+    ],
+  },
   inicio: {
     titulo: 'Cómo funciona Inicio',
     introduccion:
