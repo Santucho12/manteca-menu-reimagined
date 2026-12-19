@@ -9,6 +9,18 @@ completan cuando se verificó el resultado, y se anota cómo.
 
 ## Todos los pedidos
 
+### 233. La nota de crédito de una compra no paga esa misma compra
+
+La nota de crédito que queda al corregir lo que vino en una compra no se usa para pagar esa misma compra: si se le pagó el total de la factura, se pagó el total (Santiago, 2026-12-19). La nota queda como saldo a favor para las otras compras de ese proveedor, también al pagar varias facturas juntas. La base también lo controla.
+
+### 232. Editar la compra desde su gasto
+
+En el detalle del gasto de una compra, el bloque «Lo que vino» lleva «Editar la compra» en lugar de «Ver la compra»: abre la edición de la compra y, al guardar, vuelve al gasto (Santiago, 2026-12-19).
+
+### 231. Roles y permisos: admin, encargado y caja
+
+Tres roles (Santiago, 2026-12-18). Admin ve y hace todo. Encargado hace todo menos Reportes, Usuarios y los ajustes del sistema, sin la plata del mes en Inicio ni los márgenes en Costos, y cambia los precios del menú. Caja vende, ve todas las ventas con sus totales (deja de contar a ciegas), corrige una venta durante la primera hora, anula las de hoy antes del cierre de su turno, usa la caja y ve todos los cierres. Diseño en `docs/superpowers/specs/2026-12-18-roles-y-permisos-design.md`.
+
 ### 230. Pagar solo lo que vino en una compra por pagar
 
 Al editar una compra por pagar que vino de menos, además de «Me dieron una nota de crédito» se puede elegir «Le pago solo lo que vino»: lo que se debe baja a lo que vino y no se anota nota.
@@ -889,11 +901,12 @@ La pestaña del navegador no muestra ningún ícono. Va la medialuna 🥐, como 
 
 | # | Pedido | Qué falta |
 |---|---|---|
+| 233 | La nota de crédito de una compra no paga esa misma compra | Todo |
+| 232 | Editar la compra desde su gasto | Todo |
 | 222 | Recargo sobre el costo en lugar de margen | Hecho con TDD: tipos, lint, los 1928 puros, los de base de Costos y su e2e en la computadora. Migración en pruebas y real. Publicado el 10/12 con OK de Santiago, sin la corrida entera |
 | 221 | Preparaciones: recetas dentro de recetas | Hecho con TDD: tipos, lint, los 1931 puros, los de base de Costos y preparaciones y su e2e en la computadora. Migración en pruebas y real. Publicado el 10/12 con OK de Santiago, sin la corrida entera |
 | 220 | Notas de crédito de proveedores | Hecho el 10/12: la nota es un gasto de Mercadería en negativo con su proveedor (resta el mes en que llega) y deja saldo a favor; desde la ficha del proveedor se carga («Cargar nota de crédito»), al marcar como pago se usa el saldo («Saldo a favor que usás») y una compra pagada que vino de menos ofrece «Me dieron una nota de crédito». Migración en pruebas y en la real. En verde: tipos, lint, 1934 puros, 102 de base de gastos y compras, e2e de notas y factura en computadora. Falta: `npm run e2e` entero y el celular |
 | 219 | El número de factura al marcar como pago, y en Pagados | Hecho con TDD: tipos, lint, tests de Gastos y su e2e en la computadora. Migración en pruebas y real. Publicado el 10/12 con OK de Santiago, sin la corrida entera |
-| 218 | Todo el sistema 100 % responsive | En `fix/todo-responsive`, arreglos commiteados con su prueba (`e2e/todo-responsive.spec.ts`, 16 en verde en el celular). Lint, tipos y los 1924 tests puros, en verde. Falta: 4 tests de base que fallaron (3 por tiempo; uno de RLS de cierres, con un gasto de más) y `npm run e2e` entero. En `main` desde el 10/12, por excepción de Santiago |
 | 206 | Todo el sistema prolijo en la computadora y en el celular | Hecho con TDD en `dev`, sin commit. Recorridas con Playwright contra mantecatest las 54 pantallas del panel (admin), las 6 de Caja, la carta, el ingreso, el registro y el cambio de contraseña, en 1440, 1180, 820, 390 y 360 px, más 21 ventanas en la computadora y el celular: sin nada que se deslice de costado, se corte o se encime. Pasan tipos, lint, los puros (salvo la falla vieja de `Acceso.tsx`), los 20 tests de `e2e/prolijo.spec.ts` (28 corridas entre los dos tamaños, el 2026-12-01; el resto se saltea a propósito), los dos de la carta y los dos de `responsive.spec.ts` que se tocaron; Cobrar abre su ventana en los dos tamaños. Lo de la tablet y las tarjetas compactas del celular se miró además en capturas de 820 y 390 px, y en 1440 no cambió nada. Falta el `npm run e2e` entero. Fallaban desde antes de este pedido, por piezas que ya no existen: `e2e/vender.spec.ts` (busca un grupo «Categorías», que desde el 2026-11-22 es una navegación) y pruebas de `responsive.spec.ts` y `responsive-tablet.spec.ts` (paginación con «Ir a la página», «Fijo · Todos», «Ver los pagados», `.grid.grid-cols-2` en Ventas) |
 | 205 | Lo por pagar de una compra dice a quién y qué | Hecho con TDD en `dev`, sin commit. Pasan tipos, lint, los puros (salvo la falla vieja de `Acceso.tsx`) y la prueba de base de la lectura. Falta el e2e y verlo en el navegador |
 | 204 | El mismo artículo dos veces en una compra se suma | Hecho con TDD en `dev`, sin commit. Pasan tipos, lint y los puros (salvo la falla vieja de `Acceso.tsx`). Falta el e2e y verlo en el navegador |
@@ -1048,6 +1061,8 @@ cómo se verificó cada uno.
 
 | # | Pedido | Fecha | Cómo se verificó |
 |---|---|---|---|
+| 231 | Roles y permisos: admin, encargado y caja | 2026-12-19 | `npm run verificar` por partes: lint, tipos, los 2000 puros, los de base (los que fallaron por tiempo o por la red pasaron al repetirlos) y build. `npm run e2e` entero por tandas, en los dos tamaños, repitiendo lo que falló por cortes de la red. Pruebas frágiles arregladas en el camino, sin tocar lo que comprueban. Capturas revisadas: Ventas y Cierres de la caja, Inicio y Costos del encargado. Migraciones aplicadas en pruebas y en la real |
+| 218 | Todo el sistema 100 % responsive | 2026-12-19 | Se completó con la verificación del 231: pasan los tests de base que faltaban (el de RLS de cierres se arregló en la prueba) y la corrida entera del e2e. Esa corrida encontró 3 fallas de este pedido, ya arregladas: dos de prueba y una de pantalla (en el celular, el monto de las tarjetas de Inicio se partía en dos a 360 px) |
 | 230 | Pagar solo lo que vino en una compra por pagar | 2026-12-18 | Por decisión de Santiago, sin la corrida entera. En verde: lint, tipos, 1974 puros, editar-lo-que-vino (21) contra la base y el e2e de Compras (13) en los dos tamaños. Migración aplicada en pruebas y en la real |
 | 229 | Nota de crédito en una compra por pagar | 2026-12-18 | Por decisión de Santiago, sin la corrida entera. En verde: lint, tipos, 1971 puros, los tests de base de compras y notas, y el e2e de Compras (12) en los dos tamaños. Migración aplicada en pruebas y en la real |
 | 228 | Saldo a favor al pagar la deuda | 2026-12-18 | Por decisión de Santiago, sin la corrida entera. En verde: lint, tipos, 1965 puros y el e2e de Pagar deuda (6) en los dos tamaños. Sin cambios en la base |

@@ -3,6 +3,7 @@ import type { PerfilDeAcceso, Rol } from '../acceso/estados';
 export type EstadoDeCuenta = 'Pendiente' | 'Activa' | 'Desactivada' | 'Rechazada';
 export type AccionDeUsuario =
   | 'darCaja'
+  | 'darEncargado'
   | 'darAdmin'
   | 'darPendiente'
   | 'rechazar'
@@ -25,6 +26,7 @@ export const OPCIONES_DE_ESTADO: { valor: FiltroDeEstado; texto: string }[] = [
 
 export const ETIQUETAS_DE_ACCION: Record<AccionDeUsuario, string> = {
   darCaja: 'Dar rol de Caja',
+  darEncargado: 'Dar rol de Encargado',
   darAdmin: 'Dar rol de Admin',
   darPendiente: 'Volver a pendiente',
   rechazar: 'Rechazar',
@@ -42,10 +44,10 @@ const NOMBRES_DE_ROL: Record<Rol, string> = {
 };
 
 const CAMBIOS_DE_ROL: Record<Rol, AccionDeUsuario[]> = {
-  invitado: ['darCaja', 'darAdmin'],
-  caja: ['darAdmin', 'darPendiente'],
+  invitado: ['darCaja', 'darEncargado', 'darAdmin'],
+  caja: ['darEncargado', 'darAdmin', 'darPendiente'],
   encargado: ['darCaja', 'darAdmin', 'darPendiente'],
-  admin: ['darCaja', 'darPendiente'],
+  admin: ['darCaja', 'darEncargado', 'darPendiente'],
 };
 
 type Cuenta = Pick<PerfilDeAcceso, 'id' | 'rol' | 'activo'>;
@@ -68,7 +70,7 @@ export function accionesDisponibles(cuenta: Cuenta, yo: string): AccionDeUsuario
   return [...CAMBIOS_DE_ROL[cuenta.rol], 'desactivar', 'resetear', 'corregir'];
 }
 
-const DE_ROL: AccionDeUsuario[] = ['darCaja', 'darAdmin', 'darPendiente'];
+const DE_ROL: AccionDeUsuario[] = ['darCaja', 'darEncargado', 'darAdmin', 'darPendiente'];
 const DE_INTERRUPTOR: AccionDeUsuario[] = ['desactivar', 'reactivar'];
 
 /** Cada accion en su control: el rol, en un desplegable; activar o desactivar, en un interruptor. */

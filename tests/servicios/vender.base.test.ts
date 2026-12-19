@@ -53,7 +53,7 @@ function venta(
   return { clave: crypto.randomUUID(), renglones, pagos };
 }
 
-async function vender(datos: VentaDelMostrador, rol: 'caja' | 'admin' = 'caja') {
+async function vender(datos: VentaDelMostrador, rol: 'caja' | 'encargado' | 'admin' = 'caja') {
   const resultado = await guardarVentaDelMostrador(await clienteComo(rol), datos);
   if (resultado.ok) ventas.push(resultado.datos.id);
   return resultado;
@@ -75,8 +75,12 @@ describe('el catálogo para vender', () => {
     expect(await formasDe(desactivado.id)).toBeUndefined();
   });
 
-  it.each(['invitado', 'encargado'] as const)('%s no lo lee', async (rol) => {
-    await expect(catalogoParaVender(await clienteComo(rol))).rejects.toThrow();
+  it('el encargado también lo lee', async () => {
+    expect((await catalogoParaVender(await clienteComo('encargado'))).length).toBeGreaterThan(0);
+  });
+
+  it('el invitado no lo lee', async () => {
+    await expect(catalogoParaVender(await clienteComo('invitado'))).rejects.toThrow();
   });
 });
 
@@ -156,15 +160,15 @@ describe('guardar una venta del mostrador', () => {
     expect(segunda).toEqual(primera);
   });
 
-  it('el admin también vende en el mostrador', async () => {
+  it.each(['admin', 'encargado'] as const)('el %s también vende en el mostrador', async (rol) => {
     const datos = venta(
       [renglon(oculto, unidad(), 200000)],
       [{ medio: 'transferencia', montoCentavos: 400000 }],
     );
-    expect((await vender(datos, 'admin')).ok).toBe(true);
+    expect((await vender(datos, rol)).ok).toBe(true);
   });
 
-  it.each(['invitado', 'encargado'] as const)('%s no vende', async (rol) => {
+  it.each(['invitado'] as const)('%s no vende', async (rol) => {
     const datos = venta(
       [renglon(hereda, unidad(), 200000)],
       [{ medio: 'efectivo', montoCentavos: 400000 }],
@@ -174,10 +178,9 @@ describe('guardar una venta del mostrador', () => {
   });
 });
 
-describe('lo que Caja no puede', () => {
-  // Desde el pedido 102, Caja ve las ventas de los últimos 30 minutos para corregirlas: la que
-  // acaba de cargar la ve, pero anular sigue siendo del admin.
-  it('ve la que acaba de cargar, pero no la anula', async () => {
+describe('lo que Caja hace con lo que vendió', () => {
+  // Desde el pedido 231 la ve siempre y la anula con motivo, hasta que su turno tiene cierre.
+  it('ve la que acaba de cargar y la anula', async () => {
     const datos = venta(
       [renglon(hereda, unidad(), 200000)],
       [{ medio: 'efectivo', montoCentavos: 400000 }],
@@ -187,7 +190,10 @@ describe('lo que Caja no puede', () => {
     const caja = await clienteComo('caja');
     const { data } = await caja.from('ventas').select('id').eq('id', id);
     expect(data).toEqual([{ id }]);
-    expect((await anularVenta(caja, id, 'Me equivoqué')).ok).toBe(false);
-    expect((await ventaDe(id)).anulado).toBe(false);
+    expect((await anularVenta(caja, id, 'Me equivoqué')).ok).toBe(true);
+    expect(await ventaDe(id)).toMatchObject({
+      anulado: true,
+      anulado_por: await idDeCuentaDePrueba('caja'),
+    });
   });
 });

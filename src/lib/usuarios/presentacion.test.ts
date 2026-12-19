@@ -38,6 +38,7 @@ describe('accionesDisponibles', () => {
   it('a quien espera solo se le da rol', () => {
     expect(accionesDisponibles({ id: 'x', rol: 'invitado', activo: true }, YO)).toEqual([
       'darCaja',
+      'darEncargado',
       'darAdmin',
     ]);
   });
@@ -46,8 +47,9 @@ describe('accionesDisponibles', () => {
     expect(accionesDisponibles({ id: 'x', rol: 'caja', activo: false }, YO)).toEqual(['reactivar']);
   });
 
-  it('a una caja activa se le ofrece pasarla a admin o a pendiente, desactivarla, resetear y corregir', () => {
+  it('a una caja activa se le ofrece pasarla a encargado, a admin o a pendiente, desactivarla, resetear y corregir', () => {
     expect(accionesDisponibles({ id: 'x', rol: 'caja', activo: true }, YO)).toEqual([
+      'darEncargado',
       'darAdmin',
       'darPendiente',
       'desactivar',
@@ -56,9 +58,14 @@ describe('accionesDisponibles', () => {
     ]);
   });
 
-  it('a un admin activo se le ofrece pasarlo a caja o a pendiente', () => {
+  it('a un admin activo se le ofrece pasarlo a caja, a encargado o a pendiente', () => {
     const acciones = accionesDisponibles({ id: 'x', rol: 'admin', activo: true }, YO);
-    expect(acciones.slice(0, 2)).toEqual(['darCaja', 'darPendiente']);
+    expect(acciones.slice(0, 3)).toEqual(['darCaja', 'darEncargado', 'darPendiente']);
+  });
+
+  it('a un encargado se le ofrece cualquier otro rol, no el que ya tiene', () => {
+    const acciones = accionesDisponibles({ id: 'x', rol: 'encargado', activo: true }, YO);
+    expect(acciones.slice(0, 3)).toEqual(['darCaja', 'darAdmin', 'darPendiente']);
   });
 });
 
@@ -82,8 +89,8 @@ describe('repartirAcciones', () => {
   });
 
   it('a quien espera: solo el desplegable para el rol, sin interruptor ni botones', () => {
-    expect(repartirAcciones(['darCaja', 'darAdmin'])).toEqual({
-      roles: ['darCaja', 'darAdmin'],
+    expect(repartirAcciones(['darCaja', 'darEncargado', 'darAdmin'])).toEqual({
+      roles: ['darCaja', 'darEncargado', 'darAdmin'],
       interruptor: null,
       botones: [],
     });

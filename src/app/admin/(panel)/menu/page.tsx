@@ -60,7 +60,7 @@ const Acciones = () => (
 );
 
 export default async function Menu() {
-  const { datos: menu } = await exigirPaginaYLeer('admin', leerPanel);
+  const { datos: menu } = await exigirPaginaYLeer('encargado', leerPanel);
   return (
     <Escena
       titulo="Menú"

@@ -4,6 +4,7 @@ import { expect, type Browser, type Locator, type Page } from '@playwright/test'
 export const SESIONES = {
   admin: 'e2e/.sesiones/admin.json',
   caja: 'e2e/.sesiones/caja.json',
+  encargado: 'e2e/.sesiones/encargado.json',
   invitado: 'e2e/.sesiones/invitado.json',
 } as const;
 
@@ -29,6 +30,35 @@ export async function esperarNoEncontrado(page: Page): Promise<void> {
 export async function esperarHidratacion(elemento: Locator): Promise<void> {
   await expect
     .poll(() => elemento.evaluate((n) => Object.keys(n).some((k) => k.startsWith('__reactFiber'))))
+    .toBe(true);
+}
+
+/** Espera que termine de entrar lo que rodea al texto: el contenido de cada pantalla arranca invisible. */
+export async function esperarQueEntre(page: Page, texto: string): Promise<void> {
+  const entrada = page
+    .getByText(texto, { exact: true })
+    .first()
+    .locator('xpath=ancestor::div[contains(@style,"opacity")][1]');
+  await expect(entrada).toHaveCSS('opacity', '1');
+}
+
+/** Una tarjeta del mes de Inicio: el bloque más grande con un solo monto, sin contar envoltorios. */
+export function tarjetaDelMes(page: Page, etiqueta: string): Locator {
+  return page
+    .getByRole('term')
+    .filter({ hasText: etiqueta })
+    .locator('xpath=ancestor::div[count(.//dd)=1][last()]');
+}
+
+/** Espera que termine de entrar todo lo animado de la pantalla, que arranca invisible. */
+export async function esperarQueEntreTodo(page: Page): Promise<void> {
+  const animados = page.locator('main div[style*="opacity"]');
+  await expect
+    .poll(() =>
+      animados.evaluateAll(
+        (divs) => divs.length > 0 && divs.every((d) => getComputedStyle(d).opacity === '1'),
+      ),
+    )
     .toBe(true);
 }
 
@@ -65,7 +95,8 @@ export async function enlaceDeSeccion(page: Page, nombre: string): Promise<Locat
     .getByRole('navigation', { name: 'Panel' })
     .getByRole('link', deSeccion(nombre));
   if (await enlace.isVisible()) return enlace;
-  await page.getByRole('button', { name: 'Más' }).click();
+  // Anclado: en Inicio, «Ver todos (N más)» también dice «más».
+  await page.getByRole('button', { name: /^(\d+ )?Más$/ }).click();
   return page
     .getByRole('navigation', { name: 'Más secciones' })
     .getByRole('link', deSeccion(nombre));

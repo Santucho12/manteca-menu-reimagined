@@ -104,10 +104,7 @@ describe('verificacion · vender en el mostrador · anular', () => {
     expect(antes.esperadoEnEfectivo).toBeGreaterThanOrEqual(200_000);
     const { error } = await (
       await clienteComo('admin')
-    )
-      .from('ventas')
-      .update({ anulado: true, motivo_anulacion: 'Verificacion' })
-      .eq('id', venta);
+    ).rpc('ventas_anular', { la_venta: venta, el_motivo: 'Verificacion' });
     expect(error).toBeNull();
     const despues = await medir(cierre.fecha, producto.id, cierre.id);
     expect(despues).toEqual({

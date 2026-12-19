@@ -16,7 +16,8 @@ entró y calcular lo que debería haber en la caja.
 
 | Quién | Qué hace acá |
 |---|---|
-| Caja | Vende en el mostrador. No ve lo vendido en el día, para contar la caja a ciegas, y no anula. Por excepción, ve en Ventas las ventas de los últimos 30 minutos, sin filtros ni totales, y puede editarlas en ese tiempo, con motivo (Santiago, 2026-11-20, pedido 102) |
+| Caja | Vende en el mostrador y ve todas las ventas del local, con sus totales. Corrige una venta durante la hora siguiente a cobrarla y anula las de hoy del mostrador mientras su turno no tenga cierre, siempre con motivo (Santiago, 2026-12-18, pedido 231; antes, desde el pedido 102, veía solo las de los últimos 30 minutos) |
+| Encargado | Lo mismo que el admin, menos los tipos de venta (pedido 231) |
 | Admin | Vende en el mostrador, ve todas las ventas, las edita y las anula |
 
 ## De dónde salen las ventas
@@ -86,11 +87,11 @@ en el celular. A la izquierda, lo que se vende; a la derecha, la cuenta del clie
 6. bis. Cada venta guarda su turno de caja, Mediodía o Noche, y a la hora de cierre de un turno
    el mostrador se traba hasta cargar su cierre o postergarlo (pedido 98, ver
    `06-cierres-de-caja.md`).
-7. Caja no ve lo vendido en el día, ni en total ni por medio: si lo viera, dejaría de contar a
-   ciegas al cerrar la caja (ver `06-cierres-de-caja.md`). Solo ve las ventas de los últimos 30
-   minutos, sin totales (pedido 102).
-8. Caja no anula. Si se equivocó, edita la venta en sus 30 minutos o le avisa al admin, que la
-   anula con motivo.
+7. Caja ve las ventas y lo vendido en el día (Santiago, 2026-12-18, pedido 231). El cierre lo
+   sigue contando a ciegas: la carga no le muestra cuánto debería haber (ver
+   `06-cierres-de-caja.md`).
+8. Caja anula con motivo las ventas de hoy del mostrador mientras su turno no tenga cierre;
+   después, o si es de otro día, le avisa al encargado o al admin (pedido 231).
 9. Se vende solo un producto activo con precio en esa forma de venta.
 
 ## Pantallas
@@ -110,7 +111,7 @@ Vender de arriba de Ventas, porque su barra lateral tiene que entrar entera en u
   2026-11-21), el medio de pago, el tipo de venta, el empleado y el estado.
 - **Arriba,** Cobrado, Ticket promedio y Anuladas, que siguen a los filtros, y los botones Vender
   y Tipos de venta.
-- **Caja** ve las de los últimos 30 minutos, sin filtros ni totales (pedido 102).
+- **Caja** y el **encargado** ven lo mismo que el admin, sin el botón de Tipos de venta (pedido 231).
 
 ### Una venta (`/admin/ventas/[id]`)
 
@@ -118,7 +119,8 @@ Vender de arriba de Ventas, porque su barra lateral tiene que entrar entera en u
   cuánto con cada medio, si fueron dos), el tipo de venta, el comentario y quién la cargó.
 - El descuento con su motivo, el precio cambiado a mano y la docena variada como precio por
   cantidad.
-- Editar (el admin siempre y Caja en sus 30 minutos) y Anular (solo el admin). Una anulada lo dice
+- Editar (el encargado y el admin siempre, Caja durante la hora siguiente) y Anular (el encargado y
+  el admin; Caja, las de hoy antes del cierre de su turno). Una anulada lo dice
   arriba, con el motivo.
 
 ### Editar una venta (`/admin/ventas/[id]/editar`)
@@ -141,7 +143,7 @@ compararlo; los cierres ya guardados conservan lo anotado, y al editarlos ya no 
 1. "El día" de una venta es el día calendario en Argentina en que se cobró.
 2. Lo anulado no cuenta en ningún total y sigue visible.
 3. Una venta se edita con motivo (excepción de Santiago a «una venta no se edita», pedido 102): el
-   admin siempre y Caja durante 30 minutos. Queda marcada como Editada, con el motivo, quién y
+   encargado y el admin siempre, y Caja durante la hora siguiente (pedido 231; eran 30 minutos). Queda marcada como Editada, con el motivo, quién y
    cuándo, y Auditoría guarda cómo estaba y cómo quedó. Se vuelve a calcular con los precios del
    menú de hoy, salvo los cambiados a mano. El costo de cada renglón que sigue con el mismo
    producto y la misma forma es el que guardó al cobrarse; lo que se suma o cambia de forma toma el
@@ -217,8 +219,8 @@ Falta reflejarlo en `PROPUESTA.md`, con el texto que defina Santiago.
 | Pantalla del mostrador | Táctil, de computadora o tablet |
 | Medios por venta | Uno o dos |
 | Precio en el mostrador | El del menú; con motivo, un precio a mano o un descuento (pedido 102) |
-| Editar una venta | Sí, con motivo: el admin siempre y Caja durante 30 minutos (pedido 102) |
-| Quién anula | Solo el admin, con motivo |
+| Editar una venta | Sí, con motivo: el encargado y el admin siempre, y Caja durante la hora siguiente (pedidos 102 y 231) |
+| Quién anula | El encargado y el admin; Caja, las de hoy del mostrador antes del cierre de su turno. Siempre con motivo (pedido 231) |
 | Carga a mano | Se sacó (pedido 102) |
 | Origen | No se muestra: el origen es el tipo de venta (pedido 102) |
 | Facturación | Fuera del sistema |
@@ -231,8 +233,8 @@ Primera parte construida el 2026-10-11 (pedido 30). El detalle está en
 
 - **Base:** tablas `ventas` (origen a mano o Fudo, identificador de Fudo único por local,
   estado, total), `renglones_de_venta`, `pagos_de_venta` (uno de los cinco medios del cierre)
-  y `canales_de_venta` (Cheaf, Encargo, Venta a comercios y Otro). Solo el admin activo de
-  su local las ve; nadie inserta directo ni borra.
+  y `canales_de_venta` (Cheaf, Encargo, Venta a comercios y Otro). Las ve quien trabaja en
+  su local (pedido 231); nadie inserta directo ni borra.
 - **Venta a mano:** `ventas_guardar_manual` calcula cada subtotal (cantidad por precio,
   redondeado a centavos) y el total, y guarda venta, renglones y pago juntos. Rechaza un día
   futuro (`PV301`), una venta sin productos (`PV302`) y un tipo de venta o producto que ya no está

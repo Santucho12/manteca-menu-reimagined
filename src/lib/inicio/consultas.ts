@@ -20,7 +20,7 @@ import {
   detalleDeVentas,
 } from './detallesDeAvisos';
 import { avisosDeCaja } from './avisosDeCaja';
-import { avisosDeInicio, type ConFecha, type DatosDeAvisos } from './avisos';
+import { avisosDeInicio, type Aviso, type ConFecha, type DatosDeAvisos } from './avisos';
 import { masVendidos, mesEnCurso, ultimosDoceMeses } from './meses';
 import { pagosParaAvisar, type PagosParaAvisar } from './pagos';
 import { casosDeProveedores } from './casosDeProveedores';
@@ -171,12 +171,15 @@ export async function pagosDelInicio(cliente: Cliente, hoy: string): Promise<Pag
   return { ...aviso, detalle: detalleDePagos(dentro, hoy) };
 }
 
-/** Lo que avisan Costos, Materia prima, el Menu y Proveedores: lo usan Inicio y la barra. */
-export async function casosDelCatalogo(cliente: Cliente, hoy: string) {
+/**
+ * Lo que avisan Costos, Materia prima, el Menu y Proveedores: lo usan Inicio y la barra. Los
+ * recargos son del admin: sin ellos, ni se leen (pedido 231).
+ */
+export async function casosDelCatalogo(cliente: Cliente, hoy: string, conMargenes: boolean) {
   const [debajoDelMinimo, materiaPrima, menu, proveedores, recetas] = await Promise.all([
-    cuantosDebajoDelMinimo(cliente),
+    conMargenes ? cuantosDebajoDelMinimo(cliente) : 0,
     leerMateriaPrima(cliente, hoy),
-    leerMenuParaAvisar(cliente, hoy),
+    leerMenuParaAvisar(cliente, hoy, conMargenes),
     leerProveedoresParaAvisar(cliente, hoy),
     leerRecetasParaAvisar(cliente),
   ]);
@@ -200,8 +203,18 @@ function leerElInicio(cliente: Cliente, hoy: string) {
     ventasPorProducto(cliente, mes),
     ventasPorDia(cliente, rangoDeSemanas(hoy)),
     pagosDelInicio(cliente, hoy),
-    casosDelCatalogo(cliente, hoy),
+    casosDelCatalogo(cliente, hoy, true),
   ]);
+}
+
+/** El Inicio del encargado: lo que hay para atender, sin la plata del mes ni los recargos. */
+export async function avisosDelEncargado(cliente: Cliente, hoy: string): Promise<Aviso[]> {
+  const [avisos, pagos, catalogo] = await Promise.all([
+    datosDeAvisos(cliente, hoy),
+    pagosDelInicio(cliente, hoy),
+    casosDelCatalogo(cliente, hoy, false),
+  ]);
+  return avisosDeInicio({ ...avisos, pagos, ...catalogo });
 }
 
 /** Todo lo de Inicio, con el mismo calculo que Reportes. */

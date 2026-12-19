@@ -195,7 +195,7 @@ Construido el 2026-10-08 (pedido 25). El detalle está en
   auditoría.
 - **Público:** la vista `menu_publico`, lo único que lee el visitante. `/` la lee en cada
   pedido.
-- **Fotos:** bucket `fotos-del-menu`, de lectura pública; sube solo el admin, desde el
+- **Fotos:** bucket `fotos-del-menu`, de lectura pública; suben el encargado y el admin (pedido 231), desde el
   navegador, a la carpeta de su local. Las de la carga inicial están en `public/menu/`.
 - **Pantallas:** `/` y `/admin/menu`, con categorías, productos, aumento y desactivados.
 - **Pruebas:** RLS de las cinco tablas y de Storage, reglas de cada función, lógica pura,

@@ -17,7 +17,7 @@ export const metadata: Metadata = { title: 'Editar proveedor' };
 // Editar muestra también lo que se le compra, para cambiarlo o sumar más (Santiago, 2026-11-24).
 export default async function EditarProveedor({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { datos } = await exigirPaginaYLeer('admin', (c) =>
+  const { datos } = await exigirPaginaYLeer('encargado', (c) =>
     Promise.all([proveedorPorId(c, id), loQueLeCompras(c, id), ultimosPrecios(c)]),
   );
   const [proveedor, uniones, precios] = datos;

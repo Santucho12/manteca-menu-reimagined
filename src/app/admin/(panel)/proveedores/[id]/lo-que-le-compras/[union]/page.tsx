@@ -18,7 +18,7 @@ type Parametros = { params: Promise<{ id: string; union: string }> };
 
 export default async function EditarUnion({ params }: Parametros) {
   const { id, union: unionId } = await params;
-  const { datos } = await exigirPaginaYLeer('admin', (c) =>
+  const { datos } = await exigirPaginaYLeer('encargado', (c) =>
     Promise.all([proveedorPorId(c, id), loQueLeCompras(c, id), ultimosPrecios(c)]),
   );
   const [proveedor, uniones, precios] = datos;

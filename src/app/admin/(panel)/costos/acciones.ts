@@ -17,7 +17,7 @@ import {
 } from '@/lib/costos/escritura';
 
 export async function guardarRecetaDesdeElPanel(datos: unknown) {
-  return ejecutarAccion('admin', esquemaReceta, datos, ({ cliente }, receta) =>
+  return ejecutarAccion('encargado', esquemaReceta, datos, ({ cliente }, receta) =>
     guardarReceta(cliente, receta),
   );
 }
@@ -36,13 +36,17 @@ export async function guardarMargenesDesdeElPanel(datos: unknown) {
 
 export async function usarLaRecetaDelProductoDesdeElPanel(datos: unknown) {
   const esquema = z.object({ productoId: z.uuid(), presentacionId: z.uuid() });
-  return ejecutarAccion('admin', esquema, datos, ({ cliente }, { productoId, presentacionId }) =>
-    usarLaRecetaDelProducto(cliente, productoId, presentacionId),
+  return ejecutarAccion(
+    'encargado',
+    esquema,
+    datos,
+    ({ cliente }, { productoId, presentacionId }) =>
+      usarLaRecetaDelProducto(cliente, productoId, presentacionId),
   );
 }
 
 export async function guardarPreparacionDesdeElPanel(datos: unknown) {
-  return ejecutarAccion('admin', esquemaPreparacion, datos, ({ cliente }, preparacion) =>
+  return ejecutarAccion('encargado', esquemaPreparacion, datos, ({ cliente }, preparacion) =>
     guardarPreparacion(cliente, preparacion),
   );
 }

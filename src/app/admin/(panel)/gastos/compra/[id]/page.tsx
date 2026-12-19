@@ -8,6 +8,6 @@ import { enlaceDeLaCompra } from '@/lib/compras/destino';
  */
 export default async function IrALaCompra({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  await exigirPagina('admin');
+  await exigirPagina('encargado');
   redirect(enlaceDeLaCompra(id));
 }

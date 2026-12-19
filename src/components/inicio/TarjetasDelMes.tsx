@@ -50,18 +50,20 @@ export function TarjetasDelMes({ items }: { items: NumeroDelMes[] }) {
             variants={TARJETA}
             className={`relative overflow-hidden rounded-xl border ${borde} bg-white p-4 md:p-6 flex flex-col ${SOMBRA_DE_INICIO}`}
           >
-            <div className="flex justify-between items-start gap-2 relative z-10">
-              <div className="space-y-1 min-w-0">
-                <dt className="text-[10px] font-bold text-slate-500 uppercase tracking-widest leading-tight">
-                  {item.etiqueta}
-                </dt>
-                <dd className="font-display text-xl sm:text-2xl 2xl:text-3xl font-bold tracking-tight text-slate-900 wrap-break-word">
-                  {item.valor}
-                </dd>
-              </div>
-              <div className={`shrink-0 rounded-lg p-1.5 md:p-2 ${icono} border ${borde}`}>
+            {/* En el celular el número va debajo del ícono, a todo el ancho: a su lado, un monto de
+                millones se partía en dos a 360 px (pedido 218). Desde sm queda al lado, como antes. */}
+            <div className="relative z-10 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 gap-y-1">
+              <dt className="self-center sm:self-start text-[10px] font-bold text-slate-500 uppercase tracking-widest leading-tight">
+                {item.etiqueta}
+              </dt>
+              <div
+                className={`col-start-2 row-start-1 sm:row-span-2 shrink-0 rounded-lg p-1.5 md:p-2 ${icono} border ${borde}`}
+              >
                 <Icono size={18} aria-hidden="true" />
               </div>
+              <dd className="col-span-2 sm:col-span-1 font-display text-xl sm:text-2xl 2xl:text-3xl font-bold tracking-tight text-slate-900 wrap-break-word">
+                {item.valor}
+              </dd>
             </div>
             <div className="mt-auto pt-4">
               <PieDeTarjeta etiqueta={item.etiqueta} punto={punto} />

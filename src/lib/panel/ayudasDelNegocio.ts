@@ -38,8 +38,8 @@ export const AYUDAS_DEL_NEGOCIO: Partial<Record<ClaveDeAyuda, Ayuda>> = {
       {
         titulo: 'Qué tenés que saber',
         puntos: [
-          'Acá no ves lo vendido en el día: así contás la caja a ciegas al cerrar.',
-          'Si te equivocaste, en Ventas podés editar la venta durante los 30 minutos después de cobrarla, con un motivo. Después, o para anularla, avisale a un admin.',
+          'Lo vendido está en Ventas. Al cargar el cierre, la caja se cuenta a ciegas: no te muestra cuánto debería haber.',
+          'Si te equivocaste, en Ventas podés editar la venta durante la hora siguiente a cobrarla, o anularla si es de hoy y su turno no tiene cierre, siempre con un motivo. Después, avisale al encargado o a un admin.',
           'A la hora de cierre de cada turno, Vender se traba hasta que cargues el cierre. Si hay gente esperando, tocá Postergar 10 min: lo vendido mientras tanto queda en el turno que vas a cerrar. Cada postergación queda registrada.',
           'Después del cierre de la noche no se vende hasta el día siguiente.',
           'Si se corta internet al cobrar, la venta queda en este equipo y se manda sola cuando vuelve la conexión: arriba avisa cuántas faltan mandar. No cierres la pestaña mientras tanto.',
@@ -88,9 +88,9 @@ export const AYUDAS_DEL_NEGOCIO: Partial<Record<ClaveDeAyuda, Ayuda>> = {
         puntos: [
           'Abrí la venta y tocá Editar: se abre el mostrador con la venta cargada. Cambiá productos, cantidades o precios y tocá Revisar y guardar; ahí cambiás el tipo de venta, el medio o el descuento, escribís el motivo y tocás Guardar cambios. Se cobra con los precios del menú de hoy, salvo los cambiados a mano. Si un producto de la venta ya no está en el menú, no se carga y la pantalla lo avisa: si guardás, sale de la venta.',
           'La venta queda marcada como Editada, y Auditoría guarda cómo estaba antes, cómo quedó, quién la cambió y el motivo.',
-          'Caja ve en Ventas solo las de los últimos 30 minutos, sin filtros ni totales, y puede editarlas en ese tiempo. Después, solo el admin.',
+          'Caja ve todas las ventas del local y las edita durante la hora siguiente a cobrarlas. Después, solo el encargado o el admin.',
           'Cada venta cuenta en la caja del turno en que se cobró. Si ese turno ya tenía el cierre cargado, el cierre vuelve a calcular lo que debería haber y puede quedar con diferencia.',
-          'Anular es solo del admin: se anula con un motivo, deja de contar y queda en el historial. Las viejas que vinieron sin productos solo se miran: no se cambian ni se anulan desde acá.',
+          'Se anula con un motivo: la venta deja de contar y queda en el historial. Caja anula las de hoy, antes del cierre de su turno; el encargado y el admin, cualquiera. Las viejas que vinieron sin productos solo se miran: no se cambian ni se anulan desde acá.',
         ],
       },
       {

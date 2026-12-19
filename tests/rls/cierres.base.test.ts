@@ -11,7 +11,7 @@ import type { RolDePrueba } from '../cuentas';
 import { clienteComo } from '../sesiones';
 
 const TABLAS = ['cierres_de_caja', 'retiros_de_caja', 'configuracion_de_caja'] as const;
-const SIN_PERMISO: RolDePrueba[] = ['invitado', 'encargado', 'desactivado'];
+const SIN_PERMISO: RolDePrueba[] = ['invitado', 'desactivado'];
 let deCaja: { id: string };
 let deAdmin: { id: string };
 let deOtroLocal: { id: string };
@@ -31,23 +31,26 @@ async function idsQueVe(rol: RolDePrueba, tabla: (typeof TABLAS)[number]) {
 }
 
 describe('RLS de cierres: lectura', () => {
-  it('el admin ve los cierres de su local y la tolerancia', async () => {
-    const ids = await idsQueVe('admin', 'cierres_de_caja');
+  it.each(['admin', 'encargado'] as const)(
+    'el %s ve los cierres del local y la tolerancia',
+    async (rol) => {
+      const ids = await idsQueVe(rol, 'cierres_de_caja');
+      expect(ids).toEqual(expect.arrayContaining([deCaja.id, deAdmin.id]));
+      expect(ids).not.toContain(deOtroLocal.id);
+      const { data } = await (
+        await clienteComo(rol)
+      )
+        .from('configuracion_de_caja')
+        .select('tolerancia_centavos');
+      // El valor lo cambian otros tests: aca importa que vea una sola fila, la de su local.
+      expect(data).toHaveLength(1);
+    },
+  );
+
+  it('caja ve los cierres de todo el local y no la tolerancia', async () => {
+    const ids = await idsQueVe('caja', 'cierres_de_caja');
     expect(ids).toEqual(expect.arrayContaining([deCaja.id, deAdmin.id]));
     expect(ids).not.toContain(deOtroLocal.id);
-    const { data } = await (
-      await clienteComo('admin')
-    )
-      .from('configuracion_de_caja')
-      .select('tolerancia_centavos');
-    // El valor lo cambian otros tests: aca importa que vea una sola fila, la de su local.
-    expect(data).toHaveLength(1);
-  });
-
-  it('caja ve solo sus cierres y no la tolerancia', async () => {
-    const ids = await idsQueVe('caja', 'cierres_de_caja');
-    expect(ids).toContain(deCaja.id);
-    expect(ids).not.toContain(deAdmin.id);
     expect(await idsQueVe('caja', 'configuracion_de_caja')).toEqual([]);
   });
 
@@ -97,9 +100,10 @@ describe('RLS de cierres: escritura', () => {
     },
   );
 
-  it('caja no cambia la tolerancia', async () => {
+  // La tolerancia es un ajuste del sistema: solo el admin (pedido 231).
+  it.each(['caja', 'encargado'] as const)('%s no cambia la tolerancia', async (rol) => {
     await (
-      await clienteComo('caja')
+      await clienteComo(rol)
     )
       .from('configuracion_de_caja')
       .update({ tolerancia_centavos: 1 })
@@ -117,15 +121,24 @@ describe('RLS de gastos: los que salieron de un cierre', () => {
   const guardados: string[] = [];
   afterAll(() => borrarCierres(guardados));
 
-  it('caja ve los gastos de sus cierres, y ninguno mas', async () => {
-    const caja = await clienteComo('caja');
-    const { data: id } = await caja.rpc('cierres_guardar', { datos: datosDeCierre(diaLibre()) });
-    guardados.push(id!);
-    const { data: delAdmin } = await (
-      await clienteComo('admin')
-    ).rpc('cierres_guardar', { datos: datosDeCierre(diaLibre()) });
-    guardados.push(delAdmin!);
-    const { data } = await caja.from('gastos').select('cierre_id');
-    expect(data).toEqual([{ cierre_id: id }]);
+  async function guardarComo(rol: RolDePrueba) {
+    const datos = datosDeCierre(diaLibre());
+    const { data, error } = await (await clienteComo(rol)).rpc('cierres_guardar', { datos });
+    if (error) throw new Error(`No pude guardar el cierre de ${rol}: ${error.message}`);
+    guardados.push(data);
+    return data;
+  }
+
+  it('caja ve los de los cierres de su local, los haya cargado quien sea', async () => {
+    const suyo = await guardarComo('caja');
+    const delAdmin = await guardarComo('admin');
+    const ajeno = await guardarComo('adminOtroLocal');
+    const { data } = await (
+      await clienteComo('caja')
+    )
+      .from('gastos')
+      .select('cierre_id')
+      .in('cierre_id', [suyo, delAdmin, ajeno]);
+    expect(data?.map((gasto) => gasto.cierre_id).sort()).toEqual([suyo, delAdmin].sort());
   });
 });

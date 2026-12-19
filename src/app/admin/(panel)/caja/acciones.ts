@@ -33,20 +33,23 @@ export async function guardarCierreDesdeElPanel(datos: unknown) {
 
 // Solo el admin corrige un cierre guardado: Caja podria acomodarlo despues de ver la diferencia.
 export async function editarCierreDesdeElPanel(datos: unknown) {
-  return ejecutarAccion('admin', esquemaEdicion, datos, ({ cliente }, { id, ...cierre }) =>
+  return ejecutarAccion('encargado', esquemaEdicion, datos, ({ cliente }, { id, ...cierre }) =>
     editarCierre(cliente, id, cierre),
   );
 }
 
 export async function anularCierreDesdeElPanel(datos: unknown) {
-  return ejecutarAccion('admin', esquemaAnulacionDeCierre, datos, ({ cliente }, { id, motivo }) =>
-    anularCierre(cliente, id, motivo),
+  return ejecutarAccion(
+    'encargado',
+    esquemaAnulacionDeCierre,
+    datos,
+    ({ cliente }, { id, motivo }) => anularCierre(cliente, id, motivo),
   );
 }
 
 // Solo el admin dice que el local no abrio un dia, o lo deshace.
 export async function marcarSinAbrirDesdeElPanel(datos: unknown) {
-  return ejecutarAccion('admin', esquemaSinAbrir, datos, ({ cliente }, { fecha, marcar }) =>
+  return ejecutarAccion('encargado', esquemaSinAbrir, datos, ({ cliente }, { fecha, marcar }) =>
     marcarSinAbrir(cliente, fecha, marcar),
   );
 }

@@ -29,7 +29,7 @@ export default async function Auditoria({
 }) {
   const hoy = diaEnArgentina(new Date());
   const filtros = filtrosDeAuditoria(await searchParams, hoy);
-  const { cliente, datos } = await exigirPaginaYLeer('admin', (c) =>
+  const { cliente, datos } = await exigirPaginaYLeer('encargado', (c) =>
     Promise.all([listarRegistros(c, filtros), personasDeAuditoria(c)]),
   );
   const [lista, personas] = datos;

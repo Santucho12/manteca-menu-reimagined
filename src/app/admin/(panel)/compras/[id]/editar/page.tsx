@@ -23,7 +23,7 @@ type Parametros = {
  */
 export default async function EditarLoQueVino({ params, searchParams }: Parametros) {
   const [{ id }, { pagar }] = await Promise.all([params, searchParams]);
-  const { datos } = await exigirPaginaYLeer('admin', async (c) => {
+  const { datos } = await exigirPaginaYLeer('encargado', async (c) => {
     const compra = await compraParaEditar(c, id);
     const suyas = compra?.inicial.renglones.map((r) => r.formaId) ?? [];
     return [compra, await formasParaComprar(c, suyas)] as const;

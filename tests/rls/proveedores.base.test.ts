@@ -12,13 +12,7 @@ import {
 } from '../proveedores-de-prueba';
 import { clienteComo } from '../sesiones';
 
-const SIN_PERMISO: RolDePrueba[] = [
-  'invitado',
-  'caja',
-  'encargado',
-  'desactivado',
-  'adminOtroLocal',
-];
+const SIN_PERMISO: RolDePrueba[] = ['invitado', 'caja', 'desactivado', 'adminOtroLocal'];
 const creados: string[] = [];
 let delLocal: ProveedorSembrado;
 let deOtroLocal: ProveedorSembrado;
@@ -38,11 +32,14 @@ async function idsQueVe(rol: RolDePrueba): Promise<string[]> {
 }
 
 describe('RLS de proveedores: lectura', () => {
-  it('el admin ve los de su local y no los de otro', async () => {
-    const ids = await idsQueVe('admin');
-    expect(ids).toContain(delLocal.id);
-    expect(ids).not.toContain(deOtroLocal.id);
-  });
+  it.each(['admin', 'encargado'] as const)(
+    'el %s ve los de su local y no los de otro',
+    async (rol) => {
+      const ids = await idsQueVe(rol);
+      expect(ids).toContain(delLocal.id);
+      expect(ids).not.toContain(deOtroLocal.id);
+    },
+  );
 
   it.each(SIN_PERMISO.filter((rol) => rol !== 'adminOtroLocal'))('%s no ve nada', async (rol) => {
     expect(await idsQueVe(rol)).toEqual([]);
@@ -56,19 +53,22 @@ describe('RLS de proveedores: lectura', () => {
 });
 
 describe('RLS de proveedores: escritura', () => {
-  it('el admin carga uno y queda en su local, sin elegirlo', async () => {
-    const { data, error } = await (
-      await clienteComo('admin')
-    )
-      .from('proveedores')
-      .insert({ nombre: nombreDeProveedor() })
-      .select('id')
-      .single();
-    expect(error).toBeNull();
-    creados.push(data!.id);
-    const local = await idDelLocalPrincipal(clienteSecretoDePruebas());
-    expect((await proveedorDe(data!.id)).local_id).toBe(local);
-  });
+  it.each(['admin', 'encargado'] as const)(
+    'el %s carga uno y queda en su local, sin elegirlo',
+    async (rol) => {
+      const { data, error } = await (
+        await clienteComo(rol)
+      )
+        .from('proveedores')
+        .insert({ nombre: nombreDeProveedor() })
+        .select('id')
+        .single();
+      expect(error).toBeNull();
+      creados.push(data!.id);
+      const local = await idDelLocalPrincipal(clienteSecretoDePruebas());
+      expect((await proveedorDe(data!.id)).local_id).toBe(local);
+    },
+  );
 
   it('no puede mandar el local: lo carga la sesion', async () => {
     const otro = await asegurarLocalB(clienteSecretoDePruebas());
@@ -80,11 +80,11 @@ describe('RLS de proveedores: escritura', () => {
     expect(error?.code).toBe('42501');
   });
 
-  it('el admin cambia el nombre y lo desactiva', async () => {
+  it.each(['admin', 'encargado'] as const)('el %s cambia el nombre y lo desactiva', async (rol) => {
     const proveedor = await sembrarProveedor();
     creados.push(proveedor.id);
     const { error } = await (
-      await clienteComo('admin')
+      await clienteComo(rol)
     )
       .from('proveedores')
       .update({ nombre: 'Molino nuevo', activo: false })
@@ -112,7 +112,7 @@ describe('RLS de proveedores: escritura', () => {
     expect((await proveedorDe(delLocal.id)).nombre).toBe(delLocal.nombre);
   });
 
-  it.each(['invitado', 'caja', 'encargado', 'desactivado'] as const)('%s no carga', async (rol) => {
+  it.each(['invitado', 'caja', 'desactivado'] as const)('%s no carga', async (rol) => {
     const alta = await (
       await clienteComo(rol)
     )

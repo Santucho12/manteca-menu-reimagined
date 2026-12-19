@@ -26,7 +26,7 @@ const NadaParaSumar = () => (
 
 export default async function NuevasUniones({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { datos } = await exigirPaginaYLeer('admin', (c) =>
+  const { datos } = await exigirPaginaYLeer('encargado', (c) =>
     Promise.all([proveedorPorId(c, id), formasParaUnir(c, id)]),
   );
   const [proveedor, formas] = datos;

@@ -2,7 +2,8 @@ import type { Cliente } from '../supabase/cliente';
 import { POR_PAGINA, cantidadDePaginas } from '../usuarios/presentacion';
 import { diferenciasPorMedio, type DiferenciaDeMedio } from './diferencias';
 import { fondosAnterioresDe } from './fondosAnteriores';
-import { LIMITE_DE_MIS_CIERRES } from './misCierres';
+import { sumarDias } from '../reportes/periodos';
+import { DIAS_DE_CIERRES, LIMITE_DE_CIERRES } from './cierresDelLocal';
 import type { FiltrosDeControl } from './pantalla';
 import type { EstadoDelCierre, Medio, ResultadoDeMedio } from './resultado';
 import { resultadoDeFila, type FilaConVentas } from './resultadoDeFila';
@@ -11,7 +12,6 @@ import { controlesDelRango } from './consultasDeTurnos';
 import type { Turno } from './turnos';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const SIN_LIMITE = { desde: '2000-01-01', hasta: '2100-12-31' };
 
 type Leida = FilaConVentas & {
   id: string;
@@ -84,7 +84,7 @@ async function leerCierres(cliente: Cliente, desde: string, hasta: string, perso
 const coincide = (fila: FilaDeCierre, filtros: FiltrosDeControl) =>
   (filtros.anulados || !fila.anulado) && (!filtros.estado || fila.estado === filtros.estado);
 
-/** Una pagina del control de cierres, los ultimos primero. La base deja ver todos solo al admin. */
+/** Una pagina del control de cierres, los ultimos primero. La base muestra los del local a quien trabaja en el. */
 export async function listarCierres(
   cliente: Cliente,
   filtros: FiltrosDeControl,
@@ -101,20 +101,13 @@ export async function listarCierres(
   return { filas: visibles.slice(desde, desde + POR_PAGINA), total: visibles.length, pagina };
 }
 
-/** Los ultimos cierres que cargo una persona. */
-export async function misCierres(cliente: Cliente, personaId: string): Promise<FilaDeCierre[]> {
-  const todos = await leerCierres(cliente, SIN_LIMITE.desde, SIN_LIMITE.hasta, personaId);
+/** Los últimos cierres del local, de quien sean: lo que ve la caja en «Cierres» (pedido 231). */
+export async function cierresDelLocal(cliente: Cliente, hoy: string): Promise<FilaDeCierre[]> {
+  const todos = await leerCierres(cliente, sumarDias(hoy, -DIAS_DE_CIERRES), hoy);
   return todos
     .map(aFila)
     .filter((fila) => !fila.anulado)
-    .slice(0, LIMITE_DE_MIS_CIERRES);
-}
-
-/** Los cierres de quien entra: el id sale de la sesion, sin esperar a que se lea el perfil. */
-export async function misCierresDeLaSesion(cliente: Cliente): Promise<FilaDeCierre[]> {
-  const { data } = await cliente.auth.getClaims();
-  const id = data?.claims.sub;
-  return id ? misCierres(cliente, id) : [];
+    .slice(0, LIMITE_DE_CIERRES);
 }
 
 export type Cierre = FilaDeCierre & {

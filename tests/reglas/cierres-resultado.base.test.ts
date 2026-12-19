@@ -5,6 +5,7 @@ import {
   datosDeCierre,
   diaLibre,
   gastosDelCierre,
+  toleranciaDelLocal,
 } from '../cierres-de-prueba';
 import { clienteSecretoDePruebas } from '../clientes';
 import type { RolDePrueba } from '../cuentas';
@@ -61,18 +62,18 @@ describe('cierres_con_resultado', () => {
       retiros_centavos: 500000,
       gastos_centavos: 120000,
       fondo_inicial_centavos: 1000000,
-      tolerancia_centavos: 50000,
+      tolerancia_centavos: await toleranciaDelLocal(),
     });
   });
 
-  it('caja ve solo los suyos y el admin ve todos', async () => {
+  it.each(['caja', 'encargado', 'admin'] as const)('%s ve los de otras personas', async (rol) => {
     const fecha = diaLibre();
-    await guardar('admin', fecha);
-    expect((await resultado('caja', fecha)).data).toHaveLength(0);
-    expect((await resultado('admin', fecha)).data).toHaveLength(1);
+    await guardar(rol === 'admin' ? 'caja' : 'admin', fecha);
+    expect((await resultado(rol, fecha)).data).toHaveLength(1);
+    expect((await resultado('adminOtroLocal', fecha)).data).toHaveLength(0);
   });
 
-  it.each(['invitado', 'encargado', 'desactivado'] as const)('%s es rechazado', async (rol) => {
+  it.each(['invitado', 'desactivado'] as const)('%s es rechazado', async (rol) => {
     const { data, error } = await resultado(rol, '2001-01-01');
     expect(error?.code ?? (data as unknown[]).length).toSatisfy(
       (valor: unknown) => valor === '42501' || valor === 0,

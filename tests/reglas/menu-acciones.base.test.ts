@@ -157,7 +157,15 @@ describe('menu_desactivar y menu_reactivar', () => {
     expect((await filaDe('productos', producto.id)).activo).toBe(false);
   });
 
-  it.each(['caja', 'encargado', 'desactivado'] as const)('%s no desactiva', async (rol) => {
+  it('el encargado tambien desactiva', async () => {
+    const producto = await sembrarProducto(await sembrar());
+    expect(
+      await llamar('encargado', 'menu_desactivar', { el_tipo: 'producto', el_id: producto.id }),
+    ).toBeNull();
+    expect((await filaDe('productos', producto.id)).activo).toBe(false);
+  });
+
+  it.each(['caja', 'desactivado'] as const)('%s no desactiva', async (rol) => {
     const producto = await sembrarProducto(await sembrar());
     expect(
       (await llamar(rol, 'menu_desactivar', { el_tipo: 'producto', el_id: producto.id }))?.code,

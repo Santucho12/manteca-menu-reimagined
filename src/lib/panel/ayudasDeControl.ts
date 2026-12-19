@@ -59,7 +59,8 @@ export const AYUDAS_DE_CONTROL: Partial<Record<ClaveDeAyuda, Ayuda>> = {
         titulo: 'Los roles',
         puntos: [
           'Invitado: se acaba de registrar y no ve nada hasta que le des un rol. Solo ve un aviso de que un administrador tiene que darle acceso.',
-          'Caja: vende en el mostrador, carga el cierre de su turno y ve sus propios cierres. No ve lo vendido en el día, para contar la caja a ciegas, y no anula. Solo ve sus ventas de los últimos 30 minutos y puede editarlas en ese tiempo, con motivo.',
+          'Caja: vende en el mostrador, ve las ventas y los cierres del local, anota retiros, ingresos y gastos de la caja y carga el cierre de su turno. Corrige una venta durante la hora siguiente a cobrarla y anula las de hoy, antes del cierre de su turno, siempre con motivo. No ve lo demás.',
+          'Encargado: hace todo lo del día a día, como el admin, y también cambia precios. No ve Reportes, la plata del mes en Inicio ni los recargos en Costos, y no entra a Usuarios ni cambia los ajustes: horas de cierre, tolerancia, categorías de gasto, tipos de venta y recargos.',
           'Admin: ve y hace todo, incluida esta pantalla.',
           'Quien se registra queda como Invitado. La primera cuenta que se creó en el sistema es la única que nació Admin.',
         ],
@@ -112,7 +113,7 @@ export const AYUDAS_DE_CONTROL: Partial<Record<ClaveDeAyuda, Ayuda>> = {
   auditoria: {
     titulo: 'Cómo funciona la Auditoría',
     introduccion:
-      'Todo lo que se cargó o se cambió en el sistema, quién lo hizo y cuándo. La anota el sistema solo, en cada cambio. Solo la ve el Admin.',
+      'Todo lo que se cargó o se cambió en el sistema, quién lo hizo y cuándo. La anota el sistema solo, en cada cambio. La ven el encargado y el admin.',
     temas: [
       {
         titulo: 'Cómo se lee',

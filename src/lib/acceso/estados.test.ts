@@ -3,6 +3,7 @@ import {
   destinoDe,
   enlacesDelPanel,
   estadoDeAcceso,
+  puedeEntrar,
   requiereSesion,
   type EstadoDeAcceso,
   type Pagina,
@@ -64,19 +65,34 @@ describe('destinoDe', () => {
     ['invitado', 'panel', null],
     ['invitado', 'cuenta', '/admin'],
     ['invitado', 'admin', '/admin'],
-    ['encargado', 'cuenta', '/admin'],
+    ['encargado', 'cuenta', null],
     ['caja', 'panel', null],
     ['caja', 'cuenta', null],
     ['caja', 'admin', '/admin'],
     ['caja', 'caja', null],
     ['admin', 'caja', null],
     ['invitado', 'caja', '/admin'],
-    ['encargado', 'caja', '/admin'],
+    ['encargado', 'caja', null],
+    ['encargado', 'encargado', null],
+    ['encargado', 'admin', '/admin'],
+    ['admin', 'encargado', null],
+    ['caja', 'encargado', '/admin'],
+    ['invitado', 'encargado', '/admin'],
     ['admin', 'panel', null],
     ['admin', 'cuenta', null],
     ['admin', 'admin', null],
   ])('%s pidiendo una pagina %s va a %s', (estado, pagina, destino) => {
     expect(destinoDe(estado, pagina)).toBe(destino);
+  });
+});
+
+describe('puedeEntrar', () => {
+  it('dice lo mismo que destinoDe: sirve para mostrar o no un botón', () => {
+    expect(puedeEntrar('encargado', 'encargado')).toBe(true);
+    expect(puedeEntrar('encargado', 'admin')).toBe(false);
+    expect(puedeEntrar('admin', 'admin')).toBe(true);
+    expect(puedeEntrar('caja', 'encargado')).toBe(false);
+    expect(puedeEntrar('sin-sesion', 'panel')).toBe(false);
   });
 });
 
@@ -131,14 +147,22 @@ describe('enlacesDelPanel', () => {
     ]);
   });
 
-  // Ventas para Caja: las de los últimos 30 minutos, para corregirlas (pedido 102).
-  it('caja ve Vender primero, después Ventas, Cargar cierre, Mis cierres y Mi cuenta', () => {
-    expect(enlacesDelPanel('caja').map((enlace) => enlace.href)).toEqual([
-      '/admin/vender',
-      '/admin/ventas',
-      '/admin/caja',
-      '/admin/caja/mis-cierres',
-      '/admin/cuenta',
+  it('el encargado ve lo mismo que el admin, sin Reportes ni Usuarios (pedido 231)', () => {
+    const sinLoDelAdmin = enlacesDelPanel('admin').filter(
+      ({ clave }) => clave !== 'reportes' && clave !== 'usuarios',
+    );
+    expect(enlacesDelPanel('encargado')).toEqual(sinLoDelAdmin);
+    expect(sinLoDelAdmin).toHaveLength(11);
+  });
+
+  // Los cierres son los de todo el local, no solo los suyos (pedido 231).
+  it('caja ve Vender primero, después Ventas, Cargar cierre, Cierres y Mi cuenta', () => {
+    expect(enlacesDelPanel('caja').map(({ href, texto }) => [href, texto])).toEqual([
+      ['/admin/vender', 'Vender'],
+      ['/admin/ventas', 'Ventas'],
+      ['/admin/caja', 'Cargar cierre'],
+      ['/admin/caja/mis-cierres', 'Cierres'],
+      ['/admin/cuenta', 'Mi cuenta'],
     ]);
     // Compras vuelve a ser una sección, solo del admin (pedido 199; el 118 la había sacado).
     expect(enlacesDelPanel('caja').map((enlace) => enlace.clave)).not.toContain('compras');
@@ -147,7 +171,7 @@ describe('enlacesDelPanel', () => {
     );
   });
 
-  it.each(['invitado', 'encargado', 'sin-sesion'] as const)('%s no ve enlaces', (estado) => {
+  it.each(['invitado', 'sin-sesion'] as const)('%s no ve enlaces', (estado) => {
     expect(enlacesDelPanel(estado)).toEqual([]);
   });
 });

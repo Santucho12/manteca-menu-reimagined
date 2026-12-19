@@ -105,7 +105,7 @@ const leer = (id: string) => (cliente: Cliente) =>
 
 export default async function FichaDeFijo({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { cliente, datos } = await exigirPaginaYLeer('admin', leer(id));
+  const { cliente, datos } = await exigirPaginaYLeer('encargado', leer(id));
   const [fijo, opciones] = datos;
   if (!fijo) notFound();
   const hoy = diaEnArgentina(new Date());

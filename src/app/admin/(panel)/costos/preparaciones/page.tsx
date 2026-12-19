@@ -33,7 +33,7 @@ function Fila({ p }: { p: FilaDePreparacion }) {
 }
 
 export default async function Preparaciones() {
-  const { datos: preparaciones } = await exigirPaginaYLeer('admin', listarPreparaciones);
+  const { datos: preparaciones } = await exigirPaginaYLeer('encargado', listarPreparaciones);
   return (
     <Escena
       titulo="Preparaciones"

@@ -4,6 +4,7 @@ import { BotonDeVuelta } from '@/components/bento/BotonDeVuelta';
 import { Boton } from '@/components/bento/Botones';
 import { Escena } from '@/components/bento/Escena';
 import { Aviso } from '@/components/bento/Pildoras';
+import { puedeEntrar } from '@/lib/acceso/estados';
 import { exigirPaginaYLeer } from '@/lib/acceso/servidor';
 import {
   cierreACargar,
@@ -77,6 +78,7 @@ export default async function CargarCierre({ searchParams }: { searchParams: Par
   const { perfil, estado, datos } = await exigirPaginaYLeer('caja', (cliente) =>
     leerLaCarga(cliente, pedido, hoy),
   );
+  const corrige = puedeEntrar(estado, 'encargado');
   return (
     <Escena
       titulo="Cargar cierre"
@@ -84,9 +86,7 @@ export default async function CargarCierre({ searchParams }: { searchParams: Par
       icono={Calculator}
       acciones={
         <>
-          <BotonDeVuelta
-            href={estado === 'admin' ? '/admin/caja/control' : '/admin/caja/mis-cierres'}
-          >
+          <BotonDeVuelta href={corrige ? '/admin/caja/control' : '/admin/caja/mis-cierres'}>
             Volver a cierres
           </BotonDeVuelta>
           <CambiarDePersona />
@@ -95,12 +95,7 @@ export default async function CargarCierre({ searchParams }: { searchParams: Par
       ayuda="caja"
     >
       {datos.cargado ? (
-        <YaCargado
-          turno={datos.turno}
-          fecha={datos.fecha}
-          id={datos.cargado}
-          admin={estado === 'admin'}
-        />
+        <YaCargado turno={datos.turno} fecha={datos.fecha} id={datos.cargado} corrige={corrige} />
       ) : (
         <Formulario datos={datos} perfil={perfil} hoy={hoy} />
       )}
@@ -111,13 +106,13 @@ export default async function CargarCierre({ searchParams }: { searchParams: Par
 type Datos = Awaited<ReturnType<typeof leerLaCarga>>;
 
 // Con el cierre de ese turno ya cargado no se ofrece otro: se lo puede ver o corregir desde su ficha.
-function YaCargado(props: { turno: 1 | 2; fecha: string; id: string; admin: boolean }) {
+function YaCargado(props: { turno: 1 | 2; fecha: string; id: string; corrige: boolean }) {
   return (
     <Aviso icono={CheckCircle2}>
       <strong className="text-slate-900">{textoDeCierreCargado(props.turno, props.fecha)}</strong>{' '}
-      {props.admin
+      {props.corrige
         ? 'Si hay que corregirlo, abrilo y editalo.'
-        : 'Si hay que corregirlo, avisale al admin.'}{' '}
+        : 'Si hay que corregirlo, avisale al encargado o al admin.'}{' '}
       <a href={`/admin/caja/cierres/${props.id}`} className="font-semibold underline">
         Ver el cierre
       </a>

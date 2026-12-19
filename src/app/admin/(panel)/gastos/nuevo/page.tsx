@@ -28,7 +28,7 @@ const inicialDeUnGasto = (hoy: string): DatosDeCarga => ({
 
 /** Cargar gasto: lo que pagaste. La mercadería se carga en Compras (pedido 199). */
 export default async function NuevoGasto() {
-  const { datos: opciones } = await exigirPaginaYLeer('admin', opcionesDeGasto);
+  const { datos: opciones } = await exigirPaginaYLeer('encargado', opcionesDeGasto);
   const hoy = diaEnArgentina(new Date());
   return (
     <Escena

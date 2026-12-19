@@ -33,12 +33,24 @@ describe('RLS de perfiles: lectura', () => {
     expect(emails).not.toContain(emailDePrueba('adminOtroLocal').toLowerCase());
   });
 
-  it.each(['invitado', 'caja', 'encargado', 'desactivado'] as const)(
-    '%s ve solo su propio perfil',
+  // Para mostrar quién vendió y quién cargó cada cierre, quien trabaja en el local ve los nombres.
+  // Las cuentas que esperan su rol, solo el admin (pedido 231).
+  it.each(['caja', 'encargado'] as const)(
+    '%s ve los de su local menos los invitados',
     async (rol) => {
-      expect(await emailsQueVe(rol)).toEqual([emailDePrueba(rol).toLowerCase()]);
+      const emails = await emailsQueVe(rol);
+      for (const otro of ['caja', 'encargado', 'admin', 'desactivado'] as const) {
+        expect(emails).toContain(emailDePrueba(otro).toLowerCase());
+      }
+      for (const otro of ['invitado', 'adminOtroLocal'] as const) {
+        expect(emails).not.toContain(emailDePrueba(otro).toLowerCase());
+      }
     },
   );
+
+  it.each(['invitado', 'desactivado'] as const)('%s ve solo su propio perfil', async (rol) => {
+    expect(await emailsQueVe(rol)).toEqual([emailDePrueba(rol).toLowerCase()]);
+  });
 
   it('el admin de otro local no ve los perfiles del local A', async () => {
     const emails = await emailsQueVe('adminOtroLocal');

@@ -6,7 +6,7 @@ import { borrarGastos, idDeCategoria, sembrarPorPagar } from '../gastos-de-prueb
 import { asegurarLocalB, idDelLocalPrincipal } from '../locales';
 import { clienteComo } from '../sesiones';
 
-const SIN_PERMISO: RolDePrueba[] = ['invitado', 'caja', 'encargado', 'desactivado'];
+const SIN_PERMISO: RolDePrueba[] = ['invitado', 'caja', 'desactivado'];
 const porPagar: string[] = [];
 let delLocal: { id: string };
 let deOtroLocal: { id: string };
@@ -42,11 +42,14 @@ const nuevo = async () => ({
 });
 
 describe('RLS de lo por pagar: lectura', () => {
-  it('el admin ve lo de su local y no lo de otro', async () => {
-    const ids = await idsQueVe('admin');
-    expect(ids).toContain(delLocal.id);
-    expect(ids).not.toContain(deOtroLocal.id);
-  });
+  it.each(['admin', 'encargado'] as const)(
+    'el %s ve lo de su local y no lo de otro',
+    async (rol) => {
+      const ids = await idsQueVe(rol);
+      expect(ids).toContain(delLocal.id);
+      expect(ids).not.toContain(deOtroLocal.id);
+    },
+  );
 
   it.each(SIN_PERMISO)('%s no ve nada', async (rol) => {
     expect(await idsQueVe(rol)).toEqual([]);
@@ -65,20 +68,23 @@ describe('RLS de lo por pagar: lectura', () => {
 });
 
 describe('RLS de lo por pagar: escritura', () => {
-  it('el admin anota algo por pagar y queda en su local, a su nombre', async () => {
-    const { data, error } = await (
-      await clienteComo('admin')
-    )
-      .from('gastos_por_pagar')
-      .insert(await nuevo())
-      .select('id')
-      .single();
-    expect(error).toBeNull();
-    porPagar.push(data!.id);
-    const fila = await filaDe(data!.id);
-    expect(fila.local_id).toBe(await idDelLocalPrincipal(clienteSecretoDePruebas()));
-    expect(fila.creado_por).not.toBeNull();
-  });
+  it.each(['admin', 'encargado'] as const)(
+    'el %s anota algo por pagar y queda en su local, a su nombre',
+    async (rol) => {
+      const { data, error } = await (
+        await clienteComo(rol)
+      )
+        .from('gastos_por_pagar')
+        .insert(await nuevo())
+        .select('id')
+        .single();
+      expect(error).toBeNull();
+      porPagar.push(data!.id);
+      const fila = await filaDe(data!.id);
+      expect(fila.local_id).toBe(await idDelLocalPrincipal(clienteSecretoDePruebas()));
+      expect(fila.creado_por).not.toBeNull();
+    },
+  );
 
   it('no puede mandar el local', async () => {
     const { error } = await (

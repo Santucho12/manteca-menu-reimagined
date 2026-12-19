@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: 'Editar cierre' };
 export default async function EditarCierre({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   // Solo el admin corrige un cierre guardado, y uno anulado no se edita.
-  const { datos } = await exigirPaginaYLeer('admin', async (cliente) => {
+  const { datos } = await exigirPaginaYLeer('encargado', async (cliente) => {
     const [cierre, categorias, canales] = await Promise.all([
       cierrePorId(cliente, id),
       categoriasDeGastoParaCaja(cliente),

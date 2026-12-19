@@ -105,7 +105,7 @@ describe('los avisos al editar', () => {
   it('cada rechazo de la base dice qué pasó', async () => {
     const { mensajeDeEdicion } = await import('./edicion');
     expect(mensajeDeEdicion('PV318')).toBe(
-      'Pasaron más de 30 minutos desde que se cobró: pedile al admin que la edite.',
+      'Pasó más de una hora desde que se cobró: pedile al encargado o al admin que la edite.',
     );
     expect(mensajeDeEdicion('PV305')).toBe('Esta venta está anulada y ya no se puede cambiar.');
     expect(mensajeDeEdicion('PV310')).toBe(
@@ -149,22 +149,51 @@ describe('puedeEditar', () => {
     cerrada_en: '2026-11-20T16:40:00Z',
   };
 
-  it('el admin edita cualquiera, salvo las anuladas y las de Fudo', async () => {
+  it.each(['encargado', 'admin'] as const)(
+    'el %s edita cualquiera, salvo las anuladas y las de Fudo',
+    async (rol) => {
+      const { puedeEditar } = await import('./edicion');
+      expect(puedeEditar({ ...venta, cerrada_en: '2026-10-01T10:00:00Z' }, rol, AHORA)).toBe(true);
+      expect(puedeEditar({ ...venta, anulado: true }, rol, AHORA)).toBe(false);
+      expect(puedeEditar({ ...venta, origen: 'fudo' }, rol, AHORA)).toBe(false);
+    },
+  );
+
+  it('Caja, solo durante la hora siguiente a cobrarla (pedido 231)', async () => {
     const { puedeEditar } = await import('./edicion');
-    expect(puedeEditar({ ...venta, cerrada_en: '2026-10-01T10:00:00Z' }, 'admin', AHORA)).toBe(
-      true,
-    );
-    expect(puedeEditar({ ...venta, anulado: true }, 'admin', AHORA)).toBe(false);
-    expect(puedeEditar({ ...venta, origen: 'fudo' }, 'admin', AHORA)).toBe(false);
+    const cobrada = (hora: string) => ({ ...venta, cerrada_en: `2026-11-20T${hora}:00Z` });
+    expect(puedeEditar(cobrada('16:01'), 'caja', AHORA)).toBe(true);
+    expect(puedeEditar(cobrada('15:59'), 'caja', AHORA)).toBe(false);
+    expect(puedeEditar({ ...venta, cerrada_en: null }, 'caja', AHORA)).toBe(false);
+    expect(puedeEditar(venta, 'invitado', AHORA)).toBe(false);
+  });
+});
+
+// Lo mismo que exige ventas_anular en la base: acá decide si se muestra el botón (pedido 231).
+describe('puedeAnular', () => {
+  const HOY = '2026-11-20';
+  const venta = { anulado: false, origen: 'mostrador' as const, fecha: HOY };
+
+  it('Caja, una del mostrador de hoy, antes del cierre de su turno', async () => {
+    const { puedeAnular } = await import('./edicion');
+    expect(puedeAnular(venta, 'caja', HOY, false)).toBe(true);
+    expect(puedeAnular(venta, 'caja', HOY, true)).toBe(false);
+    expect(puedeAnular({ ...venta, fecha: '2026-11-19' }, 'caja', HOY, false)).toBe(false);
+    expect(puedeAnular({ ...venta, origen: 'manual' }, 'caja', HOY, false)).toBe(false);
+    expect(puedeAnular({ ...venta, anulado: true }, 'caja', HOY, false)).toBe(false);
   });
 
-  it('Caja, solo durante los 30 minutos después de cobrarla', async () => {
-    const { puedeEditar } = await import('./edicion');
-    expect(puedeEditar(venta, 'caja', AHORA)).toBe(true);
-    expect(puedeEditar({ ...venta, cerrada_en: '2026-11-20T16:29:00Z' }, 'caja', AHORA)).toBe(
-      false,
-    );
-    expect(puedeEditar(venta, 'invitado', AHORA)).toBe(false);
+  it.each(['encargado', 'admin'] as const)('el %s, cualquiera que no sea de Fudo', async (rol) => {
+    const { puedeAnular } = await import('./edicion');
+    expect(puedeAnular({ ...venta, fecha: '2026-10-01' }, rol, HOY, true)).toBe(true);
+    expect(puedeAnular({ ...venta, origen: 'manual' }, rol, HOY, true)).toBe(true);
+    expect(puedeAnular({ ...venta, origen: 'fudo' }, rol, HOY, false)).toBe(false);
+    expect(puedeAnular({ ...venta, anulado: true }, rol, HOY, false)).toBe(false);
+  });
+
+  it('nadie más', async () => {
+    const { puedeAnular } = await import('./edicion');
+    expect(puedeAnular(venta, 'invitado', HOY, false)).toBe(false);
   });
 });
 

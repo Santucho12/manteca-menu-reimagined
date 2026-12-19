@@ -29,12 +29,15 @@ type Props = {
   alElegir: (accion: AccionDeUsuario) => void;
 };
 
-// Solo Caja y Admin se asignan desde la pantalla; el encargado existe pero no se elige.
-const ACCION_DE: Record<string, AccionDeUsuario> = {
+const ACCION_DE: Record<Rol, AccionDeUsuario> = {
   invitado: 'darPendiente',
   caja: 'darCaja',
+  encargado: 'darEncargado',
   admin: 'darAdmin',
 };
+const ROLES = Object.keys(ACCION_DE) as Rol[];
+// En la lista de cuentas, quien todavía no tiene rol está pendiente.
+const textoDeRol = (rol: Rol) => (rol === 'invitado' ? 'Pendiente' : nombreDeRol(rol));
 
 /** El rol de la cuenta en una píldora: elegir otro lo asigna en el momento. */
 export function SelectorDeRol({ rol, deshabilitado, alElegir }: Props) {
@@ -42,7 +45,7 @@ export function SelectorDeRol({ rol, deshabilitado, alElegir }: Props) {
     <Select
       value={rol}
       disabled={deshabilitado}
-      onValueChange={(valor) => alElegir(ACCION_DE[valor]!)}
+      onValueChange={(valor) => alElegir(ACCION_DE[valor as Rol])}
     >
       <SelectTrigger
         aria-label="Rol"
@@ -58,24 +61,12 @@ export function SelectorDeRol({ rol, deshabilitado, alElegir }: Props) {
         <SelectValue placeholder="Elegí un rol" />
       </SelectTrigger>
       <SelectContent align="start" sideOffset={8} className={LISTA}>
-        {rol === 'encargado' ? (
-          <SelectItem value="encargado" disabled className={OPCION}>
-            <Punto rol="encargado" />
-            {nombreDeRol('encargado')}
+        {ROLES.map((opcion) => (
+          <SelectItem key={opcion} value={opcion} className={OPCION}>
+            <Punto rol={opcion} />
+            {textoDeRol(opcion)}
           </SelectItem>
-        ) : null}
-        <SelectItem value="invitado" className={OPCION}>
-          <Punto rol="invitado" />
-          Pendiente
-        </SelectItem>
-        <SelectItem value="caja" className={OPCION}>
-          <Punto rol="caja" />
-          Caja
-        </SelectItem>
-        <SelectItem value="admin" className={OPCION}>
-          <Punto rol="admin" />
-          Admin
-        </SelectItem>
+        ))}
       </SelectContent>
     </Select>
   );

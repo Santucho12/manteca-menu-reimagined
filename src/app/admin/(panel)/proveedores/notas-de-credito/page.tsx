@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: 'Notas de crédito' };
 
 // Todas las notas de crédito y lo que queda a favor (Santiago, 2026-12-10, pedido 220).
 export default async function NotasDeCredito() {
-  const { datos } = await exigirPaginaYLeer('admin', (c) =>
+  const { datos } = await exigirPaginaYLeer('encargado', (c) =>
     Promise.all([listarNotasDeCredito(c), saldosAFavor(c)]),
   );
   const [notas, saldos] = datos;

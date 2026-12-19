@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: 'Editar insumo' };
 // Editar muestra también sus formas de compra, para cambiarlas o sumar más (Santiago, 2026-11-24).
 export default async function EditarInsumo({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { datos } = await exigirPaginaYLeer('admin', (c) =>
+  const { datos } = await exigirPaginaYLeer('encargado', (c) =>
     Promise.all([insumoPorId(c, id), ultimosPrecios(c)]),
   );
   const [insumo, precios] = datos;

@@ -7,6 +7,7 @@ import { Filtros, PildoraDeSeleccion } from '@/components/bento/Filtros';
 import { PildoraDePeriodo } from '@/components/bento/Periodo';
 import { Bloque, Grilla } from '@/components/bento/Grilla';
 import { Chip } from '@/components/bento/Pildoras';
+import { puedeEntrar } from '@/lib/acceso/estados';
 import { exigirPaginaYLeer } from '@/lib/acceso/servidor';
 import {
   diasConCierre,
@@ -108,12 +109,13 @@ const ajustesDe = (
   diferenciaGrande: montoParaEditar(grande),
 });
 
-const Acciones = ({ ajustes }: { ajustes: ReturnType<typeof ajustesDe> }) => (
+// Los ajustes de la caja los cambia solo el admin (pedido 231).
+const Acciones = ({ ajustes }: { ajustes: ReturnType<typeof ajustesDe> | null }) => (
   <>
     <BotonEnlace href="/admin/caja" estilo="principal" icono={Plus}>
       Cargar cierre
     </BotonEnlace>
-    <Ajustes inicial={ajustes} />
+    {ajustes ? <Ajustes inicial={ajustes} /> : null}
   </>
 );
 
@@ -124,7 +126,7 @@ export default async function ControlDeCierres({
 }) {
   const hoy = diaEnArgentina(new Date());
   const filtros = filtrosDeControl(await searchParams, hoy);
-  const { datos } = await exigirPaginaYLeer('admin', (c) => leer(c, filtros));
+  const { estado, datos } = await exigirPaginaYLeer('encargado', (c) => leer(c, filtros));
   const [
     lista,
     personas,
@@ -140,12 +142,13 @@ export default async function ControlDeCierres({
     mostrador,
   ] = datos;
   const ultima = cantidadDePaginas(lista.total);
+  const ajustes = puedeEntrar(estado, 'admin') ? ajustesDe(horas, tolerancia, grande) : null;
   return (
     <Escena
       titulo="Control de cierres"
       subtitulo="Los cierres de cada turno, quién los cargó y si cierran."
       icono={ClipboardCheck}
-      acciones={<Acciones ajustes={ajustesDe(horas, tolerancia, grande)} />}
+      acciones={<Acciones ajustes={ajustes} />}
       ayuda="control"
     >
       <TurnoAbierto

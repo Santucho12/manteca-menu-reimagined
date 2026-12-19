@@ -14,8 +14,8 @@ describe('editar desde Próximos pagos', () => {
     expect(proximos).not.toContain('function Nombre(');
   });
 
-  it('la pantalla es solo del admin y en un fijo ofrece las dos opciones', () => {
-    expect(leer('por-pagar/[clave]/page.tsx')).toContain("exigirPaginaYLeer('admin'");
+  it('la pantalla es del encargado y del admin, y en un fijo ofrece las dos opciones', () => {
+    expect(leer('por-pagar/[clave]/page.tsx')).toContain("exigirPaginaYLeer('encargado'");
     const formulario = leer('por-pagar/[clave]/FormularioDePorPagar.tsx');
     expect(formulario).toContain('Solo este pago');
     expect(formulario).toContain('Editar el gasto fijo');

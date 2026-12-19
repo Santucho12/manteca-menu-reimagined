@@ -8,9 +8,9 @@ describe('trabaEnLaRuta', () => {
     expect(trabaEnLaRuta('caja', '/admin/caja')).toBe(false);
   });
 
-  it('al admin, solo en Vender', () => {
-    expect(trabaEnLaRuta('admin', '/admin/vender')).toBe(true);
-    expect(trabaEnLaRuta('admin', '/admin/gastos')).toBe(false);
+  it.each(['admin', 'encargado'])('al %s, solo en Vender', (estado) => {
+    expect(trabaEnLaRuta(estado, '/admin/vender')).toBe(true);
+    expect(trabaEnLaRuta(estado, '/admin/gastos')).toBe(false);
   });
 
   it('a nadie más', () => {

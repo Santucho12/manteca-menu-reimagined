@@ -89,6 +89,7 @@ type SemillaDeVenta = {
   /** La hora de cobro; sin ella, la venta queda sin hora (como las de Fudo). */
   cerradaEn?: string;
   canalId?: string;
+  turno?: 1 | 2;
 };
 
 async function filaDeVenta(semilla: SemillaDeVenta) {
@@ -104,6 +105,7 @@ async function filaDeVenta(semilla: SemillaDeVenta) {
     total_centavos: 100000,
     canal_id: semilla.canalId ?? null,
     ...(semilla.cerradaEn ? { cerrada_en: semilla.cerradaEn } : {}),
+    ...(semilla.turno ? { turno: semilla.turno } : {}),
   };
 }
 

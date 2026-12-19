@@ -24,8 +24,9 @@ No son nueve módulos sueltos: son dos productos y un soporte.
 | Empleado de caja (Caja) | Vende en el mostrador y carga el cierre de su turno | La pantalla táctil del mostrador; el cierre, también desde el celular |
 | Cliente del local | Lee el menú desde el QR | Celular, sin cuenta |
 
-El rol Encargado queda fuera de esta fase: no tiene una tarea propia. Existe en la base,
-pero no se puede asignar y no accede a nada.
+El rol Encargado opera el local: entra a todo menos Reportes, la plata del mes de Inicio, los
+recargos de Costos, Usuarios y los ajustes del sistema, y cambia precios (Santiago, 2026-12-18,
+pedido 231; antes no se podía asignar).
 
 ## Qué no es
 
@@ -67,9 +68,11 @@ Falta reflejarlo en `PROPUESTA.md`, con el texto que defina Santiago.
 
 ### Caja vende y carga su cierre, nada más
 
-Caja vende en el mostrador, carga el cierre de su turno y ve sus propios cierres (Santiago,
-2026-11-18, pedido 89; antes solo cargaba el cierre). No ve los cierres de otros, ni las ventas,
-ni lo vendido en el día, ni los gastos, ni el resto del sistema: así cuenta la caja a ciegas.
+Caja vende en el mostrador, ve las ventas y los cierres del local, anota lo que entra o sale de
+la caja y carga el cierre de su turno (Santiago, 2026-12-18, pedido 231; antes, desde el pedido
+89, no veía las ventas). Corrige una venta durante la hora siguiente y anula las de hoy antes del
+cierre de su turno, con motivo. El cierre lo sigue contando a ciegas: la carga no le muestra
+cuánto debería haber. No ve los gastos ni el resto del sistema.
 
 ### Inicio y Reportes no se pisan
 
@@ -99,7 +102,8 @@ momento de cobrar, desde la pantalla Vender: táctil, en una computadora o una t
 mostrador. Solo mostrador, sin mesas. Se paga con uno o dos medios. Se arrancó de cero, sin
 traer el historial de Fudo.
 
-- Caja vende al precio del menú, sin cambiarlo ni hacer descuentos, y no anula.
+- Caja vende al precio del menú, sin cambiarlo ni hacer descuentos, y anula solo las de hoy, antes
+  del cierre de su turno.
 - Lo esperado de la caja suma solo lo cobrado en la caja del local.
 - La facturación sigue fuera del sistema, como antes.
 

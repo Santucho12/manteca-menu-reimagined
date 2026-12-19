@@ -12,7 +12,7 @@ import {
 } from '../tests/gastos-de-prueba';
 import { sembrarVentaConRenglones } from '../tests/reportes-de-prueba';
 import { borrarVentas, productoParaVender, type ParaVender } from '../tests/ventas-de-prueba';
-import { SESIONES } from './ayudas';
+import { SESIONES, esperarHidratacion, tarjetaDelMes } from './ayudas';
 import { borrarHistorial, sembrarHistorial } from '../tests/historial-de-prueba';
 
 test.use({ storageState: SESIONES.admin });
@@ -101,7 +101,7 @@ test('el subtítulo de Inicio invita a empezar el día', async ({ page }) => {
 
 test('los números no abren carteles: se explican en el cómo funciona', async ({ page }) => {
   await page.goto('/admin');
-  const tarjeta = page.getByRole('term').filter({ hasText: 'Balance' }).locator('xpath=../../..');
+  const tarjeta = tarjetaDelMes(page, 'Balance');
   await tarjeta.getByRole('definition').hover();
   // Los carteles que hay en Inicio son los de las etiquetas de la semana (pedido 102), no los de
   // las cifras.
@@ -208,7 +208,7 @@ test('cada tarjeta de números lleva al pie una descripción mínima, como en Fi
     ['Ticket promedio', 'Por venta cobrada'],
   ] as const;
   for (const [etiqueta, pie] of pies) {
-    const tarjeta = page.getByRole('term').filter({ hasText: etiqueta }).locator('xpath=../../..');
+    const tarjeta = tarjetaDelMes(page, etiqueta);
     await expect(tarjeta).toContainText(pie);
     await expect(tarjeta.getByText(/^[+-]\$/)).toHaveCount(0);
   }
@@ -248,6 +248,12 @@ test('los tres más vendidos llevan medalla de oro, plata y bronce', async ({ pa
 
 test('ve el aviso de gastos sin clasificar y lo lleva a gastos', async ({ page }) => {
   await page.goto('/admin');
+  // Con mas de 4 avisos, este puede quedar en Ver todos.
+  const verTodos = page.getByRole('button', { name: /Ver todos/ });
+  if (await verTodos.isVisible()) {
+    await esperarHidratacion(verTodos);
+    await verTodos.click();
+  }
   const aviso = page.getByRole('link', { name: /gastos? sin clasificar/ });
   await expect(aviso).toBeVisible();
   await aviso.click();

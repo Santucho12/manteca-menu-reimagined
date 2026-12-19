@@ -9,7 +9,7 @@ import { PasosDelAlta } from '../PasosDelAlta';
 export const metadata: Metadata = { title: 'Nuevo insumo' };
 
 export default async function NuevoInsumo() {
-  await exigirPagina('admin');
+  await exigirPagina('encargado');
   return (
     <Escena
       titulo="Nuevo insumo"

@@ -107,9 +107,9 @@ test.describe('con la sesion de caja', () => {
   test('ve sus cinco secciones, con Vender primero', async ({ page }) => {
     await page.goto('/admin/caja/mis-cierres');
     await expect(panel(page).getByRole('link')).toHaveText(
-      enLista(['Vender', 'Ventas', 'Cargar cierre', 'Mis cierres', 'Mi cuenta']),
+      enLista(['Vender', 'Ventas', 'Cargar cierre', 'Cierres', 'Mi cuenta']),
     );
-    await expect(panel(page).getByRole('link', { name: /^Mis cierres/ })).toHaveAttribute(
+    await expect(panel(page).getByRole('link', { name: /^Cierres/ })).toHaveAttribute(
       'aria-current',
       'page',
     );

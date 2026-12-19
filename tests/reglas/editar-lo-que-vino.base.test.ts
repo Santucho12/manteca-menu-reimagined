@@ -307,18 +307,19 @@ describe('lo que pagó la caja', () => {
 });
 
 describe('quién y cuántas veces', () => {
-  it('la misma edición mandada dos veces no la duplica', async () => {
+  // Desde el pedido 231 el encargado tambien edita lo que vino.
+  it('el encargado la edita, y la misma edición mandada dos veces no la duplica', async () => {
     await preparar();
     const antes = await cargar(POR_PAGAR);
     const clave = unaClave();
-    const primera = await editarComo('admin', antes.id, [renglon(2)], {}, clave);
-    const segunda = await editarComo('admin', antes.id, [renglon(2)], {}, clave);
+    const primera = await editarComo('encargado', antes.id, [renglon(2)], {}, clave);
+    const segunda = await editarComo('encargado', antes.id, [renglon(2)], {}, clave);
     expect(primera.error).toBeNull();
     expect(primera.data).not.toBeNull();
     expect(segunda.data).toBe(primera.data);
   });
 
-  it.each(['caja', 'invitado', 'encargado', 'desactivado', 'adminOtroLocal'] as const)(
+  it.each(['caja', 'invitado', 'desactivado', 'adminOtroLocal'] as const)(
     '%s no la edita',
     async (rol) => {
       await preparar();

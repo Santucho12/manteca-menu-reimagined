@@ -16,7 +16,8 @@ pago está la diferencia.
 
 | Quién | Qué hace acá |
 |---|---|
-| Caja | Vende en el mostrador (ver `05-ventas.md`), anota lo que sale o entra de la caja durante su turno, carga el cierre de su turno y ve los suyos |
+| Caja | Vende en el mostrador (ver `05-ventas.md`), anota lo que sale o entra de la caja durante su turno, carga el cierre de su turno y ve los de todo el local (pedido 231) |
+| Encargado | Lo mismo que el admin, menos los ajustes de caja (pedido 231) |
 | Admin | Ve todos, los revisa, los edita y los anula. También puede cargar uno y anotar lo del turno |
 
 ## Qué se carga
@@ -76,7 +77,7 @@ cierre tiene resultado desde que se guarda.
 
 ### Anotar durante el turno: «Turno abierto» (pedido 105)
 
-- Es un bloque arriba de Mis cierres (Caja) y de Control de cierres (Admin). Muestra lo anotado en
+- Es un bloque arriba de Cierres (Caja) y de Control de cierres (encargado y admin). Muestra lo anotado en
   el turno que está abierto, con la hora y quién lo anotó.
 - Tiene tres botones: **Retiro** (monto y quién retiró), **Ingreso** (monto y de dónde vino) y
   **Gasto con la caja** (monto, qué se pagó y la categoría, que es obligatoria).
@@ -88,7 +89,7 @@ cierre tiene resultado desde que se guarda.
 - Si la caja de ese turno ya cerró, no se anota (el cierre se corrige editándolo). Con la caja de
   hoy cerrada, los tres botones no aparecen y el bloque lo dice (pedido 126).
 - Mientras se posterga el cierre, lo anotado queda en el turno que se está por cerrar.
-- Caja sigue contando a ciegas: acá ve lo que anotó, nunca lo vendido.
+- Caja ve acá lo que se anotó en el turno; lo vendido está en Ventas (pedido 231).
 
 ### Cargar el cierre (`/admin/caja`), pensada para el celular
 
@@ -106,13 +107,13 @@ cierre tiene resultado desde que se guarda.
 - Cada turno tiene un solo cierre. Con el cierre del turno ya cargado, la pantalla lo dice y lleva
   a verlo.
 
-### Mis cierres, para Caja
+### Cierres, para Caja
 
-- El bloque «Turno abierto» y, abajo, la lista de los cierres que cargó esa persona, con su estado
-  y su diferencia. Muestra los últimos 60 y lo dice cuando llega a ese tope (pedido 126).
-- No ve los de otros.
+- El bloque «Turno abierto» y, abajo, los cierres de todo el local, de quien los haya cargado, con
+  su estado y su diferencia: los de los últimos 90 días, hasta 60, y lo dice cuando llega a ese
+  tope (pedidos 126 y 231). La dirección sigue siendo `/admin/caja/mis-cierres`.
 
-### Control de cierres, solo admin
+### Control de cierres, para el encargado y el admin
 
 - Arriba, «Turno abierto» y los turnos pendientes. Después, la lista de todos los cierres con
   fecha, turno, quién lo cargó, estado, con cuánto inició la caja, con cuánto cerró y los retiros
@@ -128,8 +129,9 @@ cierre tiene resultado desde que se guarda.
 - Al abrir uno: el resultado, lo contado y lo esperado de cada medio, el fondo inicial, los
   ingresos, los retiros, los gastos de caja, lo que se anotó en el turno y se sacó al cerrar (por
   ejemplo, un retiro que se anotó de más), los tipos de venta controlados, las ventas del turno
-  (solo el admin: Caja cuenta a ciegas) y el comentario de quien lo cargó.
-- Acciones: editar y anular, las dos solo del admin. No se marca como revisado.
+  (también para Caja, desde el pedido 231; lo que se anotó y se sacó lo ven solo el encargado y el
+  admin) y el comentario de quien lo cargó.
+- Acciones: editar y anular, las dos del encargado y el admin. No se marca como revisado.
 - «Ajustes de caja», un botón arriba: las horas de cierre, la diferencia aceptada y la diferencia grande, cada una explicada en la ventana.
 
 ### Avisos en Inicio (pedido 106)
@@ -187,8 +189,8 @@ Ofrecidas el 2026-11-26, sin elegir todavía:
 2. Un cierre por turno: dos turnos por día, Mediodía y Noche (pedido 98). El segundo intento del
    mismo turno se rechaza.
 3. El cierre queda a nombre de quien tiene la sesión iniciada. No se puede elegir a otro.
-4. Un cierre guardado lo edita solo el admin (pedido 85; antes Caja editaba el suyo). Caja ve
-   «¿Algo está mal? Avisale a un administrador». Cada cambio queda en la auditoría con el valor
+4. Un cierre guardado lo editan el encargado y el admin (pedidos 85 y 231; antes Caja editaba el
+   suyo). Caja ve «¿Algo está mal? Avisale al encargado o a un administrador». Cada cambio queda en la auditoría con el valor
    anterior y el nuevo, también el de los retiros y los ingresos. El admin puede anularlo, con
    motivo; el anulado deja libre ese turno.
 5. Caja no puede editar ni anular un cierre.
@@ -209,8 +211,8 @@ Ofrecidas el 2026-11-26, sin elegir todavía:
 
 - El empleado carga el cierre y después se sigue vendiendo: el resultado del cierre cambia
   solo, porque se calcula al mostrar, y puede quedar con diferencia.
-- Caja puede editar una venta suya durante 30 minutos aunque el turno ya tenga su cierre (Santiago,
-  2026-11-21: queda así). El resultado del cierre se recalcula y puede quedar con diferencia.
+- Caja puede editar una venta durante la hora siguiente aunque el turno ya tenga su cierre (Santiago,
+  2026-11-21, y la hora desde el pedido 231); anularla, no. El resultado del cierre se recalcula y puede quedar con diferencia.
 - Día sin ninguna venta: lo esperado es el fondo inicial, más lo que entró, menos retiros y gastos.
 - Bajar el fondo inicial o declarar un retiro de más tapa un faltante: el control muestra lo
   retirado en cada cierre y marca «Fondo distinto»; el detalle dice cuánto (Santiago,

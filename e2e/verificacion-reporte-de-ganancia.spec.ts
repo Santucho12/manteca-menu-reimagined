@@ -57,5 +57,6 @@ test('el reporte muestra lo vendido de un producto con su costo y su ganancia', 
     : page.getByRole('table', { name: 'Por producto' }).getByRole('row');
   const fila = tabla.filter({ hasText: producto.nombre });
   await expect(fila).toContainText('$1.300,00');
-  if (!isMobile) await expect(fila).toContainText('65 %');
+  // Desde el pedido 222 la columna es el recargo sobre el costo: $1.300 sobre $700.
+  if (!isMobile) await expect(fila).toContainText('185,7 %');
 });

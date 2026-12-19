@@ -22,7 +22,7 @@ export const metadata: Metadata = { title: 'Registro de auditoría' };
 
 export default async function RegistroDeAuditoria({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { cliente, datos: registro } = await exigirPaginaYLeer('admin', (c) =>
+  const { cliente, datos: registro } = await exigirPaginaYLeer('encargado', (c) =>
     registroPorId(c, id),
   );
   if (!registro) notFound();

@@ -103,9 +103,10 @@ policies**, no en el código de la aplicación.
 
 1. **RLS activada siempre**, y con la sección de permisos de arriba.
 2. Las policies piensan en invitado, caja, encargado, admin y, para el menú, anónimo.
-3. Las policies dan acceso solo a Admin, y al público solo el menú visible. La única
-   excepción es Caja en los cierres: inserta el de su turno y lee los suyos. Encargado no
-   accede a nada en la primera fase (`CLAUDE.md`).
+3. Las policies dan acceso a quien opera el local (`es_encargado_o_admin()`), lo que es solo
+   del admin (reportes, cuentas y ajustes) a Admin, y al público solo el menú visible. Caja lee
+   las ventas y los cierres de su local (`trabaja_en_el_local()`), vende, anota en la caja y
+   carga el cierre de su turno (`CLAUDE.md`, pedido 231).
 4. Un invitado y un usuario desactivado no leen ni escriben nada. Cada fila es accesible
    solo para usuarios de su local. Las notas personales, solo para admins.
 

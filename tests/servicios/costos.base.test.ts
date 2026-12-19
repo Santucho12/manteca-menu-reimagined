@@ -121,7 +121,12 @@ describe('insumosParaReceta', () => {
   it('ofrece los activos, por nombre, con su unidad', async () => {
     const insumo = await siembra.insumo(1_000, 1, 'ml');
     const lista = await insumosParaReceta(await admin());
-    expect(lista).toContainEqual({ id: insumo.id, nombre: insumo.nombre, unidad: 'ml', esPreparacion: false });
+    expect(lista).toContainEqual({
+      id: insumo.id,
+      nombre: insumo.nombre,
+      unidad: 'ml',
+      esPreparacion: false,
+    });
     expect(await insumosParaReceta(await clienteComo('caja'))).toEqual([]);
   });
 });

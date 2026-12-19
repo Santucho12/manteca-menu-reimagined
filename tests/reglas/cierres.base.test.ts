@@ -25,8 +25,8 @@ async function guardar(rol: RolDePrueba, datos: Json) {
   return respuesta;
 }
 
-async function cambiar(id: string, cambios: Record<string, unknown>) {
-  return (await clienteComo('admin'))
+async function cambiar(id: string, cambios: Record<string, unknown>, rol: RolDePrueba = 'admin') {
+  return (await clienteComo(rol))
     .from('cierres_de_caja')
     .update(cambios as never)
     .eq('id', id);
@@ -73,12 +73,17 @@ describe('guardar un cierre', () => {
     expect((await guardar('caja', datosDeCierre(fecha))).error).toBeNull();
   });
 
-  it.each(['invitado', 'encargado', 'desactivado'] as RolDePrueba[])(
-    '%s no guarda cierres',
-    async (rol) => {
-      expect((await guardar(rol, datosDeCierre(diaLibre()))).error?.code).toBe('42501');
-    },
-  );
+  it('el encargado tambien guarda un cierre, a su nombre', async () => {
+    const { data: id, error } = await guardar('encargado', datosDeCierre(diaLibre()));
+    expect(error).toBeNull();
+    expect(await cierreDe(id!)).toMatchObject({
+      cargado_por: await idDeCuentaDePrueba('encargado'),
+    });
+  });
+
+  it.each(['invitado', 'desactivado'] as RolDePrueba[])('%s no guarda cierres', async (rol) => {
+    expect((await guardar(rol, datosDeCierre(diaLibre()))).error?.code).toBe('42501');
+  });
 
   it('sin retiros ni gastos tambien se guarda', async () => {
     const datos = datosDeCierre(diaLibre(), { retiros: [], gastos: [] });
@@ -101,6 +106,16 @@ describe('anular', () => {
     });
     expect((await gastosDelCierre(id!)).every((g) => g.anulado)).toBe(true);
     expect((await cambiar(id!, { comentario: 'x' })).error?.code).toBe('42501');
+  });
+
+  it('el encargado tambien anula un cierre, con motivo', async () => {
+    const { data: id } = await guardar('caja', datosDeCierre(diaLibre()));
+    const cambios = { anulado: true, motivo_anulacion: 'Mal contado' };
+    expect((await cambiar(id!, cambios, 'encargado')).error).toBeNull();
+    expect(await cierreDe(id!)).toMatchObject({
+      anulado: true,
+      anulado_por: await idDeCuentaDePrueba('encargado'),
+    });
   });
 });
 

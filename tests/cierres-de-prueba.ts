@@ -42,6 +42,7 @@ type SemillaDeCierre = {
   creditoCentavos?: number;
   /** 1 es el Mediodia y 2 la Noche (por defecto, la Noche). */
   turno?: 1 | 2;
+  anulado?: boolean;
 };
 
 async function filaDeCierre(fecha: string, semilla: SemillaDeCierre) {
@@ -55,7 +56,22 @@ async function filaDeCierre(fecha: string, semilla: SemillaDeCierre) {
     credito_centavos: semilla.creditoCentavos ?? 0,
     queda_en_caja_centavos: semilla.quedaEnCajaCentavos ?? 1000000,
     turno: semilla.turno ?? 2,
+    ...(semilla.anulado ? { anulado: true, motivo_anulacion: 'Cierre de prueba anulado' } : {}),
   };
+}
+
+/** Un turno de ese dia sin cierre en el local principal, o null si los dos ya tienen. */
+export async function turnoSinCierre(fecha: string): Promise<1 | 2 | null> {
+  const secreto = clienteSecretoDePruebas();
+  const { data, error } = await secreto
+    .from('cierres_de_caja')
+    .select('turno')
+    .eq('local_id', await idDelLocalPrincipal(secreto))
+    .eq('fecha', fecha)
+    .eq('anulado', false);
+  if (error) throw new Error(`No pude leer los cierres del dia: ${error.message}`);
+  const cerrados = data.map((cierre) => cierre.turno);
+  return ([1, 2] as const).find((turno) => !cerrados.includes(turno)) ?? null;
 }
 
 /** Un cierre escrito sin la funcion de guardar, sin retiros ni gastos. */
@@ -216,6 +232,18 @@ export async function borrarDiasSinAbrir(fechas: string[]): Promise<void> {
   await secreto.from('dias_sin_abrir').delete().in('fecha', fechas);
   const ids = (data ?? []).map((dia) => dia.id);
   await secreto.from('auditoria').delete().in('registro_id', ids);
+}
+
+/** La tolerancia que tiene hoy el local principal: Santiago la cambia al mirar las pantallas. */
+export async function toleranciaDelLocal(): Promise<number> {
+  const secreto = clienteSecretoDePruebas();
+  const { data, error } = await secreto
+    .from('configuracion_de_caja')
+    .select('tolerancia_centavos')
+    .eq('local_id', await idDelLocalPrincipal(secreto))
+    .single();
+  if (error) throw new Error(`No pude leer la tolerancia: ${error.message}`);
+  return data.tolerancia_centavos;
 }
 
 /** Vuelve la tolerancia del local principal a los $500 de arranque. */

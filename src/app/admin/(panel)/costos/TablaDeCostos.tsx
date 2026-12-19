@@ -4,6 +4,7 @@ import { Ficha, Fila } from '@/components/bento/Filas';
 import { Chip } from '@/components/bento/Pildoras';
 import { Tabla, type Columna } from '@/components/bento/Tabla';
 import { textoDelPorcentaje } from '@/lib/costos/calculo';
+import { titulosDeCostos, type TituloDeCostos } from '@/lib/costos/conMargenes';
 import { porCategoria } from '@/lib/costos/lista';
 import { detalleDelProducto } from '@/lib/costos/resumenDeReceta';
 import type { PresentacionConCosto, ProductoConCosto } from '@/lib/costos/consultas';
@@ -71,27 +72,35 @@ function NombreDelProducto({ producto }: { producto: ProductoConCosto }) {
   );
 }
 
-const COLUMNAS: Columna<ProductoConCosto>[] = [
-  {
-    titulo: 'Producto',
-    ancho: 'minmax(0,1.4fr)',
-    celda: (p) => <NombreDelProducto producto={p} />,
-  },
-  { titulo: 'Presentación', celda: porForma((p) => p.nombre) },
-  { titulo: 'Costo', celda: porForma((p) => pesos(p.costo)) },
-  { titulo: 'Precio', celda: porForma((p) => pesos(p.precio)) },
-  {
-    titulo: 'Ganancia',
+type Celda = Omit<Columna<ProductoConCosto>, 'titulo'>;
+
+const CELDAS: Record<TituloDeCostos, Celda> = {
+  Producto: { ancho: 'minmax(0,1.4fr)', celda: (p) => <NombreDelProducto producto={p} /> },
+  Presentación: { celda: porForma((p) => p.nombre) },
+  Costo: { celda: porForma((p) => pesos(p.costo)) },
+  Precio: { celda: porForma((p) => pesos(p.precio)) },
+  Ganancia: {
     celda: porForma((p) => (
       <span className="font-semibold text-slate-900">{pesos(p.ganancia)}</span>
     )),
   },
-  { titulo: 'Recargo', ancho: 'minmax(0,1.2fr)', celda: porForma((p) => <Deja fila={p} />) },
-  {
-    titulo: 'Sugerido',
+  Recargo: { ancho: 'minmax(0,1.2fr)', celda: porForma((p) => <Deja fila={p} />) },
+  Sugerido: {
     celda: porForma((p) => <span className="text-slate-500">{pesos(p.sugerido)}</span>),
   },
-];
+};
+
+// Sin la columna del recargo, por qué falta el costo se dice en su lugar.
+const COSTO_O_MOTIVO: Celda = {
+  ancho: 'minmax(0,1.2fr)',
+  celda: porForma((p) => (p.costo === null ? <Deja fila={p} /> : pesos(p.costo))),
+};
+
+const columnasDe = (conMargenes: boolean): Columna<ProductoConCosto>[] =>
+  titulosDeCostos(conMargenes).map((titulo) => ({
+    titulo,
+    ...(titulo === 'Costo' && !conMargenes ? COSTO_O_MOTIVO : CELDAS[titulo]),
+  }));
 
 // En el celular, cada etiqueta lleva el nombre de su forma: si no, «Falta la receta» se repetía
 // sin decir de cuál.
@@ -102,15 +111,19 @@ const DejaDeLaForma = ({ fila }: { fila: PresentacionConCosto }) => (
   </span>
 );
 
-function TarjetaDeCosto({ producto }: { producto: ProductoConCosto }) {
-  const debajo = producto.presentaciones.some((p) => p.debajo);
+type ConMargenes = { conMargenes: boolean };
+
+// Sin recargos quedan las etiquetas de lo que no tiene costo: el resto ya lo dice la línea gris.
+function TarjetaDeCosto({ producto, conMargenes }: { producto: ProductoConCosto } & ConMargenes) {
+  const debajo = conMargenes && producto.presentaciones.some((p) => p.debajo);
+  const conEtiqueta = producto.presentaciones.filter((p) => conMargenes || p.costo === null);
   return (
     <Fila
       href={enlaceDe(producto)}
       ficha={<Ficha icono={Calculator} tono={debajo ? 'mal' : 'violeta'} />}
       titulo={producto.producto}
       detalle={detalleDelProducto(producto.presentaciones)}
-      chips={producto.presentaciones.map((p) => (
+      chips={conEtiqueta.map((p) => (
         <DejaDeLaForma key={p.presentacionId} fila={p} />
       ))}
     />
@@ -120,10 +133,8 @@ function TarjetaDeCosto({ producto }: { producto: ProductoConCosto }) {
 function TablaDeUnaCategoria({
   categoria,
   filas,
-}: {
-  categoria: string;
-  filas: ProductoConCosto[];
-}) {
+  conMargenes,
+}: { categoria: string; filas: ProductoConCosto[] } & ConMargenes) {
   return (
     <section aria-label={categoria} className="mt-2">
       <h3 className="mx-6 mb-1 flex items-center gap-2 border-b border-slate-100 pb-2 font-display text-base font-bold text-slate-900 md:mx-7">
@@ -134,20 +145,25 @@ function TablaDeUnaCategoria({
         etiqueta={`Costos de ${categoria}`}
         filas={filas}
         clave={(p) => p.productoId}
-        columnas={COLUMNAS}
+        columnas={columnasDe(conMargenes)}
         enlace={enlaceDe}
-        tarjeta={(p) => <TarjetaDeCosto producto={p} />}
+        tarjeta={(p) => <TarjetaDeCosto producto={p} conMargenes={conMargenes} />}
       />
     </section>
   );
 }
 
 /** Los productos por categoría, como en el menú; cada uno con sus formas de venta adentro. */
-export function TablaDeCostos({ filas }: { filas: ProductoConCosto[] }) {
+export function TablaDeCostos({ filas, conMargenes }: { filas: ProductoConCosto[] } & ConMargenes) {
   return (
     <div className="space-y-6 pb-2">
       {porCategoria(filas).map((g) => (
-        <TablaDeUnaCategoria key={g.categoria} categoria={g.categoria} filas={g.productos} />
+        <TablaDeUnaCategoria
+          key={g.categoria}
+          categoria={g.categoria}
+          filas={g.productos}
+          conMargenes={conMargenes}
+        />
       ))}
     </div>
   );

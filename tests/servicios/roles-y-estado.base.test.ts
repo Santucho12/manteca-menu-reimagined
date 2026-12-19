@@ -46,6 +46,13 @@ describe('asignarRol', () => {
       });
     }));
 
+  it('el admin le da el rol de Encargado a quien espera (pedido 231)', () =>
+    conCuenta({}, async (cuenta) => {
+      const cambio = { id: cuenta.id, rol: 'encargado' } as const;
+      expect(await asignarRol(await clienteComo('admin'), cambio)).toEqual(OK);
+      expect((await perfilDe(cuenta.id)).rol).toBe('encargado');
+    }));
+
   it.each(SIN_PERMISO)('%s no puede asignar roles', (rol) =>
     conCuenta({}, async (cuenta) => {
       const resultado = await asignarRol(await clienteComo(rol), { id: cuenta.id, rol: 'admin' });

@@ -9,7 +9,7 @@ export const MENSAJES_DE_CAJA = {
   noDisponible: 'Ese cierre no está disponible. Recargá la página.',
   diaFuturo: 'No se puede cargar el cierre de un día que todavía no llegó.',
   turnoRepetido:
-    'Ya hay un cierre cargado para ese turno. Si está mal, lo corrige un administrador desde el control de cierres.',
+    'Ya hay un cierre cargado para ese turno. Si está mal, lo corrige el encargado o un administrador desde el control de cierres.',
   primeroElMediodia: 'Primero cargá el cierre del mediodía.',
   tipoSinControl: 'Uno de los tipos de venta ya no se controla en el cierre. Recargá la página.',
   anulado: 'Este cierre está anulado y ya no se puede cambiar.',

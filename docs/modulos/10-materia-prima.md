@@ -128,7 +128,7 @@ otras recetas).
 ## Parte técnica (pedido 94)
 
 - Base: `supabase/migrations/20261119120000_materia_prima.sql`. Tablas `insumos` y
-  `formas_de_compra`; solo el admin activo de su local las ve y las cambia, nadie borra. El
+  `formas_de_compra`; el encargado y el admin activos de su local las ven y las cambian (pedido 231), nadie borra. El
   trigger `formas_de_compra_reglas` rechaza un insumo o un proveedor de otro local (`PI301`) y
   una forma nueva de un insumo desactivado (`PI302`).
 - `costo_de_insumos()` (`security invoker`) da por insumo el costo en centavos por unidad de

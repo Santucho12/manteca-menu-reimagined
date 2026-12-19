@@ -91,7 +91,13 @@ describe('editar algo por pagar de única vez', () => {
     expect(error?.code).toBe('PG216');
   });
 
-  it.each(['invitado', 'caja', 'encargado', 'desactivado', 'adminOtroLocal'] as const)(
+  it('el encargado tambien lo cambia', async () => {
+    const id = await sembrar();
+    expect((await cambiar(id, { monto_centavos: 100 }, 'encargado')).error).toBeNull();
+    expect((await filaDe(id)).monto_centavos).toBe(100);
+  });
+
+  it.each(['invitado', 'caja', 'desactivado', 'adminOtroLocal'] as const)(
     '%s no lo cambia',
     async (rol) => {
       const id = await sembrar();

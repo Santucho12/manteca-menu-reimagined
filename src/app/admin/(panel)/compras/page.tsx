@@ -24,7 +24,7 @@ type Parametros = { searchParams: Promise<{ mes?: string; proveedor?: string }> 
 export default async function Compras({ searchParams }: Parametros) {
   const hoy = diaEnArgentina(new Date());
   const filtros = filtrosDeCompras(await searchParams, hoy);
-  const { datos } = await exigirPaginaYLeer('admin', (c) =>
+  const { datos } = await exigirPaginaYLeer('encargado', (c) =>
     Promise.all([listarCompras(c, filtros), proveedoresParaElegir(c, filtros.proveedorId)]),
   );
   const [compras, proveedores] = datos;

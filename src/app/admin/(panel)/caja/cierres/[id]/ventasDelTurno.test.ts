@@ -13,12 +13,14 @@ describe('el detalle de un cierre', () => {
     expect(seccion).toContain('<ListaDeVentas');
   });
 
-  it('las lee solo para el admin: Caja cuenta la caja a ciegas', () => {
-    expect(pagina).toMatch(/admin \? await paraElAdmin/);
+  it('las ve quien trabaja en el local, también la caja (pedido 231)', () => {
+    expect(pagina).toContain('ventasConSusTipos(cliente, cierre)');
+    expect(pagina).not.toContain('paraElAdmin');
   });
 
   // Acciones rápidas de la caja (pedido 105): lo anotado en el turno que no quedó en el cierre.
-  it('el admin ve también lo que se anotó en el turno y se sacó al cerrar', () => {
+  it('el encargado y el admin ven también lo que se anotó en el turno y se sacó', () => {
+    expect(pagina).toMatch(/supervisa \? anotadoYSacadoDelTurno/);
     const sacado = readFileSync(`${carpeta}/SacadoDelCierre.tsx`, 'utf8');
     expect(pagina).toContain('<SacadoDelCierre');
     expect(sacado).toContain('Se anotó y se sacó');

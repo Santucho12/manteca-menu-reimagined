@@ -72,7 +72,9 @@ test('en el menú, el texto del producto usa todo el ancho de la fila', async ({
 test('las tarjetas de usuarios no guardan lugar vacío', async ({ page }) => {
   await page.goto('/admin/usuarios');
   const tarjeta = page.getByRole('listitem').filter({ hasText: 'Prueba Admin' }).first();
-  expect(await altoDe(tarjeta)).toBeLessThan(170);
+  // Desde el pedido 218 el estado va debajo del email y la tarjeta mide unos 177 px. Una fila
+  // guardada para el rol, que la propia cuenta no tiene, la llevaría por encima de 220.
+  expect(await altoDe(tarjeta)).toBeLessThan(185);
 });
 
 test('las acciones del menú se tocan sin errarle', async ({ page }) => {

@@ -11,6 +11,7 @@ const cierres: string[] = [];
 const canales: string[] = [];
 let deCaja: string;
 let delAdmin: string;
+let diaDelAdmin: string;
 let delOtroLocal: string;
 
 async function controlSembrado(cierre: string, canal: string, otroLocal = false) {
@@ -30,7 +31,7 @@ beforeAll(async () => {
   const canal = await sembrarCanal();
   canales.push(canal.id);
   deCaja = (await sembrarCierre({ cargadoPor: 'caja' })).id;
-  delAdmin = (await sembrarCierre({ cargadoPor: 'admin' })).id;
+  ({ id: delAdmin, fecha: diaDelAdmin } = await sembrarCierre({ cargadoPor: 'admin' }));
   delOtroLocal = (await sembrarCierre({ otroLocal: true, cargadoPor: 'adminOtroLocal' })).id;
   cierres.push(deCaja, delAdmin, delOtroLocal);
   await controlSembrado(deCaja, canal.id);
@@ -54,20 +55,24 @@ async function cierresQueVe(rol: RolDePrueba) {
 }
 
 describe('RLS de los controles del cierre: lectura', () => {
-  it('el admin ve los de su local y no los del otro', async () => {
-    const { error, ids } = await cierresQueVe('admin');
+  it.each(['admin', 'encargado', 'caja'] as const)(
+    '%s ve los de su local y no los del otro',
+    async (rol) => {
+      const { error, ids } = await cierresQueVe(rol);
+      expect(error).toBeNull();
+      expect(ids).toEqual(expect.arrayContaining([deCaja, delAdmin]));
+      expect(ids).not.toContain(delOtroLocal);
+    },
+  );
+
+  it('caja los lee contra lo vendido, también en el cierre de otra persona', async () => {
+    const periodo = { desde: diaDelAdmin, hasta: diaDelAdmin };
+    const { data, error } = await (await clienteComo('caja')).rpc('cierres_controles', periodo);
     expect(error).toBeNull();
-    expect(ids).toEqual(expect.arrayContaining([deCaja, delAdmin]));
-    expect(ids).not.toContain(delOtroLocal);
+    expect(data?.map((control) => control.cierre_id)).toContain(delAdmin);
   });
 
-  it('caja ve solo los de sus cierres', async () => {
-    const { ids } = await cierresQueVe('caja');
-    expect(ids).toContain(deCaja);
-    expect(ids).not.toContain(delAdmin);
-  });
-
-  it.each(['invitado', 'encargado', 'desactivado'] as const)('%s no ve ninguno', async (rol) => {
+  it.each(['invitado', 'desactivado'] as const)('%s no ve ninguno', async (rol) => {
     expect(await cierresQueVe(rol)).toEqual({ error: null, ids: [] });
   });
 
@@ -94,7 +99,13 @@ describe('RLS de los controles del cierre: escritura', () => {
 });
 
 describe('RLS de los tipos para vender', () => {
-  it.each(['invitado', 'encargado', 'desactivado'] as const)('%s no los lee', async (rol) => {
+  it('el encargado los lee para vender', async () => {
+    const { data, error } = await (await clienteComo('encargado')).rpc('caja_tipos_para_vender');
+    expect(error).toBeNull();
+    expect((data ?? []).length).toBeGreaterThan(0);
+  });
+
+  it.each(['invitado', 'desactivado'] as const)('%s no los lee', async (rol) => {
     const { error } = await (await clienteComo(rol)).rpc('caja_tipos_para_vender');
     expect(error?.code).toBe('42501');
   });

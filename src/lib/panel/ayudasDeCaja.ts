@@ -10,8 +10,8 @@ export const AYUDAS_DE_CAJA: Partial<Record<ClaveDeAyuda, Ayuda>> = {
       {
         titulo: 'Durante el turno',
         puntos: [
-          'En Mis cierres, arriba, está el Turno abierto con tres botones: Retiro (monto y quién retiró), Ingreso (plata que se mete en la caja, como el cambio) y Gasto con la caja (monto, qué se pagó y la categoría).',
-          'Anotalo en el momento: todo viene cargado cuando hacés el cierre. Si te equivocaste, tocá Anular y escribí el motivo: lo anula quien lo anotó o el admin.',
+          'En Cierres, arriba, está el Turno abierto con tres botones: Retiro (monto y quién retiró), Ingreso (plata que se mete en la caja, como el cambio) y Gasto con la caja (monto, qué se pagó y la categoría).',
+          'Anotalo en el momento: todo viene cargado cuando hacés el cierre. Si te equivocaste, tocá Anular y escribí el motivo: lo anula quien lo anotó, el encargado o el admin.',
           'Cuando la caja de hoy ya cerró no se anota nada: los botones no aparecen.',
           'Un gasto con la caja lleva su categoría y aparece enseguida en Gastos. El retiro y el ingreso quedan solo en la caja.',
         ],
@@ -32,7 +32,7 @@ export const AYUDAS_DE_CAJA: Partial<Record<ClaveDeAyuda, Ayuda>> = {
         titulo: 'Retiros, ingresos y gastos',
         puntos: [
           'Retiros: el efectivo que se sacó de la caja durante el turno, con quién lo retiró. Ingresos: el que se metió, con de dónde vino.',
-          'Gastos pagados con la caja: lo que se pagó con ese efectivo, con su monto, qué fue y la categoría, que es obligatoria. Le llega al admin como un gasto de la caja.',
+          'Gastos pagados con la caja: lo que se pagó con ese efectivo, con su monto, qué fue y la categoría, que es obligatoria. Le llega al encargado y al admin como un gasto de la caja.',
           'Lo que anotaste durante el turno aparece ya cargado: podés corregirlo o sacarlo. Un gasto que sacás queda anulado.',
         ],
       },
@@ -40,7 +40,7 @@ export const AYUDAS_DE_CAJA: Partial<Record<ClaveDeAyuda, Ayuda>> = {
         titulo: 'Tipos de venta y comentario',
         puntos: [
           'Si el local controla algún tipo de venta (por ejemplo PedidosYa), escribís cuánto facturó ese tipo en el turno. Cada uno arranca en 0: si no facturó, se deja así. El sistema lo compara con lo que se cargó en Vender.',
-          'El comentario es opcional y se escribe antes de guardar: sirve para explicar una diferencia. Después solo lo cambia el admin, al editar el cierre.',
+          'El comentario es opcional y se escribe antes de guardar: sirve para explicar una diferencia. Después solo lo cambian el encargado o el admin, al editar el cierre.',
         ],
       },
       {
@@ -51,7 +51,7 @@ export const AYUDAS_DE_CAJA: Partial<Record<ClaveDeAyuda, Ayuda>> = {
           'La noche de hoy se carga después del mediodía, si al mediodía se vendió.',
           'Podés cargar el de un día anterior que quedó sin cargar, pero no uno de un día futuro. Si cambiás la fecha, vuelve a elegirse el turno y el fondo.',
           'Si pasó la hora de cierre, Vender se traba hasta que cargues el cierre. Con Postergar 10 min seguís vendiendo un rato más, y esas ventas quedan en el turno que vas a cerrar.',
-          'Un cierre guardado no lo cambiás vos. ¿Algo está mal? Avisale a un administrador: lo corrige o lo anula desde el control de cierres.',
+          'Un cierre guardado no lo cambiás vos. ¿Algo está mal? Avisale al encargado o a un administrador: lo corrige o lo anula desde el control de cierres.',
         ],
       },
       {
@@ -59,7 +59,7 @@ export const AYUDAS_DE_CAJA: Partial<Record<ClaveDeAyuda, Ayuda>> = {
         puntos: [
           'Ves el resultado enseguida: Cierra si lo que contaste coincide con las ventas del turno, o Con diferencia si no.',
           'Lo esperado en efectivo es el fondo inicial, más las ventas en efectivo y lo que entró, menos los retiros y los gastos con la caja; en los demás medios, las ventas de ese medio.',
-          'En Mis cierres ves los que cargaste vos, con su estado: hasta los últimos 60. Los de otros no se ven.',
+          'En Cierres ves los de todo el local, los tuyos y los de los demás, con su estado: hasta los últimos 60. Tocá uno para ver el detalle y las ventas de su turno.',
           'Si después se edita o se anula una venta de ese turno, el resultado se vuelve a calcular y puede cambiar.',
         ],
       },
@@ -141,7 +141,7 @@ export const AYUDAS_DE_CAJA: Partial<Record<ClaveDeAyuda, Ayuda>> = {
       {
         titulo: 'Editar y anular',
         puntos: [
-          'Editar, solo el admin, cambia lo declarado, los retiros, los ingresos y los gastos de caja; el resultado se vuelve a calcular y cada cambio queda en la auditoría.',
+          'Editar, que hacen el encargado y el admin, cambia lo declarado, los retiros, los ingresos y los gastos de caja; el resultado se vuelve a calcular y cada cambio queda en la auditoría.',
           'Un cierre no se borra: se anula con un motivo. Al anularlo, lo anotado en el momento vuelve a quedar anotado en el turno (retiros, ingresos y gastos), para volver a cargar el cierre; los gastos que se agregaron al cerrar quedan anulados.',
           'Los cierres anulados no figuran en la lista.',
         ],

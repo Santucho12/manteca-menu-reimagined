@@ -46,7 +46,7 @@ const leer = (id: string) => (cliente: Cliente) =>
 
 export default async function FichaDeGasto({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { cliente, datos: leidos } = await exigirPaginaYLeer('admin', leer(id));
+  const { cliente, datos: leidos } = await exigirPaginaYLeer('encargado', leer(id));
   const [gasto, opciones, detalle] = leidos;
   if (!gasto) notFound();
   const fijo = await fijoDelGasto(cliente, gasto, opciones.categorias);

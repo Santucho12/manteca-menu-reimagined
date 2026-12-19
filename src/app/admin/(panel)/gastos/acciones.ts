@@ -17,46 +17,46 @@ import { anularPorPagar, pagar, volverAPorPagar } from '@/lib/gastos/pagos';
 const hoy = () => diaEnArgentina(new Date());
 
 export async function cargarGastoDesdeElPanel(datos: unknown) {
-  return ejecutarAccion('admin', esquemaCarga(hoy()), datos, ({ cliente }, carga) =>
+  return ejecutarAccion('encargado', esquemaCarga(hoy()), datos, ({ cliente }, carga) =>
     cargarGasto(cliente, carga),
   );
 }
 
 export async function editarGastoDesdeElPanel(datos: unknown) {
-  return ejecutarAccion('admin', esquemaDeGastoEditado(hoy()), datos, ({ cliente }, gasto) => {
+  return ejecutarAccion('encargado', esquemaDeGastoEditado(hoy()), datos, ({ cliente }, gasto) => {
     const { id, ...cambios } = gasto;
     return editarGasto(cliente, id, cambios);
   });
 }
 
 export async function clasificarGastoDesdeElPanel(datos: unknown) {
-  return ejecutarAccion('admin', esquemaClasificacion, datos, ({ cliente }, clasificacion) =>
+  return ejecutarAccion('encargado', esquemaClasificacion, datos, ({ cliente }, clasificacion) =>
     clasificarGasto(cliente, clasificacion),
   );
 }
 
 export async function anularGastoDesdeElPanel(datos: unknown) {
-  return ejecutarAccion('admin', esquemaAnulacion, datos, ({ cliente }, { id, motivo }) =>
+  return ejecutarAccion('encargado', esquemaAnulacion, datos, ({ cliente }, { id, motivo }) =>
     anularGasto(cliente, id, motivo),
   );
 }
 
 // La fecha del pago, como la de un gasto, no puede ser futura: hoy lo decide el servidor.
 export async function pagarDesdeElPanel(datos: unknown) {
-  return ejecutarAccion('admin', esquemaPago(hoy()), datos, ({ cliente }, pago) =>
+  return ejecutarAccion('encargado', esquemaPago(hoy()), datos, ({ cliente }, pago) =>
     pagar(cliente, pago),
   );
 }
 
 /** Lo quitado con «No se paga» vuelve a por pagar (pedido 172). */
 export async function volverAPorPagarDesdeElPanel(datos: unknown) {
-  return ejecutarAccion('admin', esquemaId, datos, ({ cliente }, { id }) =>
+  return ejecutarAccion('encargado', esquemaId, datos, ({ cliente }, { id }) =>
     volverAPorPagar(cliente, id),
   );
 }
 
 export async function anularPorPagarDesdeElPanel(datos: unknown) {
-  return ejecutarAccion('admin', esquemaAnulacion, datos, ({ cliente }, { id, motivo }) =>
+  return ejecutarAccion('encargado', esquemaAnulacion, datos, ({ cliente }, { id, motivo }) =>
     anularPorPagar(cliente, id, motivo),
   );
 }

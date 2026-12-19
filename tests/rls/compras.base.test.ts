@@ -5,13 +5,7 @@ import { SiembraDeCompras, unaClave } from '../compras-de-prueba';
 import type { RolDePrueba } from '../cuentas';
 import { clienteComo } from '../sesiones';
 
-const SIN_PERMISO: RolDePrueba[] = [
-  'invitado',
-  'caja',
-  'encargado',
-  'desactivado',
-  'adminOtroLocal',
-];
+const SIN_PERMISO: RolDePrueba[] = ['invitado', 'caja', 'desactivado', 'adminOtroLocal'];
 const TABLAS = ['compras', 'renglones_de_compra'] as const;
 const siembra = new SiembraDeCompras();
 let compraId: string;
@@ -39,8 +33,8 @@ beforeAll(async () => {
 afterAll(() => siembra.borrar());
 
 describe('RLS de compras', () => {
-  it('el admin ve la compra y sus renglones', async () => {
-    const admin = await clienteComo('admin');
+  it.each(['admin', 'encargado'] as const)('el %s ve la compra y sus renglones', async (rol) => {
+    const admin = await clienteComo(rol);
     expect((await admin.from('compras').select('id').eq('id', compraId)).data).toEqual([
       { id: compraId },
     ]);
@@ -62,6 +56,11 @@ describe('RLS de compras', () => {
 
   it.each(TABLAS)('el visitante no lee %s', async (tabla) => {
     expect((await crearClienteSinSesion().from(tabla).select('id')).error?.code).toBe('42501');
+  });
+
+  it('el encargado carga una compra', async () => {
+    const cliente = await clienteComo('encargado');
+    expect((await cliente.rpc('compras_recibir', { datos: datosDeCompra() })).error).toBeNull();
   });
 
   it.each(SIN_PERMISO)('%s no carga, no pide ni anula', async (rol) => {

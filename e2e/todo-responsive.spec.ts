@@ -51,7 +51,9 @@ test('las tarjetas del mes de Inicio no parten una palabra en dos', async ({ pag
 test('en Usuarios, la etiqueta del estado no le saca lugar al email', async ({ page }) => {
   await page.setViewportSize(ANGOSTO);
   await page.goto('/admin/usuarios');
-  const emails = page.getByRole('main').getByText(/@manteca\.test$/);
+  // Las de prueba, que siempre están: el email de 60 letras de una cuenta que dejó otra prueba
+  // no entra en 360 px con ningún diseño y se parte a propósito.
+  const emails = page.getByRole('main').getByText(/^prueba\.[a-z]+@manteca\.test$/);
   await expect(emails.first()).toBeVisible();
   expect(await palabrasPartidas(emails)).toEqual([]);
 });

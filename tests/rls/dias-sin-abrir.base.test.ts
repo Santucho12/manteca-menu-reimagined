@@ -9,7 +9,7 @@ import {
 import type { RolDePrueba } from '../cuentas';
 import { clienteComo } from '../sesiones';
 
-const SIN_PERMISO: RolDePrueba[] = ['caja', 'invitado', 'encargado', 'desactivado'];
+const SIN_PERMISO: RolDePrueba[] = ['caja', 'invitado', 'desactivado'];
 const deEsteLocal = diaLibre();
 const delOtroLocal = diaLibre();
 
@@ -27,12 +27,15 @@ async function fechasQueVe(rol: RolDePrueba) {
 }
 
 describe('RLS de los dias sin abrir: lectura', () => {
-  it('el admin ve los de su local y no los del otro', async () => {
-    const { error, fechas } = await fechasQueVe('admin');
-    expect(error).toBeNull();
-    expect(fechas).toContain(deEsteLocal);
-    expect(fechas).not.toContain(delOtroLocal);
-  });
+  it.each(['admin', 'encargado'] as const)(
+    'el %s ve los de su local y no los del otro',
+    async (rol) => {
+      const { error, fechas } = await fechasQueVe(rol);
+      expect(error).toBeNull();
+      expect(fechas).toContain(deEsteLocal);
+      expect(fechas).not.toContain(delOtroLocal);
+    },
+  );
 
   it('el admin del otro local ve solo los suyos', async () => {
     const { fechas } = await fechasQueVe('adminOtroLocal');

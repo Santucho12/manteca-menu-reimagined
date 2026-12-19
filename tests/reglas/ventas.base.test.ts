@@ -12,7 +12,6 @@ import {
   idDeCanal,
   productoParaVender,
   sembrarCanal,
-  sembrarVenta,
   ventaDe,
   type ParaVender,
 } from '../ventas-de-prueba';
@@ -90,41 +89,18 @@ describe('guardar una venta a mano', () => {
     expect((await guardar('admin', datosDeVenta(HOY, cheaf, renglones))).error?.code).toBe('PV304');
   });
 
-  it.each(['caja', 'invitado', 'encargado'] as RolDePrueba[])(
-    '%s no guarda ventas',
-    async (rol) => {
-      expect((await guardar(rol, datosDeVenta(HOY, cheaf, dosRenglones()))).error?.code).toBe(
-        '42501',
-      );
-    },
-  );
-});
-
-describe('anular', () => {
-  async function anular(id: string, cambios: Record<string, unknown>) {
-    return (await clienteComo('admin'))
-      .from('ventas')
-      .update(cambios as never)
-      .eq('id', id);
-  }
-
-  it('pide motivo, anota quien y cuando, y la deja cerrada', async () => {
-    const { data: id } = await guardar('admin', datosDeVenta(HOY, cheaf, dosRenglones()));
-    expect((await anular(id!, { anulado: true })).error?.code).toBe('PV306');
-    expect(
-      (await anular(id!, { anulado: true, motivo_anulacion: 'Cargada dos veces' })).error,
-    ).toBeNull();
-    const venta = await ventaDe(id!);
-    expect(venta).toMatchObject({ anulado: true, anulado_por: await idDeCuentaDePrueba('admin') });
-    expect(venta.fecha_anulacion).not.toBeNull();
-    expect((await anular(id!, { anulado: false })).error?.code).toBe('PV305');
+  it('el encargado tambien carga una venta a mano, a su nombre', async () => {
+    const { data: id, error } = await guardar(
+      'encargado',
+      datosDeVenta(HOY, cheaf, dosRenglones()),
+    );
+    expect(error).toBeNull();
+    expect(await ventaDe(id!)).toMatchObject({ creado_por: await idDeCuentaDePrueba('encargado') });
   });
 
-  it('una venta de Fudo no se anula desde el sistema', async () => {
-    const deFudo = await sembrarVenta({ origen: 'fudo' });
-    ventas.push(deFudo.id);
-    expect((await anular(deFudo.id, { anulado: true, motivo_anulacion: 'x' })).error?.code).toBe(
-      'PV307',
+  it.each(['caja', 'invitado'] as RolDePrueba[])('%s no guarda ventas', async (rol) => {
+    expect((await guardar(rol, datosDeVenta(HOY, cheaf, dosRenglones()))).error?.code).toBe(
+      '42501',
     );
   });
 });
@@ -137,6 +113,21 @@ describe('canales', () => {
       .from('canales_de_venta')
       .insert({ nombre: 'CHEAF' });
     expect(error?.code).toBe('23505');
+  });
+
+  // Los tipos de venta son un ajuste del sistema: solo el admin (pedido 231).
+  it('el encargado no carga, no cambia ni ordena los tipos de venta', async () => {
+    const encargado = await clienteComo('encargado');
+    const alta = await encargado.from('canales_de_venta').insert({ nombre: 'Del encargado' });
+    expect(alta.error?.code).toBe('42501');
+    const cambio = await encargado
+      .from('canales_de_venta')
+      .update({ nombre: 'Cambiado' })
+      .eq('id', cheaf)
+      .select('id');
+    expect(cambio.data).toEqual([]);
+    const orden = await encargado.rpc('ventas_ordenar_canales', { los_ids: [cheaf] });
+    expect(orden.error?.code).toBe('42501');
   });
 });
 

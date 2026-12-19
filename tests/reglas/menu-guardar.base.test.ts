@@ -160,7 +160,11 @@ describe('menu_guardar_categoria', () => {
     expect(mal.error?.code).toBe('PM106');
   });
 
-  it.each(['invitado', 'caja', 'encargado', 'desactivado'] as const)('%s no puede', async (rol) => {
+  it('el encargado tambien guarda una categoria', async () => {
+    expect((await guardarCategoria('encargado', categoriaNueva())).error).toBeNull();
+  });
+
+  it.each(['invitado', 'caja', 'desactivado'] as const)('%s no puede', async (rol) => {
     expect((await guardarCategoria(rol, categoriaNueva())).error?.code).toBe('PM100');
   });
 

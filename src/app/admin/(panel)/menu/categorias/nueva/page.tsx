@@ -30,7 +30,7 @@ const VACIA: DatosDeCategoria = {
 };
 
 export default async function NuevaCategoria() {
-  const { datos: localId } = await exigirPaginaYLeer('admin', localDeQuienPide);
+  const { datos: localId } = await exigirPaginaYLeer('encargado', localDeQuienPide);
   return (
     <Escena
       titulo="Nueva categoría"

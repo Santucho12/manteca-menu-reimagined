@@ -190,7 +190,7 @@ export default async function FichaDelProveedor({ params, searchParams }: PropsD
   if (!esId(id)) notFound();
   const pagina = numeroDePagina(unValor((await searchParams).pagina));
   const hoy = diaEnArgentina(new Date());
-  const { datos } = await exigirPaginaYLeer('admin', (c) => leer(c, id, hoy, pagina));
+  const { datos } = await exigirPaginaYLeer('encargado', (c) => leer(c, id, hoy, pagina));
   const { proveedor, recurrentes, porPagar, totales, plata, pedidos, uniones, precios, alta } =
     datos;
   if (!proveedor) notFound();

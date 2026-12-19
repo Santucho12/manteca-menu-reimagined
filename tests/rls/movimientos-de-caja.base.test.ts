@@ -9,8 +9,8 @@ import { clienteComo } from '../sesiones';
 
 // RLS de lo que se anota en el turno (pedido 105): movimientos_de_caja, ingresos_de_caja y las
 // funciones de la caja. Un retiro anotado y un ingreso que ya entró a su cierre son los datos.
-const SIN_ACCESO: RolDePrueba[] = ['adminOtroLocal', 'invitado', 'encargado', 'desactivado'];
-const SIN_PERMISO: RolDePrueba[] = ['invitado', 'encargado', 'desactivado'];
+const SIN_ACCESO: RolDePrueba[] = ['adminOtroLocal', 'invitado', 'desactivado'];
+const SIN_PERMISO: RolDePrueba[] = ['invitado', 'desactivado'];
 
 let fecha: string;
 let retiro: string;
@@ -62,8 +62,8 @@ async function filasDe(rol: RolDePrueba, tabla: 'movimientos_de_caja' | 'ingreso
 }
 
 describe('RLS de movimientos_de_caja', () => {
-  it('el admin del local ve lo anotado', async () => {
-    const { data, error } = await filasDe('admin', 'movimientos_de_caja');
+  it.each(['admin', 'encargado'] as const)('el %s del local ve lo anotado', async (rol) => {
+    const { data, error } = await filasDe(rol, 'movimientos_de_caja');
     expect(error).toBeNull();
     expect(data).toEqual([{ id: retiro }]);
   });
@@ -111,11 +111,14 @@ describe('RLS de movimientos_de_caja', () => {
 });
 
 describe('RLS de ingresos_de_caja', () => {
-  it.each(['admin', 'caja'] as RolDePrueba[])('%s lo ve con su cierre', async (rol) => {
-    const { data, error } = await filasDe(rol, 'ingresos_de_caja');
-    expect(error).toBeNull();
-    expect(data).toHaveLength(1);
-  });
+  it.each(['admin', 'encargado', 'caja'] as RolDePrueba[])(
+    '%s lo ve con su cierre',
+    async (rol) => {
+      const { data, error } = await filasDe(rol, 'ingresos_de_caja');
+      expect(error).toBeNull();
+      expect(data).toHaveLength(1);
+    },
+  );
 
   it.each(SIN_ACCESO)('%s no ve los ingresos del cierre: 0 filas, sin error', async (rol) => {
     const { data, error } = await filasDe(rol, 'ingresos_de_caja');
@@ -141,6 +144,13 @@ describe('las funciones de la caja', () => {
     });
     const ver = await sinSesion.rpc('caja_movimientos_del_turno');
     expect([anotar.error?.code, ver.error?.code]).toEqual(['42501', '42501']);
+  });
+
+  it('el encargado ve lo anotado del turno y las categorías', async () => {
+    const cliente = await clienteComo('encargado');
+    const ver = await cliente.rpc('caja_movimientos_del_turno', { la_fecha: fecha, el_turno: 1 });
+    const categorias = await cliente.rpc('caja_categorias_de_gasto');
+    expect([ver.error, categorias.error]).toEqual([null, null]);
   });
 
   it.each(SIN_PERMISO)('%s no anota, no ve lo anotado ni las categorías', async (rol) => {
