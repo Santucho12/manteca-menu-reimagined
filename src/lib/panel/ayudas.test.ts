@@ -95,6 +95,7 @@ describe('ayudas', () => {
     ],
     ['canales', ['Vender', 'PedidosYa', 'desactivado']],
     ['inicio-encargado', ['cierres con diferencia', 'Tocá un aviso', 'Con el tacho']],
+    ['costos', ['El encargado ve lo que cuesta y a cuánto se vende']],
     [
       'caja',
       [
