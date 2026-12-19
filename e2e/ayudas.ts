@@ -87,7 +87,8 @@ export async function enlaceDeSeccion(page: Page, nombre: string): Promise<Locat
     .getByRole('navigation', { name: 'Panel' })
     .getByRole('link', deSeccion(nombre));
   if (await enlace.isVisible()) return enlace;
-  await page.getByRole('button', { name: 'Más' }).click();
+  // Anclado: en Inicio, «Ver todos (N más)» también dice «más».
+  await page.getByRole('button', { name: /^(\d+ )?Más$/ }).click();
   return page
     .getByRole('navigation', { name: 'Más secciones' })
     .getByRole('link', deSeccion(nombre));
