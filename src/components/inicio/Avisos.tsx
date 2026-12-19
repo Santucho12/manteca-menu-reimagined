@@ -1,6 +1,7 @@
 'use client';
 
 import { AlertTriangle } from 'lucide-react';
+import type { ReactNode } from 'react';
 import type { Aviso } from '@/lib/inicio/avisos';
 import { avisosALaVista } from '@/lib/inicio/avisosALaVista';
 import { useDescartados } from '@/lib/inicio/useDescartados';
@@ -8,11 +9,19 @@ import { FilaDeAviso } from './FilaDeAviso';
 import { SOMBRA_DE_INICIO } from './sombraDeInicio';
 import { VerTodosLosAvisos } from './VerTodosLosAvisos';
 
-/** Solo aparece si hay algo que atender; cada aviso lleva a donde se resuelve. */
-export function Avisos({ avisos }: { avisos: Aviso[] }) {
+type Props = {
+  avisos: Aviso[];
+  /** Todos a la vista, sin «Ver todos»: cuando la tarjeta es toda la pantalla. */
+  todos?: boolean;
+  /** Lo que se ve si no hay nada para atender; sin esto, la tarjeta no aparece. */
+  vacio?: ReactNode;
+};
+
+/** Lo que hay que atender; cada aviso lleva a donde se resuelve. */
+export function Avisos({ avisos, todos = false, vacio = null }: Props) {
   const { quedan, descartar, descartarTodos } = useDescartados(avisos);
-  if (quedan.length === 0) return null;
-  const { visibles, ocultos } = avisosALaVista(quedan);
+  if (quedan.length === 0) return vacio;
+  const { visibles, ocultos } = todos ? { visibles: quedan, ocultos: 0 } : avisosALaVista(quedan);
   return (
     <section
       aria-labelledby="avisos"

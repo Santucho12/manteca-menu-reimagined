@@ -1,5 +1,4 @@
-import { ventasPorDia } from '../reportes/consultas';
-import { sumarDias } from '../reportes/periodos';
+import { sumarDias, type Periodo } from '../reportes/periodos';
 import type { Cliente } from '../supabase/cliente';
 import { catalogoParaVender } from '../vender/consultas';
 import { horaDeVenta } from '../ventas/pantalla';
@@ -78,14 +77,23 @@ async function mayoresDeHoy(cliente: Cliente, hoy: string): Promise<VentaDeHoy[]
   }));
 }
 
+// Los totales de Ventas y no el reporte por día: suman lo mismo y los lee también el encargado,
+// que no entra a Reportes (pedido 231).
+async function promedioDelPeriodo(cliente: Cliente, periodo: Periodo): Promise<number | null> {
+  const { data, error } = await cliente.rpc('ventas_totales', periodo);
+  if (error) throw new Error(`No pudimos leer el ticket promedio: ${error.message}`);
+  return ticketPromedio(
+    data.map((fila) => ({ monto_centavos: fila.cobrado_centavos, ventas: fila.cobradas })),
+  );
+}
+
 /** Las ventas de hoy fuera de lo normal, con el ticket promedio de los 30 días anteriores. */
 export async function leerFueraDeLoNormal(cliente: Cliente, hoy: string): Promise<FueraDeLoNormal> {
   const periodo = { desde: sumarDias(hoy, -DIAS_DEL_PROMEDIO), hasta: sumarDias(hoy, -1) };
-  const [dias, deHoy] = await Promise.all([
-    ventasPorDia(cliente, periodo),
+  const [promedioCentavos, deHoy] = await Promise.all([
+    promedioDelPeriodo(cliente, periodo),
     mayoresDeHoy(cliente, hoy),
   ]);
-  const promedioCentavos = ticketPromedio(dias);
   return { ventas: fueraDeLoNormal(deHoy, promedioCentavos), promedioCentavos };
 }
 

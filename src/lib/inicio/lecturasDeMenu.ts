@@ -55,14 +55,18 @@ async function losMasVendidos(cliente: Cliente, hoy: string): Promise<string[]> 
   return masVendidos(productosDelReporte(ventas)).map((p) => p.clave);
 }
 
-/** Todo a la vez: cada viaje a la base suma tiempo. */
-export async function leerMenuParaAvisar(cliente: Cliente, hoy: string): Promise<DatosDeMenu> {
+/** Todo a la vez: cada viaje a la base suma tiempo. Lo más vendido solo sirve para el recargo. */
+export async function leerMenuParaAvisar(
+  cliente: Cliente,
+  hoy: string,
+  conMargenes = true,
+): Promise<DatosDeMenu> {
   const [costos, margenes, leidos, categorias, top] = await Promise.all([
     listarCostos(cliente, { filtro: 'todos', q: '' }),
     margenesDelLocal(cliente),
     productosLeidos(cliente),
     categoriasVisibles(cliente),
-    losMasVendidos(cliente, hoy),
+    conMargenes ? losMasVendidos(cliente, hoy) : [],
   ]);
   const productos = aCarta(costos, leidos);
   const { objetivo } = margenes;
