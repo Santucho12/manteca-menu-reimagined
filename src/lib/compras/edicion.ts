@@ -123,11 +123,25 @@ export async function compraParaEditar(
   return paraEditar(c, pago, pago ? await pagadoAparte(cliente, pago.id) : 0);
 }
 
-/** Al guardar (pedido 199): la ficha de la compra, o la ventana de pago si se venía de ahí. */
+/** Desde dónde se abrió: la ventana de pago, la ficha de su gasto o, si no, la de la compra. */
+export type DesdeDonde = 'pago' | 'gasto' | null;
+
+export function desdeDonde({ pagar, desde }: { pagar?: string; desde?: string }): DesdeDonde {
+  if (pagar !== undefined) return 'pago';
+  return desde === 'gasto' ? 'gasto' : null;
+}
+
+/**
+ * Al guardar o al volver, al lugar del que se vino: la ficha de la compra o la ventana de pago
+ * (pedido 199), o la ficha del gasto, pagado o por pagar (pedido 232).
+ */
 export function adondeVolver(
-  compra: Pick<CompraParaEditar, 'compraId' | 'porPagarId'>,
-  desdeElPago = false,
+  compra: Pick<CompraParaEditar, 'compraId' | 'porPagarId' | 'pagoId'>,
+  desde: DesdeDonde = null,
 ): string {
-  if (desdeElPago && compra.porPagarId) return `/admin/gastos?pagar=${compra.porPagarId}`;
-  return enlaceDeLaCompra(compra.compraId);
+  const { compraId, porPagarId, pagoId } = compra;
+  if (desde === 'pago' && porPagarId) return `/admin/gastos?pagar=${porPagarId}`;
+  if (desde === 'gasto' && pagoId) return `/admin/gastos/${pagoId}`;
+  if (desde === 'gasto' && porPagarId) return `/admin/gastos/por-pagar/${porPagarId}`;
+  return enlaceDeLaCompra(compraId);
 }

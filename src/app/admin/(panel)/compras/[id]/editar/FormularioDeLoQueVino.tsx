@@ -15,7 +15,7 @@ import {
   saldoAlEditar,
   textoDeLaDiferencia,
 } from '@/lib/compras/diferencia';
-import { adondeVolver, type CompraParaEditar } from '@/lib/compras/edicion';
+import { adondeVolver, type CompraParaEditar, type DesdeDonde } from '@/lib/compras/edicion';
 import { esquemaLoQueVino, type DatosDeLoQueVino } from '@/lib/compras/esquemas';
 import type { FormaParaComprar } from '@/lib/compras/formas';
 import { formasDelProveedor } from '@/lib/compras/pantalla';
@@ -30,12 +30,12 @@ import { useValorDeLoQueVino } from '../../useValorDeLoQueVino';
 type Props = {
   compra: CompraParaEditar;
   formas: FormaParaComprar[];
-  /** Si se vino desde la ventana de pago: se vuelve a ella. */
-  desdeElPago: boolean;
+  /** De la ventana de pago o de la ficha del gasto: al guardar se vuelve ahí. */
+  desde: DesdeDonde;
   volver: string;
 };
 
-function useEdicion({ compra, desdeElPago }: Pick<Props, 'compra' | 'desdeElPago'>) {
+function useEdicion({ compra, desde }: Pick<Props, 'compra' | 'desde'>) {
   const router = useRouter();
   const [clave] = useState(() => crypto.randomUUID());
   const formulario = useForm<DatosDeLoQueVino>({
@@ -47,7 +47,7 @@ function useEdicion({ compra, desdeElPago }: Pick<Props, 'compra' | 'desdeElPago
     // Editar deja una compra nueva en lugar de la anterior: se va a la nueva (pedido 199).
     ({ id }) => {
       toast.success('Lo que vino quedó corregido');
-      router.push(adondeVolver({ compraId: id, porPagarId: compra.porPagarId }, desdeElPago));
+      router.push(adondeVolver({ ...compra, compraId: id }, desde));
     },
   );
   const valorCentavos = useValorDeLoQueVino(formulario.control as never);
@@ -65,8 +65,8 @@ function useEdicion({ compra, desdeElPago }: Pick<Props, 'compra' | 'desdeElPago
 }
 
 /** Editar lo que vino (pedido 190): los artículos, los otros cargos y, ya pagada, la diferencia. */
-export function FormularioDeLoQueVino({ compra, formas, desdeElPago, volver }: Props) {
-  const edicion = useEdicion({ compra, desdeElPago });
+export function FormularioDeLoQueVino({ compra, formas, desde, volver }: Props) {
+  const edicion = useEdicion({ compra, desde });
   const { formulario, guardado, valorCentavos, saldo, enviar } = edicion;
   const errores = formulario.formState.errors;
   return (
