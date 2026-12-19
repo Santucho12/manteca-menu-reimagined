@@ -46,7 +46,7 @@ export const AYUDAS_DE_COMPRAS: Partial<Record<ClaveDeAyuda, Ayuda>> = {
   costos: {
     titulo: 'Cómo funciona Costos',
     introduccion:
-      'Acá ves cuánto te cuesta hacer cada producto, cuánto te deja con el precio del menú y cuáles quedaron debajo de lo que querés ganar. El costo sale de la receta de cada producto y de lo que cuesta cada insumo en Materia prima.',
+      'Acá ves cuánto te cuesta hacer cada producto, cuánto te deja con el precio del menú y cuáles quedaron debajo de lo que querés ganar. El costo sale de la receta de cada producto y de lo que cuesta cada insumo en Materia prima. El encargado ve lo que cuesta y a cuánto se vende: los recargos y el precio sugerido son del admin.',
     temas: [
       {
         titulo: 'La lista',
