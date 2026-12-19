@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Check, HandCoins } from 'lucide-react';
+import { Check, HandCoins, Info } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Controller, useForm, useWatch, type Control, type UseFormRegister } from 'react-hook-form';
@@ -10,6 +10,7 @@ import { Boton } from '@/components/bento/Botones';
 import { Entrada, ErrorDeEnvio } from '@/components/bento/Campos';
 import { Casilla } from '@/components/bento/Formulario';
 import { ListaPropia } from '@/components/bento/ListaPropia';
+import { Aviso } from '@/components/bento/Pildoras';
 import { Ventana } from '@/components/bento/Ventana';
 import { montoParaEditar } from '@/lib/gastos/plata';
 import { centavosDeMonto } from '@/lib/gastos/plata';
@@ -19,14 +20,20 @@ import { formatearPesos } from '@/lib/plata';
 import type { Deuda } from '@/lib/proveedores/ficha';
 import { esquemaDeLaDeuda, type FormularioDeLaDeuda } from '@/lib/proveedores/esquemaDeLaDeuda';
 import { repartoDeLaDeuda } from '@/lib/proveedores/repartoDeLaDeuda';
-import { saldoDeLaDeuda } from '@/lib/proveedores/saldoDeLaDeuda';
+import {
+  NO_PAGA_LA_SUYA,
+  saldoDeLaDeuda,
+  saldoParaUsar,
+  soloLaSuya,
+} from '@/lib/proveedores/saldoDeLaDeuda';
 import { pagarDeudaDesdeElPanel } from '../acciones';
 
 type Props = { proveedorId: string; deudas: Deuda[]; hoy: string; saldoCentavos: number };
 type Form = Control<FormularioDeLaDeuda>;
 
+const elegidasDe = (deudas: Deuda[], ids: string[]) => deudas.filter((d) => ids.includes(d.clave));
 const sumaDe = (deudas: Deuda[], ids: string[]) =>
-  deudas.filter((d) => ids.includes(d.clave)).reduce((s, d) => s + d.montoCentavos, 0);
+  elegidasDe(deudas, ids).reduce((s, d) => s + d.montoCentavos, 0);
 
 /** Lo que se paga: cada cosa por pagar con su casilla, todas tildadas de entrada. */
 function LoTildado({
@@ -68,11 +75,15 @@ function LoTildado({
   );
 }
 
-/** Cuánto del saldo a favor sale en este pago (pedido 228). */
-function ConElSaldo({ control, saldoCentavos }: { control: Form; saldoCentavos: number }) {
-  const [monto, credito] = useWatch({ control, name: ['monto', 'credito'] });
+type ConSaldo = { control: Form; deudas: Deuda[]; saldoCentavos: number };
+
+/** Cuánto del saldo a favor sale en este pago (pedido 228), sin la nota de su propia compra. */
+function ConElSaldo({ control, deudas, saldoCentavos }: ConSaldo) {
+  const [ids, monto, credito] = useWatch({ control, name: ['ids', 'monto', 'credito'] });
   const aCentavos = (m: string | undefined) => centavosDeMonto(m ?? '') ?? 0;
-  const { texto, error } = saldoDeLaDeuda(aCentavos(credito), aCentavos(monto), saldoCentavos);
+  const paga = aCentavos(monto);
+  const puede = saldoParaUsar(elegidasDe(deudas, ids), paga, saldoCentavos);
+  const { texto, error } = saldoDeLaDeuda(aCentavos(credito), paga, saldoCentavos, puede);
   if (error)
     return (
       <p role="alert" className="text-[13px] font-semibold text-rose-700">
@@ -85,8 +96,12 @@ function ConElSaldo({ control, saldoCentavos }: { control: Form; saldoCentavos: 
 /** Cómo queda: cuántas enteras, cuánto de la siguiente y lo que le queda. */
 function ComoQueda({ control, deudas }: { control: Form; deudas: Deuda[] }) {
   const [ids, monto] = useWatch({ control, name: ['ids', 'monto'] });
-  const elegidas = deudas.filter((d) => ids.includes(d.clave));
-  const { texto, error } = repartoDeLaDeuda(elegidas, centavosDeMonto(monto ?? '') ?? 0);
+  const sinTildar = deudas.filter((d) => !ids.includes(d.clave)).map((d) => d.clave);
+  const { texto, error } = repartoDeLaDeuda(
+    elegidasDe(deudas, ids),
+    centavosDeMonto(monto ?? '') ?? 0,
+    sumaDe(deudas, sinTildar),
+  );
   if (error)
     return (
       <p role="alert" className="text-[13px] font-semibold text-rose-700">
@@ -98,19 +113,24 @@ function ComoQueda({ control, deudas }: { control: Form; deudas: Deuda[] }) {
   ) : null;
 }
 
-/** El saldo a favor, si tiene: va dentro de lo que se paga (pedido 228). */
+/**
+ * El saldo a favor, si tiene: va dentro de lo que se paga (pedido 228). Si el campo se va porque lo
+ * tildado es la compra de la nota, lo escrito se va con él (pedido 233).
+ */
 function UsarSaldo({
-  control,
   register,
   error,
-  saldoCentavos,
-}: {
-  control: Form;
-  register: UseFormRegister<FormularioDeLaDeuda>;
-  error: string | undefined;
-  saldoCentavos: number;
-}) {
+  ...saldo
+}: ConSaldo & { register: UseFormRegister<FormularioDeLaDeuda>; error: string | undefined }) {
+  const { control, deudas, saldoCentavos } = saldo;
+  const ids = useWatch({ control, name: 'ids' });
   if (saldoCentavos <= 0) return null;
+  if (soloLaSuya(elegidasDe(deudas, ids)))
+    return (
+      <Aviso icono={Info}>
+        Tiene {formatearPesos(saldoCentavos)} a favor. {NO_PAGA_LA_SUYA}
+      </Aviso>
+    );
   return (
     <>
       <Entrada
@@ -120,9 +140,9 @@ function UsarSaldo({
         inputMode="decimal"
         ayuda={`Tiene ${formatearPesos(saldoCentavos)} a favor. Va dentro de lo que pagás.`}
         error={error}
-        {...register('credito')}
+        {...register('credito', { shouldUnregister: true })}
       />
-      <ConElSaldo control={control} saldoCentavos={saldoCentavos} />
+      <ConElSaldo {...saldo} />
     </>
   );
 }
@@ -175,6 +195,7 @@ function FormularioDeLaDeuda({
         control={control}
         register={register}
         error={errors.credito?.message}
+        deudas={deudas}
         saldoCentavos={saldoCentavos}
       />
       <Controller

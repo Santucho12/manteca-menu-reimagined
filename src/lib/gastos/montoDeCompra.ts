@@ -7,12 +7,12 @@ import type { ItemPorPagar } from './porPagar';
  */
 export function ayudaDelMonto({ deCaja, deCompra }: { deCaja: boolean; deCompra: boolean }) {
   if (deCaja) return 'Salió de un cierre: se corrige anulando el cierre.';
-  if (deCompra) return 'Sale de lo que vino: para corregirlo, editá lo que vino.';
+  if (deCompra) return 'Sale de la compra: para corregirlo, editá la compra.';
   return undefined;
 }
 
 export const ayudaDelMontoDelPago = (item: Pick<ItemPorPagar, 'compraId'>) =>
-  item.compraId ? 'Es una compra: se paga lo que sumó lo que vino.' : undefined;
+  item.compraId ? 'Es una compra: el monto sale de ella y no se cambia acá.' : undefined;
 
 /**
  * Qué anula «No se paga»: lo por pagar suelto, o la compra entera (lo que vino y su por pagar,

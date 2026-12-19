@@ -13,6 +13,8 @@ export type Deuda = {
   enlace: string | null;
   /** Pagado en parte: «Faltan $X de $Y» (pedido 227). */
   parcial: string | null;
+  /** Lo que se le puede usar del saldo a favor: sin la nota de esa misma compra (pedido 233). */
+  saldoUsableCentavos: number;
 };
 
 /** Lo anotado a este proveedor sin pagar, lo que vence antes primero. */
@@ -27,11 +29,12 @@ export function deudasDelProveedor(
   );
   // Proximos pagos de Gastos solo lista lo vencido y lo de los proximos 30 dias.
   const enGastos = new Set(dentroDeLosProximos(items, hoy).map((i) => i.clave));
-  return items.map(({ clave, nombre, montoCentavos, fecha, parcial }) => {
+  return items.map(({ clave, nombre, montoCentavos, fecha, parcial, saldoAFavorCentavos }) => {
     const vencida = fecha < hoy;
     const vence = `${vencida ? 'Venció' : 'Vence'} el ${fechaParaMostrar(fecha)}`;
     const enlace = enGastos.has(clave) ? `/admin/gastos?pagar=${clave}` : null;
-    return { clave, nombre, montoCentavos, vence, vencida, enlace, parcial: parcial ?? null };
+    const deuda = { clave, nombre, montoCentavos, vence, vencida, enlace };
+    return { ...deuda, parcial: parcial ?? null, saldoUsableCentavos: saldoAFavorCentavos ?? 0 };
   });
 }
 

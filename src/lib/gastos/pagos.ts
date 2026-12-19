@@ -2,7 +2,7 @@ import { resumenesDeCompras } from '../compras/consultas';
 import { conSuCompra } from '../compras/resumen';
 import { exito, fallo, type Resultado } from '../resultado';
 import type { Cliente } from '../supabase/cliente';
-import { saldosAFavor } from '../proveedores/notasDeCredito';
+import { saldosParaPagar } from '../proveedores/notasDeCredito';
 import { recurrentePorId } from './consultas';
 import { sumarDias } from '../reportes/periodos';
 import { alCambiar, alCrear, mensajeDe, MENSAJES_DE_GASTOS } from './escritura';
@@ -18,12 +18,13 @@ export async function pagosPendientes(cliente: Cliente): Promise<Pendiente[]> {
   const ids = pendientes.flatMap((p) => (p.compra_id ? [p.compra_id] : []));
   const [compras, saldos] = await Promise.all([
     resumenesDeCompras(cliente, ids),
-    saldosAFavor(cliente),
+    saldosParaPagar(cliente),
   ]);
-  // El saldo a favor de cada proveedor se ofrece al pagarle (pedido 220).
+  // El saldo a favor se ofrece al pagar (pedido 220), sin la nota de esa misma compra (pedido 233).
   return conSuCompra(pendientes, compras).map((p) => ({
     ...p,
-    saldo_a_favor: saldos.get(p.proveedor_id ?? '') ?? 0,
+    saldo_a_favor: saldos.get(p.id)?.usableCentavos ?? 0,
+    saldo_de_su_nota: saldos.get(p.id)?.deSuNotaCentavos ?? 0,
   }));
 }
 

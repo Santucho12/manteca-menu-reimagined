@@ -21,7 +21,7 @@ export const AYUDAS_DE_COMPRAS: Partial<Record<ClaveDeAyuda, Ayuda>> = {
         titulo: 'La lista y la ficha',
         puntos: [
           'La lista muestra las compras del mes, con flechas para cambiar de mes y el filtro por proveedor. Cada una dice si está pagada o cuándo vence.',
-          'En la ficha le mandás el pedido por WhatsApp o lo copiás, la editás o la anulás. Anularla anula también su gasto o lo por pagar.',
+          'En la ficha le mandás el pedido por WhatsApp o lo copiás, la editás o la anulás. Anularla anula también su gasto o lo por pagar, y su nota de crédito.',
           'Volver a pedir, en la ficha, abre una compra nueva con el mismo proveedor y lo mismo que le pediste, al precio de hoy.',
         ],
       },
@@ -29,6 +29,7 @@ export const AYUDAS_DE_COMPRAS: Partial<Record<ClaveDeAyuda, Ayuda>> = {
         titulo: 'Si llegó distinto',
         puntos: [
           'Editá la compra. Por pagar, si vino más, lo que debés sube a lo que vino; si vino menos, seguís debiendo la factura y la diferencia queda como nota de crédito a tu favor. Ya pagada y vino menos, elegís «Me dieron una nota de crédito»; si vino más, lo pagás después o ya se lo pagaste.',
+          'La nota de crédito de una compra no paga esa misma compra: queda a favor para las otras de ese proveedor. Si ya la usaste en otro pago, para cambiarla o anular la compra primero anulá ese pago.',
           'La factura llega con la mercadería: anotala al editar la compra.',
           'Si vino menos de lo pedido, Inicio avisa que llegó incompleto. Lo que te deben queda como aviso en Inicio hasta que se resuelve.',
         ],

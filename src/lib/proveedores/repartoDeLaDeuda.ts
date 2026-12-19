@@ -21,27 +21,29 @@ function enteras(elegidas: Elegida[], montoCentavos: number) {
 function textoDelReparto(cuantas: number, parcial: number, queda: number, total: number) {
   const lasEnteras = cuantas === total && total > 1 ? `las ${total}` : `${cuantas}`;
   const dePrimera = `${formatearPesos(parcial)} de la ${ORDINALES[cuantas] ?? `${cuantas + 1}ª`}`;
-  const partes = [cuantas > 0 ? (parcial ? `${cuantas} enteras` : lasEnteras) : null];
+  const antes = `${cuantas} ${cuantas === 1 ? 'entera' : 'enteras'}`;
+  const partes = [cuantas > 0 ? (parcial ? antes : lasEnteras) : null];
   if (parcial) partes.push(dePrimera);
   const cola = queda ? `Le quedan ${formatearPesos(queda)}.` : 'No le queda deuda.';
   return `Pagás ${partes.filter(Boolean).join(' y ')}. ${cola}`;
 }
 
-export function repartoDeLaDeuda(elegidas: Elegida[], montoCentavos: number): Reparto {
+const deMas = (debeCentavos: number) =>
+  `Le debés ${formatearPesos(debeCentavos)}: no le podés pagar más.`;
+
+/** Lo que no se tildó se le sigue debiendo: también va en lo que queda. */
+export function repartoDeLaDeuda(
+  elegidas: Elegida[],
+  montoCentavos: number,
+  sinTildarCentavos = 0,
+): Reparto {
   const debeCentavos = elegidas.reduce((suma, e) => suma + e.montoCentavos, 0);
-  if (elegidas.length === 0) return { debeCentavos, texto: null, error: 'Tildá lo que pagás.' };
-  if (montoCentavos > debeCentavos)
-    return {
-      debeCentavos,
-      texto: null,
-      error: `Le debés ${formatearPesos(debeCentavos)}: no le podés pagar más.`,
-    };
-  if (montoCentavos <= 0) return { debeCentavos, texto: null, error: null };
+  const sinTexto = { debeCentavos, texto: null };
+  if (elegidas.length === 0) return { ...sinTexto, error: 'Tildá lo que pagás.' };
+  if (montoCentavos > debeCentavos) return { ...sinTexto, error: deMas(debeCentavos) };
+  if (montoCentavos <= 0) return { ...sinTexto, error: null };
   const { cuantas, resto } = enteras(elegidas, montoCentavos);
-  const queda = debeCentavos - montoCentavos;
-  return {
-    debeCentavos,
-    texto: textoDelReparto(cuantas, resto, queda, elegidas.length),
-    error: null,
-  };
+  const queda = debeCentavos - montoCentavos + sinTildarCentavos;
+  const texto = textoDelReparto(cuantas, resto, queda, elegidas.length);
+  return { debeCentavos, texto, error: null };
 }
