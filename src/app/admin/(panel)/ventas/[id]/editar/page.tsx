@@ -12,7 +12,7 @@ import { EditorDeVenta } from './EditorDeVenta';
 
 export const metadata: Metadata = { title: 'Editar venta' };
 
-// El admin y Caja: a Caja la base le muestra solo las ventas de los últimos 30 minutos (pedido 102).
+// Entra quien trabaja en el local; hasta cuándo puede guardar la caja lo decide la base.
 export default async function EditarVenta({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { datos } = await exigirPaginaYLeer('caja', (cliente) =>

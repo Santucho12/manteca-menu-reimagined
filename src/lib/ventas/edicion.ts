@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { puedeEntrar, type EstadoDeAcceso } from '../acceso/estados';
 import { MEDIOS, type Medio, type MedioDeVenta } from '../caja/resultado';
 import { montoParaEditar } from '../gastos/plata';
 import type { EleccionDeCobro } from '../vender/cobro';
@@ -88,7 +89,7 @@ const MENSAJES: Record<string, string> = {
   PV311: 'Los pagos no suman el total. Revisá cómo se cobra.',
   PV316: 'Esa venta no está disponible. Recargá la página.',
   PV317: 'Esta venta vino de Fudo, antes de dejarlo: no se edita.',
-  PV318: 'Pasaron más de 30 minutos desde que se cobró: pedile al admin que la edite.',
+  PV318: 'Pasó más de una hora desde que se cobró: pedile al encargado o al admin que la edite.',
   PV319: MOTIVO,
   PV320: 'El descuento no es válido: revisá el número y el motivo.',
 };
@@ -113,16 +114,34 @@ export function eleccionDeLosPagos(pagos: PagoGuardado[]): EleccionDeCobro {
   };
 }
 
-const MARGEN_DE_CAJA = 30 * 60 * 1000;
+// Una hora (Santiago, 2026-12-18, pedido 231; eran 30 minutos). Lo mismo exige la base.
+const MARGEN_DE_CAJA = 60 * 60 * 1000;
 
-type ParaEditar = { anulado: boolean; origen: string; cerrada_en: string | null };
+type DeLaVenta = { anulado: boolean; origen: string };
+type ParaEditar = DeLaVenta & { cerrada_en: string | null };
 
-/** Si quien mira puede editar la venta: el admin siempre; Caja, 30 minutos después de cobrarla. */
-export function puedeEditar(venta: ParaEditar, estado: string, ahora: Date): boolean {
+/** Si quien mira puede editar la venta: el encargado y el admin siempre; Caja, la primera hora. */
+export function puedeEditar(venta: ParaEditar, estado: EstadoDeAcceso, ahora: Date): boolean {
   if (venta.anulado || venta.origen === 'fudo') return false;
-  if (estado === 'admin') return true;
+  if (puedeEntrar(estado, 'encargado')) return true;
   if (estado !== 'caja' || !venta.cerrada_en) return false;
   return ahora.getTime() - new Date(venta.cerrada_en).getTime() <= MARGEN_DE_CAJA;
+}
+
+/**
+ * Si quien mira puede anular la venta: el encargado y el admin, cualquiera; Caja, una del mostrador
+ * de hoy mientras su turno no tenga cierre. Lo decide ventas_anular: esto es para el botón.
+ */
+export function puedeAnular(
+  venta: DeLaVenta & { fecha: string },
+  estado: EstadoDeAcceso,
+  hoy: string,
+  turnoCerrado: boolean,
+): boolean {
+  if (venta.anulado || venta.origen === 'fudo') return false;
+  if (puedeEntrar(estado, 'encargado')) return true;
+  const deHoy = venta.origen === 'mostrador' && venta.fecha === hoy;
+  return estado === 'caja' && deHoy && !turnoCerrado;
 }
 
 /** Adónde lleva Vender al cobrar: a Ventas, con lo cobrado en efectivo para el vuelto. */

@@ -17,7 +17,7 @@ import { esquemaAnulacionDeVenta, esquemaCanal } from '@/lib/ventas/esquemas';
 
 const conId = z.object({ id: z.uuid() });
 
-// Caja también edita: la base le deja solo las de los últimos 30 minutos (pedido 102).
+// Caja también edita y anula: la base decide hasta cuándo (pedido 231).
 export async function editarVentaDesdeElPanel(datos: unknown) {
   return ejecutarAccion('caja', esquemaEdicionDeVenta, datos, ({ cliente }, edicion) =>
     editarVenta(cliente, edicion),
@@ -25,7 +25,7 @@ export async function editarVentaDesdeElPanel(datos: unknown) {
 }
 
 export async function anularVentaDesdeElPanel(datos: unknown) {
-  return ejecutarAccion('admin', esquemaAnulacionDeVenta, datos, ({ cliente }, { id, motivo }) =>
+  return ejecutarAccion('caja', esquemaAnulacionDeVenta, datos, ({ cliente }, { id, motivo }) =>
     anularVenta(cliente, id, motivo),
   );
 }

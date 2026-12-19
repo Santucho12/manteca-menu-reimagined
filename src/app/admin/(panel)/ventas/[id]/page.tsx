@@ -7,44 +7,40 @@ import { Escena } from '@/components/bento/Escena';
 import { Grilla } from '@/components/bento/Grilla';
 import { Aviso, Volver } from '@/components/bento/Pildoras';
 import { CargadoPor } from '@/components/panel/CargadoPor';
+import { puedeEntrar } from '@/lib/acceso/estados';
 import { exigirPaginaYLeer } from '@/lib/acceso/servidor';
+import { diaEnArgentina } from '@/lib/fechas';
 import { fechaParaMostrar } from '@/lib/gastos/pantalla';
-import { ediciones, ventaPorId, type Venta } from '@/lib/ventas/consultas';
-import { puedeEditar } from '@/lib/ventas/edicion';
+import { ediciones, turnoConCierre, ventaPorId } from '@/lib/ventas/consultas';
+import { puedeAnular, puedeEditar } from '@/lib/ventas/edicion';
 import { horaDeVenta, subtituloDeVenta } from '@/lib/ventas/pantalla';
 import { anularVentaDesdeElPanel } from '../acciones';
 import { DatosDeLaVenta, LoQueLlevo, TotalDeLaVenta } from './PartesDeLaVenta';
 
 export const metadata: Metadata = { title: 'Venta' };
 
-// Editarla (admin siempre, Caja en sus 30 minutos) y, el admin, anularla. Las de Fudo no se tocan.
-function Acciones({ venta, estado }: { venta: Venta; estado: string }) {
-  if (venta.anulado) return null;
-  const editar = puedeEditar(venta, estado, new Date());
-  const anular = estado === 'admin' && venta.origen !== 'fudo';
-  return (
-    <>
-      {editar ? (
-        <BotonEnlace href={`/admin/ventas/${venta.id}/editar`} icono={Pencil}>
-          Editar
-        </BotonEnlace>
-      ) : null}
-      {anular ? (
-        <Anular id={venta.id} anular={anularVentaDesdeElPanel} titulo="Anular la venta" />
-      ) : null}
-    </>
-  );
-}
+const Acciones = ({ id, editar, anular }: { id: string; editar: boolean; anular: boolean }) => (
+  <>
+    {editar ? (
+      <BotonEnlace href={`/admin/ventas/${id}/editar`} icono={Pencil}>
+        Editar
+      </BotonEnlace>
+    ) : null}
+    {anular ? <Anular id={id} anular={anularVentaDesdeElPanel} titulo="Anular la venta" /> : null}
+  </>
+);
 
 export default async function FichaDeVenta({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  // A Caja la base le muestra solo las de los últimos 30 minutos (pedido 102).
   const {
     cliente,
     estado,
     datos: [venta, historial],
   } = await exigirPaginaYLeer('caja', (c) => Promise.all([ventaPorId(c, id), ediciones(c, id)]));
   if (!venta) notFound();
+  const ahora = new Date();
+  // Solo a la caja la frena el cierre del turno: a los demás no hace falta leerlo.
+  const cerrado = estado === 'caja' && (await turnoConCierre(cliente, venta.fecha, venta.turno));
   const hora = horaDeVenta(venta.fecha, venta.cerrada_en);
   return (
     <Escena
@@ -52,7 +48,13 @@ export default async function FichaDeVenta({ params }: { params: Promise<{ id: s
       subtitulo={subtituloDeVenta({ hora, canal: venta.canal })}
       icono={Receipt}
       arriba={<Volver href="/admin/ventas">Ventas</Volver>}
-      acciones={<Acciones venta={venta} estado={estado} />}
+      acciones={
+        <Acciones
+          id={venta.id}
+          editar={puedeEditar(venta, estado, ahora)}
+          anular={puedeAnular(venta, estado, diaEnArgentina(ahora), cerrado)}
+        />
+      }
       ayuda="ventas"
     >
       {venta.anulado ? (
@@ -61,7 +63,7 @@ export default async function FichaDeVenta({ params }: { params: Promise<{ id: s
           caja.
         </Aviso>
       ) : null}
-      {venta.origen === 'fudo' && estado === 'admin' ? (
+      {venta.origen === 'fudo' && puedeEntrar(estado, 'encargado') ? (
         <Aviso>Vino de Fudo, antes de dejarlo: no se anula.</Aviso>
       ) : null}
       <Grilla>

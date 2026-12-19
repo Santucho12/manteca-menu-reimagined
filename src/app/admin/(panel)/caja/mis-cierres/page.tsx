@@ -5,20 +5,22 @@ import { Escena } from '@/components/bento/Escena';
 import { Bloque } from '@/components/bento/Grilla';
 import { Chip } from '@/components/bento/Pildoras';
 import { exigirPaginaYLeer } from '@/lib/acceso/servidor';
-import { misCierresDeLaSesion } from '@/lib/caja/consultas';
+import { chipDeCierres } from '@/lib/caja/cierresDelLocal';
+import { cierresDelLocal } from '@/lib/caja/consultas';
 import { categoriasDeGastoParaCaja, movimientosDelTurno } from '@/lib/caja/consultasDeTurnos';
-import { chipDeMisCierres } from '@/lib/caja/misCierres';
 import { puedeAnotar } from '@/lib/caja/turnos';
+import { diaEnArgentina } from '@/lib/fechas';
 import { estadoDelMostrador } from '@/lib/vender/consultas';
 import { FilasDeCierres } from '../FilasDeCierres';
 import { TurnoAbierto } from '../TurnoAbierto';
 
-export const metadata: Metadata = { title: 'Mis cierres' };
+export const metadata: Metadata = { title: 'Cierres' };
 
-export default async function MisCierres() {
+export default async function Cierres() {
+  const hoy = diaEnArgentina(new Date());
   const { datos } = await exigirPaginaYLeer('caja', async (cliente) => {
     const [filas, movimientos, categorias, mostrador] = await Promise.all([
-      misCierresDeLaSesion(cliente),
+      cierresDelLocal(cliente, hoy),
       movimientosDelTurno(cliente),
       categoriasDeGastoParaCaja(cliente),
       estadoDelMostrador(cliente),
@@ -28,8 +30,8 @@ export default async function MisCierres() {
   const { filas, movimientos, categorias, mostrador } = datos;
   return (
     <Escena
-      titulo="Mis cierres"
-      subtitulo="Los cierres que cargaste."
+      titulo="Cierres"
+      subtitulo="Los del local: los tuyos y los de los demás."
       icono={History}
       acciones={
         <BotonEnlace href="/admin/caja" estilo="principal" icono={Plus}>
@@ -45,10 +47,10 @@ export default async function MisCierres() {
       />
       <Bloque
         lleno
-        titulo="Tus cierres"
+        titulo="Cierres del local"
         icono={Banknote}
         tono="violeta"
-        accion={<Chip>{chipDeMisCierres(filas.length)}</Chip>}
+        accion={<Chip>{chipDeCierres(filas.length)}</Chip>}
       >
         <FilasDeCierres filas={filas} />
       </Bloque>

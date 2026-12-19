@@ -12,6 +12,8 @@ export const MENSAJES_DE_VENTAS = {
   anulada: 'Esta venta está anulada y ya no se puede cambiar.',
   sinMotivo: 'Escribí el motivo de la anulación.',
   deFudo: 'Esta venta vino de Fudo, antes de dejarlo: no se anula.',
+  soloDeHoy: 'Desde la caja se anulan solo las ventas de hoy: pedile al encargado o al admin.',
+  conCierre: 'Ese turno ya tiene su cierre: pedile al encargado o al admin que la anule.',
   canalRepetido: 'Ya hay un tipo de venta con ese nombre.',
   canalConVentas: 'Ese tipo de venta ya tiene ventas: desactivalo en lugar de borrarlo.',
   canalDelSistema:
@@ -31,6 +33,8 @@ const POR_CODIGO: Record<string, string> = {
   PV309: MENSAJES_DE_VENTAS.canalConVentas,
   PV312: MENSAJES_DE_VENTAS.canalDelSistema,
   PV316: MENSAJES_DE_VENTAS.noDisponible,
+  PV324: MENSAJES_DE_VENTAS.soloDeHoy,
+  PV325: MENSAJES_DE_VENTAS.conCierre,
   // Local no se controla: lo frena una restriccion de la tabla.
   '23514': MENSAJES_DE_VENTAS.canalDelSistema,
   '23505': MENSAJES_DE_VENTAS.canalRepetido,

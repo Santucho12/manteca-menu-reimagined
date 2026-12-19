@@ -7,6 +7,7 @@ import { Cifra } from '@/components/bento/Cifra';
 import { Escena } from '@/components/bento/Escena';
 import { Grilla } from '@/components/bento/Grilla';
 import { Aviso, Volver } from '@/components/bento/Pildoras';
+import { puedeEntrar } from '@/lib/acceso/estados';
 import { exigirPaginaYLeer } from '@/lib/acceso/servidor';
 import { cierreConFondoAnterior, type Cierre } from '@/lib/caja/consultas';
 import { anotadoYSacadoDelTurno, postergacionesDelCierre } from '@/lib/caja/consultasDeTurnos';
@@ -43,18 +44,19 @@ async function ventasConSusTipos(cliente: Cliente, cierre: Cierre) {
   return { filas, tipos: tipos.filter((t) => t.activo).map((t) => t.nombre) };
 }
 
-// Lo que solo ve el admin: las ventas del turno (Caja cuenta a ciegas) y lo que se anotó y se sacó.
-async function paraElAdmin(cliente: Cliente, cierre: Cierre) {
+// Las ventas del turno las ve quien trabaja en el local; lo que se anotó y se sacó es el control
+// de quien supervisa: el encargado y el admin (pedido 231).
+async function loDelTurno(cliente: Cliente, cierre: Cierre, supervisa: boolean) {
   const [ventas, sacado] = await Promise.all([
     ventasConSusTipos(cliente, cierre),
-    anotadoYSacadoDelTurno(cliente, cierre.fecha, cierre.turno),
+    supervisa ? anotadoYSacadoDelTurno(cliente, cierre.fecha, cierre.turno) : [],
   ]);
   return { ventas, sacado };
 }
 
-// Solo el admin corrige o anula un cierre guardado.
-function Acciones({ cierre, admin }: { cierre: Cierre; admin: boolean }) {
-  if (!admin || cierre.anulado) return null;
+// Solo el encargado y el admin corrigen o anulan un cierre guardado.
+function Acciones({ cierre, supervisa }: { cierre: Cierre; supervisa: boolean }) {
+  if (!supervisa || cierre.anulado) return null;
   return (
     <>
       <BotonEnlace href={`/admin/caja/cierres/${cierre.id}/editar`} icono={Pencil}>
@@ -67,29 +69,30 @@ function Acciones({ cierre, admin }: { cierre: Cierre; admin: boolean }) {
 
 export default async function DetalleDelCierre({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  // RLS decide: Caja lee solo los suyos; uno ajeno no existe para ella.
+  // RLS decide: uno de otro local no existe para quien mira.
   const { cliente, estado, datos } = await exigirPaginaYLeer('caja', (c) => leerElCierre(c, id));
   if (!datos) notFound();
-  const admin = estado === 'admin';
+  const supervisa = puedeEntrar(estado, 'encargado');
   const { cierre } = datos;
   const totales = totalesDelCierre(cierre.medios);
-  const delAdmin = admin ? await paraElAdmin(cliente, cierre) : null;
+  const { ventas, sacado } = await loDelTurno(cliente, cierre, supervisa);
   return (
     <Escena
       titulo="Cierre de caja"
       subtitulo="El resultado del turno, medio por medio."
       icono={Calculator}
       arriba={
-        <Volver href={admin ? '/admin/caja/control' : '/admin/caja/mis-cierres'}>
-          {admin ? 'Control de cierres' : 'Mis cierres'}
+        <Volver href={supervisa ? '/admin/caja/control' : '/admin/caja/mis-cierres'}>
+          {supervisa ? 'Control de cierres' : 'Cierres'}
         </Volver>
       }
-      acciones={<Acciones cierre={cierre} admin={admin} />}
-      ayuda={admin ? 'control' : 'caja'}
+      acciones={<Acciones cierre={cierre} supervisa={supervisa} />}
+      ayuda={supervisa ? 'control' : 'caja'}
     >
-      {admin ? null : (
+      {supervisa ? null : (
         <Aviso icono={MessageCircleWarning}>
-          ¿Algo está mal? Avisale a un administrador: lo corrige desde el control de cierres.
+          ¿Algo está mal? Avisale al encargado o a un administrador: lo corrige desde el control de
+          cierres.
         </Aviso>
       )}
       <Grilla>
@@ -116,10 +119,8 @@ export default async function DetalleDelCierre({ params }: { params: Promise<{ i
           postergaciones={datos.postergaciones}
         />
         <TiposDelCierre cierre={cierre} />
-        {delAdmin ? <SacadoDelCierre filas={delAdmin.sacado} /> : null}
-        {delAdmin ? (
-          <VentasDelTurno filas={delAdmin.ventas.filas} tipos={delAdmin.ventas.tipos} />
-        ) : null}
+        <SacadoDelCierre filas={sacado} />
+        <VentasDelTurno filas={ventas.filas} tipos={ventas.tipos} />
       </Grilla>
     </Escena>
   );

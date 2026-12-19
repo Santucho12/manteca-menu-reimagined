@@ -155,18 +155,21 @@ export async function listarVentas(
   return { filas, total, pagina, totales: await totalesDe(cliente, filtros) };
 }
 
-const TREINTA_MINUTOS = 30 * 60 * 1000;
-
-/** Lo que Caja puede ver de Ventas: las de los últimos 30 minutos, las últimas primero (pedido 102). */
-export async function ventasRecientes(cliente: Cliente, ahora: Date): Promise<FilaDeVenta[]> {
-  const desde = new Date(ahora.getTime() - TREINTA_MINUTOS).toISOString();
+/** Si el turno ya tiene su cierre: desde ahí la caja no anula sus ventas (pedido 231). */
+export async function turnoConCierre(
+  cliente: Cliente,
+  fecha: string,
+  turno: number | null | undefined,
+): Promise<boolean> {
+  if (!turno) return false;
   const respuesta = await cliente
-    .from('ventas')
-    .select(columnasDe({ medio: null } as FiltrosDeVentas, false))
-    .gte('cerrada_en', desde)
-    .order('cerrada_en', { ascending: false })
-    .limit(50);
-  return (comprobar(respuesta, 'las ventas') as unknown as Leida[]).map(aFila);
+    .from('cierres_de_caja')
+    .select('id')
+    .eq('fecha', fecha)
+    .eq('turno', turno)
+    .eq('anulado', false)
+    .limit(1);
+  return comprobar(respuesta, 'el cierre del turno').length > 0;
 }
 
 // Un turno no llega a tantas ventas; el tope es el de una lectura de la base.
