@@ -9,7 +9,7 @@ import { avisosDelEncargado, datosDelInicio } from '@/lib/inicio/consultas';
 export const metadata: Metadata = { title: 'Inicio' };
 
 // Cada pagina se controla sola: Next.js no vuelve a armar el layout en cada navegacion. Lo del
-// admin sale junto con el acceso; a los demás la base no se lo da y se descarta.
+// admin sale junto con el acceso, para que su Inicio no espere; para los demás se descarta.
 export default async function PaginaInicio() {
   const hoy = diaEnArgentina(new Date());
   const { cliente, perfil, estado, lectura } = await exigirPaginaConLectura('panel', (cliente) =>
