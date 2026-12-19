@@ -42,6 +42,18 @@ export async function esperarQueEntre(page: Page, texto: string): Promise<void> 
   await expect(entrada).toHaveCSS('opacity', '1');
 }
 
+/** Espera que termine de entrar todo lo animado de la pantalla, que arranca invisible. */
+export async function esperarQueEntreTodo(page: Page): Promise<void> {
+  const animados = page.locator('main div[style*="opacity"]');
+  await expect
+    .poll(() =>
+      animados.evaluateAll(
+        (divs) => divs.length > 0 && divs.every((d) => getComputedStyle(d).opacity === '1'),
+      ),
+    )
+    .toBe(true);
+}
+
 /** El aviso de la pantalla. Dentro de main: Next.js suma afuera un anunciador con el mismo rol. */
 export function aviso(page: Page): Locator {
   return page.getByRole('main').getByRole('alert');
