@@ -129,6 +129,14 @@ describe('el saldo a favor al pagar (pedido 220)', () => {
     const [conSaldo] = itemsPorPagar([pendiente('harina', { saldo_a_favor: 300_000 })], []);
     expect(conSaldo!.saldoAFavorCentavos).toBe(300_000);
   });
+
+  // Santiago, 2026-12-19 (pedido 233): la nota de crédito de una compra no paga esa misma compra.
+  it('lo de su propia nota de crédito va aparte, para decir por qué no se usa', () => {
+    const notaPropia = { saldo_a_favor: 0, saldo_de_su_nota: 5_000_000 };
+    const [suya, otra] = itemsPorPagar([pendiente('a', notaPropia), pendiente('b')], []);
+    expect(suya).toMatchObject({ saldoAFavorCentavos: 0, saldoDeSuNotaCentavos: 5_000_000 });
+    expect(otra!.saldoDeSuNotaCentavos).toBe(0);
+  });
 });
 
 describe('tomadosDe', () => {

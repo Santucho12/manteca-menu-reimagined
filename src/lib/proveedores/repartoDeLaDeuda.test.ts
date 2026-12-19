@@ -26,6 +26,16 @@ describe('cómo queda el pago de la deuda (pedido 227)', () => {
     );
   });
 
+  // Visto al hacer el pedido 233: con una sin tildar decía que no quedaba deuda.
+  it('lo que no se tildó se le sigue debiendo', () => {
+    expect(repartoDeLaDeuda(tres.slice(0, 1), 15_000_000, 30_000_000).texto).toBe(
+      'Pagás 1. Le quedan $300.000,00.',
+    );
+    expect(repartoDeLaDeuda(tres.slice(0, 2), 25_000_000, 15_000_000).texto).toBe(
+      'Pagás 1 entera y $100.000,00 de la segunda. Le quedan $200.000,00.',
+    );
+  });
+
   it('parte de la primera', () => {
     expect(repartoDeLaDeuda(tres, 5_000_000).texto).toBe(
       'Pagás $50.000,00 de la primera. Le quedan $400.000,00.',

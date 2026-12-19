@@ -86,7 +86,7 @@ describe('Gastos (revisión del 2026-11-28)', () => {
 
   it('lo de una compra se paga y se corrige por lo que vino; la Mercadería no se desactiva', () => {
     dice('gastos', [
-      'se paga lo que sumó lo que vino',
+      'el monto sale de la compra y no se cambia',
       'No se paga anula la compra',
       'La Mercadería no se desactiva',
       'Editar lo que vino',
@@ -182,6 +182,18 @@ describe('el filtro Sin costo de Costos (pedido 143)', () => {
 describe('Gastos: el saldo a favor y las notas de crédito (pedido 223)', () => {
   it('cuenta el saldo usado debajo de lo pagado y las notas contadas aparte', () => {
     dice('gastos', ['de saldo a favor · pagaste', '3 gastos · 2 notas de crédito']);
+  });
+});
+
+describe('La nota de crédito de una compra no paga esa misma compra (pedido 233)', () => {
+  it('lo dicen Gastos, Compras y Proveedores', () => {
+    for (const modulo of ['gastos', 'compras', 'proveedores'] as const)
+      dice(modulo, ['no paga esa misma compra']);
+  });
+
+  it('se anula con su compra, y Pagar deuda se explica en Proveedores', () => {
+    dice('compras', ['y su nota de crédito']);
+    dice('proveedores', ['Pagar deuda', 'de lo más viejo a lo más nuevo']);
   });
 });
 

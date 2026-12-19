@@ -39,6 +39,14 @@ describe('lo que le debes a un proveedor', () => {
     });
   });
 
+  // Pedido 233: la nota de crédito de una compra no paga esa misma compra.
+  it('cada una dice cuánto saldo a favor se le puede usar', () => {
+    const conSaldo = [{ ...pendiente('vencida', '2026-11-20'), saldo_a_favor: 30_000 }];
+    const [deuda] = deudasDelProveedor(conSaldo, suyas, HOY);
+    expect(deuda!.saldoUsableCentavos).toBe(30_000);
+    expect(deudasDelProveedor(pendientes, suyas, HOY)[0]!.saldoUsableCentavos).toBe(0);
+  });
+
   it('lo de mas de 30 dias no lleva a Gastos, que todavia no lo muestra', () => {
     const [, pronto, lejos] = deudasDelProveedor(pendientes, suyas, HOY);
     expect(pronto).toMatchObject({ vence: 'Vence el 01/12/2026', vencida: false });
