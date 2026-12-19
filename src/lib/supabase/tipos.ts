@@ -2882,6 +2882,14 @@ export type Database = {
         Args: never
         Returns: { proveedor_id: string; saldo_centavos: number }[]
       }
+      saldos_para_pagar: {
+        Args: { el_por_pagar?: string }
+        Returns: {
+          de_su_nota_centavos: number
+          por_pagar_id: string
+          usable_centavos: number
+        }[]
+      }
       recetas_rinde_en_gramos: {
         Args: { el_producto: string }
         Returns: boolean
