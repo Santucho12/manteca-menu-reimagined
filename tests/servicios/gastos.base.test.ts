@@ -200,13 +200,16 @@ describe('recurrentes', () => {
     expect(await generarAtrasados(clienteSecretoDePruebas(), hoy)).toBe(0);
   });
 
-  it('al abrir Gastos genera solo si quien abre es admin', async () => {
-    const hoy = diaEnArgentina(new Date());
-    const { id } = await sembrarRecurrente({ primerVencimiento: hoy });
-    recurrentes.push(id);
-    expect(await generarAlAbrir('caja', hoy)).toBe(0);
-    expect(await generarAlAbrir('admin', hoy)).toBeGreaterThanOrEqual(1);
-  });
+  it.each(['encargado', 'admin'] as const)(
+    'al abrir Gastos genera si quien abre es %s, y no si es caja',
+    async (rol) => {
+      const hoy = diaEnArgentina(new Date());
+      const { id } = await sembrarRecurrente({ primerVencimiento: hoy });
+      recurrentes.push(id);
+      expect(await generarAlAbrir('caja', hoy)).toBe(0);
+      expect(await generarAlAbrir(rol, hoy)).toBeGreaterThanOrEqual(1);
+    },
+  );
 });
 
 describe('categorias', () => {

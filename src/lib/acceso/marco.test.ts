@@ -32,9 +32,18 @@ describe('enlacesDelMarco', () => {
       { clave: 'vender', href: '/admin/vender', texto: 'Vender', insignia: null },
       { clave: 'ventas', href: '/admin/ventas', texto: 'Ventas', insignia: null },
       { clave: 'caja', href: '/admin/caja', texto: 'Cargar cierre', insignia: null },
-      { clave: 'cierres', href: '/admin/caja/mis-cierres', texto: 'Mis cierres', insignia: null },
+      { clave: 'cierres', href: '/admin/caja/mis-cierres', texto: 'Cierres', insignia: null },
       { clave: 'cuenta', href: '/admin/cuenta', texto: 'Mi cuenta', insignia: null },
     ]);
+  });
+});
+
+describe('las insignias del encargado (pedido 231)', () => {
+  it('ve los mismos números que el admin en las secciones a las que entra', () => {
+    const enlaces = enlacesDelMarco('encargado', { ...NADA, usuarios: 2, caja: 1, gastos: 3 });
+    expect(insigniaDe(enlaces, 'caja')).toBe(1);
+    expect(insigniaDe(enlaces, 'gastos')).toBe(3);
+    expect(enlaces.map((enlace) => enlace.clave)).not.toContain('usuarios');
   });
 });
 

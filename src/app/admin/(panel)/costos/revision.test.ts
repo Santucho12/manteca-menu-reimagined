@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { filtrosQueSeOfrecen } from '@/lib/costos/conMargenes';
 
 // Costos después de su revisión (Santiago, 2026-11-28).
 const leer = (archivo: string) => readFileSync(`src/app/admin/(panel)/costos/${archivo}`, 'utf8');
@@ -16,8 +17,9 @@ describe('Costos, después de la revisión', () => {
   });
 
   it('el filtro se llama Sin costo, como el número de arriba (Santiago, 2026-11-28)', () => {
-    expect(leer('page.tsx')).toContain("['sin_costo', 'Sin costo']");
-    expect(leer('page.tsx')).not.toContain('Sin receta');
+    const textos = filtrosQueSeOfrecen(true).map((opcion) => opcion.texto);
+    expect(textos).toContain('Sin costo');
+    expect(textos).not.toContain('Sin receta');
   });
 
   it('la nota de Sin costo dice la medida, no las unidades (pedido 140)', () => {

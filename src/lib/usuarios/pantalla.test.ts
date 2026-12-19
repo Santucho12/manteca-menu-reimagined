@@ -51,6 +51,7 @@ describe('paneles de una cuenta', () => {
     ['desactivar', { tipo: 'confirmar', accion: 'desactivar' }],
     ['resetear', { tipo: 'confirmar', accion: 'resetear' }],
     ['darCaja', { tipo: 'botones' }],
+    ['darEncargado', { tipo: 'botones' }],
     ['reactivar', { tipo: 'botones' }],
   ] as const)('al elegir %s se ve %o', (accion, panel) => {
     expect(panelAlElegir(accion)).toEqual(panel);

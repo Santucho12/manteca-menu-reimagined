@@ -91,13 +91,13 @@ describe('esquemas de usuarios', () => {
     expect(mensajes(esquemaCambioObligado, enviado)).toEqual([]);
   });
 
-  it.each(['caja', 'admin', 'invitado'])('asignar rol acepta %s', (rol) => {
+  it.each(['caja', 'encargado', 'admin', 'invitado'])('asignar rol acepta %s', (rol) => {
     expect(mensajes(esquemaAsignarRol, { id: ID, rol })).toEqual([]);
   });
 
-  it.each(['encargado'])('asignar rol rechaza %s', (rol) => {
-    expect(mensajes(esquemaAsignarRol, { id: ID, rol })).toEqual([
-      'Elegí Pendiente, Caja o Admin.',
+  it('asignar rol rechaza uno que no existe', () => {
+    expect(mensajes(esquemaAsignarRol, { id: ID, rol: 'superadmin' })).toEqual([
+      'Elegí Pendiente, Caja, Encargado o Admin.',
     ]);
   });
 

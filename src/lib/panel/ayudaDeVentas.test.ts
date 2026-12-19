@@ -97,9 +97,14 @@ describe('la ayuda de Ventas con la edición (pedido 102)', () => {
   );
 
   it('cuenta cómo se edita, quién y que queda marcada', () => {
-    for (const parte of ['Editar', 'motivo', 'Editada', '30 minutos', 'Auditoría'])
+    for (const parte of ['Editar', 'motivo', 'Editada', 'la hora siguiente', 'Auditoría'])
       expect(texto).toContain(parte);
     expect(texto).not.toContain('no se edita');
+  });
+
+  it('cuenta quién anula y hasta cuándo (pedido 231)', () => {
+    expect(texto).toContain('Caja anula las de hoy');
+    expect(texto).not.toContain('solo del admin');
   });
 });
 

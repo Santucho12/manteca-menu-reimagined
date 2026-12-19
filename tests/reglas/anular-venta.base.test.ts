@@ -1,6 +1,8 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import { diaEnArgentina } from '../../src/lib/fechas';
 import { crearClienteSinSesion } from '../../src/lib/supabase/sin-sesion';
+import { turnoConCierre } from '../../src/lib/ventas/consultas';
+import { anularVenta, MENSAJES_DE_VENTAS } from '../../src/lib/ventas/escritura';
 import { borrarCierres, diaSiguiente, sembrarCierre } from '../cierres-de-prueba';
 import { clienteSecretoDePruebas } from '../clientes';
 import { idDeCuentaDePrueba, registrosDe } from '../consultas-de-prueba';
@@ -69,6 +71,8 @@ describe('la caja anula una venta', () => {
       expect(await anular('caja', id)).toBe('PV324');
       expect((await ventaDe(id)).anulado).toBe(false);
     }
+    const rechazo = await anularVenta(await clienteComo('caja'), deAyer, MOTIVO);
+    expect(rechazo).toEqual({ ok: false, mensaje: MENSAJES_DE_VENTAS.soloDeHoy });
   });
 
   it('ni una con el cierre de su turno cargado; el encargado y el admin, sí', async (ctx) => {
@@ -78,13 +82,20 @@ describe('la caja anula una venta', () => {
     const otra = await sembrar({ origen: 'mostrador', fecha: HOY, turno });
     const cierre = await sembrarCierre({ fecha: HOY, turno });
     try {
+      const caja = await clienteComo('caja');
+      expect(await turnoConCierre(caja, HOY, turno)).toBe(true);
       expect(await anular('caja', una)).toBe('PV325');
+      expect(await anularVenta(caja, una, MOTIVO)).toEqual({
+        ok: false,
+        mensaje: MENSAJES_DE_VENTAS.conCierre,
+      });
       expect((await ventaDe(una)).anulado).toBe(false);
       expect(await anular('encargado', una)).toBeNull();
       expect(await anular('admin', otra)).toBeNull();
     } finally {
       await borrarCierres([cierre.id]);
     }
+    expect(await turnoConCierre(await clienteComo('caja'), HOY, turno)).toBe(false);
   });
 });
 

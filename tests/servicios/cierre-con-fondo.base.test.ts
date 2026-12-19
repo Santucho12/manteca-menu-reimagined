@@ -1,14 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, describe, expect, it } from 'vitest';
-import {
-  cierreConFondoAnterior,
-  cierrePorId,
-  misCierres,
-  misCierresDeLaSesion,
-} from '../../src/lib/caja/consultas';
-import { crearClienteSinSesion } from '../../src/lib/supabase/sin-sesion';
+import { cierreConFondoAnterior, cierrePorId, cierresDelLocal } from '../../src/lib/caja/consultas';
 import { borrarCierres, diaLibre, diaSiguiente, sembrarCierre } from '../cierres-de-prueba';
-import { idDeCuentaDePrueba } from '../consultas-de-prueba';
 import { clienteComo } from '../sesiones';
 
 const cierres: string[] = [];
@@ -52,17 +45,20 @@ describe('cierreConFondoAnterior', () => {
   });
 });
 
-describe('misCierresDeLaSesion', () => {
-  it('da lo mismo que misCierres con el id de quien entra', async () => {
-    await sembrar({ cargadoPor: 'caja' }, { cargadoPor: 'admin' });
-    for (const rol of ['caja', 'admin'] as const) {
-      const cliente = await clienteComo(rol);
-      const esperados = await misCierres(cliente, await idDeCuentaDePrueba(rol));
-      expect(await misCierresDeLaSesion(cliente)).toEqual(esperados);
-    }
-  });
-
-  it('sin sesión no trae nada', async () => {
-    expect(await misCierresDeLaSesion(crearClienteSinSesion())).toEqual([]);
+// La caja ve los cierres de todo el local, no solo los suyos (pedido 231).
+describe('cierresDelLocal', () => {
+  it('trae los de todos, los últimos primero, sin los anulados ni los de otro local', async () => {
+    const dia = diaLibre();
+    const [delAdmin, deCaja, anulado, ajeno] = await sembrar(
+      { cargadoPor: 'admin', fecha: dia },
+      { cargadoPor: 'caja', fecha: diaSiguiente(dia) },
+      { cargadoPor: 'caja', fecha: diaSiguiente(dia, 2), anulado: true },
+      { cargadoPor: 'adminOtroLocal', otroLocal: true, fecha: dia },
+    );
+    const caja = await clienteComo('caja');
+    const vistos = (await cierresDelLocal(caja, diaSiguiente(dia, 3))).map((c) => c.id);
+    expect(vistos.slice(0, 2)).toEqual([deCaja!.id, delAdmin!.id]);
+    expect(vistos).not.toContain(anulado!.id);
+    expect(vistos).not.toContain(ajeno!.id);
   });
 });

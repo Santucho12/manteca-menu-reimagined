@@ -5,8 +5,8 @@ const leer = (ruta: string) => readFileSync(`src/app/admin/(panel)/${ruta}`, 'ut
 
 // Editar lo que vino (Santiago, 2026-11-30, pedido 190); vive en Compras desde el pedido 199.
 describe('editar lo que vino', () => {
-  it('tiene su pantalla, solo para el admin, con la diferencia', () => {
-    expect(leer('compras/[id]/editar/page.tsx')).toContain("exigirPaginaYLeer('admin'");
+  it('tiene su pantalla, para el encargado y el admin, con la diferencia', () => {
+    expect(leer('compras/[id]/editar/page.tsx')).toContain("exigirPaginaYLeer('encargado'");
     const formulario = leer('compras/[id]/editar/FormularioDeLoQueVino.tsx');
     expect(formulario).toContain('<LaDiferencia');
     expect(formulario).toContain('editarLoQueVinoDesdeElPanel');

@@ -3,7 +3,7 @@ import { avisosDeInicio } from '../inicio/avisos';
 import { numeroDeCaja } from '../inicio/cierresParaAvisar';
 import { AYUDAS } from '../panel/ayudas';
 import { AYUDAS_DE_CAJA } from '../panel/ayudasDeCaja';
-import { chipDeMisCierres, LIMITE_DE_MIS_CIERRES } from './misCierres';
+import { chipDeCierres, LIMITE_DE_CIERRES } from './cierresDelLocal';
 import { movimientoDeLaBase, type FilaDeMovimiento } from './movimientos';
 import { puedeAnotar } from './turnos';
 
@@ -31,10 +31,10 @@ describe('el número de Caja en la barra', () => {
   });
 });
 
-describe('Mis cierres', () => {
+describe('Cierres, para la caja', () => {
   it('dice que son los últimos cuando la lista llega al tope, y si no cuántos hay', () => {
-    expect(chipDeMisCierres(LIMITE_DE_MIS_CIERRES)).toBe('Últimos 60');
-    expect(chipDeMisCierres(1)).toBe('1 Resultado');
+    expect(chipDeCierres(LIMITE_DE_CIERRES)).toBe('Últimos 60');
+    expect(chipDeCierres(1)).toBe('1 Resultado');
   });
 });
 
@@ -55,10 +55,11 @@ const textoDe = (clave: 'caja' | 'control') =>
   AYUDAS_DE_CAJA[clave]!.temas.flatMap((tema) => tema.puntos).join(' ');
 
 describe('los «Cómo funciona» de Caja', () => {
-  it('el de la carga habla del turno, de quién cambia el comentario y del tope de Mis cierres', () => {
+  it('el de la carga habla del turno, de quién cambia el comentario y del tope de Cierres', () => {
     const texto = textoDe('caja');
     expect(texto).toContain('comprobantes del turno');
-    expect(texto).toContain('solo lo cambia el admin');
+    expect(texto).toContain('solo lo cambian el encargado o el admin');
+    expect(texto).toContain('los de todo el local');
     expect(texto).toContain('los últimos 60');
     expect(texto).toContain('quien lo anotó');
     expect(texto).not.toContain('comprobantes del día');

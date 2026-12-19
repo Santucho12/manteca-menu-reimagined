@@ -94,6 +94,7 @@ describe('ayudas', () => {
       ['mostrador', 'Vender', 'tipo de venta', 'motivo', 'quién la cobró'],
     ],
     ['canales', ['Vender', 'PedidosYa', 'desactivado']],
+    ['inicio-encargado', ['cierres con diferencia', 'Tocá un aviso', 'Con el tacho']],
     [
       'caja',
       [
@@ -105,8 +106,8 @@ describe('ayudas', () => {
         'su categoría',
         'un cierre por turno',
         'día anterior',
-        'Avisale a un administrador',
-        'Mis cierres',
+        'Avisale al encargado o a un administrador',
+        'En Cierres ves',
       ],
     ],
     [
@@ -181,7 +182,8 @@ describe('ayudas', () => {
       'usuarios',
       [
         'Invitado',
-        'Caja',
+        'Caja: vende',
+        'Encargado: ',
         'Admin',
         'Desactivar',
         'Reactivar',
@@ -201,6 +203,7 @@ describe('ayudas', () => {
         'no se puede editar ni borrar',
         'contraseña',
         'Cargado por',
+        'el encargado y el admin',
       ],
     ],
     ['cuenta', ['6 caracteres', 'administrador', 'Salir', 'temporal']],
@@ -259,6 +262,7 @@ describe('ayudas', () => {
   it('cada pantalla del panel tiene su ayuda', () => {
     const claves = [
       'inicio',
+      'inicio-encargado',
       'cuenta',
       'proveedores',
       'compras',

@@ -42,6 +42,7 @@ type SemillaDeCierre = {
   creditoCentavos?: number;
   /** 1 es el Mediodia y 2 la Noche (por defecto, la Noche). */
   turno?: 1 | 2;
+  anulado?: boolean;
 };
 
 async function filaDeCierre(fecha: string, semilla: SemillaDeCierre) {
@@ -55,6 +56,7 @@ async function filaDeCierre(fecha: string, semilla: SemillaDeCierre) {
     credito_centavos: semilla.creditoCentavos ?? 0,
     queda_en_caja_centavos: semilla.quedaEnCajaCentavos ?? 1000000,
     turno: semilla.turno ?? 2,
+    ...(semilla.anulado ? { anulado: true, motivo_anulacion: 'Cierre de prueba anulado' } : {}),
   };
 }
 

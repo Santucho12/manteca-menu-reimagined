@@ -21,9 +21,9 @@ describe('Compras, en la barra lateral', () => {
 });
 
 describe('las pantallas de Compras', () => {
-  it('la lista: solo el admin, por mes y proveedor, con Nueva compra', () => {
+  it('la lista: el encargado y el admin, por mes y proveedor, con Nueva compra', () => {
     const lista = leer('page.tsx');
-    expect(lista).toContain("exigirPaginaYLeer('admin'");
+    expect(lista).toContain("exigirPaginaYLeer('encargado'");
     expect(lista).toContain('listarCompras(');
     expect(lista).toContain('name="proveedor"');
     expect(lista).toContain('/admin/compras/nueva');
