@@ -132,7 +132,7 @@ nueva, que reemplaza a la anterior, o a la ventana de pago si se venía de ahí.
 - **Gastos:** las compras siguen en Pagados (pintadas de turquesa) y en Próximos pagos, y se pagan
   desde ahí. Cargar gasto ya no ofrece Mercadería: se fueron «¿Qué cargás?», la carga con lo que
   vino, «Agregar qué vino» y «Recibir». La ficha del gasto de una compra muestra lo que vino con
-  «Ver la compra». La caja sigue anotando la mercadería que paga en efectivo en el turno, sin
+  «Editar la compra», que vuelve al gasto (pedido 232). La caja sigue anotando la mercadería que paga en efectivo en el turno, sin
   detalle.
 - **Inicio:** se fueron los avisos de pedido sin recibir y de pagos de mercadería sin lo que
   vino. «Llegó incompleto» y «Te deben» llevan a Compras.
@@ -156,6 +156,9 @@ nueva, que reemplaza a la anterior, o a la ventana de pago si se venía de ahí.
    Vino de más: «Lo pago después» (un por pagar aparte, a ese proveedor) o «Ya se lo pagué» (lo
    pagado sube). Lo que pagó la caja no se corrige desde acá. A un gasto con detalle no se le
    cambia el monto a mano.
+   La nota de crédito sigue a su compra (pedido 233): no paga esa misma compra, se vuelve a calcular
+   al editarla, esté pagada o no, y se anula con ella. Si ya se usó en otro pago no se puede sacar ni
+   achicar: primero se anula ese pago.
 6. El precio unitario de cada renglón es mayor que cero, salvo una bonificación (un renglón a
    $0, que no cambia el precio del insumo).
 7. La misma carga mandada dos veces no la duplica.
