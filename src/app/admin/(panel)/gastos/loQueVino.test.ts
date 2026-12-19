@@ -12,10 +12,17 @@ describe('editar lo que vino', () => {
     expect(formulario).toContain('editarLoQueVinoDesdeElPanel');
   });
 
-  it('la ficha del gasto muestra lo pagado y lleva a su compra', () => {
+  // Santiago, 2026-12-19 (pedido 232): en lugar de ver la compra, se edita y se vuelve al gasto.
+  it('la ficha del gasto muestra lo pagado y lleva a editar su compra', () => {
     const ficha = leer('gastos/[id]/LoQueVino.tsx');
-    expect(ficha).toContain('enlaceDeLaCompra(');
+    expect(ficha).toContain('enlaceParaEditarDesdeElGasto(');
+    expect(ficha).toContain('Editar la compra');
     expect(ficha).toContain('lineasDelPago(');
+  });
+
+  it('con el gasto anulado, la compra solo se ve', () => {
+    expect(leer('gastos/[id]/LoQueVino.tsx')).toContain('Ver la compra');
+    expect(leer('gastos/[id]/page.tsx')).toContain('anulado={gasto.anulado}');
   });
 
   it('se abre desde la compra, desde su por pagar y desde la ventana de pago', () => {
