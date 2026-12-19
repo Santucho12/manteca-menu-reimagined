@@ -236,8 +236,9 @@ test('lo por pagar se ve en la lista, en la ficha y al desactivar', async ({ pag
   const proveedor = await sembrarProveedor({ nombre: nuevoNombre() });
   porPagar.push((await sembrarPorPagar({ proveedorId: proveedor.id })).id);
   await page.goto(`/admin/proveedores?q=${encodeURIComponent(proveedor.nombre)}`);
-  await expect(page.getByText('Por pagar').first()).toBeVisible();
-  await expect(page.getByText('$8.000,00').first()).toBeVisible();
+  // La tabla de la computadora y las tarjetas del celular repiten el monto: vale el que se ve.
+  await expect(page.getByText('Por pagar').filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByText('$8.000,00').filter({ visible: true }).first()).toBeVisible();
   await page.goto(`/admin/proveedores/${proveedor.id}`);
   await expect(cifra(page, 'Por pagar')).toContainText('$8.000,00');
   await expect(page.getByText('Tiene $8.000,00 por pagar.')).toBeVisible();
