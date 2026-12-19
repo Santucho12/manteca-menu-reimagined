@@ -124,8 +124,10 @@ test('renombra, apaga y vuelve a prender', async ({ page }) => {
   await sumar(page, nombre);
   await fila(page, nombre).getByRole('link', { name: nombre, exact: true }).click();
   const otro = nuevoNombre();
-  // «Nombre» es también el título de su bloque: se pide el campo.
-  await page.getByRole('textbox', { name: 'Nombre' }).fill(otro);
+  // «Nombre» es también el título de su bloque: se pide el campo. Exacto, para que espere la
+  // ficha y no escriba en «Nombre del tipo de venta nuevo» de la lista, que en el celular sigue
+  // a la vista mientras la ficha carga.
+  await page.getByRole('textbox', { name: 'Nombre', exact: true }).fill(otro);
   await page.getByRole('button', { name: 'Guardar', exact: true }).click();
   await expect(page).toHaveURL(/\/admin\/ventas\/canales$/);
   await fila(page, otro).getByRole('link', { name: otro, exact: true }).click();
