@@ -218,7 +218,13 @@ test('al cargar y al editar el gasto se anota el número de factura', async ({ p
   await elegirEnLaLista(page.getByLabel('Medio de pago'), 'Otro');
   await page.getByLabel(FACTURA).fill('A-0001-76');
   await page.getByRole('button', { name: 'Cargar gasto' }).click();
-  await expect(page.getByText('Factura A-0001-76').filter({ visible: true }).first()).toBeVisible();
+  // La tabla de la computadora lo muestra en su columna Factura; la tarjeta del celular, «Factura …».
+  await expect(
+    page
+      .getByText(/A-0001-76/)
+      .filter({ visible: true })
+      .first(),
+  ).toBeVisible();
 
   const gasto = await sembrarGasto({ categoriaId, fecha: HOY, montoCentavos: 50000 });
   await page.goto(`/admin/gastos/${gasto.id}`);
