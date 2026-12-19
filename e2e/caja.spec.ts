@@ -8,7 +8,7 @@ import {
   sembrarCierre,
 } from '../tests/cierres-de-prueba';
 import { borrarVentas, sembrarVentaConPago } from '../tests/ventas-de-prueba';
-import { SESIONES, esperarHidratacion, terminarCierre } from './ayudas';
+import { SESIONES, esperarHidratacion, esperarQueEntre, terminarCierre } from './ayudas';
 
 test.use({ storageState: SESIONES.caja });
 
@@ -151,6 +151,7 @@ test('guarda la captura de la carga', async ({ page }, info) => {
 test('guarda la captura de Cierres', async ({ page }, info) => {
   await page.goto('/admin/caja/mis-cierres');
   await expect(page.getByRole('heading', { level: 1, name: 'Cierres' })).toBeVisible();
+  await esperarQueEntre(page, 'Cierres del local');
   await page.evaluate(() => document.fonts.ready);
   const ruta = `e2e/capturas/cierres-caja-${info.project.name}.png`;
   await page.screenshot({ path: ruta, fullPage: true });

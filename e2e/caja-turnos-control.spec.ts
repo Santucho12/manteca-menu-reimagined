@@ -1,9 +1,8 @@
 import { expect, test } from '@playwright/test';
-import { diaEnArgentina } from '../src/lib/fechas';
 import {
   borrarCierres,
   borrarPostergaciones,
-  diaSiguiente,
+  diaLibre,
   restaurarHorasDeCierre,
   sembrarCierre,
 } from '../tests/cierres-de-prueba';
@@ -13,9 +12,9 @@ import { idDelLocalPrincipal } from '../tests/locales';
 import { borrarVentas, sembrarVentaConPago } from '../tests/ventas-de-prueba';
 import { SESIONES } from './ayudas';
 
-const HOY = diaEnArgentina(new Date());
-// Un día de hace un mes: no traba el mostrador de hoy, y entra en el filtro del control.
-const DIA = diaSiguiente(HOY, -20);
+// Un día viejo al azar: no traba el mostrador de hoy ni choca con los cierres que la base de
+// pruebas tiene en los días recientes. El control lo filtra por la dirección.
+const DIA = diaLibre();
 const cierres: string[] = [];
 const ventas: string[] = [];
 

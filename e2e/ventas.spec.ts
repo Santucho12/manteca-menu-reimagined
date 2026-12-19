@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { diaEnArgentina } from '../src/lib/fechas';
 import { diaLibre, turnoSinCierre } from '../tests/cierres-de-prueba';
 import { borrarVentas, idDeCanal, sembrarVenta } from '../tests/ventas-de-prueba';
-import { SESIONES, esperarHidratacion, filasDeLaTabla } from './ayudas';
+import { SESIONES, esperarHidratacion, esperarQueEntre, filasDeLaTabla } from './ayudas';
 
 test.use({ storageState: SESIONES.admin });
 
@@ -161,6 +161,7 @@ test.describe('con la sesion de caja', () => {
     await page.goto('/admin/ventas');
     await expect(page.getByText('Cobrado', { exact: true })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Tipos de venta' })).toHaveCount(0);
+    await esperarQueEntre(page, 'Cobrado');
     await page.evaluate(() => document.fonts.ready);
     const ruta = `e2e/capturas/ventas-caja-${info.project.name}.png`;
     await page.screenshot({ path: ruta, fullPage: true });

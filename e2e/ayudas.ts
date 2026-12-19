@@ -33,6 +33,15 @@ export async function esperarHidratacion(elemento: Locator): Promise<void> {
     .toBe(true);
 }
 
+/** Espera que termine de entrar lo que rodea al texto: el contenido de cada pantalla arranca invisible. */
+export async function esperarQueEntre(page: Page, texto: string): Promise<void> {
+  const entrada = page
+    .getByText(texto, { exact: true })
+    .first()
+    .locator('xpath=ancestor::div[contains(@style,"opacity")][1]');
+  await expect(entrada).toHaveCSS('opacity', '1');
+}
+
 /** El aviso de la pantalla. Dentro de main: Next.js suma afuera un anunciador con el mismo rol. */
 export function aviso(page: Page): Locator {
   return page.getByRole('main').getByRole('alert');

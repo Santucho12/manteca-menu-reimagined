@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { clienteSecretoDePruebas } from '../tests/clientes';
 import { borrarCategoriasConSusGastos, sembrarCategoriaDeGasto } from '../tests/gastos-de-prueba';
-import { SESIONES, elegirEnLaLista, esperarHidratacion } from './ayudas';
+import { SESIONES, elegirEnLaLista, esperarHidratacion, esperarQueEntre } from './ayudas';
 
 // El encargado opera el local: todo menos Reportes, Usuarios, la plata del mes, los recargos y los
 // ajustes del sistema (Santiago, 2026-12-18, pedido 231).
@@ -75,6 +75,7 @@ test('guarda las capturas del encargado', async ({ page }, info) => {
   for (const nombre of ['inicio', 'costos'] as const) {
     await page.goto(nombre === 'inicio' ? '/admin' : '/admin/costos');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    if (nombre === 'costos') await esperarQueEntre(page, 'Con costo');
     await page.evaluate(() => document.fonts.ready);
     const archivo = `e2e/capturas/encargado-${nombre}-${info.project.name}.png`;
     await page.screenshot({ path: archivo, fullPage: true });
