@@ -12,7 +12,7 @@ import {
 } from '../tests/gastos-de-prueba';
 import { sembrarVentaConRenglones } from '../tests/reportes-de-prueba';
 import { borrarVentas, productoParaVender, type ParaVender } from '../tests/ventas-de-prueba';
-import { SESIONES } from './ayudas';
+import { SESIONES, esperarHidratacion } from './ayudas';
 import { borrarHistorial, sembrarHistorial } from '../tests/historial-de-prueba';
 
 test.use({ storageState: SESIONES.admin });
@@ -248,6 +248,12 @@ test('los tres más vendidos llevan medalla de oro, plata y bronce', async ({ pa
 
 test('ve el aviso de gastos sin clasificar y lo lleva a gastos', async ({ page }) => {
   await page.goto('/admin');
+  // Con mas de 4 avisos, este puede quedar en Ver todos.
+  const verTodos = page.getByRole('button', { name: /Ver todos/ });
+  if (await verTodos.isVisible()) {
+    await esperarHidratacion(verTodos);
+    await verTodos.click();
+  }
   const aviso = page.getByRole('link', { name: /gastos? sin clasificar/ });
   await expect(aviso).toBeVisible();
   await aviso.click();
