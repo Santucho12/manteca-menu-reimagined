@@ -42,6 +42,14 @@ export async function esperarQueEntre(page: Page, texto: string): Promise<void> 
   await expect(entrada).toHaveCSS('opacity', '1');
 }
 
+/** Una tarjeta del mes de Inicio: el bloque más grande con un solo monto, sin contar envoltorios. */
+export function tarjetaDelMes(page: Page, etiqueta: string): Locator {
+  return page
+    .getByRole('term')
+    .filter({ hasText: etiqueta })
+    .locator('xpath=ancestor::div[count(.//dd)=1][last()]');
+}
+
 /** Espera que termine de entrar todo lo animado de la pantalla, que arranca invisible. */
 export async function esperarQueEntreTodo(page: Page): Promise<void> {
   const animados = page.locator('main div[style*="opacity"]');
