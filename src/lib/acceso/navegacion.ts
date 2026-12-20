@@ -8,6 +8,8 @@ const ENTRAN_ABAJO = 5;
 const dentroDe = (ruta: string, base: string) => ruta === base || ruta.startsWith(`${base}/`);
 // La seccion de un enlace: /admin/caja/control es de /admin/caja. Inicio (/admin) es solo /admin.
 const seccionDe = (href: string) => href.split('/').slice(0, 3).join('/');
+// Vender no va en la barra: se entra desde Ventas, que queda marcada mientras se vende.
+const enLaBarra = (ruta: string) => (dentroDe(ruta, '/admin/vender') ? '/admin/ventas' : ruta);
 
 function masLargo(enlaces: ConDestino[]): string | null {
   const ordenados = [...enlaces].sort((a, b) => b.href.length - a.href.length);
@@ -15,7 +17,8 @@ function masLargo(enlaces: ConDestino[]): string | null {
 }
 
 /** El enlace de la pantalla en la que se esta: primero el que coincide entero, si no su seccion. */
-export function enlaceActivo(enlaces: ConDestino[], ruta: string): string | null {
+export function enlaceActivo(enlaces: ConDestino[], pantalla: string): string | null {
+  const ruta = enLaBarra(pantalla);
   const sinInicio = enlaces.filter((e) => e.href !== '/admin');
   const exacto = masLargo(sinInicio.filter((e) => dentroDe(ruta, e.href)));
   if (exacto) return exacto;

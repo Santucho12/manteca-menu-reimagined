@@ -7,7 +7,6 @@ import {
   ListChecks,
   Receipt,
   ShoppingBag,
-  Store,
   Truck,
   UserCog,
   UtensilsCrossed,
@@ -21,7 +20,6 @@ import type { EnlaceDelPanel } from '@/lib/acceso/estados';
 // Plan Reminder Pro no tiene estas secciones: los eligio Claude (skill estetica-panel).
 export const ICONOS_DEL_PANEL: Record<EnlaceDelPanel['clave'], LucideIcon> = {
   inicio: House,
-  vender: Store,
   menu: UtensilsCrossed,
   ventas: ShoppingBag,
   compras: ShoppingCart,
