@@ -1,9 +1,10 @@
 // Santiago, 2026-12-10 (pedido 220): notas de crédito de proveedores.
 import { expect, test } from '@playwright/test';
 import { diaEnArgentina } from '../src/lib/fechas';
+import { fechaParaMostrar } from '../src/lib/gastos/pantalla';
 import { clienteSecretoDePruebas } from '../tests/clientes';
 import { SiembraDeCompras } from '../tests/compras-de-prueba';
-import { sembrarPorPagar } from '../tests/gastos-de-prueba';
+import { sembrarGasto, sembrarPorPagar } from '../tests/gastos-de-prueba';
 import { SESIONES, elegirEnLaLista, esperarHidratacion, filasDeLaTabla } from './ayudas';
 
 test.use({ storageState: SESIONES.admin });
@@ -81,4 +82,41 @@ test('una nota de crédito queda a favor y se usa al pagarle', async ({ page }) 
   await expect(resumen).toContainText('−$1.000,00');
   await expect(resumen).toContainText('Pagaste');
   await expect(resumen).toContainText('$7.000,00');
+});
+
+// Santiago, 2026-12-20 (pedido 238): la ficha de una nota era el formulario de un gasto y, al
+// guardar, la nota pasaba a positivo. Ahora se lee y, si está mal, se anula.
+test('la ficha de una nota se lee y se anula, no se edita', async ({ page }) => {
+  const hoy = diaEnArgentina(new Date());
+  const proveedor = await siembra.proveedor();
+  const { id } = await sembrarGasto({
+    categoria: 'Mercadería',
+    proveedorId: proveedor.id,
+    montoCentavos: -420_000,
+    fecha: hoy,
+    descripcion: 'Nota de crédito',
+    esNotaDeCredito: true,
+  });
+  siembra.gastos.push(id);
+  await page.goto(`/admin/gastos/${id}`);
+  const titulo = page.getByRole('heading', { level: 1 });
+  await expect(titulo).toHaveText(`Nota de crédito del ${fechaParaMostrar(hoy)}`);
+  const ficha = page.getByRole('main');
+  await expect(ficha.getByText('$4.200,00 a favor', { exact: true })).toBeVisible();
+  await expect(ficha.getByText(proveedor.nombre, { exact: true })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Monto' })).toHaveCount(0);
+  const anular = page.getByRole('button', { name: 'Anular' });
+  await esperarHidratacion(anular);
+  await anular.click();
+  const ventana = page.getByRole('dialog', { name: 'Anular la nota de crédito' });
+  await ventana.getByLabel('Motivo').fill('Era de otro proveedor');
+  await ventana.getByRole('button', { name: 'Confirmar anulación' }).click();
+  await expect(page.getByText('Nota de crédito anulada')).toBeVisible();
+  await expect(ficha.getByText('Era de otro proveedor', { exact: false })).toBeVisible();
+  const { data } = await clienteSecretoDePruebas()
+    .from('gastos')
+    .select('anulado, monto_centavos')
+    .eq('id', id)
+    .single();
+  expect(data).toEqual({ anulado: true, monto_centavos: -420_000 });
 });
