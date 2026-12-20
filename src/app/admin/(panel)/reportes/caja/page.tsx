@@ -51,7 +51,7 @@ function Diferencia({ fila }: { fila: FilaDeCaja }) {
   if (!fila.cierre) return <Chip>{fila.noAbrio ? 'No abrió' : 'Sin cierre'}</Chip>;
   const c = fila.cierre;
   return (
-    <span className="inline-flex flex-wrap justify-center gap-1.5">
+    <span className="inline-flex flex-col items-start gap-1.5">
       {textosDelCierre(c).map((texto) => (
         <Chip key={texto} tono={c.estado === 'cierra' ? 'bien' : 'mal'}>
           {texto}
