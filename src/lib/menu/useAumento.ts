@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { conRespuesta } from '../formularios/conRespuesta';
 import type { Resultado } from '../resultado';
 import type { CambioDePrecio } from './aumento';
 import type { DatosDeAplicarAumento, DatosDeAumento } from './esquemas';
@@ -26,13 +27,15 @@ function despuesDeAplicar(resultado: Resultado<{ cantidad: number }>, vista: Vis
 export function useAumento(acciones: Acciones) {
   const [estado, setEstado] = useState<Estado>(VACIO);
   async function ver(datos: DatosDeAumento) {
-    const resultado = await acciones.ver(datos);
+    const resultado = await conRespuesta(() => acciones.ver(datos));
     if (resultado.ok) setEstado({ ...VACIO, vista: { datos, cambios: resultado.datos } });
     else setEstado({ ...VACIO, mensaje: resultado.mensaje });
   }
   async function aplicar() {
-    if (!estado.vista) return;
-    setEstado(despuesDeAplicar(await acciones.aplicar(aplicacionDe(estado.vista)), estado.vista));
+    const { vista } = estado;
+    if (!vista) return;
+    const resultado = await conRespuesta(() => acciones.aplicar(aplicacionDe(vista)));
+    setEstado(despuesDeAplicar(resultado, vista));
   }
   const descartar = useCallback(() => setEstado((e) => ({ ...e, vista: null })), []);
   return { ...estado, cambios: estado.vista?.cambios ?? null, ver, aplicar, descartar };

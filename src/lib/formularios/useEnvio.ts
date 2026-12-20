@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { conRespuesta } from './conRespuesta';
 import type { Resultado } from '../resultado';
 
 type Estado = { mensaje: string | null; listo: boolean };
@@ -11,7 +12,7 @@ export function useEnvio<T, R>(
   const [estado, setEstado] = useState<Estado>({ mensaje: null, listo: false });
   async function enviar(datos: T): Promise<void> {
     setEstado({ mensaje: null, listo: false });
-    const resultado = await accion(datos);
+    const resultado = await conRespuesta(() => accion(datos));
     if (!resultado.ok) {
       setEstado({ mensaje: resultado.mensaje, listo: false });
       return;

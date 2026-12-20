@@ -1,5 +1,6 @@
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
+import { conRespuesta } from '../formularios/conRespuesta';
 import { useUnaVez } from '../formularios/useUnaVez';
 import type { Resultado } from '../resultado';
 
@@ -19,7 +20,7 @@ export function useGuardarConAviso<T>(
   const { enviando, unaVez } = useUnaVez();
   const enviar = (datos: T) =>
     unaVez(async () => {
-      const resultado = await guardar(datos);
+      const resultado = await conRespuesta(() => guardar(datos));
       setEstado(resultado.ok ? { listo, error: null } : { listo: null, error: resultado.mensaje });
       if (resultado.ok) startTransition(() => router.refresh());
     });

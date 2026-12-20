@@ -9,6 +9,7 @@ import { Boton } from '@/components/bento/Botones';
 import { Entrada, ErrorDeEnvio } from '@/components/bento/Campos';
 import { Costado, VistaPrevia } from '@/components/bento/Costado';
 import { Bloque, CLASES_DE_GRILLA } from '@/components/bento/Grilla';
+import { conRespuesta } from '@/lib/formularios/conRespuesta';
 import { useUnaVez } from '@/lib/formularios/useUnaVez';
 import type { UnidadDeUso } from '@/lib/materia-prima/costo';
 import { esquemaFormasNuevas, type DatosDeFormasNuevas } from '@/lib/materia-prima/esquemas';
@@ -130,7 +131,9 @@ export function FormularioDeFormas({ insumo, existentes, volver }: PropsDelFormu
   const cuantas = useWatch({ control: formulario.control, name: 'formas' })?.length ?? 1;
   const enviar = (datos: DatosDeFormasNuevas) =>
     unaVez(async () => {
-      const resultado = await crearFormasDesdeElPanel({ ...datos, insumoId: insumo.id });
+      const resultado = await conRespuesta(() =>
+        crearFormasDesdeElPanel({ ...datos, insumoId: insumo.id }),
+      );
       setMensaje(resultado.ok ? null : resultado.mensaje);
       if (resultado.ok) router.push(volver);
     });

@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import type { DatosDeCompras } from '@/lib/compras/esquemas';
 import { adondeIrAlCargar } from '@/lib/compras/nueva';
+import { conRespuesta } from '@/lib/formularios/conRespuesta';
 import { useUnaVez } from '@/lib/formularios/useUnaVez';
 import { cargarComprasDesdeElPanel } from '../acciones';
 
@@ -15,7 +16,7 @@ export function useCargarCompras() {
   const { enviando, unaVez } = useUnaVez();
   const enviar = (datos: DatosDeCompras) =>
     unaVez(async () => {
-      const resultado = await cargarComprasDesdeElPanel(datos);
+      const resultado = await conRespuesta(() => cargarComprasDesdeElPanel(datos));
       setMensaje(resultado.ok ? null : resultado.mensaje);
       if (!resultado.ok) return;
       const { ids } = resultado.datos;
