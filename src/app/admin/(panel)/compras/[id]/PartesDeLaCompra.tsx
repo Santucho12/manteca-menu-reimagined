@@ -5,7 +5,8 @@ import { Filas } from '@/components/bento/Filas';
 import { Bloque } from '@/components/bento/Grilla';
 import { Chip } from '@/components/bento/Pildoras';
 import type { Compra } from '@/lib/compras/consultas';
-import { enlaceDelPedido, estadoDelPago, textoDelPedido } from '@/lib/compras/pantalla';
+import { estadoDeLaCompra, textoDeLoPagado, type CompraConSuPago } from '@/lib/compras/loPagado';
+import { enlaceDelPedido, textoDelPedido } from '@/lib/compras/pantalla';
 import { fechaParaMostrar } from '@/lib/gastos/pantalla';
 import { formatearPesos } from '@/lib/plata';
 import { anularCompraDesdeElPanel } from '../acciones';
@@ -47,10 +48,10 @@ function notaDelPago(compra: Compra): string {
   return `Vence el ${fechaParaMostrar(compra.vencimiento ?? '')}: está en Próximos pagos.`;
 }
 
-/** Pagada, adónde verlo; por pagar, el enlace para pagarla desde Gastos. */
-export function ElPago({ compra, hoy }: ConCompra & { hoy: string }) {
-  const { texto, tono } = estadoDelPago(compra, hoy);
-  const pago = compra.gastoId ?? compra.pagoId;
+/** Pagada, cuánto se pagó (pedido 235) y adónde verlo; por pagar, el enlace para pagarla. */
+export function ElPago({ compra, pago, hoy }: CompraConSuPago & { hoy: string }) {
+  const { texto, tono } = estadoDeLaCompra(compra, pago, hoy);
+  const pagoId = compra.gastoId ?? compra.pagoId;
   return (
     <Bloque
       titulo="El pago"
@@ -59,8 +60,9 @@ export function ElPago({ compra, hoy }: ConCompra & { hoy: string }) {
       tono="bien"
       accion={<Chip tono={tono}>{texto}</Chip>}
     >
-      {compra.anulado ? null : pago ? (
-        <BotonEnlace href={`/admin/gastos/${pago}`} icono={Wallet}>
+      {pago ? <p className="mb-4 text-sm text-slate-600">{textoDeLoPagado(pago)}</p> : null}
+      {compra.anulado ? null : pagoId ? (
+        <BotonEnlace href={`/admin/gastos/${pagoId}`} icono={Wallet}>
           Ver el pago en Gastos
         </BotonEnlace>
       ) : (

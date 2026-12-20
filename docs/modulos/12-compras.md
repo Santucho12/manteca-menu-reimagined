@@ -109,7 +109,8 @@ Una compra editada aparece una vez, como quedó. Arriba, «Nueva compra».
 ### La ficha (`/admin/compras/[id]`)
 
 - Lo que se pidió, los otros cargos y el total.
-- El pago, con enlace al gasto o a la ventana de pago de Gastos.
+- El pago, con enlace al gasto o a la ventana de pago de Gastos. Pagada, dice cuánto se pagó y cuánto
+  de eso fue con saldo a favor; si se pagó en partes, suma cada pago y dice cuánto falta (pedido 235).
 - «Mandar el pedido», por WhatsApp o copiado.
 - «Editar», que corrige lo que vino como en el pedido 190.
 - «Anular», que anula la compra con su gasto o su por pagar y, si ya se pagó, el pago.
