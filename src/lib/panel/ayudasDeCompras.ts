@@ -20,7 +20,7 @@ export const AYUDAS_DE_COMPRAS: Partial<Record<ClaveDeAyuda, Ayuda>> = {
       {
         titulo: 'La lista y la ficha',
         puntos: [
-          'La lista muestra las compras del mes, con flechas para cambiar de mes y el filtro por proveedor. Cada una dice si está pagada o cuándo vence.',
+          'La lista muestra las compras del mes, con flechas para cambiar de mes y el filtro por proveedor. Cada una dice si está pagada, cuándo vence o, si todavía falta pagar algo, Pagada en parte: arriba, lo que falta suma en Por pagar, o en Vencido si ya venció.',
           'En la ficha le mandás el pedido por WhatsApp o lo copiás, la editás o la anulás. Anularla anula también su gasto o lo por pagar, y su nota de crédito.',
           'Pagada, la ficha dice cuánto pagaste, cuánto fue con saldo a favor y, si la pagaste en partes, cuánto falta.',
           'Volver a pedir, en la ficha, abre una compra nueva con el mismo proveedor y lo mismo que le pediste, al precio de hoy.',

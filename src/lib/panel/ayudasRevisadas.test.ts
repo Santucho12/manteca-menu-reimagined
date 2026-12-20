@@ -208,3 +208,9 @@ describe('La ficha de la compra dice cuánto se pagó (pedido 235)', () => {
     dice('compras', ['cuánto fue con saldo a favor', 'cuánto falta']);
   });
 });
+
+describe('La lista de Compras dice Pagada en parte (pedido 237)', () => {
+  it('lo explica el módulo Compras, con lo que falta en Por pagar', () => {
+    dice('compras', ['Pagada en parte', 'lo que falta suma en Por pagar']);
+  });
+});

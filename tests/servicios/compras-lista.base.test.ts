@@ -1,6 +1,10 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import { listarCompras, resumenesDeCompras } from '../../src/lib/compras/consultas';
+import { compraParaEditar } from '../../src/lib/compras/edicion';
+import { editarLoQueVino } from '../../src/lib/compras/escritura';
 import { diaEnArgentina } from '../../src/lib/fechas';
+import { pagosPendientes } from '../../src/lib/gastos/pagos';
+import { pagarDeuda } from '../../src/lib/proveedores/pagarDeuda';
 import { sumarDias } from '../../src/lib/reportes/periodos';
 import type { Json } from '../../src/lib/supabase/tipos';
 import { clienteSecretoDePruebas } from '../clientes';
@@ -60,6 +64,58 @@ describe('listarCompras', () => {
     const edicion = { compra_id: id, renglones, otros_cargos_centavos: 0, clave: unaClave() };
     const { data: nueva } = await (await admin()).rpc('compras_editar', { datos: edicion as Json });
     expect((await deEse(proveedor.id)).map((c) => c.id)).toEqual([nueva]);
+  });
+});
+
+// Santiago, 2026-12-20 (pedido 237): la lista dice lo que falta de una compra pagada en parte.
+describe('listarCompras, lo que falta pagar', () => {
+  const VENCE = sumarDias(HOY, 10);
+
+  /** Paga esto de lo que se le debe al proveedor, como Pagar deuda. */
+  async function pagar(proveedorId: string, montoCentavos: number) {
+    const pendientes = await pagosPendientes(await admin());
+    const ids = pendientes.filter((p) => p.proveedor_id === proveedorId).map((p) => p.id);
+    const como = { medioDePago: 'transferencia' as const, fecha: HOY, clave: unaClave() };
+    const hecho = await pagarDeuda(await admin(), {
+      ...{ proveedorId, ids, montoCentavos, creditoCentavos: 0 },
+      ...como,
+    });
+    if (!hecho.ok) throw new Error(hecho.mensaje);
+  }
+
+  it('pagada entera, no falta nada', async () => {
+    const { proveedor } = await cargarUna(PAGADA);
+    expect((await deEse(proveedor.id))[0]!.faltan).toEqual([]);
+  });
+
+  it('pagada en partes: lo que falta, con su vencimiento, hasta terminar de pagarla', async () => {
+    const { proveedor, id } = await cargarUna({ tipo: 'por_pagar', vencimiento: VENCE });
+    await pagar(proveedor.id, 50_000);
+    expect(await deEse(proveedor.id)).toMatchObject([
+      { id, pagada: true, faltan: [{ montoCentavos: 150_000, vencimiento: VENCE }] },
+    ]);
+    await pagar(proveedor.id, 100_000);
+    expect((await deEse(proveedor.id))[0]!.faltan).toEqual([
+      { montoCentavos: 50_000, vencimiento: VENCE },
+    ]);
+    await pagar(proveedor.id, 50_000);
+    expect((await deEse(proveedor.id))[0]!.faltan).toEqual([]);
+  });
+
+  it('si vino de más y se paga después, falta lo de más', async () => {
+    const { proveedor, id } = await cargarUna(PAGADA);
+    const { inicial } = (await compraParaEditar(await admin(), id))!;
+    const renglones = [{ ...inicial.renglones[0]!, cantidad: '3' }];
+    const diferencia = { como: 'por_pagar' as const, vencimiento: VENCE };
+    const corregida = await editarLoQueVino(
+      await admin(),
+      { ...inicial, renglones, diferencia },
+      unaClave(),
+    );
+    if (!corregida.ok) throw new Error(corregida.mensaje);
+    expect(await deEse(proveedor.id)).toMatchObject([
+      { total_centavos: 300_000, faltan: [{ montoCentavos: 100_000, vencimiento: VENCE }] },
+    ]);
   });
 });
 
