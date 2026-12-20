@@ -2,9 +2,9 @@ import { Ficha, Fila, Monto } from '@/components/bento/Filas';
 import { Chip } from '@/components/bento/Pildoras';
 import { Tabla, type Columna } from '@/components/bento/Tabla';
 import { diaDeLaSemana } from '@/lib/caja/diaDeLaSemana';
-import type { FilaDeCompra } from '@/lib/compras/consultas';
+import type { CompraDeLaLista } from '@/lib/compras/consultas';
 import { enlaceDeLaCompra } from '@/lib/compras/destino';
-import { estadoDelPago } from '@/lib/compras/pantalla';
+import { estadoEnLaLista } from '@/lib/compras/pantalla';
 import { fechaCorta } from '@/lib/gastos/filas';
 import { fechaParaMostrar } from '@/lib/gastos/pantalla';
 import { formatearPesos } from '@/lib/plata';
@@ -12,12 +12,12 @@ import { InicialDelProveedor } from './InicialDelProveedor';
 
 const articulos = (n: number) => (n === 1 ? '1 artículo' : `${n} artículos`);
 
-const Pago = ({ compra, hoy }: { compra: FilaDeCompra; hoy: string }) => {
-  const { texto, tono } = estadoDelPago(compra, hoy);
+const Pago = ({ compra, hoy }: { compra: CompraDeLaLista; hoy: string }) => {
+  const { texto, tono } = estadoEnLaLista(compra, hoy);
   return <Chip tono={tono}>{texto}</Chip>;
 };
 
-const columnas = (hoy: string): Columna<FilaDeCompra>[] => [
+const columnas = (hoy: string): Columna<CompraDeLaLista>[] => [
   {
     titulo: 'Fecha',
     ancho: 'minmax(0,0.8fr)',
@@ -58,7 +58,7 @@ const columnas = (hoy: string): Columna<FilaDeCompra>[] => [
   },
 ];
 
-function TarjetaDeCompra({ compra, hoy }: { compra: FilaDeCompra; hoy: string }) {
+function TarjetaDeCompra({ compra, hoy }: { compra: CompraDeLaLista; hoy: string }) {
   const { dia, mes } = fechaCorta(compra.fecha ?? '');
   return (
     <Fila
@@ -66,13 +66,13 @@ function TarjetaDeCompra({ compra, hoy }: { compra: FilaDeCompra; hoy: string })
       apagada={compra.anulado}
       ficha={<Ficha arriba={dia} abajo={mes} tono={compra.anulado ? 'apagado' : 'turquesa'} />}
       titulo={compra.proveedor}
-      detalle={`${articulos(compra.renglones)} · ${estadoDelPago(compra, hoy).texto}`}
+      detalle={`${articulos(compra.renglones)} · ${estadoEnLaLista(compra, hoy).texto}`}
       derecha={<Monto valor={formatearPesos(compra.total_centavos)} tachado={compra.anulado} />}
     />
   );
 }
 
-type Props = { compras: FilaDeCompra[]; hoy: string; vacio: string };
+type Props = { compras: CompraDeLaLista[]; hoy: string; vacio: string };
 
 /** Las compras del mes (pedido 199): columnas en la computadora y filas en el celular. */
 export function ListaDeCompras({ compras, hoy, vacio }: Props) {

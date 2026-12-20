@@ -117,6 +117,7 @@ export function precioAlElegir(
 }
 
 type FilaConPago = { anulado: boolean; pagada: boolean; vencimiento: string | null };
+type FilaDeLaLista = FilaConPago & { faltan: unknown[] };
 
 /** El pago de una compra en la lista (pedido 199), con las palabras y los colores de Próximos pagos. */
 export function estadoDelPago(fila: FilaConPago, hoy: string) {
@@ -126,4 +127,10 @@ export function estadoDelPago(fila: FilaConPago, hoy: string) {
     texto: cuandoVence(fila.vencimiento, hoy),
     tono: tonoDeVencimiento(fila.vencimiento, hoy),
   };
+}
+
+/** En la lista, como en la ficha: si falta pagar algo, no dice que está pagada (pedido 237). */
+export function estadoEnLaLista(fila: FilaDeLaLista, hoy: string) {
+  if (fila.anulado || fila.faltan.length === 0) return estadoDelPago(fila, hoy);
+  return { texto: 'Pagada en parte', tono: 'naranja' as const };
 }

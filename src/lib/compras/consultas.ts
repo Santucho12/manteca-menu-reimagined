@@ -2,6 +2,7 @@ import { rangoDelMes } from '../gastos/meses';
 import type { Cliente } from '../supabase/cliente';
 import { sePuedeDetallar } from './detallable';
 import type { NombreDeLaDiferencia } from './diferencia';
+import { loQueFaltaDe, type Falta } from './loQueFalta';
 import type { ResumenDeCompra } from './resumen';
 
 export {
@@ -22,6 +23,8 @@ export type FilaDeCompra = {
   pagada: boolean;
   vencimiento: string | null;
 };
+/** Una compra de la lista, con lo que falta pagar si se pagó en parte (pedido 237). */
+export type CompraDeLaLista = FilaDeCompra & { faltan: Falta[] };
 export type RenglonDeLaCompra = {
   formaId: string;
   insumo: string;
@@ -94,6 +97,13 @@ function filaDe(c: CompraDeLaBase): FilaDeCompra {
     vencimiento: c.gastos_por_pagar?.vencimiento ?? null,
   };
 }
+
+// Los pagos de una compra: su gasto, si se pagó al cargarla, o el pago de lo por pagar.
+const pagosDeLaCompra = (c: CompraDeLaBase): string[] => {
+  if (c.anulado) return [];
+  if (c.gasto_id) return [c.gasto_id];
+  return (c.gastos_por_pagar?.pagos ?? []).filter((p) => !p.anulado).map((p) => p.id);
+};
 
 export const renglonDe = (r: DetalleDeLaBase): RenglonDeLaCompra => ({
   formaId: r.forma_de_compra_id,
@@ -222,11 +232,14 @@ function consultaDeCompras(cliente: Cliente, filtros: FiltrosDeCompras) {
 export async function listarCompras(
   cliente: Cliente,
   filtros: FiltrosDeCompras,
-): Promise<FilaDeCompra[]> {
+): Promise<CompraDeLaLista[]> {
   const { data, error } = await consultaDeCompras(cliente, filtros).limit(1000);
   if (error) throw new Error(`No pudimos leer las compras: ${error.message}`);
-  const filas = data as unknown as FilaDeLaLista[];
-  return filas.filter((f) => f.motivo_anulacion !== SE_CORRIGIO).map(filaDe);
+  const filas = (data as unknown as FilaDeLaLista[]).filter(
+    (f) => f.motivo_anulacion !== SE_CORRIGIO,
+  );
+  const faltan = await loQueFaltaDe(cliente, new Map(filas.map((f) => [f.id, pagosDeLaCompra(f)])));
+  return filas.map((f) => ({ ...filaDe(f), faltan: faltan.get(f.id) ?? [] }));
 }
 
 type ResumenLeido = {
