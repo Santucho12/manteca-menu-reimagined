@@ -34,7 +34,7 @@ type Reporte =
   | 'reporte_productos_sin_ventas';
 
 const reporte = <T>(cliente: Cliente, funcion: Reporte, p: Periodo) =>
-  todas<T>((desde, hasta) => cliente.rpc(funcion, p).range(desde, hasta));
+  todas<T>((desde, hasta) => cliente.rpc(funcion, p).range(desde, hasta), 'el reporte');
 
 export const ventasPorDia = (cliente: Cliente, p: Periodo) =>
   reporte<VentaDelDia>(cliente, 'reporte_ventas_por_dia', p);
