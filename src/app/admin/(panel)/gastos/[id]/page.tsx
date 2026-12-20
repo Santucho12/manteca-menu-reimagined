@@ -17,14 +17,14 @@ import {
 } from '@/lib/gastos/consultas';
 import { esDeCaja } from '@/lib/gastos/deCaja';
 import { datosDeGastoParaEditar } from '@/lib/gastos/esquemas';
-import { fechaParaMostrar } from '@/lib/gastos/pantalla';
+import { textosDeLaFicha } from '@/lib/gastos/ficha';
 import type { Cliente } from '@/lib/supabase/cliente';
 import { anularGastoDesdeElPanel } from '../acciones';
 import { anularCompraDesdeElPanel } from '../../compras/acciones';
 import { FormularioDeGasto } from '../FormularioDeGasto';
 import { categoriasSinMercaderia } from '@/lib/gastos/sinMercaderia';
 import { LoQueVino } from './LoQueVino';
-import { Avisos, GastoAnulado, type FijoDelGasto } from './PartesDelGasto';
+import { Avisos, GastoAnulado, NotaDeCredito, type FijoDelGasto } from './PartesDelGasto';
 
 export const metadata: Metadata = { title: 'Gasto' };
 
@@ -66,12 +66,11 @@ export default async function FichaDeGasto({ params }: { params: Promise<{ id: s
   );
   // Lo que salió de un cierre se corrige anulando el cierre; lo anotado en el turno, desde Caja.
   const anulable = !gasto.anulado && !esDeCaja(gasto);
+  const textos = textosDeLaFicha(gasto, detalle !== null);
   return (
     <Escena
-      titulo={`Gasto del ${fechaParaMostrar(gasto.fecha)}`}
-      subtitulo={
-        gasto.anulado ? 'Anulado: no cuenta en los totales.' : 'Corregilo o anulalo con un motivo.'
-      }
+      titulo={textos.titulo}
+      subtitulo={textos.subtitulo}
       icono={Receipt}
       arriba={<Volver href="/admin/gastos">Gastos</Volver>}
       acciones={
@@ -79,8 +78,8 @@ export default async function FichaDeGasto({ params }: { params: Promise<{ id: s
           <Anular
             id={detalle ? detalle.compraId : gasto.id}
             anular={detalle ? anularCompraDesdeElPanel : anularGastoDesdeElPanel}
-            titulo={detalle ? 'Anular el gasto y lo que vino' : 'Anular el gasto'}
-            aviso="Gasto anulado"
+            titulo={textos.anular.titulo}
+            aviso={textos.anular.aviso}
           />
         ) : null
       }
@@ -90,6 +89,8 @@ export default async function FichaDeGasto({ params }: { params: Promise<{ id: s
       <LoQueVino detalle={detalle} pagadoCentavos={gasto.monto_centavos} anulado={gasto.anulado} />
       {gasto.anulado ? (
         <GastoAnulado gasto={gasto} pie={pie} {...opciones} />
+      ) : gasto.es_nota_de_credito ? (
+        <NotaDeCredito gasto={gasto} pie={pie} proveedores={opciones.proveedores} />
       ) : (
         <FormularioDeGasto
           inicial={inicial}

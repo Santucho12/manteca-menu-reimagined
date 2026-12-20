@@ -205,6 +205,8 @@ export type Gasto = {
   compra_id: string | null;
   /** El saldo a favor del proveedor que se usó al pagarlo (pedido 225). */
   credito_usado_centavos: number;
+  /** Va en negativo: no se corrige como un gasto, se anula (pedido 238). */
+  es_nota_de_credito: boolean;
   turno?: number | null;
   anotado_en_el_turno?: boolean;
 };
@@ -222,7 +224,7 @@ export async function gastoPorId(cliente: Cliente, id: string): Promise<Gasto | 
     .select(
       'id, fecha, categoria_id, monto_centavos, descripcion, proveedor_id, medio_de_pago, ' +
         'comprobante, anulado, motivo_anulacion, recurrente_id, cierre_id, por_pagar_id, ' +
-        'compra_id, credito_usado_centavos, turno, anotado_en_el_turno, ' +
+        'compra_id, credito_usado_centavos, es_nota_de_credito, turno, anotado_en_el_turno, ' +
         'pago:gastos_por_pagar(compra_id)',
     )
     .eq('id', id)

@@ -1,4 +1,4 @@
-import { Ban, Info, Receipt } from 'lucide-react';
+import { Ban, Info, Receipt, TicketMinus } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Bloque, Grilla } from '@/components/bento/Grilla';
@@ -55,6 +55,28 @@ type PropsDelAnulado = {
 
 const nombreDe = (lista: Opcion[], id: string | null) =>
   lista.find((item) => item.id === id)?.nombre ?? '—';
+
+/**
+ * Una nota de crédito no se corrige como un gasto: guardada desde ese formulario pasaba a positivo
+ * y el saldo a favor se volvía deuda (pedido 238). Se leen sus datos y, si está mal, se anula.
+ */
+export function NotaDeCredito({ gasto, proveedores, pie }: Omit<PropsDelAnulado, 'categorias'>) {
+  return (
+    <Grilla>
+      <Bloque ancho="dosTercios" titulo="La nota de crédito" icono={TicketMinus} tono="bien">
+        <Datos>
+          <Dato titulo="Fecha">{fechaParaMostrar(gasto.fecha)}</Dato>
+          <Dato titulo="Proveedor">{nombreDe(proveedores, gasto.proveedor_id)}</Dato>
+          <Dato titulo="Monto">
+            <span className="tabular-nums">{formatearPesos(-gasto.monto_centavos)} a favor</span>
+          </Dato>
+          <Dato titulo="Número">{gasto.comprobante ?? '—'}</Dato>
+        </Datos>
+        {pie}
+      </Bloque>
+    </Grilla>
+  );
+}
 
 /** Un gasto anulado ya no se corrige: se ven sus datos y el motivo. */
 export function GastoAnulado({ gasto, categorias, proveedores, pie }: PropsDelAnulado) {
