@@ -10,7 +10,7 @@ import {
   textoDelPedido,
   totalDeLaCompra,
 } from './pantalla';
-import { estadoDelPago } from './pantalla';
+import { estadoDelPago, estadoEnLaLista } from './pantalla';
 import { tonoDeVencimiento } from '../gastos/tablero';
 
 describe('textoDelPedido', () => {
@@ -161,5 +161,25 @@ describe('estadoDelPago', () => {
       tono: tonoDeVencimiento('2026-12-10', '2026-11-30'),
     });
     expect(estadoDelPago(fila, '2026-12-11')).toEqual({ texto: 'Vencido', tono: 'mal' });
+  });
+});
+
+// Santiago, 2026-12-20 (pedido 237): con «Pagada», daba por saldada una compra que todavía debía.
+describe('estadoEnLaLista', () => {
+  const pagada = { anulado: false, pagada: true, vencimiento: '2026-12-10', faltan: [] };
+  const falta = { montoCentavos: 5_000_000, vencimiento: '2026-12-27' };
+
+  it('si falta pagar algo, dice Pagada en parte, en naranja, como su ficha', () => {
+    expect(estadoEnLaLista({ ...pagada, faltan: [falta] }, '2026-11-30')).toEqual({
+      texto: 'Pagada en parte',
+      tono: 'naranja',
+    });
+  });
+
+  it('pagada entera, por pagar o anulada, lo mismo que antes', () => {
+    expect(estadoEnLaLista(pagada, '2026-11-30').texto).toBe('Pagada');
+    expect(estadoEnLaLista({ ...pagada, pagada: false }, '2026-11-30').texto).toBe('En 10 días');
+    const anulada = { ...pagada, anulado: true, faltan: [falta] };
+    expect(estadoEnLaLista(anulada, '2026-11-30').texto).toBe('Anulada');
   });
 });

@@ -5,7 +5,13 @@ import { expect, test, type Page } from '@playwright/test';
 import { clienteSecretoDePruebas } from '../tests/clientes';
 import { SiembraDeCompras } from '../tests/compras-de-prueba';
 import { sembrarGasto, sembrarPorPagar } from '../tests/gastos-de-prueba';
-import { SESIONES, elegirEnLaLista, esperarHidratacion, esperarQueEntreTodo } from './ayudas';
+import {
+  SESIONES,
+  elegirEnLaLista,
+  esperarHidratacion,
+  esperarQueEntreTodo,
+  filasDeLaTabla,
+} from './ayudas';
 
 test.use({ storageState: SESIONES.admin });
 
@@ -57,6 +63,13 @@ async function compraConSuNota(page: Page, proveedorId: string) {
   await editarDesdeElGasto(page, `/admin/gastos/por-pagar/${data!.id}`, '3');
   return data!.id;
 }
+
+// Un número de arriba de la lista (Comprado, Pagado, Por pagar): el bloque con esa etiqueta.
+const cifra = (page: Page, etiqueta: string) =>
+  page
+    .locator('section')
+    .filter({ has: page.getByText(etiqueta, { exact: true }) })
+    .last();
 
 const pagosDe = async (proveedorId: string) => {
   const { data } = await clienteSecretoDePruebas()
@@ -178,4 +191,14 @@ test('la compra dice cuánto se pagó, cuánto fue con saldo a favor y lo que fa
   await expect(elPago.getByText('Pagada en parte', { exact: true })).toBeVisible();
   await esperarQueEntreTodo(page);
   await page.screenshot(captura('compra-pagada-en-parte'));
+
+  // La lista también lo dice, y lo que falta suma en Por pagar (pedido 237).
+  await page.goto(`/admin/compras?proveedor=${proveedorId}`);
+  const filas = await filasDeLaTabla(page, 'Compras');
+  await expect(filas).toHaveCount(1);
+  await expect(filas.first()).toContainText('Pagada en parte');
+  await expect(cifra(page, 'Pagado')).toContainText('$100.000,00');
+  await expect(cifra(page, 'Por pagar')).toContainText('$50.000,00');
+  await esperarQueEntreTodo(page);
+  await page.screenshot(captura('lista-de-compras-pagada-en-parte'));
 });
