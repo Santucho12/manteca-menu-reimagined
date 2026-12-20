@@ -2,7 +2,14 @@ import { randomUUID } from 'node:crypto';
 import { borrarCierres, sembrarCierre } from './cierres-de-prueba';
 import { clienteSecretoDePruebas } from './clientes';
 import { idDeCuentaDePrueba } from './consultas-de-prueba';
-import { idDeCategoria, pagarComoAdmin, sembrarGasto, sembrarPorPagar } from './gastos-de-prueba';
+import {
+  borrarGastos,
+  idDeCategoria,
+  pagarComoAdmin,
+  sembrarGasto,
+  sembrarPorPagar,
+} from './gastos-de-prueba';
+import { borrarFilas } from './limpieza';
 import { idDelLocalPrincipal } from './locales';
 import { borrarInsumos, sembrarFormaDeCompra, sembrarInsumo } from './materia-prima-de-prueba';
 import { borrarProveedores, sembrarProveedor } from './proveedores-de-prueba';
@@ -40,22 +47,8 @@ export class SiembraDeCompras {
   }
 
   async borrar() {
-    const secreto = clienteSecretoDePruebas();
-    // Las notas de crédito apuntan al proveedor y a la compra: van antes (pedido 220).
-    const notas = await secreto
-      .from('gastos')
-      .select('id')
-      .in('proveedor_id', this.proveedores)
-      .or('es_nota_de_credito.eq.true,credito_usado_centavos.gt.0');
-    this.gastos.push(...(notas.data ?? []).map((n) => n.id));
-    await secreto.from('gastos').delete().in('id', this.gastos);
     await borrarComprasDe(this.proveedores);
-    await secreto.from('gastos').delete().in('id', this.gastos);
-    await secreto.from('gastos_por_pagar').delete().in('id', this.porPagar);
-    await secreto
-      .from('auditoria')
-      .delete()
-      .in('registro_id', [...this.gastos, ...this.porPagar]);
+    await borrarGastos({ gastos: this.gastos, porPagar: this.porPagar });
     await borrarCierres(this.cierres);
     await borrarInsumos(this.insumos);
     await borrarProveedores(this.proveedores);
@@ -154,53 +147,50 @@ async function sinClasificarDe(local: string): Promise<string> {
 
 export const unaClave = () => randomUUID();
 
-async function ids(tabla: 'compras' | 'renglones_de_compra', columna: string, valores: string[]) {
-  const { data } = await clienteSecretoDePruebas().from(tabla).select('id').in(columna, valores);
-  return (data ?? []).map((fila) => fila.id);
+type TablaDeCompras = 'compras' | 'renglones_de_compra' | 'gastos' | 'gastos_por_pagar';
+
+async function idsPor(tabla: TablaDeCompras, columna: string, valores: string[]) {
+  const leer = clienteSecretoDePruebas().from(tabla).select('id');
+  const { data, error } = await leer.in(columna as never, valores as never);
+  if (error) throw new Error(`No pude leer ${tabla} para limpiar: ${error.message}`);
+  return data.map((fila) => fila.id);
 }
 
-async function idsDe(tabla: 'gastos' | 'gastos_por_pagar', compras: string[]) {
-  const { data } = await clienteSecretoDePruebas()
-    .from(tabla)
-    .select('id')
-    .in('compra_id', compras);
-  return (data ?? []).map((fila) => fila.id);
+/** Los gastos y lo por pagar de esas compras y de esos proveedores: pagos, notas y restos. */
+async function pagosDe(proveedores: string[], compras: string[]) {
+  const deudas = await Promise.all([
+    idsPor('gastos_por_pagar', 'compra_id', compras),
+    idsPor('gastos_por_pagar', 'proveedor_id', proveedores),
+  ]);
+  const porPagar = [...new Set(deudas.flat())];
+  const gastos = await Promise.all([
+    idsPor('gastos', 'compra_id', compras),
+    idsPor('gastos', 'nota_de_la_compra', compras),
+    idsPor('gastos', 'proveedor_id', proveedores),
+    idsPor('gastos', 'por_pagar_id', porPagar),
+  ]);
+  return { porPagar, gastos: [...new Set(gastos.flat())] };
 }
 
-async function idsPor(tabla: 'gastos' | 'gastos_por_pagar', columna: string, valores: string[]) {
-  const { data } = await clienteSecretoDePruebas()
-    .from(tabla)
-    .select('id')
-    .in(columna as never, valores);
-  return (data ?? []).map((fila) => fila.id);
-}
-
-/** Lo que quedó por pagar aparte de esos gastos (pedido 190), con sus pagos: lo borra y dice qué. */
-async function borrarLoQueQuedoAparte(gastos: string[]): Promise<string[]> {
-  const secreto = clienteSecretoDePruebas();
-  const aparte = await idsPor('gastos_por_pagar', 'diferencia_de', gastos);
-  const pagos = await idsPor('gastos', 'por_pagar_id', aparte);
-  await secreto.from('gastos').delete().in('id', pagos);
-  await secreto.from('gastos_por_pagar').delete().in('id', aparte);
-  return [...aparte, ...pagos];
-}
-
-/** Borra las compras de estos proveedores con sus renglones, sus gastos, lo por pagar y la auditoria. */
+/** Borra las compras y los gastos de estos proveedores, en el orden que piden las FK. */
 export async function borrarComprasDe(proveedores: string[]): Promise<void> {
   if (proveedores.length === 0) return;
-  const secreto = clienteSecretoDePruebas();
-  const compras = await ids('compras', 'proveedor_id', proveedores);
-  const renglones = await ids('renglones_de_compra', 'compra_id', compras);
-  const gastos = await idsDe('gastos', compras);
-  const porPagar = await idsDe('gastos_por_pagar', compras);
-  const pagos = await idsPor('gastos', 'por_pagar_id', porPagar);
-  const aparte = await borrarLoQueQuedoAparte([...gastos, ...pagos]);
-  await secreto.from('renglones_de_compra').delete().in('compra_id', compras);
-  await secreto.from('compras').update({ gasto_id: null, por_pagar_id: null }).in('id', compras);
-  await secreto.from('gastos').delete().in('por_pagar_id', porPagar);
-  await secreto.from('gastos').delete().in('id', gastos);
-  await secreto.from('gastos_por_pagar').delete().in('id', porPagar);
-  await secreto.from('compras').delete().in('id', compras);
-  const todos = [...compras, ...renglones, ...gastos, ...porPagar, ...pagos, ...aparte];
-  await secreto.from('auditoria').delete().in('registro_id', todos);
+  const compras = await idsPor('compras', 'proveedor_id', proveedores);
+  const renglones = await idsPor('renglones_de_compra', 'compra_id', compras);
+  const { gastos, porPagar } = await pagosDe(proveedores, compras);
+  // La compra y su gasto se apuntan entre sí: primero se sueltan.
+  const sueltas = { gasto_id: null, por_pagar_id: null };
+  const { error } = await clienteSecretoDePruebas()
+    .from('compras')
+    .update(sueltas)
+    .in('id', compras);
+  if (error) throw new Error(`No pude soltar las compras de sus gastos: ${error.message}`);
+  await borrarFilas('gastos', 'id', gastos);
+  // Lo que falta de un pago en parte apunta a lo primero que se debía: va antes.
+  await borrarFilas('gastos_por_pagar', 'original_id', porPagar);
+  await borrarFilas('gastos_por_pagar', 'id', porPagar);
+  await borrarFilas('renglones_de_compra', 'id', renglones);
+  await borrarFilas('compras', 'id', compras);
+  const todos = [...compras, ...renglones, ...gastos, ...porPagar];
+  await borrarFilas('auditoria', 'registro_id', todos);
 }

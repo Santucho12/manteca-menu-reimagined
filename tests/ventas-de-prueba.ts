@@ -4,6 +4,7 @@ import { POR_PAGINA } from '../src/lib/usuarios/presentacion';
 import { clienteSecretoDePruebas } from './clientes';
 import { asegurarLocalB, idDelLocalPrincipal } from './locales';
 import { borrarMenuDePrueba, sembrarCategoria, sembrarProducto } from './menu-de-prueba';
+import { borrarFilas } from './limpieza';
 
 export type ParaVender = {
   productoId: string;
@@ -156,19 +157,12 @@ export async function borrarVentas(
   ventas: string[],
   extras: { canales?: string[]; categoriasDelMenu?: string[] } = {},
 ) {
-  const secreto = clienteSecretoDePruebas();
   const hijos = await idsDeRenglonesYPagos(ventas);
-  await secreto.from('renglones_de_venta').delete().in('venta_id', ventas);
-  await secreto.from('pagos_de_venta').delete().in('venta_id', ventas);
-  await secreto.from('ventas').delete().in('id', ventas);
-  await secreto
-    .from('canales_de_venta')
-    .delete()
-    .in('id', extras.canales ?? []);
-  await secreto
-    .from('auditoria')
-    .delete()
-    .in('registro_id', [...ventas, ...hijos, ...(extras.canales ?? [])]);
+  await borrarFilas('renglones_de_venta', 'venta_id', ventas);
+  await borrarFilas('pagos_de_venta', 'venta_id', ventas);
+  await borrarFilas('ventas', 'id', ventas);
+  await borrarFilas('canales_de_venta', 'id', extras.canales ?? []);
+  await borrarFilas('auditoria', 'registro_id', [...ventas, ...hijos, ...(extras.canales ?? [])]);
   await borrarMenuDePrueba(extras.categoriasDelMenu ?? []);
 }
 

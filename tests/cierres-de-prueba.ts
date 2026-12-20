@@ -3,6 +3,7 @@ import { clienteSecretoDePruebas } from './clientes';
 import { idDeCuentaDePrueba } from './consultas-de-prueba';
 import type { RolDePrueba } from './cuentas';
 import { asegurarLocalB, idDelLocalPrincipal } from './locales';
+import { borrarFilas } from './limpieza';
 
 /**
  * Un dia viejo al azar: hay un cierre por dia y por local, y los tests corren en paralelo.
@@ -114,29 +115,25 @@ export async function borrarCierres(ids: string[]) {
     (await secreto.from('retiros_de_caja').select('id').in('cierre_id', ids)).data ?? [];
   const ingresos =
     (await secreto.from('ingresos_de_caja').select('id').in('cierre_id', ids)).data ?? [];
-  await secreto.from('gastos').delete().in('cierre_id', ids);
-  await secreto.from('retiros_de_caja').delete().in('cierre_id', ids);
-  await secreto.from('ingresos_de_caja').delete().in('cierre_id', ids);
-  await secreto.from('controles_de_cierre').delete().in('cierre_id', ids);
-  await secreto.from('cierres_de_caja').delete().in('id', ids);
+  await borrarFilas('gastos', 'cierre_id', ids);
+  await borrarFilas('retiros_de_caja', 'cierre_id', ids);
+  await borrarFilas('ingresos_de_caja', 'cierre_id', ids);
+  await borrarFilas('controles_de_cierre', 'cierre_id', ids);
+  await borrarFilas('cierres_de_caja', 'id', ids);
   const todos = [
     ...ids,
     ...gastos.map((g) => g.id),
     ...retiros.map((r) => r.id),
     ...ingresos.map((i) => i.id),
   ];
-  await secreto.from('auditoria').delete().in('registro_id', todos);
+  await borrarFilas('auditoria', 'registro_id', todos);
 }
 
 /** Borra lo que se anoto en un turno (retiros, ingresos y gastos anotados), con su auditoria. */
 export async function borrarAnotados(movimientos: string[], gastos: string[]) {
-  const secreto = clienteSecretoDePruebas();
-  await secreto.from('movimientos_de_caja').delete().in('id', movimientos);
-  await secreto.from('gastos').delete().in('id', gastos);
-  await secreto
-    .from('auditoria')
-    .delete()
-    .in('registro_id', [...movimientos, ...gastos]);
+  await borrarFilas('movimientos_de_caja', 'id', movimientos);
+  await borrarFilas('gastos', 'id', gastos);
+  await borrarFilas('auditoria', 'registro_id', [...movimientos, ...gastos]);
 }
 
 /** El dia siguiente a una fecha AAAA-MM-DD. */
@@ -229,9 +226,9 @@ export async function diaSinAbrirDe(fecha: string, otroLocal = false) {
 export async function borrarDiasSinAbrir(fechas: string[]): Promise<void> {
   const secreto = clienteSecretoDePruebas();
   const { data } = await secreto.from('dias_sin_abrir').select('id').in('fecha', fechas);
-  await secreto.from('dias_sin_abrir').delete().in('fecha', fechas);
+  await borrarFilas('dias_sin_abrir', 'fecha', fechas);
   const ids = (data ?? []).map((dia) => dia.id);
-  await secreto.from('auditoria').delete().in('registro_id', ids);
+  await borrarFilas('auditoria', 'registro_id', ids);
 }
 
 /** La tolerancia que tiene hoy el local principal: Santiago la cambia al mirar las pantallas. */
@@ -283,5 +280,5 @@ export async function borrarPostergaciones(fechas: string[]): Promise<void> {
     .eq('local_id', await idDelLocalPrincipal(secreto))
     .select('id');
   const ids = (data ?? []).map((fila) => fila.id);
-  await secreto.from('auditoria').delete().in('registro_id', ids);
+  await borrarFilas('auditoria', 'registro_id', ids);
 }

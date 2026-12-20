@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { clienteSecretoDePruebas } from './clientes';
 import { asegurarLocalB, idDelLocalPrincipal } from './locales';
 import { sembrarProveedor } from './proveedores-de-prueba';
+import { borrarFilas } from './limpieza';
 
 export type UnidadDeUso = 'g' | 'ml' | 'unidad';
 export type SemillaDeInsumo = {
@@ -134,8 +135,8 @@ async function borrarRenglonesDePreparacion(ids: string[]): Promise<void> {
     .select('id')
     .or(`preparacion_id.in.(${ids}),insumo_id.in.(${ids})`);
   const deRenglones = (renglones.data ?? []).map((fila) => fila.id);
-  await secreto.from('renglones_de_preparacion').delete().in('id', deRenglones);
-  await secreto.from('auditoria').delete().in('registro_id', deRenglones);
+  await borrarFilas('renglones_de_preparacion', 'id', deRenglones);
+  await borrarFilas('auditoria', 'registro_id', deRenglones);
 }
 
 export async function borrarInsumos(ids: string[]): Promise<void> {
@@ -149,14 +150,10 @@ export async function borrarInsumos(ids: string[]): Promise<void> {
     .select('id')
     .in('forma_de_compra_id', formas);
   const deUniones = (uniones.data ?? []).map((fila) => fila.id);
-  await secreto.from('proveedores_de_formas').delete().in('forma_de_compra_id', formas);
-  await secreto.from('formas_de_compra').delete().in('insumo_id', ids);
-  await secreto.from('insumos').delete().in('id', ids);
-  const { error } = await secreto
-    .from('auditoria')
-    .delete()
-    .in('registro_id', [...ids, ...formas, ...deUniones]);
-  if (error) throw new Error(`No pude limpiar la auditoria: ${error.message}`);
+  await borrarFilas('proveedores_de_formas', 'forma_de_compra_id', formas);
+  await borrarFilas('formas_de_compra', 'insumo_id', ids);
+  await borrarFilas('insumos', 'id', ids);
+  await borrarFilas('auditoria', 'registro_id', [...ids, ...formas, ...deUniones]);
 }
 
 /** Los ids de los insumos con estos nombres: los que crea una prueba en vivo. */

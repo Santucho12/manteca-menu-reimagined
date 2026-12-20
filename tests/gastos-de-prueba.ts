@@ -3,6 +3,7 @@ import type { Cliente } from '../src/lib/supabase/cliente';
 import { clienteSecretoDePruebas } from './clientes';
 import { asegurarLocalB, idDelLocalPrincipal } from './locales';
 import { clienteComo } from './sesiones';
+import { borrarFilas } from './limpieza';
 
 export type SemillaDeGasto = {
   otroLocal?: boolean;
@@ -300,14 +301,10 @@ export async function borrarGastos(ids: IdsDeGastos) {
   const recurrentes = ids.recurrentes ?? [];
   const porPagar = await porPagarDe(secreto, recurrentes, ids.porPagar ?? []);
   const gastos = await gastosDe(secreto, recurrentes, porPagar, ids.gastos ?? []);
-  await secreto.from('gastos').delete().in('id', gastos);
-  await secreto.from('gastos_por_pagar').delete().in('id', porPagar);
-  await secreto.from('gastos_recurrentes').delete().in('id', recurrentes);
-  await secreto
-    .from('categorias_de_gasto')
-    .delete()
-    .in('id', ids.categorias ?? []);
+  await borrarFilas('gastos', 'id', gastos);
+  await borrarFilas('gastos_por_pagar', 'id', porPagar);
+  await borrarFilas('gastos_recurrentes', 'id', recurrentes);
+  await borrarFilas('categorias_de_gasto', 'id', ids.categorias ?? []);
   const todos = [...gastos, ...porPagar, ...recurrentes, ...(ids.categorias ?? [])];
-  const { error } = await secreto.from('auditoria').delete().in('registro_id', todos);
-  comprobar(error, 'limpiar la auditoria de gastos');
+  await borrarFilas('auditoria', 'registro_id', todos);
 }

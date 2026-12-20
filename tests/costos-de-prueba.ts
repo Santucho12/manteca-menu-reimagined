@@ -7,6 +7,7 @@ import {
   type CategoriaSembrada,
 } from './menu-de-prueba';
 import type { UnidadDeUso } from './materia-prima-de-prueba';
+import { borrarFilas } from './limpieza';
 
 export type Renglon = { insumo_id: string; cantidad: number };
 export type DatosDeReceta = {
@@ -135,7 +136,6 @@ async function idsDondeEsta(
 /** Borra recetas, renglones y unidades de estas categorias, con su auditoria. */
 export async function borrarCostosDe(categorias: string[]): Promise<void> {
   if (categorias.length === 0) return;
-  const secreto = clienteSecretoDePruebas();
   const presentaciones = await idsDe('presentaciones', categorias);
   const recetas = await idsDondeEsta(
     'recetas',
@@ -144,11 +144,8 @@ export async function borrarCostosDe(categorias: string[]): Promise<void> {
   );
   const renglones = await idsDondeEsta('renglones_de_receta', 'receta_id', recetas);
   const unidades = await idsDondeEsta('costos_de_presentacion', 'presentacion_id', presentaciones);
-  await secreto.from('renglones_de_receta').delete().in('id', renglones);
-  await secreto.from('recetas').delete().in('id', recetas);
-  await secreto.from('costos_de_presentacion').delete().in('id', unidades);
-  await secreto
-    .from('auditoria')
-    .delete()
-    .in('registro_id', [...recetas, ...renglones, ...unidades]);
+  await borrarFilas('renglones_de_receta', 'id', renglones);
+  await borrarFilas('recetas', 'id', recetas);
+  await borrarFilas('costos_de_presentacion', 'id', unidades);
+  await borrarFilas('auditoria', 'registro_id', [...recetas, ...renglones, ...unidades]);
 }
