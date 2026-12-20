@@ -21,7 +21,6 @@ export type Pagina =
 export type EnlaceDelPanel = {
   clave:
     | 'inicio'
-    | 'vender'
     | 'menu'
     | 'ventas'
     | 'proveedores'
@@ -55,10 +54,10 @@ const PERMITIDOS: Record<Exclude<Pagina, 'publica'>, readonly EstadoDeAcceso[]> 
   'cambiar-contrasena': ['cambiar-contrasena'],
 };
 
+// Sin Vender ni Cargar cierre: al lado de Ventas y Cierres parecían repetidos, y cada uno es el
+// botón de arriba de su sección (Santiago, 2026-12-19, pedido 236).
 const DE_CAJA: EnlaceDelPanel[] = [
-  { clave: 'vender', href: '/admin/vender', texto: 'Vender' },
   { clave: 'ventas', href: '/admin/ventas', texto: 'Ventas' },
-  { clave: 'caja', href: '/admin/caja', texto: 'Cargar cierre' },
   { clave: 'cierres', href: '/admin/caja/mis-cierres', texto: 'Cierres' },
   { clave: 'cuenta', href: '/admin/cuenta', texto: 'Mi cuenta' },
 ];

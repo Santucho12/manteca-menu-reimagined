@@ -9,6 +9,10 @@ completan cuando se verificó el resultado, y se anota cómo.
 
 ## Todos los pedidos
 
+### 236. La barra de la caja, sin repetidos
+
+En el rol de caja, la barra lateral mostraba Vender y Ventas, y Cargar cierre y Cierres, que parecen lo mismo. Queda con Ventas, Cierres y Mi cuenta, como la del admin: a Vender se entra con el botón de arriba de Ventas y a Cargar cierre con el de Cierres (Santiago, 2026-12-19). Mientras se vende queda marcada Ventas, también para el encargado y el admin.
+
 ### 235. La compra dice cuánto se pagó
 
 La ficha de una compra pagada dice cuánto se pagó y cuánto de eso fue con saldo a favor: «Pagaste $X ($Y con saldo a favor)» (Santiago, 2026-12-20). Si se pagó en partes, suma cada pago, dice cuánto falta y, en lugar de «Pagada», lleva «Pagada en parte».
@@ -1071,6 +1075,7 @@ cómo se verificó cada uno.
 
 | # | Pedido | Fecha | Cómo se verificó |
 |---|---|---|---|
+| 236 | La barra de la caja, sin repetidos | 2026-12-20 | Por decisión de Santiago, solo lo tocado: la compu se quedó sin memoria y cortó la corrida de todos los tests antes de dar resultados. En verde: lint, tipos, build, los 2024 puros y el e2e de la barra, el acceso, la navegación, los roles, Ventas, Vender, tipos de venta, Cierres, la carga del cierre, la traba y las ayudas, en los dos tamaños; capturas revisadas. Sin correr: los tests de base (el cambio no toca la base) y el resto del e2e. Mientras corrían se puso un cierre de prueba del mediodía del 19/12, por una venta de prueba de ese turno sin cierre, y se sacó al terminar. Sin migración |
 | 235 | La compra dice cuánto se pagó | 2026-12-20 | Por decisión de Santiago, el e2e solo de lo tocado. En verde: lint, tipos, build, los 2023 puros, todos los de base y el e2e de Compras, Gastos, por pagar, Pagar deuda, notas de crédito, Ventas, Inicio y ayudas en los dos tamaños (una de Pagar deuda la cortó la base por tiempo y pasó al repetirla); capturas revisadas. De los de base, 10 archivos fallaron en la primera corrida y pasaron al repetirlos: unos se cortaron por tiempo y los que venden chocaron con una venta de prueba del 19/12 sin cierre, que traba la caja (se repitieron con un cierre puesto mientras corrían) |
 | 234 | El aviso de precios bajados mira solo las ventas de hoy | 2026-12-20 | Junto con el 235, con las mismas corridas, más una prueba en vivo del aviso en Inicio. Medida en la base de pruebas, la consulta pasó de 97 ms en promedio y 7,6 s la peor a 2 ms y 0,4 s. Los restos de los tests se borraron, con una copia en la compu de Santiago, y las corridas completas no dejaron ninguno. Sin migración |
 | 233 | La nota de crédito de una compra no paga esa misma compra | 2026-12-19 | Por decisión de Santiago, sin la corrida entera. En verde: lint, tipos, build, los 2016 puros, los de base (los cortados por la red pasaron al repetirlos; 2 de cierres fallan solo el 19/12, por una venta de prueba de ese día sin cierre) y el e2e de Compras, Gastos, por pagar, Proveedores, Pagar deuda, notas de crédito y ayudas en los dos tamaños, más recortes y responsive (una de recortes la cortó la base por tiempo y pasó al repetirla); capturas revisadas. Migración aplicada en pruebas (con su reversa probada) y en la real, con OK de Santiago |

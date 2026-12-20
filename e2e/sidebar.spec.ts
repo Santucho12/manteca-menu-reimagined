@@ -103,16 +103,33 @@ test.describe('con la sesion del admin', () => {
 test.describe('con la sesion de caja', () => {
   test.use({ storageState: SESIONES.caja });
 
-  // Desde el pedido 102, Caja ve también Ventas.
-  test('ve sus cinco secciones, con Vender primero', async ({ page }) => {
+  const marcada = (page: Page) => panel(page).locator('[aria-current="page"]');
+
+  // Vender y Cargar cierre son botones de Ventas y de Cierres, como en el admin (pedido 236).
+  test('ve Ventas, Cierres y Mi cuenta', async ({ page }) => {
     await page.goto('/admin/caja/mis-cierres');
     await expect(panel(page).getByRole('link')).toHaveText(
-      enLista(['Vender', 'Ventas', 'Cargar cierre', 'Cierres', 'Mi cuenta']),
+      enLista(['Ventas', 'Cierres', 'Mi cuenta']),
     );
-    await expect(panel(page).getByRole('link', { name: /^Cierres/ })).toHaveAttribute(
-      'aria-current',
-      'page',
-    );
+    await expect(marcada(page)).toHaveText('Cierres');
+  });
+
+  test('entra a Vender desde Ventas, que queda marcada', async ({ page }) => {
+    await page.goto('/admin');
+    await abrirSeccion(page, 'Ventas');
+    await page.getByRole('main').getByRole('link', { name: 'Vender', exact: true }).click();
+    await expect(page).toHaveURL(/\/admin\/vender$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Vender' })).toBeVisible();
+    await expect(marcada(page)).toHaveText('Ventas');
+  });
+
+  test('entra a Cargar cierre desde Cierres, que queda marcada', async ({ page }) => {
+    await page.goto('/admin');
+    await abrirSeccion(page, 'Cierres');
+    await page.getByRole('main').getByRole('link', { name: 'Cargar cierre', exact: true }).click();
+    await expect(page).toHaveURL(/\/admin\/caja$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Cargar cierre' })).toBeVisible();
+    await expect(marcada(page)).toHaveText('Cierres');
   });
 });
 

@@ -37,6 +37,17 @@ describe('enlaceActivo', () => {
     expect(enlaceActivo(deCaja, '/admin/caja/mis-cierres')).toBe('cierres');
     expect(enlaceActivo(deCaja, '/admin/caja')).toBe('caja');
   });
+
+  // Vender y Cargar cierre no van en la barra: se entra por el botón de su sección (pedido 236).
+  it('Vender marca Ventas y Cargar cierre marca Cierres', () => {
+    const deCaja = [
+      { clave: 'ventas', href: '/admin/ventas' },
+      { clave: 'cierres', href: '/admin/caja/mis-cierres' },
+      { clave: 'cuenta', href: '/admin/cuenta' },
+    ];
+    expect(enlaceActivo(deCaja, '/admin/vender')).toBe('ventas');
+    expect(enlaceActivo(deCaja, '/admin/caja')).toBe('cierres');
+  });
 });
 
 describe('repartirParaCelular', () => {
