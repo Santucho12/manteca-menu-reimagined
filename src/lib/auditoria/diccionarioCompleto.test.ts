@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { CAMPOS, DATOS, OCULTAS } from './diccionario';
 import { MODULOS } from './pantalla';
@@ -51,5 +52,32 @@ describe('el cambio de costo de una receta (pedido 141)', () => {
   it('el porcentaje tiene nombre y la fecha, que cambia en cada guardado, no se muestra', () => {
     expect(nombreDeCampo('cambio_de_costo_porcentaje')).toBe('Cambio del costo (%)');
     expect(OCULTAS.has('fecha_del_cambio_de_costo')).toBe(true);
+  });
+});
+
+// Las que figuran en supabase/schema.sql con su disparador, una por una o en la lista de un «foreach».
+const ESQUEMA = readFileSync('supabase/schema.sql', 'utf8');
+const AUDITADAS = new Set(
+  [...ESQUEMA.matchAll(/trigger auditar after [a-z ]+ on public\.([a-z_]+)/g)].map((m) => m[1]!),
+);
+
+// Santiago, 2026-12-20 (pedido 238): estas tres se leían con su nombre técnico, en «Otros».
+describe('las tablas que se auditan', () => {
+  it('todas tienen nombre', () => {
+    expect(AUDITADAS.size).toBeGreaterThan(10);
+    expect([...AUDITADAS].filter((tabla) => !(tabla in DATOS))).toEqual([]);
+  });
+
+  it.each([
+    ['formas_apagadas', 'Menú', 'Forma de venta apagada'],
+    ['proveedores_de_formas', 'Proveedores', 'Lo que se le compra'],
+    ['renglones_de_preparacion', 'Costos', 'Insumo de la preparación'],
+    ['configuracion_de_costos', 'Costos', 'Recargos'],
+  ])('%s es de %s: %s', (tabla, modulo, dato) => {
+    expect(DATOS[tabla]).toEqual({ modulo, dato });
+  });
+
+  it('la preparación de un renglón tiene nombre', () => {
+    expect(nombreDeCampo('preparacion_id')).toBe('Preparación');
   });
 });

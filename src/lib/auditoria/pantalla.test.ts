@@ -58,6 +58,7 @@ describe('tablasDe', () => {
     expect(tablasDe('costos')).toEqual([
       'recetas',
       'renglones_de_receta',
+      'renglones_de_preparacion',
       'costos_de_presentacion',
       'configuracion_de_costos',
     ]);
