@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  detalleDelInsumo,
   OPCIONES_DE_UNIDAD,
   enlaceDeInsumos,
   equivalenciaDelContenido,
@@ -110,5 +111,12 @@ describe('equivalenciaDelContenido', () => {
 
   it('en unidades no hay nada que convertir', () => {
     expect(equivalenciaDelContenido('30', 'unidad')).toBeUndefined();
+  });
+});
+
+describe('detalleDelInsumo', () => {
+  it('la unidad y en cuántas recetas está, «1 receta» en singular (pedido 238)', () => {
+    expect(detalleDelInsumo({ unidad_de_uso: 'g', recetas: 1 })).toBe('Gramos · en 1 receta');
+    expect(detalleDelInsumo({ unidad_de_uso: 'ml', recetas: 3 })).toBe('Mililitros · en 3 recetas');
   });
 });

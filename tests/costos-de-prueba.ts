@@ -56,6 +56,18 @@ export class SiembraDeCostos {
     if (error) throw new Error(`No pude desactivar el insumo: ${error.message}`);
   }
 
+  /**
+   * Un producto con receta para la Unidad y la Docena sin medida en el Menú: la Docena dice
+   * «Falta la medida en el Menú o una receta propia», la etiqueta más larga de Costos.
+   */
+  async sinMedidaEnLaDocena() {
+    const { categoria, producto } = await this.menu();
+    const insumo = await this.insumo(1_000);
+    await sembrarUnidades(categoria, 0, 1);
+    await sembrarReceta(categoria.localId, producto.id, insumo.id);
+    return producto;
+  }
+
   async borrar() {
     await borrarCostosDe(this.categorias);
     await borrarMenuDePrueba(this.categorias);

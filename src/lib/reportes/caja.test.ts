@@ -7,8 +7,9 @@ import {
   enlaceDeLaFila,
   filasDeCaja,
   MAXIMO_DE_DIFERENCIAS,
+  detalleDelTurno,
   porTurno,
-  textoDelCierre,
+  textosDelCierre,
   type CierreLeido,
 } from './caja';
 
@@ -84,12 +85,21 @@ describe('cierreDelReporte', () => {
   });
 });
 
-describe('textoDelCierre', () => {
+describe('textosDelCierre', () => {
+  // Una etiqueta por medio: juntas no entraban en la tarjeta del celular (pedido 238).
   it('dice cada medio que no cierra; si cierra, «Cierra»', () => {
-    expect(textoDelCierre(cierreDelReporte(compensado))).toBe(
-      'Efectivo: faltan $5.000,00 · Tarjeta de crédito: sobran $5.000,00',
-    );
-    expect(textoDelCierre(cierreDelReporte(chico))).toBe('Cierra');
+    expect(textosDelCierre(cierreDelReporte(compensado))).toEqual([
+      'Efectivo: faltan $5.000,00',
+      'Tarjeta de crédito: sobran $5.000,00',
+    ]);
+    expect(textosDelCierre(cierreDelReporte(chico))).toEqual(['Cierra']);
+  });
+});
+
+describe('detalleDelTurno', () => {
+  it('«1 cierre», en singular (pedido 238)', () => {
+    expect(detalleDelTurno({ cierres: 1, conDiferencia: 1 })).toBe('1 cierre · 1 con diferencia');
+    expect(detalleDelTurno({ cierres: 9, conDiferencia: 0 })).toBe('9 cierres · 0 con diferencia');
   });
 });
 

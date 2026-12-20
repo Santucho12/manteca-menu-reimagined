@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CajaDePersona } from './caja';
-import { filasPorPersona, type PersonaLeida } from './personas';
+import { detalleDeLaPersona, filasPorPersona, type PersonaLeida } from './personas';
 
 const leida = (p: Partial<PersonaLeida>): PersonaLeida => ({
   persona_id: null,
@@ -77,5 +77,16 @@ describe('filasPorPersona', () => {
         cierres: 0,
       }),
     ]);
+  });
+});
+
+describe('detalleDeLaPersona', () => {
+  it('lo que cobró y sus cierres, «1 cierre» en singular (pedido 238)', () => {
+    expect(detalleDeLaPersona({ montoCentavos: 11_369_920, cierres: 1 })).toBe(
+      'cobró $113.699,20 · 1 cierre',
+    );
+    expect(detalleDeLaPersona({ montoCentavos: 600_000, cierres: 0 })).toBe(
+      'cobró $6.000,00 · 0 cierres',
+    );
   });
 });

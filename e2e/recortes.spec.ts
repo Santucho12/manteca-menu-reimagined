@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { SiembraDeCostos } from '../tests/costos-de-prueba';
 import { SESIONES, filasDeLaTabla } from './ayudas';
 import {
   borrarNombresLargos,
@@ -44,6 +45,25 @@ function cortados(page: Page): Promise<string[]> {
     for (const texto of main.querySelectorAll('svg text')) {
       const dibujo = texto.closest('svg')!.getBoundingClientRect();
       if (fuera(texto.getBoundingClientRect(), dibujo)) lista.push(texto.textContent!.trim());
+    }
+    return lista;
+  });
+}
+
+/**
+ * Lo que se sale de la tarjeta en la que está: una etiqueta que no baja de renglón pasa por encima
+ * del borde (pedido 238). Sin recortarse, la prueba de arriba no lo ve.
+ */
+function fueraDeSuTarjeta(page: Page): Promise<string[]> {
+  return page.getByRole('main').evaluate((main) => {
+    const lista: string[] = [];
+    for (const e of main.querySelectorAll<HTMLElement>('li *')) {
+      const conTexto = [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim());
+      if (!conTexto || e.closest('.sr-only, svg')) continue;
+      const r = e.getBoundingClientRect();
+      const tarjeta = e.closest('li')!.getBoundingClientRect();
+      if (r.right > tarjeta.right + 1 || r.left < tarjeta.left - 1)
+        lista.push(e.textContent!.trim());
     }
     return lista;
   });
@@ -152,6 +172,32 @@ test.describe('en un celular angosto', () => {
       }
     } finally {
       await borrarTextosLargos(siembra);
+    }
+  });
+
+  test('las etiquetas largas de Costos y de Caja y equipo no se salen de su tarjeta', async ({
+    page,
+  }) => {
+    const costos = new SiembraDeCostos();
+    const millones = await sembrarReportesDeMillones();
+    try {
+      const producto = await costos.sinMedidaEnLaDocena();
+      await page.goto(`/admin/costos?q=${encodeURIComponent(producto.nombre)}`);
+      // La tabla de la computadora también está, escondida: se mira la tarjeta que se ve.
+      const etiqueta = page.getByText('Falta la medida en el Menú o una receta propia');
+      await expect(etiqueta.locator('visible=true').first()).toBeVisible();
+      expect(await fueraDeSuTarjeta(page), 'costos').toEqual([]);
+      await verReporte(page, 'caja');
+      await expect(
+        page
+          .getByText(/Tarjeta de crédito: sobran/)
+          .locator('visible=true')
+          .first(),
+      ).toBeVisible();
+      expect(await fueraDeSuTarjeta(page), 'caja y equipo').toEqual([]);
+    } finally {
+      await borrarReportesDeMillones(millones);
+      await costos.borrar();
     }
   });
 
