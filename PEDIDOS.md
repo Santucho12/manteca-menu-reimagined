@@ -9,6 +9,10 @@ completan cuando se verificó el resultado, y se anota cómo.
 
 ## Todos los pedidos
 
+### 238. Los arreglos de la revisión
+
+De la revisión completa del sistema (Santiago, 2026-12-20): la nota de crédito ya no se edita como un gasto, porque al guardarla pasaba a positivo y daba vuelta el saldo a favor: se ve su ficha y se anula. La web publicada responde desde São Paulo, al lado de la base. Guardar cualquier cosa sin internet lo avisa, sin perder lo escrito. Lo que falla y lo que no existe se ven en español y con la estética de Manteca. Se actualizó `zod` por su aviso de seguridad. El total de una búsqueda en Gastos y los últimos precios pagados cuentan también lo que pasa de 1.000 registros. Auditoría nombra las formas apagadas, lo que se le compra a un proveedor y los insumos de una preparación. Detalles: la barra de un porcentaje negativo, el «%» que bajaba de renglón, las etiquetas largas en el celular, y «1 receta» y «1 cierre». Al compartir la carta por WhatsApp sale una foto.
+
 ### 237. La lista de Compras dice «Pagada en parte»
 
 En la lista de Compras, una compra a la que le falta pagar algo decía «Pagada», y parecía saldada. Ahora dice «Pagada en parte», en naranja, como su ficha: en la columna Pago y, en el celular, en el detalle de la tarjeta. Arriba, lo que falta suma en Por pagar (o en Vencido, si ya venció) y no en Pagado (Santiago, 2026-12-20). Vale también para lo que vino de más y se paga después.
@@ -921,6 +925,7 @@ La pestaña del navegador no muestra ningún ícono. Va la medialuna 🥐, como 
 
 | # | Pedido | Qué falta |
 |---|---|---|
+| 238 | Los arreglos de la revisión | En curso, en la rama `fix/arreglos-de-la-revision` |
 | 222 | Recargo sobre el costo en lugar de margen | Hecho con TDD: tipos, lint, los 1928 puros, los de base de Costos y su e2e en la computadora. Migración en pruebas y real. Publicado el 10/12 con OK de Santiago, sin la corrida entera |
 | 221 | Preparaciones: recetas dentro de recetas | Hecho con TDD: tipos, lint, los 1931 puros, los de base de Costos y preparaciones y su e2e en la computadora. Migración en pruebas y real. Publicado el 10/12 con OK de Santiago, sin la corrida entera |
 | 220 | Notas de crédito de proveedores | Hecho el 10/12: la nota es un gasto de Mercadería en negativo con su proveedor (resta el mes en que llega) y deja saldo a favor; desde la ficha del proveedor se carga («Cargar nota de crédito»), al marcar como pago se usa el saldo («Saldo a favor que usás») y una compra pagada que vino de menos ofrece «Me dieron una nota de crédito». Migración en pruebas y en la real. En verde: tipos, lint, 1934 puros, 102 de base de gastos y compras, e2e de notas y factura en computadora. Falta: `npm run e2e` entero y el celular |
