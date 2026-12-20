@@ -1,4 +1,4 @@
-import { todas } from '../reportes/consultas';
+import { todas } from '../supabase/todas';
 import { sumarDias } from '../reportes/periodos';
 import type { Cliente } from '../supabase/cliente';
 import {

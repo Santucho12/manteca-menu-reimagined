@@ -1,5 +1,5 @@
 import { rindeEnGramos, type MedidaDelMenu } from '../costos/medida';
-import { todas } from '../reportes/consultas';
+import { todas } from '../supabase/todas';
 import type { Cliente } from '../supabase/cliente';
 import type {
   DatosDeRecetas,

@@ -1,4 +1,5 @@
 import type { Cliente } from '../supabase/cliente';
+import { todas } from '../supabase/todas';
 import { POR_PAGINA, cantidadDePaginas } from '../usuarios/presentacion';
 import { FILTRO_DE_CAJA } from './deCaja';
 import type { MedioDePago } from './esquemas';
@@ -156,10 +157,12 @@ async function conLaBusqueda(
 
 // El total de la base no sabe buscar: con una búsqueda, se suma lo encontrado sin lo anulado.
 async function totalBuscado(cliente: Cliente, filtros: ConsultaDeGastos): Promise<number> {
-  const respuesta = await consultaDeGastos(cliente, filtros, 'monto_centavos')
-    .eq('anulado', false)
-    .limit(5000);
-  const filas = comprobar(respuesta, 'el total') as unknown as { monto_centavos: number }[];
+  const filas = await todas<{ monto_centavos: number }>((desde, hasta) =>
+    consultaDeGastos(cliente, filtros, 'monto_centavos')
+      .eq('anulado', false)
+      .order('id')
+      .range(desde, hasta),
+  );
   return filas.reduce((total, fila) => total + Number(fila.monto_centavos), 0);
 }
 

@@ -1,4 +1,5 @@
 import type { Cliente } from '../supabase/cliente';
+import { todas } from '../supabase/todas';
 import { cierreDelReporte, type CierreDelReporte, type CierreLeido } from './caja';
 import type { GananciaLeida } from './ganancia';
 import type { GastoDelDia } from './gastos';
@@ -18,29 +19,6 @@ export type SinVentasLeido = {
   /** Su categoría vendió surtidas en el período: puede haber salido en una sin saberse. */
   categoria_con_surtidas: boolean;
 };
-
-type Respuesta = { data: unknown; error: { message: string } | null };
-
-function leido<T>(respuesta: Respuesta): T[] {
-  if (respuesta.error) throw new Error(`No pudimos leer el reporte: ${respuesta.error.message}`);
-  return (respuesta.data ?? []) as T[];
-}
-
-const POR_TANDA = 1000;
-
-/**
- * Supabase devuelve como mucho 1000 filas por respuesta y corta el resto sin avisar: se pide
- * de a tandas hasta que una venga incompleta. Cada consulta ordena de forma unica, para que
- * las tandas no se pisen.
- */
-export async function todas<T>(pedir: (desde: number, hasta: number) => PromiseLike<Respuesta>) {
-  const filas: T[] = [];
-  for (let desde = 0; ; desde += POR_TANDA) {
-    const tanda = leido<T>(await pedir(desde, desde + POR_TANDA - 1));
-    filas.push(...tanda);
-    if (tanda.length < POR_TANDA) return filas;
-  }
-}
 
 type Reporte =
   | 'reporte_ventas_por_dia'

@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { todas } from '../src/lib/supabase/todas';
 import { borrarCierres, sembrarCierre } from './cierres-de-prueba';
 import { clienteSecretoDePruebas } from './clientes';
 import { idDeCuentaDePrueba } from './consultas-de-prueba';
@@ -149,11 +150,16 @@ export const unaClave = () => randomUUID();
 
 type TablaDeCompras = 'compras' | 'renglones_de_compra' | 'gastos' | 'gastos_por_pagar';
 
+// De a tandas: una compra con más de mil renglones dejaba restos (pedido 238).
 async function idsPor(tabla: TablaDeCompras, columna: string, valores: string[]) {
-  const leer = clienteSecretoDePruebas().from(tabla).select('id');
-  const { data, error } = await leer.in(columna as never, valores as never);
-  if (error) throw new Error(`No pude leer ${tabla} para limpiar: ${error.message}`);
-  return data.map((fila) => fila.id);
+  const leer = () => clienteSecretoDePruebas().from(tabla).select('id');
+  const filas = await todas<{ id: string }>((desde, hasta) =>
+    leer()
+      .in(columna as never, valores as never)
+      .order('id')
+      .range(desde, hasta),
+  );
+  return filas.map((fila) => fila.id);
 }
 
 /** Los gastos y lo por pagar de esas compras y de esos proveedores: pagos, notas y restos. */
