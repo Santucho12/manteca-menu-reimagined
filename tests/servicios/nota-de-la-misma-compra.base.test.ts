@@ -16,29 +16,7 @@ import { clienteComo } from '../sesiones';
 
 const siembra = new SiembraDeCompras();
 
-// Lo que falta de un pago en parte apunta al por pagar de la compra: se borra antes que ella.
-async function borrarLosPagos() {
-  const secreto = clienteSecretoDePruebas();
-  const deEllos = (tabla: 'gastos' | 'gastos_por_pagar') =>
-    secreto.from(tabla).select('id').in('proveedor_id', siembra.proveedores);
-  const [pagos, sueltos] = await Promise.all([
-    deEllos('gastos').not('por_pagar_id' as never, 'is', null),
-    deEllos('gastos_por_pagar').is('compra_id' as never, null),
-  ]);
-  const idsDePagos = (pagos.data ?? []).map((p) => p.id);
-  const idsSueltos = (sueltos.data ?? []).map((s) => s.id);
-  await secreto.from('gastos').delete().in('id', idsDePagos);
-  await secreto.from('gastos_por_pagar').delete().in('id', idsSueltos);
-  await secreto
-    .from('auditoria')
-    .delete()
-    .in('registro_id', [...idsDePagos, ...idsSueltos]);
-}
-
-afterAll(async () => {
-  await borrarLosPagos();
-  await siembra.borrar();
-}, 120_000);
+afterAll(() => siembra.borrar(), 120_000);
 
 const HOY = diaEnArgentina(new Date());
 const VENCE = sumarDias(HOY, 7);

@@ -1,9 +1,10 @@
 // Santiago, 2026-12-19 (pedidos 232 y 233): la compra se edita desde su gasto y se vuelve a él, y su
-// nota de crédito no paga esa misma compra: queda a favor para las otras de ese proveedor.
+// nota de crédito no paga esa misma compra: queda a favor para las otras de ese proveedor. Su ficha
+// dice cuánto se pagó y cuánto de eso fue con saldo a favor (pedido 235).
 import { expect, test, type Page } from '@playwright/test';
 import { clienteSecretoDePruebas } from '../tests/clientes';
 import { SiembraDeCompras } from '../tests/compras-de-prueba';
-import { sembrarPorPagar } from '../tests/gastos-de-prueba';
+import { sembrarGasto, sembrarPorPagar } from '../tests/gastos-de-prueba';
 import { SESIONES, elegirEnLaLista, esperarHidratacion, esperarQueEntreTodo } from './ayudas';
 
 test.use({ storageState: SESIONES.admin });
@@ -30,19 +31,24 @@ async function editarDesdeElGasto(page: Page, ficha: string, bolsas: string) {
   await expect(page).toHaveURL(ficha);
 }
 
-/** El caso de Santiago: pide por $200.000, vino por $150.000 y le dan una nota por $50.000. */
-async function compraConSuNota(page: Page, proveedorId: string) {
+/** Carga una compra por pagar de tantas bolsas de $50.000 y queda en su ficha. */
+async function cargarCompra(page: Page, proveedorId: string, bolsas: string) {
   await siembra.forma(proveedorId);
   await page.goto(`/admin/compras/nueva?proveedor=${proveedorId}`);
   await esperarHidratacion(page.getByLabel('Proveedor', { exact: true }));
   await page.getByRole('button', { name: 'Agregar artículo' }).click();
   await page.getByLabel('Qué', { exact: true }).selectOption({ index: 1 });
-  await page.getByLabel('Cantidad', { exact: true }).fill('4');
+  await page.getByLabel('Cantidad', { exact: true }).fill(bolsas);
   await page.getByLabel('Precio de cada una').fill('50.000');
   await page.getByText('Lo pago el…', { exact: true }).click();
   await page.getByRole('button', { name: 'En 7 días' }).click();
   await page.getByRole('button', { name: 'Cargar compra' }).click();
   await expect(page.getByRole('link', { name: 'Editar', exact: true })).toBeVisible();
+}
+
+/** El caso de Santiago: pide por $200.000, vino por $150.000 y le dan una nota por $50.000. */
+async function compraConSuNota(page: Page, proveedorId: string) {
+  await cargarCompra(page, proveedorId, '4');
   const { data } = await clienteSecretoDePruebas()
     .from('gastos_por_pagar')
     .select('id')
@@ -136,4 +142,40 @@ test('en Pagar deuda, la nota va a la otra compra y no a la suya', async ({ page
     { monto_centavos: 8_000_000, credito_usado_centavos: 5_000_000 },
     { monto_centavos: 20_000_000, credito_usado_centavos: 0 },
   ]);
+});
+
+test('la compra dice cuánto se pagó, cuánto fue con saldo a favor y lo que falta', async ({
+  page,
+}) => {
+  const { id: proveedorId } = await siembra.proveedor();
+  await sembrarGasto({
+    proveedorId,
+    categoria: 'Mercadería',
+    montoCentavos: -5_000_000,
+    esNotaDeCredito: true,
+    fecha: '2026-12-01',
+  });
+  await cargarCompra(page, proveedorId, '3');
+  const ficha = page.url();
+  const elPago = page.getByRole('region', { name: 'El pago' });
+  await expect(elPago).not.toContainText('Pagaste');
+
+  await page.goto(`/admin/proveedores/${proveedorId}`);
+  const abrir = page.getByRole('button', { name: 'Pagar deuda' });
+  await esperarHidratacion(abrir);
+  await abrir.click();
+  const ventana = page.getByRole('dialog', { name: 'Pagar deuda' });
+  await ventana.getByLabel('Cuánto pagás').fill('100.000');
+  await ventana.getByLabel('Saldo a favor que usás').fill('50.000');
+  await elegirEnLaLista(ventana.getByLabel('Medio de pago'), 'Transferencia');
+  await ventana.getByRole('button', { name: 'Anotar el pago' }).click();
+  await expect(page.getByText('Pago anotado')).toBeVisible();
+
+  await page.goto(ficha);
+  await expect(elPago).toContainText(
+    'Pagaste $100.000,00 ($50.000,00 con saldo a favor). Faltan $50.000,00.',
+  );
+  await expect(elPago.getByText('Pagada en parte', { exact: true })).toBeVisible();
+  await esperarQueEntreTodo(page);
+  await page.screenshot(captura('compra-pagada-en-parte'));
 });

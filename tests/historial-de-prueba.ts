@@ -1,6 +1,7 @@
 import { clienteSecretoDePruebas } from './clientes';
 import { idDelLocalPrincipal } from './locales';
 import { borrarVentas, sembrarVentaConPago } from './ventas-de-prueba';
+import { borrarFilas } from './limpieza';
 
 export type Historial = { ventas: string[]; gastos: string[] };
 
@@ -59,7 +60,6 @@ export async function sembrarHistorial(hoy: string, meses = 4): Promise<Historia
 
 export async function borrarHistorial({ ventas, gastos }: Historial): Promise<void> {
   await borrarVentas(ventas);
-  const secreto = clienteSecretoDePruebas();
-  await secreto.from('gastos').delete().in('id', gastos);
-  await secreto.from('auditoria').delete().in('registro_id', gastos);
+  await borrarFilas('gastos', 'id', gastos);
+  await borrarFilas('auditoria', 'registro_id', gastos);
 }

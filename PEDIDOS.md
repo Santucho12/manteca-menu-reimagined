@@ -9,6 +9,16 @@ completan cuando se verificó el resultado, y se anota cómo.
 
 ## Todos los pedidos
 
+### 235. La compra dice cuánto se pagó
+
+La ficha de una compra pagada dice cuánto se pagó y cuánto de eso fue con saldo a favor: «Pagaste $X ($Y con saldo a favor)» (Santiago, 2026-12-20). Si se pagó en partes, suma cada pago, dice cuánto falta y, en lugar de «Pagada», lleva «Pagada en parte».
+
+### 234. El aviso de precios bajados mira solo las ventas de hoy
+
+El aviso de lo cobrado por debajo del menú se lee en todas las pantallas del panel, y para encontrarlo la base repasaba todas las ventas de la historia: en la de pruebas se cortaba, y la pantalla no abría. Ahora parte de las ventas de hoy. No cambia lo que se ve (Santiago, 2026-12-20).
+
+Además, los tests borran lo que crean en el orden que pide la base y avisan si no pueden: antes fallaban callados. Con el OK de Santiago se borraron los restos que habían dejado en la base de pruebas (258 proveedores con sus compras, 30 insumos, 13 categorías, 10 productos y 2 cuentas).
+
 ### 233. La nota de crédito de una compra no paga esa misma compra
 
 La nota de crédito que queda al corregir lo que vino en una compra no se usa para pagar esa misma compra: si se le pagó el total de la factura, se pagó el total (Santiago, 2026-12-19). La nota queda como saldo a favor para las otras compras de ese proveedor, también al pagar varias facturas juntas. La base también lo controla.
@@ -1061,6 +1071,8 @@ cómo se verificó cada uno.
 
 | # | Pedido | Fecha | Cómo se verificó |
 |---|---|---|---|
+| 235 | La compra dice cuánto se pagó | 2026-12-20 | Por decisión de Santiago, el e2e solo de lo tocado. En verde: lint, tipos, build, los 2023 puros, todos los de base y el e2e de Compras, Gastos, por pagar, Pagar deuda, notas de crédito, Ventas, Inicio y ayudas en los dos tamaños (una de Pagar deuda la cortó la base por tiempo y pasó al repetirla); capturas revisadas. De los de base, 10 archivos fallaron en la primera corrida y pasaron al repetirlos: unos se cortaron por tiempo y los que venden chocaron con una venta de prueba del 19/12 sin cierre, que traba la caja (se repitieron con un cierre puesto mientras corrían) |
+| 234 | El aviso de precios bajados mira solo las ventas de hoy | 2026-12-20 | Junto con el 235, con las mismas corridas, más una prueba en vivo del aviso en Inicio. Medida en la base de pruebas, la consulta pasó de 97 ms en promedio y 7,6 s la peor a 2 ms y 0,4 s. Los restos de los tests se borraron, con una copia en la compu de Santiago, y las corridas completas no dejaron ninguno. Sin migración |
 | 233 | La nota de crédito de una compra no paga esa misma compra | 2026-12-19 | Por decisión de Santiago, sin la corrida entera. En verde: lint, tipos, build, los 2016 puros, los de base (los cortados por la red pasaron al repetirlos; 2 de cierres fallan solo el 19/12, por una venta de prueba de ese día sin cierre) y el e2e de Compras, Gastos, por pagar, Proveedores, Pagar deuda, notas de crédito y ayudas en los dos tamaños, más recortes y responsive (una de recortes la cortó la base por tiempo y pasó al repetirla); capturas revisadas. Migración aplicada en pruebas (con su reversa probada) y en la real, con OK de Santiago |
 | 232 | Editar la compra desde su gasto | 2026-12-19 | Por decisión de Santiago, sin la corrida entera. En verde: lint, tipos, build, los 2016 puros, los de base (los cortados por la red pasaron al repetirlos; 2 de cierres fallan solo el 19/12, por una venta de prueba de ese día sin cierre) y el e2e de Compras, Gastos, por pagar, Proveedores, Pagar deuda, notas de crédito y ayudas en los dos tamaños, más recortes y responsive (una de recortes la cortó la base por tiempo y pasó al repetirla); capturas revisadas. Va junto con el 233 |
 | 231 | Roles y permisos: admin, encargado y caja | 2026-12-19 | `npm run verificar` por partes: lint, tipos, los 2000 puros, los de base (los que fallaron por tiempo o por la red pasaron al repetirlos) y build. `npm run e2e` entero por tandas, en los dos tamaños, repitiendo lo que falló por cortes de la red. Pruebas frágiles arregladas en el camino, sin tocar lo que comprueban. Capturas revisadas: Ventas y Cierres de la caja, Inicio y Costos del encargado. Migraciones aplicadas en pruebas y en la real |

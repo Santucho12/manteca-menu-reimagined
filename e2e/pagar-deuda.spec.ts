@@ -2,7 +2,7 @@
 import { expect, test } from '@playwright/test';
 import { clienteSecretoDePruebas } from '../tests/clientes';
 import { SiembraDeCompras } from '../tests/compras-de-prueba';
-import { borrarGastos, sembrarGasto, sembrarPorPagar } from '../tests/gastos-de-prueba';
+import { sembrarGasto, sembrarPorPagar } from '../tests/gastos-de-prueba';
 import { SESIONES, elegirEnLaLista, esperarHidratacion } from './ayudas';
 
 test.use({ storageState: SESIONES.admin });
@@ -10,15 +10,6 @@ test.use({ storageState: SESIONES.admin });
 let siembra = new SiembraDeCompras();
 let proveedorId = '';
 test.afterEach(async () => {
-  const secreto = clienteSecretoDePruebas();
-  const [gastos, porPagar] = await Promise.all([
-    secreto.from('gastos').select('id').eq('proveedor_id', proveedorId),
-    secreto.from('gastos_por_pagar').select('id').eq('proveedor_id', proveedorId),
-  ]);
-  await borrarGastos({
-    gastos: (gastos.data ?? []).map((g) => g.id),
-    porPagar: (porPagar.data ?? []).map((p) => p.id),
-  });
   await siembra.borrar();
   siembra = new SiembraDeCompras();
 });

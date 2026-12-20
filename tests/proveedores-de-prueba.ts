@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { clienteSecretoDePruebas } from './clientes';
 import { asegurarLocalB, idDelLocalPrincipal } from './locales';
+import { borrarFilas } from './limpieza';
 
 export type SemillaDeProveedor = {
   otroLocal?: boolean;
@@ -51,12 +52,10 @@ export async function proveedorDe(id: string) {
 /** Borra lo que creo un test, con su auditoria. En la aplicacion nada se borra. */
 export async function borrarProveedores(ids: string[]): Promise<void> {
   if (ids.length === 0) return;
-  const secreto = clienteSecretoDePruebas();
   // Lo que se le compraba va antes: la union apunta al proveedor.
-  await secreto.from('proveedores_de_formas').delete().in('proveedor_id', ids);
-  await secreto.from('proveedores').delete().in('id', ids);
-  const { error } = await secreto.from('auditoria').delete().in('registro_id', ids);
-  if (error) throw new Error(`No pude limpiar la auditoria: ${error.message}`);
+  await borrarFilas('proveedores_de_formas', 'proveedor_id', ids);
+  await borrarFilas('proveedores', 'id', ids);
+  await borrarFilas('auditoria', 'registro_id', ids);
 }
 
 /** Los ids de los proveedores con estos nombres: los que crea una prueba en vivo. */

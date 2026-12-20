@@ -16,36 +16,43 @@ import {
   type RenglonConPrecioCambiado,
 } from './preciosBajados';
 
-type RenglonLeido = {
-  producto_id: string | null;
-  presentacion_id: string | null;
-  descripcion: string;
-  precio_unitario_centavos: number;
-  ventas: { id: string; motivo_precio: string | null };
+type VentaConCambiados = {
+  id: string;
+  motivo_precio: string | null;
+  renglones: {
+    producto_id: string | null;
+    presentacion_id: string | null;
+    descripcion: string;
+    precio_unitario_centavos: number;
+  }[];
 };
 
-const deLaBase = (r: RenglonLeido): RenglonConPrecioCambiado => ({
-  ventaId: r.ventas.id,
-  productoId: r.producto_id,
-  presentacionId: r.presentacion_id,
-  descripcion: r.descripcion,
-  precioCentavos: r.precio_unitario_centavos,
-  motivo: r.ventas.motivo_precio,
-});
+const cambiadosDe = (venta: VentaConCambiados): RenglonConPrecioCambiado[] =>
+  venta.renglones.map((r) => ({
+    ventaId: venta.id,
+    productoId: r.producto_id,
+    presentacionId: r.presentacion_id,
+    descripcion: r.descripcion,
+    precioCentavos: r.precio_unitario_centavos,
+    motivo: venta.motivo_precio,
+  }));
 
-/** Los renglones de las ventas de hoy, sin anular, cobrados con el precio cambiado a mano. */
+/**
+ * Los renglones de las ventas de hoy, sin anular, cobrados con el precio cambiado a mano. Se parte
+ * de las ventas del día, que tienen índice: partiendo de los renglones, la base repasaba todas las
+ * ventas de la historia en cada pantalla del panel (pedido 234).
+ */
 async function conPrecioCambiado(cliente: Cliente, hoy: string) {
   const { data, error } = await cliente
-    .from('renglones_de_venta')
+    .from('ventas')
     .select(
-      'producto_id, presentacion_id, descripcion, precio_unitario_centavos, ventas!inner(id, motivo_precio)',
+      'id, motivo_precio, renglones:renglones_de_venta!inner(producto_id, presentacion_id, descripcion, precio_unitario_centavos)',
     )
-    // Los tipos generados no tienen todavía las columnas del precio a mano (pedido 102).
-    .or('precio_cambiado.eq.true')
-    .eq('ventas.anulado', false)
-    .eq('ventas.fecha', hoy);
+    .eq('fecha', hoy)
+    .eq('anulado', false)
+    .eq('renglones.precio_cambiado', true);
   if (error) throw new Error(`No pudimos leer los precios cambiados: ${error.message}`);
-  return ((data ?? []) as unknown as RenglonLeido[]).map(deLaBase);
+  return data.flatMap(cambiadosDe);
 }
 
 /** Lo cobrado hoy por debajo del menú; el menú se lee solo si hubo precios cambiados. */

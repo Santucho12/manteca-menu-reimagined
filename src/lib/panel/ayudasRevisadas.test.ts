@@ -202,3 +202,9 @@ describe('Vender: las facturas sin elegir cuáles (pedido 226)', () => {
     dice('vender', ['Facturas es una sola tarjeta', 'sin elegir cuáles']);
   });
 });
+
+describe('La ficha de la compra dice cuánto se pagó (pedido 235)', () => {
+  it('lo explica el módulo Compras', () => {
+    dice('compras', ['cuánto fue con saldo a favor', 'cuánto falta']);
+  });
+});

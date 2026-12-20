@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { Cliente } from '../src/lib/supabase/cliente';
 import { clienteSecretoDePruebas } from './clientes';
 import { asegurarLocalB, idDelLocalPrincipal } from './locales';
+import { borrarFilas } from './limpieza';
 
 export type SemillaDeCategoria = {
   otroLocal?: boolean;
@@ -209,10 +210,8 @@ async function borrarFotosSubidas(secreto: Cliente, categorias: string[]) {
 
 /** Un aumento de todo el menu no tiene categoria: la limpieza del menu no lo encuentra. */
 export async function borrarAumentos(ids: string[]): Promise<void> {
-  const secreto = clienteSecretoDePruebas();
-  await secreto.from('aumentos').delete().in('id', ids);
-  const { error } = await secreto.from('auditoria').delete().in('registro_id', ids);
-  comprobar(error, 'limpiar la auditoria de los aumentos');
+  await borrarFilas('aumentos', 'id', ids);
+  await borrarFilas('auditoria', 'registro_id', ids);
 }
 
 /** Borra lo que sembro un test, con su auditoria. En la aplicacion nada se borra. */
@@ -224,13 +223,12 @@ export async function borrarMenuDePrueba(categorias: string[]): Promise<void> {
   const productos = await idsDe(secreto, 'productos', categorias);
   const aumentos = await idsDe(secreto, 'aumentos', categorias);
   const precios = await idsDePrecios(secreto, presentaciones);
-  await secreto.from('precios').delete().in('id', precios);
-  await secreto.from('formas_apagadas').delete().in('producto_id', productos);
-  await secreto.from('productos').delete().in('id', productos);
-  await secreto.from('presentaciones').delete().in('id', presentaciones);
-  await secreto.from('aumentos').delete().in('id', aumentos);
-  await secreto.from('categorias').delete().in('id', categorias);
+  await borrarFilas('precios', 'id', precios);
+  await borrarFilas('formas_apagadas', 'producto_id', productos);
+  await borrarFilas('productos', 'id', productos);
+  await borrarFilas('presentaciones', 'id', presentaciones);
+  await borrarFilas('aumentos', 'id', aumentos);
+  await borrarFilas('categorias', 'id', categorias);
   const todos = [...categorias, ...presentaciones, ...productos, ...precios, ...aumentos];
-  const { error } = await secreto.from('auditoria').delete().in('registro_id', todos);
-  comprobar(error, 'limpiar la auditoria del menu');
+  await borrarFilas('auditoria', 'registro_id', todos);
 }

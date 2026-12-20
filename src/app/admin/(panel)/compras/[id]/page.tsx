@@ -5,7 +5,7 @@ import { Escena } from '@/components/bento/Escena';
 import { Grilla } from '@/components/bento/Grilla';
 import { Aviso, Volver } from '@/components/bento/Pildoras';
 import { exigirPaginaYLeer } from '@/lib/acceso/servidor';
-import { compraPorId } from '@/lib/compras/consultas';
+import { compraConSuPago } from '@/lib/compras/loPagado';
 import { diaEnArgentina } from '@/lib/fechas';
 import { fechaParaMostrar } from '@/lib/gastos/pantalla';
 import {
@@ -21,8 +21,9 @@ export const metadata: Metadata = { title: 'Compra' };
 /** La ficha de una compra (pedido 199): lo pedido, el pago, mandar el pedido, editarla y anularla. */
 export default async function FichaDeLaCompra({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { datos: compra } = await exigirPaginaYLeer('encargado', (c) => compraPorId(c, id));
-  if (!compra || compra.estado !== 'recibida') notFound();
+  const { datos } = await exigirPaginaYLeer('encargado', (c) => compraConSuPago(c, id));
+  if (!datos || datos.compra.estado !== 'recibida') notFound();
+  const { compra, pago } = datos;
   const factura = compra.factura ? ` · Factura ${compra.factura}` : '';
   return (
     <Escena
@@ -41,7 +42,7 @@ export default async function FichaDeLaCompra({ params }: { params: Promise<{ id
       {compra.anulado ? <Aviso icono={Ban}>Anulada: {compra.motivoAnulacion}</Aviso> : null}
       <Grilla>
         <LoQuePediste compra={compra} />
-        <ElPago compra={compra} hoy={diaEnArgentina(new Date())} />
+        <ElPago compra={compra} pago={pago} hoy={diaEnArgentina(new Date())} />
         {compra.anulado ? null : <MandarElPedido compra={compra} />}
       </Grilla>
     </Escena>

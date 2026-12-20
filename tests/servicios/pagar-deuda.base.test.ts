@@ -5,29 +5,15 @@ import { pagosPendientes } from '../../src/lib/gastos/pagos';
 import { pagarDeuda, type DatosDeLaDeuda } from '../../src/lib/proveedores/pagarDeuda';
 import { clienteSecretoDePruebas } from '../clientes';
 import { SiembraDeCompras } from '../compras-de-prueba';
-import { borrarGastos, sembrarPorPagar } from '../gastos-de-prueba';
+import { sembrarPorPagar } from '../gastos-de-prueba';
 import { clienteComo } from '../sesiones';
 
 const siembra = new SiembraDeCompras();
-const proveedores: string[] = [];
-
-afterAll(async () => {
-  const secreto = clienteSecretoDePruebas();
-  const [gastos, porPagar] = await Promise.all([
-    secreto.from('gastos').select('id').in('proveedor_id', proveedores),
-    secreto.from('gastos_por_pagar').select('id').in('proveedor_id', proveedores),
-  ]);
-  await borrarGastos({
-    gastos: (gastos.data ?? []).map((g) => g.id),
-    porPagar: (porPagar.data ?? []).map((p) => p.id),
-  });
-  await siembra.borrar();
-});
+afterAll(() => siembra.borrar(), 120_000);
 
 // Tres facturas de $150.000 de un proveedor nuevo, que vencen una por día.
 async function tresFacturas() {
   const proveedor = await siembra.proveedor();
-  proveedores.push(proveedor.id);
   const factura = (dia: number) =>
     sembrarPorPagar({
       proveedorId: proveedor.id,

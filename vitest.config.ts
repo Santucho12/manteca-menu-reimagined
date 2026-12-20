@@ -28,9 +28,11 @@ export default defineConfig({
           globalSetup: ['tests/preparacion-base.ts'],
           // Los tests comparten la base de pruebas: de a un archivo por vez.
           fileParallelism: false,
-          // Cada test habla varias veces con la base de pruebas por internet: 5 segundos no
-          // siempre alcanzan.
-          testTimeout: 20_000,
+          // Cada test habla varias veces con la base de pruebas por internet, y a veces anda
+          // lenta. Uno cortado por tiempo sigue cargando después de su limpieza y deja restos
+          // (pedido 234): por eso los límites son largos.
+          testTimeout: 60_000,
+          hookTimeout: 60_000,
         },
       },
     ],
