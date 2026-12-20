@@ -21,6 +21,9 @@ const configuracion: NextConfig = {
     // espera el viaje hasta la base (pedido 74). Guardar algo la vacia igual, porque las acciones
     // llaman a revalidatePath('/admin', 'layout').
     staleTimes: { dynamic: 30 },
+    // Una dirección que no existe muestra src/app/global-not-found.tsx, en castellano: con dos
+    // layouts raíz no hay uno que arme el 404, y Next mostraba el suyo en inglés (pedido 238).
+    globalNotFound: true,
   },
 };
 
