@@ -9,6 +9,10 @@ completan cuando se verificó el resultado, y se anota cómo.
 
 ## Todos los pedidos
 
+### 236. La barra de la caja, sin repetidos
+
+En el rol de caja, la barra lateral mostraba Vender y Ventas, y Cargar cierre y Cierres, que parecen lo mismo. Queda con Ventas, Cierres y Mi cuenta, como la del admin: a Vender se entra con el botón de arriba de Ventas y a Cargar cierre con el de Cierres (Santiago, 2026-12-19). Mientras se vende queda marcada Ventas, también para el encargado y el admin.
+
 ### 235. La compra dice cuánto se pagó
 
 La ficha de una compra pagada dice cuánto se pagó y cuánto de eso fue con saldo a favor: «Pagaste $X ($Y con saldo a favor)» (Santiago, 2026-12-20). Si se pagó en partes, suma cada pago, dice cuánto falta y, en lugar de «Pagada», lleva «Pagada en parte».
@@ -913,6 +917,7 @@ La pestaña del navegador no muestra ningún ícono. Va la medialuna 🥐, como 
 
 | # | Pedido | Qué falta |
 |---|---|---|
+| 236 | La barra de la caja, sin repetidos | Todo: en `feat/barra-de-la-caja` |
 | 222 | Recargo sobre el costo en lugar de margen | Hecho con TDD: tipos, lint, los 1928 puros, los de base de Costos y su e2e en la computadora. Migración en pruebas y real. Publicado el 10/12 con OK de Santiago, sin la corrida entera |
 | 221 | Preparaciones: recetas dentro de recetas | Hecho con TDD: tipos, lint, los 1931 puros, los de base de Costos y preparaciones y su e2e en la computadora. Migración en pruebas y real. Publicado el 10/12 con OK de Santiago, sin la corrida entera |
 | 220 | Notas de crédito de proveedores | Hecho el 10/12: la nota es un gasto de Mercadería en negativo con su proveedor (resta el mes en que llega) y deja saldo a favor; desde la ficha del proveedor se carga («Cargar nota de crédito»), al marcar como pago se usa el saldo («Saldo a favor que usás») y una compra pagada que vino de menos ofrece «Me dieron una nota de crédito». Migración en pruebas y en la real. En verde: tipos, lint, 1934 puros, 102 de base de gastos y compras, e2e de notas y factura en computadora. Falta: `npm run e2e` entero y el celular |

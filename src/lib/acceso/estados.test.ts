@@ -155,12 +155,10 @@ describe('enlacesDelPanel', () => {
     expect(sinLoDelAdmin).toHaveLength(11);
   });
 
-  // Los cierres son los de todo el local, no solo los suyos (pedido 231).
-  it('caja ve Vender primero, después Ventas, Cargar cierre, Cierres y Mi cuenta', () => {
+  // Vender y Cargar cierre son botones de esas dos secciones, como en el admin (pedido 236).
+  it('caja ve Ventas, Cierres y Mi cuenta', () => {
     expect(enlacesDelPanel('caja').map(({ href, texto }) => [href, texto])).toEqual([
-      ['/admin/vender', 'Vender'],
       ['/admin/ventas', 'Ventas'],
-      ['/admin/caja', 'Cargar cierre'],
       ['/admin/caja/mis-cierres', 'Cierres'],
       ['/admin/cuenta', 'Mi cuenta'],
     ]);

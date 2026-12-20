@@ -27,11 +27,9 @@ describe('enlacesDelMarco', () => {
     expect(enlacesDelMarco('admin', NADA).every((enlace) => enlace.insignia === null)).toBe(true);
   });
 
-  it('caja ve sus cinco enlaces, sin numero', () => {
+  it('caja ve sus tres enlaces, sin numero', () => {
     expect(enlacesDelMarco('caja', { ...NADA, usuarios: 3, caja: 2, gastos: 1 })).toEqual([
-      { clave: 'vender', href: '/admin/vender', texto: 'Vender', insignia: null },
       { clave: 'ventas', href: '/admin/ventas', texto: 'Ventas', insignia: null },
-      { clave: 'caja', href: '/admin/caja', texto: 'Cargar cierre', insignia: null },
       { clave: 'cierres', href: '/admin/caja/mis-cierres', texto: 'Cierres', insignia: null },
       { clave: 'cuenta', href: '/admin/cuenta', texto: 'Mi cuenta', insignia: null },
     ]);

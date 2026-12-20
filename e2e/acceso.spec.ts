@@ -93,14 +93,12 @@ test.describe('sin sesion', () => {
 test.describe('con la sesion de caja', () => {
   test.use({ storageState: SESIONES.caja });
 
-  // Desde el pedido 231, Caja ve todas las ventas y los cierres del local.
-  test('ve su nombre, sus cinco enlaces y Salir, y nada mas', async ({ page }) => {
+  // Vender y Cargar cierre no van en la barra: son botones de Ventas y de Cierres (pedido 236).
+  test('ve su nombre, sus tres enlaces y Salir, y nada mas', async ({ page }) => {
     await page.goto('/admin');
     await expect(page.getByRole('heading', { level: 1, name: 'Hola, Prueba Caja' })).toBeVisible();
     await expect(page.getByRole('navigation', { name: 'Panel' }).getByRole('link')).toHaveText([
-      'Vender',
       'Ventas',
-      'Cargar cierre',
       'Cierres',
       'Mi cuenta',
     ]);
