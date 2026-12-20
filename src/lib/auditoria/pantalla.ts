@@ -7,14 +7,20 @@ export const MODULOS = {
   usuarios: { nombre: 'Usuarios', tablas: ['perfiles', 'locales'] },
   menu: {
     nombre: 'Menú',
-    tablas: ['categorias', 'presentaciones', 'productos', 'precios', 'aumentos'],
+    tablas: ['categorias', 'presentaciones', 'productos', 'precios', 'aumentos', 'formas_apagadas'],
   },
-  proveedores: { nombre: 'Proveedores', tablas: ['proveedores'] },
+  proveedores: { nombre: 'Proveedores', tablas: ['proveedores', 'proveedores_de_formas'] },
   materia_prima: { nombre: 'Materia prima', tablas: ['insumos', 'formas_de_compra'] },
   compras: { nombre: 'Compras', tablas: ['compras', 'renglones_de_compra'] },
   costos: {
     nombre: 'Costos',
-    tablas: ['recetas', 'renglones_de_receta', 'costos_de_presentacion', 'configuracion_de_costos'],
+    tablas: [
+      'recetas',
+      'renglones_de_receta',
+      'renglones_de_preparacion',
+      'costos_de_presentacion',
+      'configuracion_de_costos',
+    ],
   },
   gastos: {
     nombre: 'Gastos',
