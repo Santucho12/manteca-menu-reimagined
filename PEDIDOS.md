@@ -9,6 +9,16 @@ completan cuando se verificó el resultado, y se anota cómo.
 
 ## Todos los pedidos
 
+### 235. La compra dice cuánto se pagó
+
+La ficha de una compra pagada dice cuánto se pagó y cuánto de eso fue con saldo a favor: «Pagaste $X ($Y con saldo a favor)» (Santiago, 2026-12-20). Si se pagó en partes, suma cada pago, dice cuánto falta y, en lugar de «Pagada», lleva «Pagada en parte».
+
+### 234. El aviso de precios bajados mira solo las ventas de hoy
+
+El aviso de lo cobrado por debajo del menú se lee en todas las pantallas del panel, y para encontrarlo la base repasaba todas las ventas de la historia: en la de pruebas se cortaba, y la pantalla no abría. Ahora parte de las ventas de hoy. No cambia lo que se ve (Santiago, 2026-12-20).
+
+Además, los tests borran lo que crean en el orden que pide la base y avisan si no pueden: antes fallaban callados. Con el OK de Santiago se borraron los restos que habían dejado en la base de pruebas (258 proveedores con sus compras, 30 insumos, 13 categorías, 10 productos y 2 cuentas).
+
 ### 233. La nota de crédito de una compra no paga esa misma compra
 
 La nota de crédito que queda al corregir lo que vino en una compra no se usa para pagar esa misma compra: si se le pagó el total de la factura, se pagó el total (Santiago, 2026-12-19). La nota queda como saldo a favor para las otras compras de ese proveedor, también al pagar varias facturas juntas. La base también lo controla.
@@ -903,6 +913,8 @@ La pestaña del navegador no muestra ningún ícono. Va la medialuna 🥐, como 
 
 | # | Pedido | Qué falta |
 |---|---|---|
+| 235 | La compra dice cuánto se pagó | Hecho con TDD. Falta correr todos los tests y la prueba en vivo de las pantallas tocadas |
+| 234 | El aviso de precios bajados mira solo las ventas de hoy | Hecho con TDD. Falta correr todos los tests y la prueba en vivo de las pantallas tocadas |
 | 222 | Recargo sobre el costo en lugar de margen | Hecho con TDD: tipos, lint, los 1928 puros, los de base de Costos y su e2e en la computadora. Migración en pruebas y real. Publicado el 10/12 con OK de Santiago, sin la corrida entera |
 | 221 | Preparaciones: recetas dentro de recetas | Hecho con TDD: tipos, lint, los 1931 puros, los de base de Costos y preparaciones y su e2e en la computadora. Migración en pruebas y real. Publicado el 10/12 con OK de Santiago, sin la corrida entera |
 | 220 | Notas de crédito de proveedores | Hecho el 10/12: la nota es un gasto de Mercadería en negativo con su proveedor (resta el mes en que llega) y deja saldo a favor; desde la ficha del proveedor se carga («Cargar nota de crédito»), al marcar como pago se usa el saldo («Saldo a favor que usás») y una compra pagada que vino de menos ofrece «Me dieron una nota de crédito». Migración en pruebas y en la real. En verde: tipos, lint, 1934 puros, 102 de base de gastos y compras, e2e de notas y factura en computadora. Falta: `npm run e2e` entero y el celular |
