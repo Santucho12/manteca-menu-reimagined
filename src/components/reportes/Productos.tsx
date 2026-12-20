@@ -14,7 +14,7 @@ import { enlaceDeReporte, type PeriodosDelReporte } from '@/lib/reportes/periodo
 import { extraDeLaVista, opcionesDeLaVista } from '@/lib/reportes/vista';
 import { cn } from '@/lib/utils';
 import {
-  anchoDeLoQueDeja,
+  anchoDeBarra,
   formasDelProducto,
   type CategoriaConGanancia,
   type ProductoConGanancia,
@@ -35,10 +35,11 @@ function Deja({ fila }: { fila: ConGanancia }) {
       <span className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
         <span
           className="block h-full rounded-full bg-emerald-500"
-          style={{ width: `${anchoDeLoQueDeja(fila.porcentaje)}%` }}
+          style={{ width: `${anchoDeBarra(fila.porcentaje)}%` }}
         />
       </span>
-      <span className="w-12 text-right text-[12px] font-bold tabular-nums text-emerald-700">
+      {/* Sin bajar de renglón: «1089,6 %» no entraba en el ancho de antes (pedido 238). */}
+      <span className="min-w-12 whitespace-nowrap text-right text-[12px] font-bold tabular-nums text-emerald-700">
         {textoDelPorcentaje(fila.porcentaje)}
       </span>
     </span>

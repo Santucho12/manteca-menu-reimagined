@@ -1,5 +1,6 @@
 import type { CajaDePersona } from './caja';
-import { ticketPromedio } from './ventas';
+import { formatearPesos } from '../plata';
+import { cuantas, ticketPromedio } from './ventas';
 
 /** Lo que devuelve reporte_ventas_por_persona. */
 export type PersonaLeida = {
@@ -83,3 +84,7 @@ export function filasPorPersona(ventas: PersonaLeida[], caja: Map<string, CajaDe
         a.persona.localeCompare(b.persona),
     );
 }
+
+/** La línea gris de una persona en el celular: «cobró $113.699,20 · 1 cierre». */
+export const detalleDeLaPersona = (p: Pick<FilaDePersona, 'montoCentavos' | 'cierres'>) =>
+  `cobró ${formatearPesos(p.montoCentavos)} · ${cuantas(p.cierres, 'cierre', 'cierres')}`;

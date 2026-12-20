@@ -27,7 +27,7 @@ import {
   enlaceDeLaFila,
   filasDeCaja,
   MAXIMO_DE_DIFERENCIAS,
-  textoDelCierre,
+  textosDelCierre,
   type FilaDeCaja,
 } from '@/lib/reportes/caja';
 import { COLOR_DE_REPORTE } from '@/lib/reportes/coloresDeGraficos';
@@ -45,11 +45,20 @@ export const metadata: Metadata = { title: 'Caja y equipo' };
 
 const RUTA = '/admin/reportes/caja';
 
-// Cierra en verde; con diferencia en rojo; sin cierre o sin abrir, en gris.
+// Cierra en verde; con diferencia en rojo, una etiqueta por medio: juntas no entraban en la
+// tarjeta del celular (pedido 238). Sin cierre o sin abrir, en gris.
 function Diferencia({ fila }: { fila: FilaDeCaja }) {
   if (!fila.cierre) return <Chip>{fila.noAbrio ? 'No abrió' : 'Sin cierre'}</Chip>;
   const c = fila.cierre;
-  return <Chip tono={c.estado === 'cierra' ? 'bien' : 'mal'}>{textoDelCierre(c)}</Chip>;
+  return (
+    <span className="inline-flex flex-wrap justify-center gap-1.5">
+      {textosDelCierre(c).map((texto) => (
+        <Chip key={texto} tono={c.estado === 'cierra' ? 'bien' : 'mal'}>
+          {texto}
+        </Chip>
+      ))}
+    </span>
+  );
 }
 
 const COLUMNAS: Columna<FilaDeCaja>[] = [

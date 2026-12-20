@@ -3,6 +3,7 @@ import { Fila } from '@/components/bento/Filas';
 import { Chip } from '@/components/bento/Pildoras';
 import { Tabla, type Columna } from '@/components/bento/Tabla';
 import { formatearPesos } from '@/lib/plata';
+import { anchoDeBarra } from '@/lib/reportes/productos';
 
 export type FilaDeReparto = {
   clave: string;
@@ -76,10 +77,10 @@ function Representa({ f }: { f: FilaDeReparto }) {
       <span className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
         <span
           className="block h-full rounded-full"
-          style={{ width: `${f.parte}%`, background: f.color }}
+          style={{ width: `${anchoDeBarra(f.parte)}%`, background: f.color }}
         />
       </span>
-      <span className="w-10 text-right text-[12px] font-bold tabular-nums text-slate-700">
+      <span className="min-w-10 whitespace-nowrap text-right text-[12px] font-bold tabular-nums text-slate-700">
         {f.parte} %
       </span>
     </span>

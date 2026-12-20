@@ -7,8 +7,13 @@ import { colorDePersona } from '@/lib/panel/coloresDelSistema';
 import { formatearPesos } from '@/lib/plata';
 import { conDiferencia, tonoSiHay } from '@/lib/reportes/coloresDeCaja';
 import { cn } from '@/lib/utils';
-import { cifrasDeCaja, porTurno, type CierreDelReporte } from '@/lib/reportes/caja';
-import type { FilaDePersona } from '@/lib/reportes/personas';
+import {
+  cifrasDeCaja,
+  detalleDelTurno,
+  porTurno,
+  type CierreDelReporte,
+} from '@/lib/reportes/caja';
+import { detalleDeLaPersona, type FilaDePersona } from '@/lib/reportes/personas';
 import { BloqueDeReporte } from './Partes';
 
 const numero = (n: number) => <span className="tabular-nums">{n}</span>;
@@ -114,7 +119,7 @@ export function CajaPorTurno({ cierres }: { cierres: CierreDelReporte[] }) {
           <Fila
             ficha={null}
             titulo={t.nombre}
-            detalle={`${t.cierres} cierres · ${t.conDiferencia} con diferencia`}
+            detalle={detalleDelTurno(t)}
             chips={
               t.faltanteCentavos ? (
                 <Chip tono="mal">faltó {formatearPesos(t.faltanteCentavos)}</Chip>
@@ -177,7 +182,7 @@ export function PorPersona({ filas }: { filas: FilaDePersona[] }) {
           <Fila
             ficha={null}
             titulo={p.persona}
-            detalle={`cobró ${formatearPesos(p.montoCentavos)} · ${p.cierres} cierres`}
+            detalle={detalleDeLaPersona(p)}
             chips={
               p.faltanteCentavos ? (
                 <Chip tono="mal">faltó {formatearPesos(p.faltanteCentavos)}</Chip>

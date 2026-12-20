@@ -4,7 +4,7 @@ import { Chip } from '@/components/bento/Pildoras';
 import { Tabla, type Columna } from '@/components/bento/Tabla';
 import type { FilaDeLaLista, FiltrosDeInsumos } from '@/lib/materia-prima/consultas';
 import { costoParaMostrar, textoDelOrigen } from '@/lib/materia-prima/costo';
-import { textoDeUnidad, vacioDeInsumos } from '@/lib/materia-prima/pantalla';
+import { detalleDelInsumo, textoDeUnidad, vacioDeInsumos } from '@/lib/materia-prima/pantalla';
 
 const enlaceDe = (f: FilaDeLaLista) => `/admin/materia-prima/${f.id}`;
 const costo = (f: FilaDeLaLista) => costoParaMostrar(f.costo_por_unidad, f.unidad_de_uso);
@@ -43,7 +43,7 @@ function TarjetaDeInsumo({ fila }: { fila: FilaDeLaLista }) {
       apagada={!fila.activo}
       ficha={<Ficha icono={Package} tono={fila.activo ? 'naranja' : 'apagado'} />}
       titulo={fila.nombre}
-      detalle={`${textoDeUnidad(fila.unidad_de_uso)} · en ${fila.recetas} recetas`}
+      detalle={detalleDelInsumo(fila)}
       chips={<Origen fila={fila} />}
       derecha={costo(fila) ? <Monto valor={costo(fila)!} /> : undefined}
     />
