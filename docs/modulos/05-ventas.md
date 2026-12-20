@@ -98,9 +98,10 @@ en el celular. A la izquierda, lo que se vende; a la derecha, la cuenta del clie
 
 ### Vender (`/admin/vender`)
 
-La de "Vender en el mostrador". Para Caja es la primera de su menú; el admin entra con el botón
-Vender de arriba de Ventas, porque su barra lateral tiene que entrar entera en una pantalla baja
-(pedido 83).
+La de "Vender en el mostrador". Se entra con el botón Vender de arriba de Ventas; Caja tiene además
+la tarjeta de su Inicio. No va en la barra de nadie, y mientras se vende queda marcada Ventas. En la
+de Caja van Ventas, Cierres y Mi cuenta: Vender y Cargar cierre parecían repetidos al lado de Ventas
+y Cierres, y cada uno es el botón de arriba de su sección (Santiago, 2026-12-19, pedido 236).
 
 ### Ventas (`/admin/ventas`)
 
