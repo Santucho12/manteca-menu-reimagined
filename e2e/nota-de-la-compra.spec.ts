@@ -200,5 +200,7 @@ test('la compra dice cuánto se pagó, cuánto fue con saldo a favor y lo que fa
   await expect(cifra(page, 'Pagado')).toContainText('$100.000,00');
   await expect(cifra(page, 'Por pagar')).toContainText('$50.000,00');
   await esperarQueEntreTodo(page);
+  // En el celular la lista va debajo de los números: la captura baja hasta la compra.
+  await filas.first().scrollIntoViewIfNeeded();
   await page.screenshot(captura('lista-de-compras-pagada-en-parte'));
 });
