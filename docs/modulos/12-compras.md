@@ -89,7 +89,9 @@ Compras vuelve a ser una sección, en el grupo Mercadería de la barra lateral (
 
 Las compras del mes, con flechas de mes y filtro por proveedor. Cada fila muestra la fecha, el
 proveedor, la cantidad de artículos, el total y el pago: Pagada, cuándo vence, Vencido o Anulada.
-Una compra editada aparece una vez, como quedó. Arriba, «Nueva compra».
+Si todavía falta pagar algo (se pagó en parte, o vino de más y se paga después), dice «Pagada en
+parte», en naranja, como su ficha; en el celular, en el detalle de la tarjeta (Santiago, 2026-12-20,
+pedido 237). Una compra editada aparece una vez, como quedó. Arriba, «Nueva compra».
 
 ### Nueva compra (`/admin/compras/nueva`)
 
@@ -255,5 +257,8 @@ próxima factura lo pagado de más (necesita una cuenta corriente con el proveed
 
 Arriba de la lista, cuatro números del mes con la tarjeta de Costos: Comprado (turquesa, como la
 mercadería en Gastos), Pagado (verde), Por pagar (naranja; pasa a Vencido, en rojo, si algo ya
-venció) y Compras. Lo anulado no suma. Cada proveedor lleva su inicial en un color que no cambia.
+venció) y Compras. Lo anulado no suma. Lo que falta de una compra pagada en parte suma en Por
+pagar, o en Vencido si ya venció, y no en Pagado, como en Próximos pagos (pedido 237). La lista lo
+lee de todas las compras juntas (`loQueFalta.ts`): una lectura por nivel de lo que quedó por pagar,
+con los ids de a 100. Cada proveedor lleva su inicial en un color que no cambia.
 Se probaron y se descartaron un bloque «Por proveedor» y la tarjeta de Inicio (Santiago, 2026-11-30).
