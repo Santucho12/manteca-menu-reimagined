@@ -11,7 +11,7 @@ export function PieDeSesion({ nombre }: { nombre: string }) {
       <div className="flex items-center gap-2.5 pl-3 pr-1 py-1.5 rounded-2xl bg-white border border-transparent hover:border-border transition-[box-shadow,border-color] duration-300 hover:shadow-lg hover:shadow-slate-900/15">
         <span
           aria-hidden="true"
-          className="w-7 h-7 shrink-0 rounded-full bg-primary flex items-center justify-center text-primary-foreground font-bold text-xs uppercase"
+          className="w-7 h-7 shrink-0 rounded-full bg-slate-200 flex items-center justify-center text-slate-600 font-bold text-xs uppercase"
         >
           {nombre.charAt(0)}
         </span>

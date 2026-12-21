@@ -137,3 +137,16 @@ export function adondeVolver(
   if (desde === 'gasto' && porPagarId) return `/admin/gastos/por-pagar/${porPagarId}`;
   return enlaceDeLaCompra(compraId);
 }
+
+/**
+ * Después de guardar, si todavía se debe, a la ventana de pago abierta: se corrige lo que vino
+ * para terminar de pagarla (Santiago, 2026-12-22, pedido 244). Volver sin guardar no cambia.
+ */
+export function alGuardar(
+  compra: Pick<CompraParaEditar, 'compraId' | 'porPagarId' | 'pagoId'>,
+  desde: DesdeDonde = null,
+): string {
+  const sinPagar = compra.porPagarId && !compra.pagoId;
+  if (desde !== null && sinPagar) return `/admin/gastos?pagar=${compra.porPagarId}`;
+  return adondeVolver(compra, desde);
+}
