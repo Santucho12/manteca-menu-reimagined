@@ -4,10 +4,11 @@ import {
   adondeIrAlCargar,
   compraNueva,
   compraRepetida,
+  creditoParaUsar,
   enlaceDeCompras,
   filtrosDeCompras,
-  loQueTeDebe,
-  textoDeLoQueTeDebe,
+  saldoAFavorDe,
+  textoDelSaldoAFavor,
   totalDeLasCompras,
 } from './nueva';
 
@@ -113,28 +114,30 @@ describe('compraRepetida', () => {
   });
 });
 
-// Recordar lo que te deben al pedirle (pedido 203).
-describe('lo que te debe el proveedor', () => {
-  const deuda = (compraId: string, proveedorId: string, fecha: string) => ({
-    compraId,
-    proveedorId,
-    fecha,
-  });
-  const DEUDAS = [deuda('c1', PROVEEDOR, '2026-11-20'), deuda('c2', 'otro', '2026-11-22')];
+// Avisar el saldo a favor al pedirle (pedidos 203 y 241): miraba las compras con «Me deben», que ya
+// no se usan, y nunca avisaba.
+describe('el saldo a favor del proveedor', () => {
+  const SALDOS = [
+    { proveedorId: PROVEEDOR, proveedor: 'Molino', centavos: 3_600_000 },
+    { proveedorId: 'otro', proveedor: 'Granja', centavos: 100 },
+  ];
 
-  it('solo las de ese proveedor', () => {
-    expect(loQueTeDebe(DEUDAS, PROVEEDOR).map((d) => d.compraId)).toEqual(['c1']);
-    expect(loQueTeDebe(DEUDAS, '')).toEqual([]);
+  it('solo el de ese proveedor', () => {
+    expect(saldoAFavorDe(SALDOS, PROVEEDOR)).toBe(3_600_000);
+    expect(saldoAFavorDe(SALDOS, 'nadie')).toBe(0);
+    expect(saldoAFavorDe(SALDOS, '')).toBe(0);
   });
 
-  it('lo dice con la fecha de la compra, o cuántas son', () => {
-    expect(textoDeLoQueTeDebe([])).toBeNull();
-    expect(textoDeLoQueTeDebe([DEUDAS[0]!])).toBe(
-      'Te debe dinero o mercadería de la compra del 20/11: aprovechá para reclamarlo.',
+  it('lo dice con el monto', () => {
+    expect(textoDelSaldoAFavor(0)).toBeNull();
+    expect(textoDelSaldoAFavor(3_600_000)).toBe(
+      'Tenés $36.000,00 a favor con este proveedor por notas de crédito. Si ya la pagaste, abajo podés usarlo.',
     );
-    const dos = [DEUDAS[0]!, deuda('c3', PROVEEDOR, '2026-11-25')];
-    expect(textoDeLoQueTeDebe(dos)).toBe(
-      'Te debe dinero o mercadería de 2 compras, desde la del 20/11: aprovechá para reclamarlo.',
-    );
+  });
+
+  it('todo el saldo, sin pasar de lo que suma la compra', () => {
+    const compra = { renglones: [{ cantidad: '2', precio: '1.000' }], otrosCargos: '' };
+    expect(creditoParaUsar(compra, 3_600_000)).toBe('2.000');
+    expect(creditoParaUsar(compra, 50_000)).toBe('500');
   });
 });

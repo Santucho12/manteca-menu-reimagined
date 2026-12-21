@@ -64,7 +64,7 @@ describe('las ayudas de Proveedores, Costos y Materia prima', () => {
         'Ningún proveedor',
         'Volver a usar',
         'Últimas compras',
-        'su gasto',
+        'su compra',
         'Recetas que lo usan',
         'Ver todas',
         'Ver desactivados',

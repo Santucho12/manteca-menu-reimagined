@@ -54,12 +54,40 @@ describe('esquemaCompra', () => {
     expect(sinVencimiento.error!.issues.map((e) => e.path[0])).toContain('vencimiento');
   });
 
-  it('un precio vacio es una bonificacion a $0', () => {
-    const datos = esquemaCompra.parse({
+  // Santiago, 2026-12-21 (pedido 241): un precio olvidado entraba a $0 sin avisar.
+  it('una bonificacion se escribe: $0; un precio vacio se avisa', () => {
+    const con = (precio: string) => ({
       ...compra,
-      renglones: [{ formaId: FORMA, cantidad: '1', precio: '' }],
+      renglones: [{ formaId: FORMA, cantidad: '1', precio }],
     });
+    const datos = esquemaCompra.parse(con('0'));
     expect(compraParaLaBase(datos, CLAVE).renglones[0]!.precio_unitario_centavos).toBe(0);
+    const vacio = esquemaCompra.safeParse(con(' '));
+    expect(vacio.error!.issues[0]).toMatchObject({
+      path: ['renglones', 0, 'precio'],
+      message: 'Escribí el precio. Si te lo bonificaron, poné 0.',
+    });
+  });
+
+  it('los otros cargos aceptan $0 o nada', () => {
+    for (const otrosCargos of ['', '0', '0,00']) {
+      const datos = esquemaCompra.parse({ ...compra, otrosCargos });
+      expect(compraParaLaBase(datos, CLAVE).otros_cargos_centavos).toBe(0);
+    }
+  });
+
+  it('pagada, Nueva compra manda el saldo a favor que se usa; por pagar, no', () => {
+    const una = { ...compra, clave: CLAVE, credito: '10.000' };
+    const [pagada] = comprasParaLaBase(esquemaCompras.parse({ compras: [una] })).compras;
+    expect(pagada!.pago).toEqual({
+      tipo: 'pagada',
+      medio: 'transferencia',
+      fecha: '2026-11-19',
+      credito_centavos: 1_000_000,
+    });
+    const debe = { ...una, pago: 'por_pagar', vencimiento: '2026-12-01' };
+    const [porPagar] = comprasParaLaBase(esquemaCompras.parse({ compras: [debe] })).compras;
+    expect(porPagar!.pago).toEqual({ tipo: 'por_pagar', vencimiento: '2026-12-01' });
   });
 
   it('rechaza una cantidad en cero, otros cargos mal escritos y sin renglones', () => {

@@ -1,6 +1,5 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import { diaEnArgentina } from '../../src/lib/fechas';
-import { leerProveedoresParaAvisar } from '../../src/lib/inicio/lecturasDeProveedores';
 import { sumarDias } from '../../src/lib/reportes/periodos';
 import type { Json } from '../../src/lib/supabase/tipos';
 import { clienteSecretoDePruebas } from '../clientes';
@@ -20,9 +19,6 @@ const VENCE = sumarDias(HOY, 7);
 const PAGADA = { tipo: 'pagada', medio: 'transferencia', fecha: HOY };
 const POR_PAGAR = { tipo: 'por_pagar', vencimiento: VENCE };
 const admin = () => clienteComo('admin');
-// Pedido 197: lo que te deben avisa en Inicio hasta que se cierra.
-const teDeben = async () =>
-  (await leerProveedoresParaAvisar(await admin(), HOY)).teDeben.map((c) => c.compraId);
 
 type Fila = Record<string, unknown>;
 const leer = async (tabla: 'compras' | 'gastos' | 'gastos_por_pagar', id: unknown) => {
@@ -211,10 +207,8 @@ describe('ya pagada y vino de menos', () => {
       total_centavos: 9_000,
       diferencia: 'a_favor',
     });
-    expect(await teDeben()).toContain(nueva);
     const { data: cerrada } = await editar(nueva, [renglon(2)]);
     expect((await leer('compras', cerrada)).diferencia).toBeNull();
-    expect(await teDeben()).not.toContain(cerrada);
   });
 
   it('«Me devolvieron la plata» baja lo pagado a lo que vino', async () => {

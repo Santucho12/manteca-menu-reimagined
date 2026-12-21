@@ -18,7 +18,7 @@ describe('la ayuda de los avisos de Materia prima', () => {
       'le debés',
       'llegaron incompletos',
       '4 veces o más lo habitual',
-      'lo que te deben de una compra',
+      'el saldo a favor que tenés con un proveedor',
       'cuenta todo lo vencido',
       'Materia prima y Proveedores',
     ]) {
