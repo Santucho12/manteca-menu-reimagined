@@ -1,3 +1,4 @@
+import { textosDeControles, type ResultadoDeControl } from '../caja/controles';
 import { textoDeDiferenciaDeMedio, type DiferenciaDeMedio } from '../caja/diferencias';
 import { formatearPesos } from '../plata';
 
@@ -6,13 +7,19 @@ const MAXIMO = 2;
 const diaYMes = (dia: string) => dia.slice(5).split('-').reverse().join('/');
 const yMas = (n: number) => (n > MAXIMO ? ` y ${n - MAXIMO} más` : '');
 
-type CierreParaDetalle = { fecha: string; persona: string; diferencias: DiferenciaDeMedio[] };
+type CierreParaDetalle = {
+  fecha: string;
+  persona: string;
+  diferencias: DiferenciaDeMedio[];
+  controles?: ResultadoDeControl[];
+};
 
-/** Cada cierre con diferencia: el día, quién lo cargó y qué medio no dio. */
+/** Cada cierre con diferencia: el día, quién lo cargó y qué medio o tipo de venta no dio. */
 export function detalleDeCierres(filas: CierreParaDetalle[]): string {
   const partes = filas.slice(0, MAXIMO).map((f) => {
-    const medios = f.diferencias.map(textoDeDiferenciaDeMedio).join('; ');
-    return `${diaYMes(f.fecha)}, de ${f.persona}: ${medios}.`;
+    const medios = f.diferencias.map(textoDeDiferenciaDeMedio);
+    const textos = [...medios, ...textosDeControles(f.controles ?? [])].join('; ');
+    return `${diaYMes(f.fecha)}, de ${f.persona}: ${textos}.`;
   });
   return `${partes.join(' ')}${yMas(filas.length)}`;
 }

@@ -65,11 +65,10 @@ export async function cierresConDiferencia(cliente: Cliente, hoy: string): Promi
   };
   const lista = await listarCierres(cliente, { ...filtros, pagina: 1 });
   const fechas = lista.filas.map((fila) => fila.fecha).sort();
-  const conDiferencia = lista.filas.filter((f) => f.diferencias.length > 0);
   return {
     cantidad: lista.total,
     desde: fechas[0] ?? null,
-    detalle: detalleDeCierres(conDiferencia),
+    detalle: detalleDeCierres(lista.filas),
   };
 }
 

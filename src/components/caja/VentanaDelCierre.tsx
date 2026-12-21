@@ -16,13 +16,15 @@ type Props = {
   postergar: () => void;
   postergando: boolean;
   error?: string;
+  /** Dónde ve los cierres quien mira. */
+  cierres: string;
 };
 
 /**
  * La traba del cierre: no se cierra con Escape ni tocando afuera. Se sale cargando el cierre o
- * postergándolo; después del cierre de la noche, no hay postergación.
+ * postergándolo; después del cierre de la noche, yendo a ver los cierres.
  */
-export function VentanaDelCierre({ estado, postergar, postergando, error }: Props) {
+export function VentanaDelCierre({ estado, postergar, postergando, error, cierres }: Props) {
   const destino = useDestinoEnMain();
   useBloquearElFondo(true);
   const ventana = (
@@ -58,7 +60,15 @@ export function VentanaDelCierre({ estado, postergar, postergando, error }: Prop
             {error}
           </p>
         ) : null}
-        {estado.motivo === 'cerrada' ? null : (
+        {estado.motivo === 'cerrada' ? (
+          <Link
+            href={cierres}
+            className={cn(PILDORA, 'w-full bg-slate-900 text-white hover:bg-slate-800')}
+            autoFocus
+          >
+            Ver los cierres
+          </Link>
+        ) : (
           <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
             <button
               type="button"

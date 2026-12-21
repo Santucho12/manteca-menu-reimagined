@@ -1,4 +1,5 @@
 import type { Cliente } from '../supabase/cliente';
+import { todas } from '../supabase/todas';
 import type { ControlLeido } from './controles';
 import {
   anotadoYSacado,
@@ -143,12 +144,22 @@ export async function categoriasDeGastoParaCaja(
   return comprobar(respuesta, 'las categorías de gasto');
 }
 
-/** Lo anotado por tipo en los cierres del rango y lo cargado de cada tipo en su turno. */
+/**
+ * Lo anotado por tipo en los cierres del rango y lo cargado de cada tipo en su turno. Por tandas:
+ * con tres tipos por cierre, un período largo no entra en una lectura.
+ */
 export async function controlesDelRango(
   cliente: Cliente,
   desde: string,
   hasta: string,
 ): Promise<ControlLeido[]> {
-  const respuesta = await cliente.rpc('cierres_controles', { desde, hasta });
-  return comprobar(respuesta, 'los controles por tipo') as ControlLeido[];
+  return todas<ControlLeido>(
+    (primera, ultima) =>
+      cliente
+        .rpc('cierres_controles', { desde, hasta })
+        .order('cierre_id')
+        .order('canal_id')
+        .range(primera, ultima),
+    'los controles por tipo',
+  );
 }

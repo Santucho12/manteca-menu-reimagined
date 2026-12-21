@@ -190,10 +190,13 @@ export async function ventasDelTurno(
     .eq('turno', turno)
     .order('cerrada_en', { ascending: true })
     .limit(VENTAS_DE_UN_TURNO);
-  return (comprobar(respuesta, 'las ventas del turno') as unknown as Leida[]).map(aFila);
+  const leidas = comprobar(respuesta, 'las ventas del turno') as unknown as Leida[];
+  return conSuCierre(cliente, leidas.map(aFila));
 }
 
 export type Venta = Omit<FilaDeVenta, 'medios'> & {
+  /** Cuándo se cargó en el sistema. */
+  fecha_creacion: string;
   comentario: string | null;
   motivo_anulacion: string | null;
   renglones: {
@@ -222,9 +225,9 @@ export type Venta = Omit<FilaDeVenta, 'medios'> & {
 };
 
 const COLUMNAS_DE_VENTA =
-  'id, fecha, cerrada_en, origen, estado, anulado, editada, total_centavos, comentario, motivo_anulacion, ' +
+  'id, fecha, fecha_creacion, turno, cerrada_en, origen, estado, anulado, editada, total_centavos, comentario, motivo_anulacion, ' +
   'en_la_caja, canal_id, motivo_edicion, editada_por, fecha_edicion, descuento_centavos, descuento_porcentaje, descuento_tipo, motivo_descuento, motivo_precio, ' +
-  'canal:canales_de_venta(nombre), ' +
+  'canal:canales_de_venta(nombre), autor:perfiles!ventas_creado_por_fkey(nombre), ' +
   'renglones:renglones_de_venta(id, producto_id, presentacion_id, descripcion, cantidad, precio_unitario_centavos, subtotal_centavos, precio_cambiado), ' +
   'pagos:pagos_de_venta(medio, monto_centavos)';
 
@@ -237,8 +240,14 @@ export async function ventaPorId(cliente: Cliente, id: string): Promise<Venta | 
     .eq('id', id)
     .maybeSingle();
   const leida = comprobar(respuesta, 'la venta') as unknown as
-    (Omit<Venta, 'canal'> & { canal: { nombre: string } | null }) | null;
-  return leida ? { ...leida, canal: leida.canal?.nombre ?? null } : null;
+    | (Omit<Venta, 'canal' | 'cargada_por'> & {
+        canal: { nombre: string } | null;
+        autor: { nombre: string } | null;
+      })
+    | null;
+  if (!leida) return null;
+  const { autor, canal, ...venta } = leida;
+  return { ...venta, canal: canal?.nombre ?? null, cargada_por: autor?.nombre ?? null };
 }
 
 /** Los renglones de una venta para corregirla: lo cobrado y lo que hace falta para la cuenta. */
@@ -251,20 +260,11 @@ export async function renglonesParaEditar(
   return comprobar(respuesta, 'los productos de la venta');
 }
 
-/** Lo que quedó en Auditoría de esa venta, para armar el historial de sus ediciones. */
+/** El historial de ediciones de la venta. Sale de una función: la caja no lee Auditoría. */
 export async function ediciones(cliente: Cliente, id: string): Promise<EdicionDeVenta[]> {
   if (!UUID.test(id)) return [];
-  const respuesta = await cliente
-    .from('auditoria')
-    .select('fecha, motivo, antes, despues, persona:perfiles!auditoria_usuario_id_fkey(nombre)')
-    .eq('tabla', 'ventas')
-    .eq('registro_id', id)
-    .eq('accion', 'cambio');
-  const filas = comprobar(respuesta, 'las ediciones') as unknown as (Omit<
-    FilaDeAuditoriaDeVenta,
-    'persona'
-  > & { persona: { nombre: string } | null })[];
-  return edicionesDeLaVenta(filas.map((f) => ({ ...f, persona: f.persona?.nombre ?? null })));
+  const respuesta = await cliente.rpc('ventas_ediciones', { la_venta: id });
+  return edicionesDeLaVenta(comprobar(respuesta, 'las ediciones') as FilaDeAuditoriaDeVenta[]);
 }
 
 /** Los productos del menu con cada presentacion y su precio, para cargar una venta a mano. */

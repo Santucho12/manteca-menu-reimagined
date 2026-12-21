@@ -4,12 +4,14 @@ import { Chip, Vacio } from '@/components/bento/Pildoras';
 import { Tabla, type Columna } from '@/components/bento/Tabla';
 import type { FilaDeCierre } from '@/lib/caja/consultas';
 import { diaDeLaSemana } from '@/lib/caja/diaDeLaSemana';
+import { textosDeControles } from '@/lib/caja/controles';
 import { textoDeDiferenciaDeMedio, tonoDeDiferencia } from '@/lib/caja/diferencias';
 import { diferenciaDeFondo } from '@/lib/caja/fondo';
 import { filasConNoAbrio, type DiaQueNoAbrio } from '@/lib/caja/noAbrioEnLaLista';
 import { nombreDelTurno } from '@/lib/caja/turnos';
 import { fechaParaMostrar } from '@/lib/gastos/pantalla';
 import { formatearPesos } from '@/lib/plata';
+import { cn } from '@/lib/utils';
 import { DiaSinAbrir } from './DiaSinAbrir';
 
 type LaFila = FilaDeCierre | DiaQueNoAbrio;
@@ -33,15 +35,24 @@ function Estado({ fila, admin }: { fila: LaFila; admin: boolean }) {
   );
 }
 
-function Diferencias({ cierre, anterior }: { cierre: FilaDeCierre; anterior?: number | null }) {
+type PropsDeDiferencias = { cierre: FilaDeCierre; anterior?: number | null; clase?: string };
+
+function Diferencias({ cierre, anterior, clase }: PropsDeDiferencias) {
   const fondo =
     anterior === undefined ? null : diferenciaDeFondo(cierre.fondoInicialCentavos, anterior);
+  const tipos = textosDeControles(cierre.controles);
+  const nada = cierre.diferencias.length === 0 && tipos.length === 0;
   return (
-    <span className="flex flex-wrap justify-center gap-1.5">
-      {cierre.diferencias.length === 0 ? <Chip tono="bien">Sin diferencia</Chip> : null}
+    <span className={cn('flex flex-wrap gap-1.5', clase)}>
+      {nada ? <Chip tono="bien">Sin diferencia</Chip> : null}
       {cierre.diferencias.map((d) => (
         <Chip key={d.medio} tono={tonoDeDiferencia(cierre.estado) === 'rojo' ? 'mal' : 'apagado'}>
           {textoDeDiferenciaDeMedio(d)}
+        </Chip>
+      ))}
+      {tipos.map((texto) => (
+        <Chip key={texto} tono="mal">
+          {texto}
         </Chip>
       ))}
       {fondo ? <Chip tono="mal">Fondo distinto</Chip> : null}
@@ -101,7 +112,11 @@ const columnas = (admin: boolean, fondos?: Map<string, number | null>): Columna<
       noAbrio(f) ? (
         <span className="text-slate-400">El local no abrió</span>
       ) : (
-        <Diferencias cierre={f} anterior={fondos ? (fondos.get(f.id) ?? null) : undefined} />
+        <Diferencias
+          cierre={f}
+          anterior={fondos ? (fondos.get(f.id) ?? null) : undefined}
+          clase="justify-center"
+        />
       ),
   },
   {

@@ -1,3 +1,5 @@
+import { controlesPorCierre } from '../caja/controles';
+import { controlesDelRango } from '../caja/consultasDeTurnos';
 import type { Cliente } from '../supabase/cliente';
 import { todas } from '../supabase/todas';
 import { cierreDelReporte, type CierreDelReporte, type CierreLeido } from './caja';
@@ -62,12 +64,15 @@ export const productosSinVentas = (cliente: Cliente, p: Periodo) =>
 
 /** Los cierres sin anular del periodo, contra las ventas de cada dia. La base deja leer todos solo al admin. */
 export async function cierresDelPeriodo(cliente: Cliente, p: Periodo): Promise<CierreDelReporte[]> {
-  const { data, error } = await cliente.rpc('cierres_con_resultado', {
-    desde: p.desde,
-    hasta: p.hasta,
-  });
-  if (error) throw new Error(`No pudimos leer los cierres: ${error.message}`);
-  return (data as unknown as CierreLeido[]).filter((c) => !c.anulado).map(cierreDelReporte);
+  const [cierres, controles] = await Promise.all([
+    todas<CierreLeido>(
+      (primera, ultima) => cliente.rpc('cierres_con_resultado', p).range(primera, ultima),
+      'los cierres',
+    ),
+    controlesDelRango(cliente, p.desde, p.hasta),
+  ]);
+  const grupos = controlesPorCierre(controles, cierres[0]?.tolerancia_centavos ?? 0);
+  return cierres.filter((c) => !c.anulado).map((c) => cierreDelReporte(c, grupos.get(c.id)));
 }
 
 /** Ventas y gastos del periodo con su resultado; vacio si no hay ni una cosa ni la otra. */

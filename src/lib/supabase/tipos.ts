@@ -3103,6 +3103,16 @@ export type Database = {
         Args: { datos: Json; el_motivo: string }
         Returns: undefined
       }
+      ventas_ediciones: {
+        Args: { la_venta: string }
+        Returns: {
+          antes: Json
+          despues: Json
+          fecha: string
+          motivo: string
+          persona: string
+        }[]
+      }
       ventas_para_editar: {
         Args: { la_venta: string }
         Returns: {

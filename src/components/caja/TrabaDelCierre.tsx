@@ -20,7 +20,7 @@ export function TrabaDelCierre({ inicial, acceso }: Props) {
   const { estado, refrescar } = useEstadoDelTurno(inicial, leerEstadoDelMostrador, ruta);
   const [postergando, setPostergando] = useState(false);
   const [error, setError] = useState<string>();
-  if (!trabaEnLaRuta(acceso, ruta)) return null;
+  if (!trabaEnLaRuta(acceso, ruta, estado.motivo)) return null;
   async function postergar() {
     setPostergando(true);
     const resultado = await conRespuesta(postergarDesdeElMostrador);
@@ -45,6 +45,7 @@ export function TrabaDelCierre({ inicial, acceso }: Props) {
           postergar={postergar}
           postergando={postergando}
           error={error}
+          cierres={acceso === 'caja' ? '/admin/caja/mis-cierres' : '/admin/caja/control'}
         />
       ) : null}
     </>

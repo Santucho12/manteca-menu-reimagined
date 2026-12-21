@@ -14,8 +14,8 @@ import { useRouter } from 'next/navigation';
 import { useForm, type Control, type FieldErrors } from 'react-hook-form';
 import { Entrada, Texto } from '@/components/bento/Campos';
 import { Bloque } from '@/components/bento/Grilla';
-import { destinoDeLaFecha } from '@/lib/caja/cierreACargar';
 import { esquemaCierre, type DatosDeCierre } from '@/lib/caja/esquemas';
+import type { EstadoDelTurno } from '@/lib/caja/turnos';
 import { conValorInicial } from '@/lib/formularios/valorInicial';
 import { useGuardar } from '@/lib/gastos/useGuardar';
 import { CartelDeLoQueQueda } from './CartelDeLoQueQueda';
@@ -23,6 +23,8 @@ import { editarCierreDesdeElPanel, guardarCierreDesdeElPanel } from './acciones'
 import { LoContado, LoFacturado, QueCierre, type TipoControlado } from './PartesDeLaCarga';
 import { ResumenDeLaCarga } from './ResumenDeLaCarga';
 import { IngresosDeLaCarga, SalidasDeLaCarga } from './SalidasDeLaCarga';
+import { useAntesDeHora } from './useAntesDeHora';
+import { useOtroTurno } from './useOtroTurno';
 import { useQuedaQueSigue } from './useQuedaQueSigue';
 
 type Props = {
@@ -31,6 +33,10 @@ type Props = {
   /** Con el id se edita un cierre guardado; sin él, se carga uno nuevo. */
   id?: string;
   avisoDelFondo?: string | null;
+  /** Cómo está el mostrador: para preguntar si se cierra la noche antes de hora. */
+  mostrador?: EstadoDelTurno;
+  /** Con lo que ya se contó, antes de pasar a otro turno o a otra fecha. */
+  alCambiarDeTurno?: (datos: DatosDeCierre) => void;
   tipos?: TipoControlado[];
   categorias?: { id: string; nombre: string }[];
 };
@@ -88,30 +94,24 @@ const guardarSegun = (id?: string) => (datos: DatosDeCierre) =>
   id ? editarCierreDesdeElPanel({ ...datos, id }) : guardarCierreDesdeElPanel(datos);
 
 /** Cargar (o editar) un cierre: los bloques a la izquierda y lo contado, fijo, a la derecha. */
-export function Carga({ inicial, hoy, id, avisoDelFondo, tipos = [], categorias = [] }: Props) {
+export function Carga({ inicial, hoy, id, tipos = [], categorias = [], ...props }: Props) {
   const router = useRouter();
   const guardado = useGuardar(guardarSegun(id), (r) =>
     router.push(`/admin/caja/cierres/${id ?? (r as { id: string }).id}`),
   );
-  const { register, control, handleSubmit, formState, setValue } = useForm<DatosDeCierre>({
-    resolver: zodResolver(esquemaCierre),
-    defaultValues: inicial,
-  });
+  const { register, control, handleSubmit, formState, setValue, getValues } =
+    useForm<DatosDeCierre>({
+      resolver: zodResolver(esquemaCierre),
+      defaultValues: inicial,
+    });
   const { errors } = formState;
   useQuedaQueSigue(control, setValue);
   const registro = conValorInicial(register, inicial);
-  const campoFecha = registro('fecha');
-  // Cargando, otra fecha u otro turno vuelve a pedir su fondo.
-  const cambiarFecha = (fecha: string) => {
-    void campoFecha.onChange({ target: { name: 'fecha', value: fecha }, type: 'change' });
-    const destino = !id && hoy ? destinoDeLaFecha(fecha, inicial.fecha, hoy) : null;
-    if (destino) router.push(destino);
-  };
-  const cambiarTurno = (turno: '1' | '2') =>
-    router.push(`/admin/caja?fecha=${inicial.fecha}&turno=${turno}`);
+  const pregunta = useAntesDeHora(props.mostrador, guardado.enviar);
+  const otro = useOtroTurno(inicial, hoy, () => props.alCambiarDeTurno?.(getValues()));
   return (
     <form
-      onSubmit={handleSubmit(guardado.enviar)}
+      onSubmit={handleSubmit(pregunta.enviar)}
       noValidate
       className="grid items-start gap-5 xl:grid-cols-12"
     >
@@ -121,9 +121,9 @@ export function Carga({ inicial, hoy, id, avisoDelFondo, tipos = [], categorias 
             registro={registro}
             inicial={inicial}
             fijo={Boolean(id)}
-            cambiarFecha={cambiarFecha}
+            cambiarFecha={otro.irALaFecha}
             hoy={hoy}
-            cambiarTurno={cambiarTurno}
+            cambiarTurno={otro.irAlTurno}
           />
         </Bloque>
         <Bloque
@@ -132,7 +132,7 @@ export function Carga({ inicial, hoy, id, avisoDelFondo, tipos = [], categorias 
           icono={Wallet}
           tono="violeta"
         >
-          <LoContado registro={registro} errors={errors} avisoDelFondo={avisoDelFondo} />
+          <LoContado registro={registro} errors={errors} avisoDelFondo={props.avisoDelFondo} />
         </Bloque>
         <Bloque
           titulo="Lo que entró"
@@ -163,6 +163,9 @@ export function Carga({ inicial, hoy, id, avisoDelFondo, tipos = [], categorias 
           enviando={guardado.enviando}
           mensaje={guardado.mensaje}
           texto={id ? 'Guardar cambios' : 'Guardar cierre'}
+          aviso={pregunta.aviso}
+          alConfirmar={handleSubmit(pregunta.confirmar)}
+          alVolver={pregunta.volver}
         />
       </div>
     </form>

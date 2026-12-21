@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
-import { Calculator, CheckCircle2, LogOut, UserRound } from 'lucide-react';
+import { Calculator, CheckCircle2, LogOut } from 'lucide-react';
+import Link from 'next/link';
 import { BotonDeVuelta } from '@/components/bento/BotonDeVuelta';
 import { Boton } from '@/components/bento/Botones';
 import { Escena } from '@/components/bento/Escena';
@@ -24,7 +25,7 @@ import type { Cliente } from '@/lib/supabase/cliente';
 import { unValor } from '@/lib/usuarios/presentacion';
 import { estadoDelMostrador, tiposParaVender } from '@/lib/vender/consultas';
 import { SinMandar } from '../vender/SinMandar';
-import { Carga } from './Carga';
+import { CargaDelTurno } from './CargaDelTurno';
 
 export const metadata: Metadata = { title: 'Cargar cierre' };
 
@@ -33,9 +34,11 @@ type Pedido = { fecha?: string; turno?: string };
 
 // El cierre que se carga sale del estado del mostrador, y con él su fondo sugerido.
 async function leerLaCarga(cliente: Cliente, pedido: Pedido, hoy: string) {
-  const { fecha, turno } = cierreACargar(pedido, hoy, await estadoDelMostrador(cliente));
-  const [cargado, fondo, diaDelFondo, tipos, movimientos, categorias] = await Promise.all([
+  const mostrador = await estadoDelMostrador(cliente);
+  const { fecha, turno } = cierreACargar(pedido, hoy, mostrador);
+  const [cargado, elOtro, fondo, diaDelFondo, tipos, movimientos, categorias] = await Promise.all([
     cierreCargadoDe(cliente, fecha, turno),
+    cierreCargadoDe(cliente, fecha, turno === 1 ? 2 : 1),
     fondoSugerido(cliente, fecha, turno),
     fechaDelFondoSugerido(cliente, fecha, turno),
     tiposParaVender(cliente),
@@ -46,7 +49,9 @@ async function leerLaCarga(cliente: Cliente, pedido: Pedido, hoy: string) {
     .filter((t) => t.seControla)
     .map((t) => ({ canalId: t.id, nombre: t.nombre }));
   const renglones = renglonesDelTurno(movimientos);
-  return { fecha, turno, cargado, fondo, diaDelFondo, controlados, renglones, categorias };
+  const faltaElOtro = !elOtro;
+  const elDia = { fecha, turno, cargado, faltaElOtro, mostrador };
+  return { ...elDia, fondo, diaDelFondo, controlados, renglones, categorias };
 }
 
 const inicialDe = (d: Awaited<ReturnType<typeof leerLaCarga>>): DatosDeCierre => ({
@@ -99,55 +104,53 @@ export default async function CargarCierre({ searchParams }: { searchParams: Par
         quien={{ id: perfil.id, nombre: perfil.nombre }}
         nota="Todavía no cuentan para la caja: esperá a que entren antes de guardar el cierre."
       />
-      {datos.cargado ? (
-        <YaCargado turno={datos.turno} fecha={datos.fecha} id={datos.cargado} corrige={corrige} />
-      ) : (
-        <Formulario datos={datos} perfil={perfil} hoy={hoy} />
-      )}
-    </Escena>
-  );
-}
-
-type Datos = Awaited<ReturnType<typeof leerLaCarga>>;
-
-// Con el cierre de ese turno ya cargado no se ofrece otro: se lo puede ver o corregir desde su ficha.
-function YaCargado(props: { turno: 1 | 2; fecha: string; id: string; corrige: boolean }) {
-  return (
-    <Aviso icono={CheckCircle2}>
-      <strong className="text-slate-900">{textoDeCierreCargado(props.turno, props.fecha)}</strong>{' '}
-      {props.corrige
-        ? 'Si hay que corregirlo, abrilo y editalo.'
-        : 'Si hay que corregirlo, avisale al encargado o al admin.'}{' '}
-      <a href={`/admin/caja/cierres/${props.id}`} className="font-semibold underline">
-        Ver el cierre
-      </a>
-    </Aviso>
-  );
-}
-
-function Formulario({
-  datos,
-  perfil,
-  hoy,
-}: {
-  datos: Datos;
-  perfil: { nombre: string };
-  hoy: string;
-}) {
-  return (
-    <>
-      <Aviso icono={UserRound}>
-        Lo cargás como <strong className="text-slate-900">{perfil.nombre}</strong>: el cierre queda
-        a tu nombre.
-      </Aviso>
-      <Carga
-        key={`${datos.fecha}-${datos.turno}`}
+      <CargaDelTurno
+        persona={perfil.nombre}
+        yaCargado={
+          datos.cargado ? <YaCargado {...datos} id={datos.cargado} corrige={corrige} /> : null
+        }
         hoy={hoy}
         inicial={inicialDe(datos)}
+        mostrador={datos.mostrador}
         avisoDelFondo={avisoDelFondo(datos.diaDelFondo, datos.fecha)}
         tipos={datos.controlados}
         categorias={datos.categorias}
       />
-    </>
+    </Escena>
+  );
+}
+
+type PropsDeYaCargado = {
+  turno: 1 | 2;
+  fecha: string;
+  id: string;
+  corrige: boolean;
+  faltaElOtro: boolean;
+};
+
+// Con el cierre de ese turno ya cargado no se ofrece otro: se lo puede ver o corregir desde su
+// ficha, o pasar al del otro turno si falta.
+function YaCargado({ turno, fecha, id, corrige, faltaElOtro }: PropsDeYaCargado) {
+  return (
+    <Aviso icono={CheckCircle2}>
+      <strong className="text-slate-900">{textoDeCierreCargado(turno, fecha)}</strong>{' '}
+      {corrige
+        ? 'Si hay que corregirlo, abrilo y editalo.'
+        : 'Si hay que corregirlo, avisale al encargado o al admin.'}{' '}
+      <Link href={`/admin/caja/cierres/${id}`} className="font-semibold underline">
+        Ver el cierre
+      </Link>
+      {faltaElOtro ? (
+        <>
+          {' · '}
+          <Link
+            href={`/admin/caja?fecha=${fecha}&turno=${turno === 1 ? 2 : 1}`}
+            className="font-semibold underline"
+          >
+            {turno === 1 ? 'Cargar el de la noche' : 'Cargar el del mediodía'}
+          </Link>
+        </>
+      ) : null}
+    </Aviso>
   );
 }

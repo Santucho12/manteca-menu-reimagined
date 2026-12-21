@@ -62,6 +62,12 @@ export function controlesPorCierre(leidos: ControlLeido[], toleranciaCentavos: n
   return grupos;
 }
 
+/** Los tipos de venta que no dan, con su nombre: «Pedidos Ya: faltan cargar $1.000,00». */
+export const textosDeControles = (controles: ResultadoDeControl[]): string[] =>
+  controles
+    .filter((c) => c.fuera)
+    .map((c) => `${c.tipo}: ${textoDelControl(c).replace(/^./, (letra) => letra.toLowerCase())}`);
+
 /** El resultado de un tipo en palabras: correcto, lo que falta cargar o lo que sobra. */
 export function textoDelControl(c: ResultadoDeControl): string {
   if (!c.fuera) return 'Da correcto';

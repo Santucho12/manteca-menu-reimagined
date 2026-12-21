@@ -20,11 +20,11 @@ export function textoDeFondo(diferencia: number): string {
 }
 
 /**
- * Si el fondo precargado no viene del cierre de ayer, de qué día viene; nulo si viene de ayer
- * o no hay cierre anterior.
+ * Si el fondo precargado no viene del cierre de ayer ni del mediodía del mismo día, de qué día
+ * viene; nulo si es uno de esos o no hay cierre anterior.
  */
 export function avisoDelFondo(diaDelCierre: string | null, fecha: string): string | null {
-  if (diaDelCierre === null || diaDelCierre === sumarDias(fecha, -1)) return null;
+  if (diaDelCierre === null || diaDelCierre >= sumarDias(fecha, -1)) return null;
   return `Viene del cierre del ${fechaParaMostrar(diaDelCierre)}: el día anterior no tiene cierre cargado.`;
 }
 

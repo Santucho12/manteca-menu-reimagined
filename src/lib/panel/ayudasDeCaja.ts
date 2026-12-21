@@ -19,7 +19,7 @@ export const AYUDAS_DE_CAJA: Partial<Record<ClaveDeAyuda, Ayuda>> = {
       {
         titulo: 'Qué se carga',
         puntos: [
-          'Fondo inicial: la plata con la que arrancó la caja. Viene escrito con lo que quedó en el último cierre; si ese no es de ayer, un aviso dice de qué día viene.',
+          'Fondo inicial: la plata con la que arrancó la caja. Viene escrito con lo que quedó en el último cierre; si ese no es de ayer ni del mismo día, un aviso dice de qué día viene.',
           'Efectivo contado: los billetes y monedas que hay al cerrar, contando el fondo.',
           'Lo cobrado con tarjeta de crédito, de débito, QR y transferencia, según los comprobantes del turno. Cada medio arranca en 0: uno sin ventas se deja así.',
           'Queda en la caja: con cuánto se deja la caja para el turno siguiente. Se va anotando sola con el efectivo contado. Si la cambiás, un cartel dice qué quiere decir: más que lo contado es que hubo un ingreso; menos, que retiraste plata o pagaste algo. Se guarda igual.',
@@ -34,6 +34,7 @@ export const AYUDAS_DE_CAJA: Partial<Record<ClaveDeAyuda, Ayuda>> = {
           'Retiros: el efectivo que se sacó de la caja durante el turno, con quién lo retiró. Ingresos: el que se metió, con de dónde vino.',
           'Gastos pagados con la caja: lo que se pagó con ese efectivo, con su monto, qué fue y la categoría, que es obligatoria. Le llega al encargado y al admin como un gasto de la caja.',
           'Lo que anotaste durante el turno aparece ya cargado: podés corregirlo o sacarlo. Un gasto que sacás queda anulado.',
+          'Si en un turno no se vendió y no hubo cierre, lo que se anotó pasa solo al turno siguiente y entra en su cierre.',
         ],
       },
       {
@@ -49,7 +50,8 @@ export const AYUDAS_DE_CAJA: Partial<Record<ClaveDeAyuda, Ayuda>> = {
           'El cierre queda a nombre de quien entró. Si lo carga otra persona, tocá ¿No sos vos?: se cierra la sesión y entra con su cuenta.',
           'Hay un cierre por turno: un segundo cierre del mismo turno no se guarda. Arriba elegís si es el del mediodía o el de la noche; viene elegido el que toca. Si ese turno ya está cargado, la pantalla lo dice y te lleva a verlo.',
           'La noche de hoy se carga después del mediodía, si al mediodía se vendió.',
-          'Podés cargar el de un día anterior que quedó sin cargar, pero no uno de un día futuro. Si cambiás la fecha, vuelve a elegirse el turno y el fondo.',
+          'Podés cargar el de un día anterior que quedó sin cargar, pero no uno de un día futuro. Si cambiás la fecha o el turno, vuelve a cargarse su fondo; lo que ya contaste no se pierde.',
+          'Si cargás el cierre de la noche antes de su hora, te pregunta primero: con la noche cerrada no se vende hasta mañana. Lo demás del sistema se sigue usando.',
           'Si pasó la hora de cierre, Vender se traba hasta que cargues el cierre. Con Postergar 10 min seguís vendiendo un rato más, y esas ventas quedan en el turno que vas a cerrar.',
           'Un cierre guardado no lo cambiás vos. ¿Algo está mal? Avisale al encargado o a un administrador: lo corrige o lo anula desde el control de cierres.',
         ],
@@ -57,7 +59,7 @@ export const AYUDAS_DE_CAJA: Partial<Record<ClaveDeAyuda, Ayuda>> = {
       {
         titulo: 'Después de guardar',
         puntos: [
-          'Ves el resultado enseguida: Cierra si lo que contaste coincide con las ventas del turno, o Con diferencia si no.',
+          'Ves el resultado enseguida: Cierra si lo que contaste coincide con las ventas del turno, o Con diferencia si no. También es Con diferencia si no da lo facturado de un tipo de venta.',
           'Lo esperado en efectivo es el fondo inicial, más las ventas en efectivo y lo que entró, menos los retiros y los gastos con la caja; en los demás medios, las ventas de ese medio.',
           'En Cierres ves los de todo el local, los tuyos y los de los demás, con su estado: hasta los últimos 60. Tocá uno para ver el detalle y las ventas de su turno.',
           'Si después se edita o se anula una venta de ese turno, el resultado se vuelve a calcular y puede cambiar.',
@@ -76,7 +78,7 @@ export const AYUDAS_DE_CAJA: Partial<Record<ClaveDeAyuda, Ayuda>> = {
           'Pendiente: un turno que vendió en la caja y todavía no tiene cierre. Un turno sin ventas no queda pendiente.',
           'No abrió: una marca de un día en que el local no abrió. No cuenta como pendiente ni avisa en Inicio. Ya no se marca desde la pantalla, porque un día sin ventas no queda pendiente; las que existen se sacan con Deshacer. Un día con ventas nunca se marca.',
           'Cierra: lo contado coincide con las ventas del turno, o la diferencia es menor que la tolerancia.',
-          'Con diferencia: en algún medio de pago falta o sobra más que la tolerancia. Se mira cada medio por separado: un faltante en efectivo y un sobrante en tarjeta no se compensan.',
+          'Con diferencia: en algún medio de pago falta o sobra más que la tolerancia. Se mira cada medio por separado: un faltante en efectivo y un sobrante en tarjeta no se compensan. También si no da un tipo de venta que se controla, como PedidosYa.',
           'Anulado: no cuenta, y ese turno queda libre para cargarlo de nuevo.',
         ],
       },
@@ -95,26 +97,27 @@ export const AYUDAS_DE_CAJA: Partial<Record<ClaveDeAyuda, Ayuda>> = {
         puntos: [
           'Retiro, Ingreso y Gasto con la caja anotan lo que sale o entra de la caja en el momento, con el mismo formulario que usa Caja. Anular pide un motivo. Cuando la caja de hoy ya cerró, los botones no aparecen.',
           'Lo anotado viene cargado cuando se hace el cierre del turno. Si algo se anotó y se sacó al cerrar, el detalle del cierre lo muestra: Se anotó y se sacó.',
+          'Lo anotado en un turno sin ventas y sin cierre pasa al turno siguiente.',
         ],
       },
       {
         titulo: 'Las horas de cierre',
         puntos: [
-          'Con el botón Ajustes de caja, arriba, en Horas de cierre elegís a qué hora se traba Vender para el cierre del mediodía y para el de la noche. Se escriben en 24 horas, por ejemplo 16:00.',
+          'Las elige el admin, con el botón Ajustes de caja, arriba, en Horas de cierre: a qué hora se traba Vender para el cierre del mediodía y para el de la noche. Se escriben en 24 horas, por ejemplo 16:00.',
           'Las horas solo deciden cuándo se traba Vender: lo vendido de cada turno se compara con su propio cierre, no con la hora.',
         ],
       },
       {
         titulo: 'La tolerancia',
         puntos: [
-          'Es la diferencia por medio de pago que se acepta como Cierra, por ejemplo unos pesos de cambio. Se cambia en Ajustes de caja, arriba, en Diferencia aceptada.',
+          'Es la diferencia por medio de pago que se acepta como Cierra, por ejemplo unos pesos de cambio. La cambia el admin en Ajustes de caja, arriba, en Diferencia aceptada.',
           'Una diferencia menor no genera aviso, pero se ve igual en el detalle.',
         ],
       },
       {
         titulo: 'La diferencia grande',
         puntos: [
-          'Es lo que falta o sobra en un solo medio de pago de un cierre, de ese monto o más. Arranca en $20.000 y se cambia en Ajustes de caja, en Diferencia grande. Tiene que ser mayor que la tolerancia.',
+          'Es lo que falta o sobra en un solo medio de pago de un cierre, de ese monto o más. Arranca en $20.000 y la cambia el admin en Ajustes de caja, en Diferencia grande. Tiene que ser mayor que la tolerancia.',
           'Por ejemplo, con $20.000: si en efectivo faltan $25.000, Inicio lo avisa aparte; si faltan $8.000, el cierre solo figura Con diferencia.',
         ],
       },

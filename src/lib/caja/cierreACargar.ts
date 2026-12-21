@@ -1,4 +1,5 @@
 import { esFechaValida } from '../gastos/vencimientos';
+import type { DatosDeCierre } from './esquemas';
 import type { EstadoDelTurno, Turno } from './turnos';
 
 type Pedido = { fecha?: string; turno?: string };
@@ -45,3 +46,37 @@ export const QUEDA_EN_CERO = { quedaEnCaja: '0' };
 /** Lo facturado de cada tipo de venta controlado: en 0 si no facturó; la cantidad es opcional. */
 export const controlesEnCero = (tipos: { canalId: string }[]) =>
   tipos.map(({ canalId }) => ({ canalId, total: '0', cantidad: '' }));
+
+const LO_CONTADO = [
+  'efectivo',
+  'credito',
+  'debito',
+  'qr',
+  'transferencia',
+  'quedaEnCaja',
+  'comentario',
+] as const;
+export type LoContado = Pick<DatosDeCierre, (typeof LO_CONTADO)[number]>;
+
+/** Lo que se contó y no depende del turno: los medios, lo que queda y el comentario. */
+export const loContadoDe = (datos: DatosDeCierre) =>
+  Object.fromEntries(LO_CONTADO.map((campo) => [campo, datos[campo]])) as LoContado;
+
+/** El cierre de otro turno con lo que ya se había contado; el fondo y lo anotado son del turno. */
+export const conservarLoContado = (inicial: DatosDeCierre, contado: LoContado | null) =>
+  contado ? { ...inicial, ...contado } : inicial;
+
+/**
+ * Lo que se avisa al cerrar la noche de hoy antes de su hora: desde ahí nadie vende hasta mañana.
+ * Nulo si ya es la hora o si se carga otro cierre.
+ */
+export function avisoAntesDeHora(
+  cierre: Pick<DatosDeCierre, 'fecha' | 'turno'>,
+  estado: EstadoDelTurno,
+  ahora: Date,
+): string | null {
+  if (cierre.fecha !== estado.fecha || cierre.turno !== '2') return null;
+  if (estado.turno === 1) return 'Todavía no llegó la hora del cierre de la noche.';
+  if (!estado.proximaHora || Date.parse(estado.proximaHora) <= ahora.getTime()) return null;
+  return `Todavía no son las ${estado.horaDeCorte.replace(/:00$/, '')}.`;
+}

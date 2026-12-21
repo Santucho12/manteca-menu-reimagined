@@ -180,8 +180,11 @@ Ofrecidas el 2026-11-26, sin elegir todavía:
   su turno al cobrarse.
 - También traba la caja de ayer sin cerrar (el último turno de ayer con ventas), y después del
   cierre de la noche no se vende hasta el día siguiente.
-- La traba la decide la base: Caja la ve en todas sus pantallas salvo Cargar cierre; el admin,
-  solo en Vender.
+- La traba la decide la base: Caja la ve en todas sus pantallas salvo Cargar cierre; el encargado y
+  el admin, solo en Vender. Con la caja del día ya cerrada se frena solo Vender, también para Caja
+  (Santiago, 2026-12-21, pedido 240): la ventana lleva a ver los cierres.
+- Cerrar la noche de hoy antes de su hora pregunta primero, porque desde ahí no se vende hasta el
+  día siguiente (pedido 240).
 
 ## Reglas
 
@@ -206,6 +209,13 @@ Ofrecidas el 2026-11-26, sin elegir todavía:
     uno de un día futuro.
 11. Un gasto de la caja no cambia su monto, su fecha ni su medio desde Gastos, ni se anula suelto:
     se corrige desde la caja o editando el cierre. La categoría y el proveedor sí se cambian.
+12. Lo anotado en un turno que no vendió y no tuvo cierre pasa al turno siguiente: se ve ahí y, al
+    guardar su cierre, queda en esa fecha y en ese turno (pedido 240). No pasa si en el medio hay un
+    cierre que vale, ni si el turno vendió: ese espera el suyo.
+13. Un cierre «Cierra» si ningún medio pasa la tolerancia y ningún tipo de venta controlado falla. Es
+    un solo criterio en la ficha, las listas, Inicio y Reportes (pedido 240).
+14. Al cambiar de turno o de fecha en Cargar cierre se conservan los medios, lo que queda y el
+    comentario; el fondo, lo anotado y lo facturado por tipo son de cada turno (pedido 240).
 
 ## Casos de borde
 
