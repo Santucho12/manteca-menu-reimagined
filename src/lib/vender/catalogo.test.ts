@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { catalogoDeFilas, preciosAlDia, type FilaDelCatalogo } from './catalogo';
+import {
+  catalogoDeFilas,
+  loQueSalio,
+  preciosAlDia,
+  productosQueCoinciden,
+  type FilaDelCatalogo,
+} from './catalogo';
 
 const fila = (
   categoria: string,
@@ -71,5 +77,29 @@ describe('preciosAlDia', () => {
 
   it('lo que ya no se vende sale del ticket', () => {
     expect(preciosAlDia([enElTicket('Media docena', 1000000)], catalogo)).toEqual([]);
+  });
+
+  it('dice el nombre de lo que salió (pedido 239)', () => {
+    const ticket = [enElTicket('Media docena', 1000000), enElTicket('Docena', 1900000)];
+    expect(loQueSalio(ticket, catalogo)).toEqual(['Medialuna · Media docena']);
+    expect(loQueSalio([enElTicket('Docena', 1900000)], catalogo)).toEqual([]);
+  });
+});
+
+describe('productosQueCoinciden', () => {
+  const catalogo = catalogoDeFilas([
+    fila('Facturas', 'Medialuna', 'Docena', 1900000),
+    fila('Cafetería', 'Café con leche', 'Grande', 350000),
+  ]);
+
+  it('encuentra «Café» aunque se escriba sin tilde ni mayúscula, con el lugar de su categoría', () => {
+    const hallados = productosQueCoinciden(catalogo, ' cafe ');
+    expect(hallados.map(({ producto, lugar }) => [producto.nombre, lugar])).toEqual([
+      ['Café con leche', 1],
+    ]);
+  });
+
+  it('lo que no está no aparece', () => {
+    expect(productosQueCoinciden(catalogo, 'budín')).toEqual([]);
   });
 });

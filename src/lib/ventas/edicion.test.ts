@@ -170,26 +170,33 @@ describe('destinoAlCobrar', () => {
 });
 
 describe('descuentoDeLaVenta', () => {
-  it('lo que se descontó vuelve como monto en pesos, con su motivo', async () => {
-    const { descuentoDeLaVenta } = await import('./edicion');
-    expect(descuentoDeLaVenta({ descuento_centavos: 150000, motivo_descuento: 'Promo' })).toEqual({
-      tipo: 'monto',
-      valor: '1.500',
-      motivo: 'Promo',
-    });
-    expect(descuentoDeLaVenta({ descuento_centavos: 0, motivo_descuento: null })).toBeNull();
-  });
-});
+  const venta = { total_centavos: 1800000, descuento_centavos: 200000, motivo_descuento: 'Promo' };
 
-describe('descuentoDeLaVenta con porcentaje', () => {
-  it('si fue por porcentaje vuelve como porcentaje', async () => {
+  it('un monto vuelve como monto, con sus centavos', async () => {
     const { descuentoDeLaVenta } = await import('./edicion');
-    expect(
-      descuentoDeLaVenta({
-        descuento_centavos: 200000,
-        descuento_porcentaje: 10,
-        motivo_descuento: 'Promo',
-      }),
-    ).toEqual({ tipo: 'porcentaje', valor: '10', motivo: 'Promo' });
+    const conCentavos = { ...venta, descuento_centavos: 9240, descuento_tipo: 'monto' };
+    const escrito = { tipo: 'monto', valor: '92,40', motivo: 'Promo' };
+    expect(descuentoDeLaVenta(conCentavos)).toEqual({
+      escrito,
+      siCambiaLaSuma: escrito,
+      sumaCentavos: 1809240,
+    });
+    expect(descuentoDeLaVenta({ ...venta, descuento_centavos: 0 })).toBeNull();
+  });
+
+  it('un porcentaje vuelve como porcentaje, con coma', async () => {
+    const { descuentoDeLaVenta } = await import('./edicion');
+    const guardado = descuentoDeLaVenta({ ...venta, descuento_porcentaje: 7.5 });
+    const escrito = { tipo: 'porcentaje', valor: '7,5', motivo: 'Promo' };
+    expect(guardado).toMatchObject({ escrito, siCambiaLaSuma: escrito });
+  });
+
+  it('un total final vuelve como total final; si cambian los productos, como monto', async () => {
+    const { descuentoDeLaVenta } = await import('./edicion');
+    expect(descuentoDeLaVenta({ ...venta, descuento_tipo: 'total' })).toEqual({
+      escrito: { tipo: 'total', valor: '18.000', motivo: 'Promo' },
+      siCambiaLaSuma: { tipo: 'monto', valor: '2.000', motivo: 'Promo' },
+      sumaCentavos: 2000000,
+    });
   });
 });

@@ -144,3 +144,17 @@ describe('el tipo de venta y Fuera de la caja (pedido 99)', () => {
     expect(esquemaVentaDelMostrador.safeParse({ ...venta, pagos }).success).toBe(false);
   });
 });
+
+describe('el descuento con decimales (pedido 239)', () => {
+  const con = (valor: number) =>
+    esquemaVentaDelMostrador.shape.descuento.safeParse({
+      tipo: 'porcentaje',
+      valor,
+      motivo: 'Promo',
+    }).success;
+
+  it('acepta hasta dos', () => {
+    expect([7.5, 7.55, 1500.55].map(con)).toEqual([true, true, true]);
+    expect([7.555, 0, -1].map(con)).toEqual([false, false, false]);
+  });
+});

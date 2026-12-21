@@ -30,6 +30,7 @@ describe('textoDelDescuento', () => {
   it('con porcentaje dice el porcentaje y el monto; si no, solo el monto', async () => {
     const { textoDelDescuento } = await import('./porCantidad');
     expect(textoDelDescuento(144400, 10)).toBe('10 % de descuento ($1.444,00)');
+    expect(textoDelDescuento(150000, 7.5)).toBe('7,5 % de descuento ($1.500,00)');
     expect(textoDelDescuento(180000, null)).toBe('Descuento fijo de $1.800,00');
   });
 });
