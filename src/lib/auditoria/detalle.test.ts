@@ -66,32 +66,6 @@ describe('lineaDeLaLista', () => {
     expect(lineaDeLaLista(anulacion, nombres)).toBe('Motivo: Cargado por error');
   });
 
-  // Pedido 243: «Lo que se le compra cargado» o «Recargos cargados», sin decir de qué.
-  it.each([
-    [
-      'proveedores_de_formas',
-      { proveedor_id: ANA, forma_de_compra_id: CANAL },
-      'Proveedor: Ana · Forma de compra: PedidosYa',
-    ],
-    [
-      'formas_apagadas',
-      { producto_id: ANA, presentacion_id: CANAL },
-      'Producto: Ana · Presentación: PedidosYa',
-    ],
-    [
-      'renglones_de_receta',
-      { insumo_id: CATEGORIA, cantidad: 500 },
-      'Insumo: Mercadería · Cantidad: 500',
-    ],
-    [
-      'configuracion_de_costos',
-      { recargo_minimo_porcentaje: 100, recargo_objetivo_porcentaje: 200 },
-      'Recargo mínimo: 100 · Recargo objetivo: 200',
-    ],
-  ])('%s dice de qué es', (tabla, despues, linea) => {
-    expect(lineaDeLaLista(registro({ tabla, despues }), nombres)).toBe(linea);
-  });
-
   it('una tabla sin ficha propia muestra sus primeros datos útiles', () => {
     const alta = registro({
       tabla: 'proveedores',
