@@ -14,8 +14,9 @@ import { enlaceDeReporte, type PeriodosDelReporte } from '@/lib/reportes/periodo
 import { extraDeLaVista, opcionesDeLaVista } from '@/lib/reportes/vista';
 import { cn } from '@/lib/utils';
 import {
-  anchoDeBarra,
+  barraDelRecargo,
   formasDelProducto,
+  recargoMasAlto,
   type CategoriaConGanancia,
   type ProductoConGanancia,
 } from '@/lib/reportes/productos';
@@ -27,19 +28,28 @@ type ConGanancia = Pick<
   'ventasCentavos' | 'costoCentavos' | 'gananciaCentavos' | 'porcentaje'
 >;
 
-/** Lo que deja: una barrita verde con su porcentaje, como Representa en Cobros; sin costo, gris. */
-function Deja({ fila }: { fila: ConGanancia }) {
+// Lo que deja plata va en verde; lo que se vendió a menos de lo que cuesta, en rojo (pedido 243).
+const colorDe = (pierde: boolean) => (pierde ? 'text-rose-600' : 'text-emerald-700');
+
+/** El recargo: una barrita contra el más alto de la lista, con su porcentaje; sin costo, gris. */
+function Deja({ fila, masAlto }: { fila: ConGanancia; masAlto: number }) {
   if (fila.porcentaje === null) return <Chip tono="apagado">Sin costo</Chip>;
+  const pierde = fila.porcentaje < 0;
   return (
     <span className="flex w-full max-w-[150px] items-center gap-2">
       <span className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
         <span
           className="block h-full rounded-full bg-emerald-500"
-          style={{ width: `${anchoDeBarra(fila.porcentaje)}%` }}
+          style={{ width: `${barraDelRecargo(fila.porcentaje, masAlto)}%` }}
         />
       </span>
       {/* Sin bajar de renglón: «1089,6 %» no entraba en el ancho de antes (pedido 238). */}
-      <span className="min-w-12 whitespace-nowrap text-right text-[12px] font-bold tabular-nums text-emerald-700">
+      <span
+        className={cn(
+          'min-w-12 whitespace-nowrap text-right text-[12px] font-bold tabular-nums',
+          colorDe(pierde),
+        )}
+      >
         {textoDelPorcentaje(fila.porcentaje)}
       </span>
     </span>
@@ -47,7 +57,7 @@ function Deja({ fila }: { fila: ConGanancia }) {
 }
 
 // Ventas en negro, el costo en gris y la ganancia en verde: se lee de un vistazo qué entra y qué queda.
-const columnasDeGanancia = <T extends ConGanancia>(): Columna<T>[] => [
+const columnasDeGanancia = <T extends ConGanancia>(filas: T[]): Columna<T>[] => [
   {
     titulo: 'Ventas',
     celda: (f) => (
@@ -65,12 +75,16 @@ const columnasDeGanancia = <T extends ConGanancia>(): Columna<T>[] => [
   {
     titulo: 'Ganancia',
     celda: (f) => (
-      <span className="font-semibold tabular-nums text-emerald-700">
+      <span className={cn('font-semibold tabular-nums', colorDe(f.gananciaCentavos < 0))}>
         {formatearPesos(f.gananciaCentavos)}
       </span>
     ),
   },
-  { titulo: 'Recargo', ancho: 'minmax(0,1.2fr)', celda: (f) => <Deja fila={f} /> },
+  {
+    titulo: 'Recargo',
+    ancho: 'minmax(0,1.2fr)',
+    celda: (f) => <Deja fila={f} masAlto={recargoMasAlto(filas)} />,
+  },
 ];
 
 /** El producto y, debajo, una pastilla por forma vendida; el monto de cada una, al pasar el mouse. */
@@ -104,7 +118,7 @@ const tarjeta = (titulo: string, f: ConGanancia) => (
 export function TablaDeProductos({ filas }: { filas: ProductoConGanancia[] }) {
   const columnas: Columna<ProductoConGanancia>[] = [
     { titulo: 'Producto', ancho: 'minmax(0,2.2fr)', celda: (p) => <Nombre producto={p} /> },
-    ...columnasDeGanancia<ProductoConGanancia>(),
+    ...columnasDeGanancia(filas),
   ];
   return (
     <Tabla
@@ -128,7 +142,7 @@ export function TablaDeCategorias({ filas }: { filas: CategoriaConGanancia[] }) 
       titulo: 'Ventas que la incluyen',
       celda: (c) => <span className="tabular-nums">{c.ventas}</span>,
     },
-    ...columnasDeGanancia<CategoriaConGanancia>(),
+    ...columnasDeGanancia(filas),
   ];
   return (
     <Tabla

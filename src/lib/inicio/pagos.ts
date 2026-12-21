@@ -24,7 +24,3 @@ export function pagosParaAvisar(
     unico: primero && resto.length === 0 ? primero.clave : null,
   };
 }
-
-/** El número de Gastos en el menú lateral: lo sin clasificar y los pagos que «Para atender» avisa. */
-export const numeroDeGastos = (sinClasificar: number, pagos: PagosParaAvisar): number =>
-  sinClasificar + pagos.vencidos + pagos.estaSemana;

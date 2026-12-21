@@ -148,7 +148,7 @@ export async function listarCostos(
   return filtrarCostos(filas, filtros);
 }
 
-/** Cuantos productos tienen alguna presentacion debajo del margen minimo: el aviso de Inicio. */
-export async function cuantosDebajoDelMinimo(cliente: Cliente): Promise<number> {
-  return (await listarCostos(cliente, { filtro: 'debajo', q: '' })).length;
+/** Los productos con alguna presentacion debajo del recargo minimo, por nombre: el aviso de Inicio. */
+export async function productosDebajoDelMinimo(cliente: Cliente): Promise<string[]> {
+  return (await listarCostos(cliente, { filtro: 'debajo', q: '' })).map((fila) => fila.producto);
 }

@@ -62,7 +62,8 @@ export function GraficoDeLineas({ datos, color, conVentas = false }: PropsDeLine
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={datos} margin={{ left: 8, right: 20, top: 8 }}>
           <CartesianGrid stroke="#eef1f5" vertical={false} />
-          <XAxis dataKey="etiqueta" {...EJE} tickLine={false} axisLine={false} />
+          {/* minTickGap: en el celular las fechas quedaban pegadas («01/1203/12»). */}
+          <XAxis dataKey="etiqueta" {...EJE} minTickGap={16} tickLine={false} axisLine={false} />
           <YAxis
             tickFormatter={pesosDelEje}
             width={56}

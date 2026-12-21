@@ -30,7 +30,7 @@ Definidos en `PROPUESTA.md` §1.
 | **Anónimo** | Leer el menú publicado (productos y categorías visibles) |
 | **Invitado** | Nada. Es el estado de quien se acaba de registrar |
 | **Caja** | Vender, ver las ventas y los cierres del local, corregir una venta durante la hora siguiente, anular las de hoy antes del cierre, anotar en la caja y cargar el cierre de su turno (`CLAUDE.md`) |
-| **Encargado** | Operar el local: todo menos Reportes, la plata del mes de Inicio, los recargos de Costos, Usuarios y los ajustes del sistema (`CLAUDE.md`) |
+| **Encargado** | Operar el local: todo menos Reportes, la plata del mes de Inicio, los recargos de Costos, Usuarios y los ajustes del sistema, tampoco lo de cuentas y recargos en Auditoría (`CLAUDE.md`) |
 | **Admin** | Todo, incluidos usuarios, roles, precios y revisión de cierres |
 
 Un usuario **desactivado** no opera aunque conserve su rol.

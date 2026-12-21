@@ -1,28 +1,21 @@
-import { enlacesDelPanel, puedeEntrar, type EnlaceDelPanel, type EstadoDeAcceso } from './estados';
+import type { Aviso } from '../inicio/avisos';
+import { sinDescartados, type Descartados } from '../inicio/avisosALaVista';
 
-export type EnlaceDelMarco = EnlaceDelPanel & { insignia: number | null };
-/** Lo que hay para atender en cada seccion: los mismos casos que los avisos de Inicio. */
-export type PendientesDelMarco = {
-  usuarios: number;
-  caja: number;
-  gastos: number;
-  ventas: number;
-  costos: number;
-  menu: number;
-  'materia-prima': number;
-  proveedores: number;
-};
+/** Lo que el menú necesita de un aviso de Inicio: a qué sección le suma y cuánto (pedido 243). */
+export type AvisoDelMarco = Pick<Aviso, 'texto' | 'seccion' | 'cantidad'>;
 
-const conNumero = (n: number | undefined) => (n && n > 0 ? n : null);
-
-/** Los enlaces del marco. Al encargado y al admin, cada seccion les dice cuanto hay para atender. */
-export function enlacesDelMarco(
-  estado: EstadoDeAcceso,
-  pendientes: PendientesDelMarco,
-): EnlaceDelMarco[] {
-  const conNumeros = puedeEntrar(estado, 'encargado');
-  return enlacesDelPanel(estado).map((enlace) => ({
-    ...enlace,
-    insignia: conNumeros ? conNumero(pendientes[enlace.clave as keyof PendientesDelMarco]) : null,
-  }));
+/**
+ * Cuánto hay para atender en esas secciones: lo que cuentan sus avisos de Inicio, sin los que se
+ * eliminaron hoy. Sale de los avisos y no de otra cuenta, para que Inicio y el menú digan lo mismo.
+ */
+export function numeroDeLasSecciones(
+  avisos: AvisoDelMarco[],
+  claves: string[],
+  descartados: Descartados | null,
+  hoy: string,
+): number | null {
+  const total = sinDescartados(avisos, descartados, hoy)
+    .filter((aviso) => aviso.seccion && claves.includes(aviso.seccion))
+    .reduce((suma, aviso) => suma + (aviso.cantidad ?? 0), 0);
+  return total > 0 ? total : null;
 }

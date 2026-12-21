@@ -92,8 +92,3 @@ export function avisosDeRecetas(casos?: CasosDeRecetas): Aviso[] {
     ...sumando(cambiosFuertes, deCambios(cambiosFuertes)),
   ];
 }
-
-/** Cuanto le suman a Costos en la barra lateral. */
-export function numeroDeRecetas(casos?: CasosDeRecetas): number {
-  return avisosDeRecetas(casos).reduce((suma, a) => suma + (a.cantidad ?? 0), 0);
-}

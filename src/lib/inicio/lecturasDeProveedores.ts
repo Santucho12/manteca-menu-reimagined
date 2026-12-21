@@ -1,3 +1,4 @@
+import { diaEnArgentina } from '../fechas';
 import { todas } from '../supabase/todas';
 import { sumarDias } from '../reportes/periodos';
 import type { Cliente } from '../supabase/cliente';
@@ -22,6 +23,7 @@ type GastoLeido = {
   proveedor_id: string;
   monto_centavos: number;
   fecha: string;
+  fecha_creacion: string;
   recurrente_id: string | null;
   compra_id: string | null;
   proveedores: { nombre: string };
@@ -30,7 +32,7 @@ type GastoLeido = {
 };
 
 const COLUMNAS_DE_GASTO =
-  'id, proveedor_id, monto_centavos, fecha, recurrente_id, compra_id, proveedores!inner(nombre), categoria:categorias_de_gasto!inner(es_mercaderia), pago:gastos_por_pagar(compra_id, diferencia_de)';
+  'id, proveedor_id, monto_centavos, fecha, fecha_creacion, recurrente_id, compra_id, proveedores!inner(nombre), categoria:categorias_de_gasto!inner(es_mercaderia), pago:gastos_por_pagar(compra_id, diferencia_de)';
 
 const aGasto = (g: GastoLeido): GastoDeProveedor => ({
   id: g.id,
@@ -38,6 +40,7 @@ const aGasto = (g: GastoLeido): GastoDeProveedor => ({
   proveedor: g.proveedores.nombre,
   montoCentavos: g.monto_centavos,
   fecha: g.fecha,
+  cargado: g.fecha_creacion,
   fijo: g.recurrente_id !== null,
   mercaderia: g.categoria.es_mercaderia,
   // El detalle puede estar en la compra o en lo por pagar que se pago (pedido 118).
@@ -107,7 +110,7 @@ async function vencidas(cliente: Cliente, hoy: string): Promise<PagoVencido[]> {
 
 type RecibidoLeido = {
   id: string;
-  fecha: string;
+  fecha_actualizacion: string;
   proveedor_id: string;
   proveedores: { nombre: string };
   renglones_de_compra: {
@@ -118,11 +121,12 @@ type RecibidoLeido = {
 };
 
 const COLUMNAS_DE_RECIBIDO =
-  'id, fecha, proveedor_id, proveedores!inner(nombre), renglones_de_compra(cantidad, cantidad_pedida, formas_de_compra!inner(como_se_compra, insumos!inner(nombre)))';
+  'id, fecha_actualizacion, proveedor_id, proveedores!inner(nombre), renglones_de_compra(cantidad, cantidad_pedida, formas_de_compra!inner(como_se_compra, insumos!inner(nombre)))';
 
-const aRecibido = (c: RecibidoLeido): PedidoRecibido => ({
+const aRecibido = (c: RecibidoLeido, conNota: Set<string>): PedidoRecibido => ({
   compraId: c.id,
-  fecha: c.fecha,
+  llego: diaEnArgentina(new Date(c.fecha_actualizacion)),
+  conNota: conNota.has(c.id),
   proveedorId: c.proveedor_id,
   proveedor: c.proveedores.nombre,
   renglones: c.renglones_de_compra.map((r) => ({
@@ -133,18 +137,39 @@ const aRecibido = (c: RecibidoLeido): PedidoRecibido => ({
   })),
 });
 
-async function recibidos(cliente: Cliente, hoy: string): Promise<PedidoRecibido[]> {
-  const filas = await todas<RecibidoLeido>((desde, hasta) =>
+/** Las compras que ya tienen una nota de crédito vigente. */
+async function conNotaDeCredito(cliente: Cliente): Promise<Set<string>> {
+  const filas = await todas<{ nota_de_la_compra: string | null }>((desde, hasta) =>
+    cliente
+      .from('gastos')
+      .select('nota_de_la_compra')
+      .not('nota_de_la_compra', 'is', null)
+      .eq('anulado', false)
+      .order('id')
+      .range(desde, hasta),
+  );
+  return new Set(filas.flatMap((f) => f.nota_de_la_compra ?? []));
+}
+
+// Recibir es lo último que le pasa a un pedido: su fecha de actualización dice qué día llegó.
+const leerRecibidos = (cliente: Cliente, hoy: string) =>
+  todas<RecibidoLeido>((desde, hasta) =>
     cliente
       .from('compras')
       .select(COLUMNAS_DE_RECIBIDO)
       .eq('estado', 'recibida')
       .eq('anulado', false)
-      .gte('fecha', sumarDias(hoy, -DIAS_DE_NOVEDAD))
+      .gte('fecha_actualizacion', `${sumarDias(hoy, -DIAS_DE_NOVEDAD)}T00:00:00-03:00`)
       .order('id')
       .range(desde, hasta),
   );
-  return filas.map(aRecibido);
+
+async function recibidos(cliente: Cliente, hoy: string): Promise<PedidoRecibido[]> {
+  const [filas, conNota] = await Promise.all([
+    leerRecibidos(cliente, hoy),
+    conNotaDeCredito(cliente),
+  ]);
+  return filas.map((fila) => aRecibido(fila, conNota));
 }
 
 async function nombresDe(cliente: Cliente, ids: string[]): Promise<Map<string, string>> {

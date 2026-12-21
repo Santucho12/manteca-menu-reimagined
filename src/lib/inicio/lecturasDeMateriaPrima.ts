@@ -18,15 +18,19 @@ const DIAS_DE_COMPRAS = 730;
 
 const instante = (texto: string) => diaEnArgentina(new Date(texto));
 
-const insumos = (cliente: Cliente) =>
-  todas<DatosDeMateriaPrima['insumos'][number]>((desde, hasta) =>
+type InsumoLeido = { id: string; nombre: string; activo: boolean; es_preparacion: boolean };
+
+async function insumos(cliente: Cliente): Promise<DatosDeMateriaPrima['insumos']> {
+  const filas = await todas<InsumoLeido>((desde, hasta) =>
     cliente
       .from('insumos')
-      .select('id, nombre, activo')
+      .select('id, nombre, activo, es_preparacion')
       .order('nombre')
       .order('id')
       .range(desde, hasta),
   );
+  return filas.map(({ es_preparacion, ...resto }) => ({ ...resto, esPreparacion: es_preparacion }));
+}
 
 async function usos(cliente: Cliente): Promise<DatosDeMateriaPrima['usos']> {
   const filas = await todas<{ insumo_id: string; receta_id: string }>((desde, hasta) =>

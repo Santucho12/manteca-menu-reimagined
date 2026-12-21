@@ -315,3 +315,11 @@ Más ideas, ofrecidas el mismo día a pedido de Santiago y también descartadas:
 15. Un producto de la carta con 14 días o más sin ninguna venta desde que se creó. Menú.
 16. Una categoría de gasto que en el mes va 50 % arriba de su promedio de los 3 meses
     anteriores. Gastos.
+
+## Revisión general (pedido 243, 2026-12-21)
+
+- La barra del Recargo se mide contra el más alto de la lista, y lo que se vendió a menos de lo que
+  cuesta va en rojo.
+- «Vendidos sin costo» cuenta productos, no renglones de ventas.
+- «Mes a mes» dice hasta qué día llega el último mes si el período lo corta.
+- El aviso de turnos sin cierre de Balance lleva al Control de cierres, con esos días.

@@ -24,6 +24,7 @@ export type Database = {
           por: string | null
           tipo: string
         }
+        ComputedFields: never
         Insert: {
           cuenta_id: string
           fecha_actualizacion?: string
@@ -65,6 +66,7 @@ export type Database = {
           tabla: string
           usuario_id: string | null
         }
+        ComputedFields: never
         Insert: {
           accion: string
           antes?: Json | null
@@ -117,6 +119,7 @@ export type Database = {
           redondeo_centavos: number
           usuario_id: string | null
         }
+        ComputedFields: never
         Insert: {
           categoria_id?: string | null
           fecha_actualizacion?: string
@@ -180,6 +183,7 @@ export type Database = {
           orden: number
           se_controla_en_el_cierre: boolean
         }
+        ComputedFields: never
         Insert: {
           activo?: boolean
           de_sistema?: boolean
@@ -226,6 +230,7 @@ export type Database = {
           subtitulo: string | null
           visible: boolean
         }
+        ComputedFields: never
         Insert: {
           activo?: boolean
           fecha_actualizacion?: string
@@ -275,6 +280,7 @@ export type Database = {
           nombre: string
           pide_proveedor: boolean
         }
+        ComputedFields: never
         Insert: {
           activo?: boolean
           de_sistema?: boolean
@@ -331,6 +337,7 @@ export type Database = {
           transferencia_centavos: number
           turno: number
         }
+        ComputedFields: never
         Insert: {
           anulado?: boolean
           anulado_por?: string | null
@@ -419,6 +426,7 @@ export type Database = {
           proveedor_id: string
           total_centavos: number
         }
+        ComputedFields: never
         Insert: {
           anulado?: boolean
           anulado_por?: string | null
@@ -517,6 +525,7 @@ export type Database = {
           local_id: string
           tolerancia_centavos: number
         }
+        ComputedFields: never
         Insert: {
           diferencia_grande_centavos?: number
           fecha_actualizacion?: string
@@ -558,6 +567,7 @@ export type Database = {
           recargo_minimo_porcentaje: number
           recargo_objetivo_porcentaje: number
         }
+        ComputedFields: never
         Insert: {
           fecha_actualizacion?: string
           fecha_creacion?: string
@@ -599,6 +609,7 @@ export type Database = {
           local_id: string
           total_centavos: number
         }
+        ComputedFields: never
         Insert: {
           canal_id: string
           cantidad?: number | null
@@ -652,6 +663,7 @@ export type Database = {
           local_id: string
           presentacion_id: string
         }
+        ComputedFields: never
         Insert: {
           agregado_centavos?: number
           fecha_actualizacion?: string
@@ -695,6 +707,7 @@ export type Database = {
           local_id: string
           marcado_por: string
         }
+        ComputedFields: never
         Insert: {
           activo?: boolean
           fecha: string
@@ -740,6 +753,7 @@ export type Database = {
           presentacion_id: string
           producto_id: string
         }
+        ComputedFields: never
         Insert: {
           activo?: boolean
           fecha_actualizacion?: string
@@ -800,6 +814,7 @@ export type Database = {
           insumo_id: string
           local_id: string
         }
+        ComputedFields: never
         Insert: {
           activo?: boolean
           como_se_compra: string
@@ -839,9 +854,6 @@ export type Database = {
       }
       gastos: {
         Row: {
-          credito_usado_centavos: number
-          es_nota_de_credito: boolean
-          nota_de_la_compra: string | null
           anotado_en_el_turno: boolean
           anulado: boolean
           anulado_por: string | null
@@ -852,7 +864,9 @@ export type Database = {
           compra_id: string | null
           comprobante: string | null
           creado_por: string | null
+          credito_usado_centavos: number
           descripcion: string | null
+          es_nota_de_credito: boolean
           fecha: string
           fecha_actualizacion: string
           fecha_anulacion: string | null
@@ -862,27 +876,29 @@ export type Database = {
           medio_de_pago: Database["public"]["Enums"]["medio_de_pago"]
           monto_centavos: number
           motivo_anulacion: string | null
+          nota_de_la_compra: string | null
           por_pagar_id: string | null
           proveedor_id: string | null
           recurrente_id: string | null
           turno: number | null
           vencimiento: string | null
+          compras_cuadrar_lo_por_pagar: undefined | null
         }
+        ComputedFields: "compras_cuadrar_lo_por_pagar"
         Insert: {
-          credito_usado_centavos?: number
-          es_nota_de_credito?: boolean
-          nota_de_la_compra?: string | null
           anotado_en_el_turno?: boolean
           anulado?: boolean
           anulado_por?: string | null
-          busqueda?: string | null
+          busqueda?: never
           categoria_id: string
           cierre_id?: string | null
           clave?: string | null
           compra_id?: string | null
           comprobante?: string | null
           creado_por?: string | null
+          credito_usado_centavos?: number
           descripcion?: string | null
+          es_nota_de_credito?: boolean
           fecha: string
           fecha_actualizacion?: string
           fecha_anulacion?: string | null
@@ -892,6 +908,7 @@ export type Database = {
           medio_de_pago: Database["public"]["Enums"]["medio_de_pago"]
           monto_centavos: number
           motivo_anulacion?: string | null
+          nota_de_la_compra?: string | null
           por_pagar_id?: string | null
           proveedor_id?: string | null
           recurrente_id?: string | null
@@ -899,20 +916,19 @@ export type Database = {
           vencimiento?: string | null
         }
         Update: {
-          credito_usado_centavos?: number
-          es_nota_de_credito?: boolean
-          nota_de_la_compra?: string | null
           anotado_en_el_turno?: boolean
           anulado?: boolean
           anulado_por?: string | null
-          busqueda?: string | null
+          busqueda?: never
           categoria_id?: string
           cierre_id?: string | null
           clave?: string | null
           compra_id?: string | null
           comprobante?: string | null
           creado_por?: string | null
+          credito_usado_centavos?: number
           descripcion?: string | null
+          es_nota_de_credito?: boolean
           fecha?: string
           fecha_actualizacion?: string
           fecha_anulacion?: string | null
@@ -922,6 +938,7 @@ export type Database = {
           medio_de_pago?: Database["public"]["Enums"]["medio_de_pago"]
           monto_centavos?: number
           motivo_anulacion?: string | null
+          nota_de_la_compra?: string | null
           por_pagar_id?: string | null
           proveedor_id?: string | null
           recurrente_id?: string | null
@@ -972,6 +989,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "gastos_nota_de_la_compra_fkey"
+            columns: ["nota_de_la_compra"]
+            isOneToOne: false
+            referencedRelation: "compras"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "gastos_por_pagar_id_fkey"
             columns: ["por_pagar_id"]
             isOneToOne: false
@@ -1005,8 +1029,6 @@ export type Database = {
           creado_por: string | null
           descripcion: string | null
           diferencia_de: string | null
-          original_id: string | null
-          queda_de_pago: string | null
           fecha_actualizacion: string
           fecha_anulacion: string | null
           fecha_creacion: string
@@ -1015,10 +1037,14 @@ export type Database = {
           medio_de_pago: Database["public"]["Enums"]["medio_de_pago"] | null
           monto_centavos: number
           motivo_anulacion: string | null
+          original_id: string | null
           proveedor_id: string | null
+          queda_de_pago: string | null
           recurrente_id: string | null
           vencimiento: string
+          vuelve_a_por_pagar: boolean | null
         }
+        ComputedFields: "vuelve_a_por_pagar"
         Insert: {
           anulado?: boolean
           anulado_por?: string | null
@@ -1029,8 +1055,6 @@ export type Database = {
           creado_por?: string | null
           descripcion?: string | null
           diferencia_de?: string | null
-          original_id?: string | null
-          queda_de_pago?: string | null
           fecha_actualizacion?: string
           fecha_anulacion?: string | null
           fecha_creacion?: string
@@ -1039,7 +1063,9 @@ export type Database = {
           medio_de_pago?: Database["public"]["Enums"]["medio_de_pago"] | null
           monto_centavos: number
           motivo_anulacion?: string | null
+          original_id?: string | null
           proveedor_id?: string | null
+          queda_de_pago?: string | null
           recurrente_id?: string | null
           vencimiento: string
         }
@@ -1053,8 +1079,6 @@ export type Database = {
           creado_por?: string | null
           descripcion?: string | null
           diferencia_de?: string | null
-          original_id?: string | null
-          queda_de_pago?: string | null
           fecha_actualizacion?: string
           fecha_anulacion?: string | null
           fecha_creacion?: string
@@ -1063,7 +1087,9 @@ export type Database = {
           medio_de_pago?: Database["public"]["Enums"]["medio_de_pago"] | null
           monto_centavos?: number
           motivo_anulacion?: string | null
+          original_id?: string | null
           proveedor_id?: string | null
+          queda_de_pago?: string | null
           recurrente_id?: string | null
           vencimiento?: string
         }
@@ -1104,6 +1130,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "gastos_por_pagar_original_id_fkey"
+            columns: ["original_id"]
+            isOneToOne: false
+            referencedRelation: "gastos_por_pagar"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "gastos_por_pagar_proveedor_id_fkey"
             columns: ["proveedor_id"]
             isOneToOne: false
@@ -1137,6 +1170,7 @@ export type Database = {
           primer_vencimiento: string
           proveedor_id: string | null
         }
+        ComputedFields: never
         Insert: {
           activo?: boolean
           categoria_id: string
@@ -1213,6 +1247,7 @@ export type Database = {
           monto_centavos: number
           movimiento_id: string | null
         }
+        ComputedFields: never
         Insert: {
           cierre_id: string
           detalle: string
@@ -1259,42 +1294,43 @@ export type Database = {
       }
       insumos: {
         Row: {
-          es_preparacion: boolean
-          rinde_preparacion: number | null
           activo: boolean
           busqueda: string | null
+          es_preparacion: boolean
           fecha_actualizacion: string
           fecha_creacion: string
           id: string
           local_id: string
           nombre: string
           observaciones: string | null
+          rinde_preparacion: number | null
           unidad_de_uso: Database["public"]["Enums"]["unidad_de_uso"]
         }
+        ComputedFields: never
         Insert: {
-          es_preparacion?: boolean
-          rinde_preparacion?: number | null
           activo?: boolean
-          busqueda?: string | null
+          busqueda?: never
+          es_preparacion?: boolean
           fecha_actualizacion?: string
           fecha_creacion?: string
           id?: string
           local_id?: string
           nombre: string
           observaciones?: string | null
+          rinde_preparacion?: number | null
           unidad_de_uso: Database["public"]["Enums"]["unidad_de_uso"]
         }
         Update: {
-          es_preparacion?: boolean
-          rinde_preparacion?: number | null
           activo?: boolean
-          busqueda?: string | null
+          busqueda?: never
+          es_preparacion?: boolean
           fecha_actualizacion?: string
           fecha_creacion?: string
           id?: string
           local_id?: string
           nombre?: string
           observaciones?: string | null
+          rinde_preparacion?: number | null
           unidad_de_uso?: Database["public"]["Enums"]["unidad_de_uso"]
         }
         Relationships: [
@@ -1315,6 +1351,7 @@ export type Database = {
           id: string
           nombre: string
         }
+        ComputedFields: never
         Insert: {
           activo?: boolean
           fecha_actualizacion?: string
@@ -1348,6 +1385,7 @@ export type Database = {
           tipo: string
           turno: number
         }
+        ComputedFields: never
         Insert: {
           anulado?: boolean
           anulado_por?: string | null
@@ -1414,6 +1452,7 @@ export type Database = {
           monto_centavos: number
           venta_id: string
         }
+        ComputedFields: never
         Insert: {
           fecha_actualizacion?: string
           fecha_creacion?: string
@@ -1463,9 +1502,10 @@ export type Database = {
           pendiente: boolean | null
           rol: Database["public"]["Enums"]["rol_usuario"]
         }
+        ComputedFields: never
         Insert: {
           activo?: boolean
-          busqueda?: string | null
+          busqueda?: never
           debe_cambiar_contrasena?: boolean
           email: string
           fecha_actualizacion?: string
@@ -1473,12 +1513,12 @@ export type Database = {
           id: string
           local_id: string
           nombre: string
-          pendiente?: boolean | null
+          pendiente?: never
           rol?: Database["public"]["Enums"]["rol_usuario"]
         }
         Update: {
           activo?: boolean
-          busqueda?: string | null
+          busqueda?: never
           debe_cambiar_contrasena?: boolean
           email?: string
           fecha_actualizacion?: string
@@ -1486,7 +1526,7 @@ export type Database = {
           id?: string
           local_id?: string
           nombre?: string
-          pendiente?: boolean | null
+          pendiente?: never
           rol?: Database["public"]["Enums"]["rol_usuario"]
         }
         Relationships: [
@@ -1511,6 +1551,7 @@ export type Database = {
           postergado_por: string
           turno: number
         }
+        ComputedFields: never
         Insert: {
           desde: string
           fecha: string
@@ -1561,6 +1602,7 @@ export type Database = {
           presentacion_id: string
           producto_id: string | null
         }
+        ComputedFields: never
         Insert: {
           activo?: boolean
           fecha_actualizacion?: string
@@ -1625,6 +1667,7 @@ export type Database = {
           orden: number
           unidades: number | null
         }
+        ComputedFields: never
         Insert: {
           activo?: boolean
           categoria_id: string
@@ -1687,6 +1730,7 @@ export type Database = {
           orden: number
           visible: boolean
         }
+        ComputedFields: never
         Insert: {
           activo?: boolean
           categoria_id: string
@@ -1751,9 +1795,10 @@ export type Database = {
           telefono: string | null
           ubicacion: string | null
         }
+        ComputedFields: never
         Insert: {
           activo?: boolean
-          busqueda?: string | null
+          busqueda?: never
           fecha_actualizacion?: string
           fecha_creacion?: string
           id?: string
@@ -1766,7 +1811,7 @@ export type Database = {
         }
         Update: {
           activo?: boolean
-          busqueda?: string | null
+          busqueda?: never
           fecha_actualizacion?: string
           fecha_creacion?: string
           id?: string
@@ -1793,17 +1838,20 @@ export type Database = {
           creado_por: string | null
           fecha_actualizacion: string
           fecha_creacion: string
+          fecha_del_precio: string
           forma_de_compra_id: string
           id: string
           local_id: string
           precio_referencia_centavos: number | null
           proveedor_id: string
         }
+        ComputedFields: never
         Insert: {
           activo?: boolean
           creado_por?: string | null
           fecha_actualizacion?: string
           fecha_creacion?: string
+          fecha_del_precio?: string
           forma_de_compra_id: string
           id?: string
           local_id?: string
@@ -1815,6 +1863,7 @@ export type Database = {
           creado_por?: string | null
           fecha_actualizacion?: string
           fecha_creacion?: string
+          fecha_del_precio?: string
           forma_de_compra_id?: string
           id?: string
           local_id?: string
@@ -1860,6 +1909,7 @@ export type Database = {
           rinde: number
           rinde_en_gramos: boolean | null
         }
+        ComputedFields: never
         Insert: {
           activo?: boolean
           cambio_de_costo_porcentaje?: number | null
@@ -1932,6 +1982,7 @@ export type Database = {
           precio_unitario_centavos: number
           subtotal_centavos: number
         }
+        ComputedFields: never
         Insert: {
           cantidad?: number
           cantidad_pedida?: number | null
@@ -1991,6 +2042,7 @@ export type Database = {
           local_id: string
           preparacion_id: string
         }
+        ComputedFields: never
         Insert: {
           activo?: boolean
           cantidad: number
@@ -2046,6 +2098,7 @@ export type Database = {
           local_id: string
           receta_id: string
         }
+        ComputedFields: never
         Insert: {
           activo?: boolean
           cantidad: number
@@ -2108,6 +2161,7 @@ export type Database = {
           surtida: boolean
           venta_id: string
         }
+        ComputedFields: never
         Insert: {
           cantidad: number
           costo_unitario_centavos?: number | null
@@ -2191,6 +2245,7 @@ export type Database = {
           movimiento_id: string | null
           quien: string
         }
+        ComputedFields: never
         Insert: {
           cierre_id: string
           fecha_actualizacion?: string
@@ -2267,6 +2322,7 @@ export type Database = {
           total_centavos: number
           turno: number
         }
+        ComputedFields: never
         Insert: {
           anulado?: boolean
           anulado_por?: string | null
@@ -2378,6 +2434,7 @@ export type Database = {
           producto_id: string | null
           subtitulo: string | null
         }
+        ComputedFields: never
         Relationships: []
       }
     }
@@ -2388,7 +2445,7 @@ export type Database = {
         Returns: undefined
       }
       caja_categorias_de_gasto: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           id: string
           nombre: string
@@ -2399,7 +2456,7 @@ export type Database = {
         Returns: boolean
       }
       caja_estado_del_mostrador: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           fecha: string
           fecha_trabada: string
@@ -2434,6 +2491,16 @@ export type Database = {
         Args: { el_local: string; el_turno: number }
         Returns: string
       }
+      caja_le_toca_al_turno: {
+        Args: {
+          de_fecha: string
+          de_turno: number
+          el_local: string
+          el_turno: number
+          la_fecha: string
+        }
+        Returns: boolean
+      }
       caja_mediodia_sin_cerrar: {
         Args: { el_local: string; la_fecha: string }
         Returns: boolean
@@ -2452,15 +2519,22 @@ export type Database = {
           tipo: string
         }[]
       }
-      caja_postergar_cierre: { Args: never; Returns: string }
+      caja_postergar_cierre: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       caja_tipos_para_vender: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           de_sistema: boolean
           id: string
           nombre: string
           se_controla_en_el_cierre: boolean
         }[]
+      }
+      caja_traer_lo_anotado: {
+        Args: { el_local: string; el_turno: number; la_fecha: string }
+        Returns: undefined
       }
       caja_turno_con_cierre: {
         Args: { el_local: string; el_turno: number; la_fecha: string }
@@ -2478,8 +2552,12 @@ export type Database = {
         Args: { el_local: string; la_fecha: string }
         Returns: number
       }
+      caja_ya_esta_en_un_cierre: {
+        Args: { el_movimiento: string }
+        Returns: boolean
+      }
       catalogo_para_vender: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           categoria: string
           categoria_id: string
@@ -2555,7 +2633,10 @@ export type Database = {
         Args: { datos: Json; el_id: string }
         Returns: undefined
       }
-      cierres_exigir_quien_carga: { Args: never; Returns: undefined }
+      cierres_exigir_quien_carga: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       cierres_fecha_del_fondo: {
         Args: { el_turno?: number; la_fecha: string }
         Returns: string
@@ -2622,23 +2703,50 @@ export type Database = {
           turno: number
         }[]
       }
+      compras_ajustar_lo_pagado: {
+        Args: {
+          c: Omit<
+            Database["public"]["Tables"]["compras"]["Row"],
+            Database["public"]["Tables"]["compras"]["ComputedFields"]
+          >
+          diferencia: Json
+          el_valor: number
+          la_nueva: string
+        }
+        Returns: undefined
+      }
+      compras_ajustar_por_pagar: {
+        Args: {
+          c: Omit<
+            Database["public"]["Tables"]["compras"]["Row"],
+            Database["public"]["Tables"]["compras"]["ComputedFields"]
+          >
+          diferencia: Json
+          el_valor: number
+          la_nueva: string
+        }
+        Returns: undefined
+      }
       compras_anular: {
         Args: { la_compra: string; motivo: string; solo_el_detalle?: boolean }
         Returns: undefined
       }
       compras_anular_lo_suyo: {
         Args: {
-          c: Database["public"]["Tables"]["compras"]["Row"]
+          c: Omit<
+            Database["public"]["Tables"]["compras"]["Row"],
+            Database["public"]["Tables"]["compras"]["ComputedFields"]
+          >
           el_motivo: string
         }
         Returns: undefined
       }
       compras_cambiar_pedido: { Args: { datos: Json }; Returns: string }
-      compras_cargar_varias: { Args: { datos: Json }; Returns: string[] }
       compras_cargar_renglones: {
         Args: { el_local: string; la_compra: string; renglones: Json }
         Returns: undefined
       }
+      compras_cargar_varias: { Args: { datos: Json }; Returns: string[] }
       compras_categoria: {
         Args: { el_local: string; el_nombre: string }
         Returns: string
@@ -2647,22 +2755,142 @@ export type Database = {
         Args: { el_local: string; el_proveedor: string; renglones: Json }
         Returns: undefined
       }
+      compras_controlar_edicion: {
+        Args: {
+          c: Omit<
+            Database["public"]["Tables"]["compras"]["Row"],
+            Database["public"]["Tables"]["compras"]["ComputedFields"]
+          >
+          renglones: Json
+        }
+        Returns: undefined
+      }
+      compras_copiar_renglones: {
+        Args: { la_nueva: string; la_vieja: string; renglones: Json }
+        Returns: undefined
+      }
+      compras_corregir_lo_pagado: {
+        Args: {
+          el_monto: number
+          g: Omit<
+            Database["public"]["Tables"]["gastos"]["Row"],
+            Database["public"]["Tables"]["gastos"]["ComputedFields"]
+          >
+        }
+        Returns: undefined
+      }
+      compras_cuadrar_lo_por_pagar: {
+        Args: {
+          g: Omit<
+            Database["public"]["Tables"]["gastos"]["Row"],
+            Database["public"]["Tables"]["gastos"]["ComputedFields"]
+          >
+        }
+        Returns: undefined
+      }
+      compras_dejar_por_pagar: {
+        Args: {
+          el_monto: number
+          g: Omit<
+            Database["public"]["Tables"]["gastos"]["Row"],
+            Database["public"]["Tables"]["gastos"]["ComputedFields"]
+          >
+          la_compra: string
+          vence: string
+        }
+        Returns: undefined
+      }
       compras_desde_gasto: { Args: { datos: Json }; Returns: string }
       compras_editar: { Args: { datos: Json }; Returns: string }
-      compras_exigir_admin: { Args: never; Returns: undefined }
+      compras_exigir_admin: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       compras_generar_pago: {
         Args: { la_compra: string; pago: Json }
         Returns: undefined
       }
+      compras_lo_que_quedo: {
+        Args: { el_pago: string }
+        Returns: {
+          de_pago: string
+          fecha_creacion: string
+          monto_centavos: number
+          nivel: number
+          pago_id: string
+          por_pagar_id: string
+        }[]
+      }
       compras_mercaderia: { Args: { el_local: string }; Returns: string }
+      compras_nota_vigente: {
+        Args: { el_gasto: string; el_por_pagar: string }
+        Returns: {
+          anotado_en_el_turno: boolean
+          anulado: boolean
+          anulado_por: string | null
+          busqueda: string | null
+          categoria_id: string
+          cierre_id: string | null
+          clave: string | null
+          compra_id: string | null
+          comprobante: string | null
+          creado_por: string | null
+          credito_usado_centavos: number
+          descripcion: string | null
+          es_nota_de_credito: boolean
+          fecha: string
+          fecha_actualizacion: string
+          fecha_anulacion: string | null
+          fecha_creacion: string
+          id: string
+          local_id: string
+          medio_de_pago: Database["public"]["Enums"]["medio_de_pago"]
+          monto_centavos: number
+          motivo_anulacion: string | null
+          nota_de_la_compra: string | null
+          por_pagar_id: string | null
+          proveedor_id: string | null
+          recurrente_id: string | null
+          turno: number | null
+          vencimiento: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "gastos"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      compras_pasar_la_factura: {
+        Args: {
+          c: Omit<
+            Database["public"]["Tables"]["compras"]["Row"],
+            Database["public"]["Tables"]["compras"]["ComputedFields"]
+          >
+          la_factura: string
+        }
+        Returns: undefined
+      }
       compras_pedir: { Args: { datos: Json }; Returns: string }
       compras_recibir: { Args: { datos: Json }; Returns: string }
+      compras_resolver_diferencia: {
+        Args: {
+          diferencia: Json
+          el_valor: number
+          g: Omit<
+            Database["public"]["Tables"]["gastos"]["Row"],
+            Database["public"]["Tables"]["gastos"]["ComputedFields"]
+          >
+          la_compra: string
+        }
+        Returns: undefined
+      }
       compras_ya_cargada: {
         Args: { datos: Json; el_local: string }
         Returns: string
       }
       costo_de_insumos: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           costo_por_unidad: number
           fecha_origen: string
@@ -2671,7 +2899,7 @@ export type Database = {
         }[]
       }
       costo_de_insumos_comprados: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           costo_por_unidad: number
           fecha_origen: string
@@ -2684,7 +2912,7 @@ export type Database = {
         Returns: number
       }
       costos_de_productos: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           costo_centavos: number
           estado: string
@@ -2701,9 +2929,12 @@ export type Database = {
           producto_id: string
         }[]
       }
-      es_admin_activo: { Args: never; Returns: boolean }
-      es_caja_activa: { Args: never; Returns: boolean }
-      es_encargado_o_admin: { Args: never; Returns: boolean }
+      es_admin_activo: { Args: Record<PropertyKey, never>; Returns: boolean }
+      es_caja_activa: { Args: Record<PropertyKey, never>; Returns: boolean }
+      es_encargado_o_admin: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       es_vencimiento_del_fijo: {
         Args: {
           el_dia: string
@@ -2768,7 +2999,7 @@ export type Database = {
         Args: { el_fijo?: string; hasta: string }
         Returns: number
       }
-      local_del_usuario: { Args: never; Returns: string }
+      local_del_usuario: { Args: Record<PropertyKey, never>; Returns: string }
       menu_aplicar_aumento: { Args: { datos: Json }; Returns: string }
       menu_aumento_vigente: {
         Args: { el_local: string; la_categoria: string; recibidos: Json }
@@ -2802,7 +3033,7 @@ export type Database = {
         Args: { datos: Json; el_local: string }
         Returns: string
       }
-      menu_exigir_admin: { Args: never; Returns: string }
+      menu_exigir_admin: { Args: Record<PropertyKey, never>; Returns: string }
       menu_guardar_categoria: {
         Args: { confirmar?: boolean; datos: Json }
         Returns: Json
@@ -2819,7 +3050,10 @@ export type Database = {
         Args: { direccion: string; el_id: string; el_tipo: string }
         Returns: undefined
       }
-      menu_no_encontrado: { Args: never; Returns: undefined }
+      menu_no_encontrado: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       menu_ocultar_sin_precio: {
         Args: { confirmar: boolean; las_categorias: string[] }
         Returns: Json
@@ -2852,44 +3086,56 @@ export type Database = {
         Args: { direccion: string; el_id: string; el_tipo: string }
         Returns: string
       }
+      notas_de_credito_anotar: {
+        Args: {
+          el_comprobante: string
+          el_local: string
+          el_monto: number
+          el_proveedor: string
+          la_compra: string
+          la_fecha: string
+        }
+        Returns: string
+      }
+      notas_de_credito_cargar: { Args: { datos: Json }; Returns: string }
       pagos_pendientes: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           categoria: string
           compra_id: string
+          comprobante: string
           descripcion: string
           frecuencia: Database["public"]["Enums"]["frecuencia_de_gasto"]
           id: string
           medio_de_pago: Database["public"]["Enums"]["medio_de_pago"]
           monto_centavos: number
+          original_centavos: number
           proveedor: string
+          proveedor_id: string
           recurrente_id: string
           vencimiento: string
-          comprobante: string
-          proveedor_id: string
-          original_centavos: number
         }[]
       }
+      preparaciones_guardar: { Args: { datos: Json }; Returns: string }
       proveedores_pagar_deuda: { Args: { datos: Json }; Returns: number }
+      proveedores_pagar_una: {
+        Args: {
+          credito: number
+          datos: Json
+          la_clave: string
+          monto: number
+          p: Omit<
+            Database["public"]["Tables"]["gastos_por_pagar"]["Row"],
+            Database["public"]["Tables"]["gastos_por_pagar"]["ComputedFields"]
+          >
+        }
+        Returns: undefined
+      }
       recetas_controlar: {
         Args: { datos: Json; el_local: string }
         Returns: undefined
       }
-      preparaciones_guardar: { Args: { datos: Json }; Returns: string }
-      notas_de_credito_cargar: { Args: { datos: Json }; Returns: string }
       recetas_guardar: { Args: { datos: Json }; Returns: string }
-      saldos_a_favor: {
-        Args: never
-        Returns: { proveedor_id: string; saldo_centavos: number }[]
-      }
-      saldos_para_pagar: {
-        Args: { el_por_pagar?: string }
-        Returns: {
-          de_su_nota_centavos: number
-          por_pagar_id: string
-          usable_centavos: number
-        }[]
-      }
       recetas_rinde_en_gramos: {
         Args: { el_producto: string }
         Returns: boolean
@@ -3038,23 +3284,44 @@ export type Database = {
           ventas: number
         }[]
       }
-      reportes_exigir_admin: { Args: never; Returns: undefined }
+      reportes_exigir_admin: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       rol_de_cuenta_nueva: {
         Args: { cuentas: number }
         Returns: Database["public"]["Enums"]["rol_usuario"]
       }
+      saldos_a_favor: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          proveedor_id: string
+          saldo_centavos: number
+        }[]
+      }
+      saldos_para_pagar: {
+        Args: { el_por_pagar?: string }
+        Returns: {
+          de_su_nota_centavos: number
+          por_pagar_id: string
+          usable_centavos: number
+        }[]
+      }
       tiene_precio: { Args: { el_producto: string }; Returns: boolean }
-      trabaja_en_el_local: { Args: never; Returns: boolean }
+      trabaja_en_el_local: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       usar_accion: {
         Args: { cuenta: string; tipos: string[] }
         Returns: Record<string, unknown>
       }
-      ventas_anular: {
-        Args: { el_motivo: string; la_venta: string }
-        Returns: undefined
-      }
       ventas_anotar_descuento: {
         Args: { datos: Json; el_local: string; la_venta: string }
+        Returns: undefined
+      }
+      ventas_anular: {
+        Args: { el_motivo: string; la_venta: string }
         Returns: undefined
       }
       ventas_armar: {
@@ -3066,16 +3333,20 @@ export type Database = {
       ventas_controlar_edicion: {
         Args: {
           el_motivo: string
-          v: Database["public"]["Tables"]["ventas"]["Row"]
+          v: Omit<
+            Database["public"]["Tables"]["ventas"]["Row"],
+            Database["public"]["Tables"]["ventas"]["ComputedFields"]
+          >
         }
         Returns: undefined
       }
       ventas_costos_anteriores: { Args: { la_venta: string }; Returns: Json }
       ventas_cuenta_del_mostrador: {
-        Args: { datos: Json; el_local: string }
+        Args: { datos: Json; el_local: string; la_venta?: string }
         Returns: {
           cantidad: number
           descripcion: string
+          menu_centavos: number
           orden: number
           precio_cambiado: boolean
           precio_centavos: number
@@ -3085,23 +3356,13 @@ export type Database = {
           surtida: boolean
         }[]
       }
-      ventas_descuento_del_mostrador: {
-        Args: { datos: Json; lo_que_suma: number }
-        Returns: number
-      }
-      ventas_editar: {
-        Args: { datos: Json; el_motivo: string; la_venta: string }
-        Returns: Json
-      }
-      ventas_guardar_manual: { Args: { datos: Json }; Returns: string }
-      ventas_guardar_mostrador: { Args: { datos: Json }; Returns: Json }
-      ventas_ordenar_canales: {
-        Args: { los_ids: string[] }
-        Returns: undefined
-      }
       ventas_descartar_sin_mandar: {
         Args: { datos: Json; el_motivo: string }
         Returns: undefined
+      }
+      ventas_descuento_del_mostrador: {
+        Args: { datos: Json; lo_que_suma: number }
+        Returns: number
       }
       ventas_ediciones: {
         Args: { la_venta: string }
@@ -3112,6 +3373,16 @@ export type Database = {
           motivo: string
           persona: string
         }[]
+      }
+      ventas_editar: {
+        Args: { datos: Json; el_motivo: string; la_venta: string }
+        Returns: Json
+      }
+      ventas_guardar_manual: { Args: { datos: Json }; Returns: string }
+      ventas_guardar_mostrador: { Args: { datos: Json }; Returns: Json }
+      ventas_ordenar_canales: {
+        Args: { los_ids: string[] }
+        Returns: undefined
       }
       ventas_para_editar: {
         Args: { la_venta: string }
@@ -3138,7 +3409,7 @@ export type Database = {
         Returns: undefined
       }
       ventas_por_armar: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           categoria_id: string
           cerrada_en: string
@@ -3153,14 +3424,16 @@ export type Database = {
         Returns: number
       }
       ventas_renglones_del_mostrador: {
-        Args: { datos: Json; el_local: string }
+        Args: { datos: Json; el_local: string; la_venta?: string }
         Returns: {
           cantidad: number
           categoria_id: string
           compartido: boolean
           descripcion: string
           gramos: number
+          guardado_centavos: number
           mandado_centavos: number
+          menu_centavos: number
           orden: number
           precio_cambiado: boolean
           precio_centavos: number
@@ -3172,7 +3445,7 @@ export type Database = {
         }[]
       }
       ventas_tipo_del_mostrador: {
-        Args: { datos: Json; el_local: string }
+        Args: { datos: Json; el_local: string; la_venta?: string }
         Returns: string
       }
       ventas_totales: {
@@ -3198,7 +3471,7 @@ export type Database = {
         Returns: undefined
       }
       ventas_validar_mostrador: {
-        Args: { datos: Json; el_local: string }
+        Args: { datos: Json; el_local: string; la_venta?: string }
         Returns: number
       }
       ventas_validar_pagos_del_mostrador: {
@@ -3208,6 +3481,15 @@ export type Database = {
       ventas_validar_precios_a_mano: {
         Args: { datos: Json }
         Returns: undefined
+      }
+      vuelve_a_por_pagar: {
+        Args: {
+          p: Omit<
+            Database["public"]["Tables"]["gastos_por_pagar"]["Row"],
+            Database["public"]["Tables"]["gastos_por_pagar"]["ComputedFields"]
+          >
+        }
+        Returns: boolean
       }
     }
     Enums: {

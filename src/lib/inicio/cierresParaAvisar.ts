@@ -37,10 +37,3 @@ export function conFondoDistinto(
     return [{ id, fecha, turno, persona, diferenciaCentavos: diferencia }];
   });
 }
-
-/** Lo que suma Caja en el menú lateral; la diferencia grande ya está entre las diferencias. */
-export const numeroDeCaja = (
-  conDiferencia: { cantidad: number },
-  fondo?: { cantidad: number },
-  ayer?: { turnos: number[] } | null,
-) => conDiferencia.cantidad + (fondo?.cantidad ?? 0) + (ayer?.turnos.length ?? 0);

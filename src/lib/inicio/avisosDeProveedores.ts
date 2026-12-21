@@ -13,6 +13,11 @@ import type {
 const PROVEEDORES = '/admin/proveedores';
 const fichaDe = (id: string) => `${PROVEEDORES}/${id}`;
 const gastoDe = (id: string) => `/admin/gastos/${id}`;
+// Gastos abre en el mes de hoy: con pagos del anterior, no se verían (pedido 243).
+const gastosDelMesDe = (casos: { fecha: string }[]) => {
+  const [masNuevo] = casos.map((c) => c.fecha.slice(0, 7)).sort((a, b) => b.localeCompare(a));
+  return `/admin/gastos?mes=${masNuevo}`;
+};
 const MOSTRADOS = 2;
 
 /** Los primeros dos y cuantos mas quedan: el detalle tiene que entrar en una linea. */
@@ -37,7 +42,7 @@ function deDobles(casos: PosibleDoble[]): Aviso[] {
   if (casos.length > 1) {
     const texto = `${casos.length} pagos a proveedores parecen cargados dos veces.`;
     const cada = casos.map((d) => `${d.proveedor} (${formatearPesos(d.montoCentavos)})`);
-    return [aviso(texto, '/admin/gastos', `${algunos(cada)}.`, 'Ver gastos')];
+    return [aviso(texto, gastosDelMesDe(casos), `${algunos(cada)}.`, 'Ver gastos')];
   }
   const cuando = c.diasEntre === 0 ? 'el mismo día' : `con ${enDias(c.diasEntre)} de diferencia`;
   const texto = `Hay dos pagos de ${formatearPesos(c.montoCentavos)} a ${c.proveedor} ${cuando}.`;
@@ -78,7 +83,7 @@ function deRaros(casos: PagoRaro[]): Aviso[] {
   if (casos.length > 1) {
     const texto = `${casos.length} pagos a proveedores están muy por encima de lo habitual.`;
     const cada = casos.map((r) => `${r.proveedor} (${formatearPesos(r.montoCentavos)})`);
-    return [aviso(texto, '/admin/gastos', `${algunos(cada)}.`, 'Ver gastos')];
+    return [aviso(texto, gastosDelMesDe(casos), `${algunos(cada)}.`, 'Ver gastos')];
   }
   const veces = Math.floor(c.montoCentavos / c.habitual);
   const texto = `Le pagaste ${formatearPesos(c.montoCentavos)} a ${c.proveedor}, ${veces} veces lo habitual.`;
@@ -118,7 +123,3 @@ export function avisosDeProveedores(casos?: CasosDeProveedores): Aviso[] {
     ...sumando(teDeben.length, deTeDeben(teDeben)),
   ];
 }
-
-/** Cuanto le suman estos avisos a Proveedores en la barra lateral. */
-export const numeroDeProveedores = (casos: CasosDeProveedores) =>
-  avisosDeProveedores(casos).reduce((suma, a) => suma + (a.cantidad ?? 0), 0);

@@ -1,14 +1,14 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
-import type { EnlaceDelMarco } from '@/lib/acceso/marco';
+import type { EnlaceDelPanel } from '@/lib/acceso/estados';
 import { enlaceActivo, repartirParaCelular } from '@/lib/acceso/navegacion';
 import { BotonSalir } from './BotonSalir';
 import { EnlaceDeAbajo } from './EnlaceDeAbajo';
 import { Marca } from './Marca';
 import { MasSecciones } from './MasSecciones';
 
-type Props = { nombre: string; enlaces: EnlaceDelMarco[] };
+type Props = { nombre: string; enlaces: EnlaceDelPanel[] };
 
 /** Las barras fijas del celular de Plan Reminder Pro, por debajo de lg. */
 export function BarrasDelCelular({ nombre, enlaces }: Props) {

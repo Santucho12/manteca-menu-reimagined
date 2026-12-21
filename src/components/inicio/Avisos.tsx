@@ -42,7 +42,7 @@ export function Avisos({ avisos, todos = false, vacio = null }: Props) {
         className="flex-1 min-h-0 flex flex-col gap-2 overflow-y-auto px-3 py-2"
       >
         {visibles.map((aviso) => (
-          <FilaDeAviso key={aviso.texto} aviso={aviso} descartar={descartar} />
+          <FilaDeAviso key={aviso.texto} aviso={aviso} descartar={descartar} conDetalle={todos} />
         ))}
       </ul>
       {ocultos > 0 ? (

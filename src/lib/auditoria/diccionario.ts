@@ -169,6 +169,25 @@ export const CAMPOS: Record<string, string> = {
   surtida: 'Surtida',
   productos: 'Productos',
   pagos: 'Pagado con',
+  renglones: 'Productos',
+  trajo: 'Trajo',
+  // Las que antes salían con su nombre técnico (pedido 243).
+  cobrada_en: 'Cobrada',
+  cobrada_por: 'Cobrada por',
+  credito_usado_centavos: 'Saldo a favor usado',
+  diferencia: 'Qué pasó con lo que faltó',
+  diferencia_de: 'Quedó de la compra',
+  es_fija: 'Es de los gastos fijos',
+  es_mercaderia: 'Es de mercadería',
+  es_nota_de_credito: 'Es una nota de crédito',
+  es_preparacion: 'Es una preparación',
+  fecha_anulacion: 'Fecha de la anulación',
+  marcado_por: 'Marcado por',
+  nota_de_la_compra: 'Nota de crédito de la compra',
+  original_id: 'Reemplaza a',
+  precio_menu_centavos: 'Precio del menú',
+  queda_de_pago: 'Quedó del pago',
+  rinde_preparacion: 'Cuánto rinde',
 };
 
 /** Columnas que no le dicen nada a una persona. */
@@ -182,6 +201,8 @@ export const OCULTAS = new Set([
   'clave',
   // Cambia en cada guardado de una receta: se ve en la fecha del cambio (pedido 141).
   'fecha_del_cambio_de_costo',
+  // El nombre sin tildes ni mayúsculas, para el buscador.
+  'busqueda',
 ]);
 
 /** Columnas que guardan una persona: se muestran con su nombre. */
@@ -193,7 +214,16 @@ export const DE_PERSONA = new Set([
   'anulado_por',
   'editada_por',
   'postergado_por',
+  'marcado_por',
+  'cobrada_por',
 ]);
+
+/** Columnas que guardan el código de otro dato y no terminan en «_id». */
+export const DE_CODIGO = new Set(['nota_de_la_compra', 'diferencia_de', 'queda_de_pago']);
+
+/** Si la columna guarda un código: se muestra con el nombre de a quién o a qué apunta. */
+export const guardaCodigo = (columna: string) =>
+  columna.endsWith('_id') || DE_PERSONA.has(columna) || DE_CODIGO.has(columna);
 
 export const ACCIONES: Record<string, string> = {
   alta: 'Alta',
@@ -201,6 +231,7 @@ export const ACCIONES: Record<string, string> = {
   anulacion: 'Anulación',
   desactivacion: 'Desactivación',
   reactivacion: 'Reactivación',
+  baja: 'Baja',
   reseteo_de_contrasena: 'Reseteo de contraseña',
   cambio_de_contrasena: 'Cambio de contraseña',
   importacion: 'Subida del Excel',

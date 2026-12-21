@@ -13,10 +13,12 @@ export function FiltrosDeAuditoria({
   filtros,
   personas,
   hoy,
+  rol,
 }: {
   filtros: LosFiltros;
   personas: Persona[];
   hoy: string;
+  rol: 'admin' | 'encargado';
 }) {
   return (
     <Filtros accion="/admin/auditoria">
@@ -35,7 +37,7 @@ export function FiltrosDeAuditoria({
         name="modulo"
         etiqueta="Módulo"
         valor={filtros.modulo ?? ''}
-        opciones={[{ valor: '', texto: 'Todos los módulos' }, ...opcionesDeModulo()]}
+        opciones={[{ valor: '', texto: 'Todos los módulos' }, ...opcionesDeModulo(rol)]}
       />
     </Filtros>
   );

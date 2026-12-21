@@ -173,7 +173,7 @@ Construido el 2026-10-12 (pedido 33). Diseño en `docs/superpowers/specs/2026-10
 | Aviso | Cuenta | Lleva a |
 |---|---|---|
 | Cierres con diferencia de la última semana | Cierres no anulados de los últimos 7 días cuyo resultado contra las ventas es `con_diferencia` | `/admin/caja/control?estado=con_diferencia&desde=…` |
-| Ayer no se cargó el cierre | Ayer sin cierre sin anular, con algún cierre anterior | `/admin/caja/control?desde=<ayer>&hasta=<ayer>` |
+| Turnos sin cierre | Turnos con ventas y sin cierre de los últimos 60 días. Si es solo el de ayer, dice «Ayer no se cargó el cierre»; si no, desde qué día (pedido 243: antes miraba solo ayer) | `/admin/caja/control` en esos días |
 | Personas esperando un rol | `contarPendientes` | `/admin/usuarios?estado=pendientes` |
 | Gastos sin clasificar | Gastos sin anular de la categoría de sistema | `/admin/gastos` (Para clasificar, de cualquier mes; pedido 58) |
 | Pagos vencidos o que vencen esta semana | Lo mismo que lista Próximos pagos: vencido antes de hoy, o de hoy a 6 días; un fijo con su por pagar ya generado cuenta una vez (pedido 85). Suma en Gastos en el menú lateral, junto con lo sin clasificar (pedido 201) | `/admin/gastos`, con `?pagar=` si es uno solo |
@@ -192,9 +192,10 @@ sección del aviso (`seccionDelAviso`).
 
 | Aviso | Cuenta |
 |---|---|
-| ¿Cargado dos veces? | Dos gastos sin anular y no fijos, del mismo proveedor y monto, el mismo día o con 1 de diferencia; el más nuevo, de los últimos 7 días |
+| ¿Cargado dos veces? | Dos gastos sin anular y no fijos, del mismo proveedor y monto, el mismo día o con 1 de diferencia; el más nuevo, de los últimos 7 días. Los anotados en la misma operación (Pagar deuda) no cuentan. Lleva a Gastos en el mes de esos pagos (pedido 243) |
 | Deuda vencida | Lo anotado a un proveedor, vencido y sin un pago vigente: uno por proveedor |
-| Llegó de menos | Pedidos recibidos en los últimos 7 días con algún artículo que llegó menos de lo pedido (o no llegó) |
+| Llegó de menos | Pedidos recibidos en los últimos 7 días con algún artículo que llegó menos de lo pedido (o no llegó). Los 7 días corren desde que llegó, y con la nota de crédito cargada no avisa (pedido 243) |
+| Saldo a favor | Lo que queda de las notas de crédito de cada proveedor, hasta que se usa (pedidos 197 y 241) |
 | Pago fuera de lo normal | Gastos no fijos de los últimos 7 días de 4 veces o más la mediana de lo pagado a ese proveedor en los 90 días anteriores, con al menos 4 pagos |
 | Compras sin detalle | Gastos de Mercadería de los últimos 30 días sin lo que vino, de proveedores activos con algo activo en «Qué le comprás» (sin eso no se puede cargar) . Se sacó en el pedido 199: Gastos ya no carga mercadería. |
 
@@ -228,7 +229,8 @@ comparten `casosDelCatalogo`.
 Uno por tipo; con un solo caso lo nombra. Van al final de la lista. Suman en el menú lateral, en
 Materia prima o en Proveedores, cuántos **casos** tienen (un aviso de 3 insumos suma 3), y el de
 Costos suma sus productos (Santiago, 2026-11-26: «todos estos se deben ver en la sidebar»). La
-barra lo calcula con lo mismo que Inicio (`numerosDeMateriaPrima`). «En recetas» es una receta activa de un producto activo.
+barra lo calcula con lo mismo que Inicio: suma los avisos de cada sección (`numeroDeLasSecciones`), y
+desde el pedido 243 esos números se cargan aparte, así la pantalla no los espera (`NumerosDelMenu`). «En recetas» es una receta activa de un producto activo.
 
 | Aviso | Cuenta |
 |---|---|

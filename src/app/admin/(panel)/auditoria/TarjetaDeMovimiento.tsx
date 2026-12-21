@@ -6,6 +6,7 @@ import {
   Plus,
   Power,
   PowerOff,
+  Trash2,
   Upload,
   type LucideIcon,
 } from 'lucide-react';
@@ -16,7 +17,7 @@ import { lineaDeLaLista, tituloDelMovimiento } from '@/lib/auditoria/detalle';
 import {
   datoDelRegistro,
   fechaYHora,
-  personaDe,
+  quienFue,
   type Nombres,
   type RegistroDeAuditoria,
 } from '@/lib/auditoria/textos';
@@ -28,6 +29,7 @@ const ICONOS: Record<string, LucideIcon> = {
   anulacion: Ban,
   desactivacion: PowerOff,
   reactivacion: Power,
+  baja: Trash2,
   reseteo_de_contrasena: KeyRound,
   cambio_de_contrasena: KeyRound,
   importacion: Upload,
@@ -72,7 +74,7 @@ export function TarjetaDeMovimiento({
           <span className="block text-[13px] wrap-break-word text-slate-600">{linea}</span>
         ) : null}
         <span className="block text-[11px] font-semibold text-slate-400">
-          {personaDe(registro.usuario_id, nombres)} · {datoDelRegistro(registro).modulo}
+          {quienFue(registro, nombres)} · {datoDelRegistro(registro).modulo}
         </span>
       </span>
       <span className="flex shrink-0 flex-col items-end gap-1.5 max-sm:col-start-2 max-sm:flex-row max-sm:items-center max-sm:justify-between">

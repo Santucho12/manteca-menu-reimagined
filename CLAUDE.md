@@ -172,7 +172,8 @@ resultado, y se anota cómo.
   siempre con motivo; el cierre lo sigue contando a ciegas. **Encargado** opera el local: todo
   menos Reportes, la plata del mes de Inicio, los recargos de Costos, Usuarios y los ajustes del
   sistema (horas de cierre, tolerancia, diferencia grande, categorías de gasto, tipos de venta,
-  recargos y packaging); también cambia precios. **Admin**, todo (Santiago, 2026-12-18, pedido
+  recargos y packaging); también cambia precios. En Auditoría no ve lo de las cuentas ni los
+  recargos (pedido 243). **Admin**, todo (Santiago, 2026-12-18, pedido
   231; antes la caja no veía las ventas, pedidos 89 y 102, y el encargado no entraba). Los tests
   comprueban que invitado, caja y encargado reciben rechazo fuera de lo que les corresponde.
 - **Nada se borra, se anula** con motivo, y toda escritura deja auditoría: usuario, fecha y,

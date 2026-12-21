@@ -5,34 +5,21 @@ import type { z } from 'zod';
 import { exito, fallo, type Resultado } from '../resultado';
 import type { Cliente } from '../supabase/cliente';
 import { crearClienteDelServidor } from '../supabase/servidor';
-import { contarPendientes, perfilPropio } from '../usuarios/consultas';
+import { perfilPropio } from '../usuarios/consultas';
 import { MENSAJES } from '../usuarios/errores';
 import {
   destinoDe,
+  enlacesDelPanel,
   estadoDeAcceso,
   puedeEntrar,
+  type EnlaceDelPanel,
   type EstadoDeAcceso,
   type Pagina,
   type PerfilDeAcceso,
 } from './estados';
 import { diaEnArgentina } from '../fechas';
-import { numerosDeMateriaPrima } from '../inicio/avisosDeMateriaPrima';
-import { numerosDeMenu } from '../inicio/avisosDeMenu';
-import { numeroDeRecetas } from '../inicio/avisosDeRecetas';
-import { numeroDeProveedores } from '../inicio/avisosDeProveedores';
-import { avisosDeCaja } from '../inicio/avisosDeCaja';
-import { numeroDeCaja } from '../inicio/cierresParaAvisar';
-import {
-  ayerSinCierre,
-  cierresConDiferencia,
-  gastosSinClasificar,
-  casosDelCatalogo,
-  pagosDelInicio,
-} from '../inicio/consultas';
-import { numeroDeGastos } from '../inicio/pagos';
-import { avisosNuevosDeVentas } from '../inicio/lecturasDeVentas';
-import { ventasParaAvisar } from '../inicio/ventasParaAvisar';
-import { enlacesDelMarco, type EnlaceDelMarco, type PendientesDelMarco } from './marco';
+import { avisosDelLocal } from '../inicio/consultas';
+import type { AvisoDelMarco } from './marco';
 import { accesoYDatos, accesoYLectura } from './enParalelo';
 
 export type PaginaConSesion = Exclude<Pagina, 'publica'>;
@@ -47,9 +34,6 @@ const accesoActual = cache(async () => {
   const perfil = await perfilPropio(cliente);
   return { cliente, perfil, estado: estadoDeAcceso(perfil) };
 });
-
-/** Cuantos esperan un rol en el local de quien pide, leido una vez por pedido. */
-export const pendientesActuales = cache((cliente: Cliente) => contarPendientes(cliente));
 
 /** Ingreso y registro: quien ya tiene sesion va a su pantalla. */
 export async function soloSinSesion(): Promise<void> {
@@ -108,85 +92,24 @@ export async function ejecutarAccion<T, R>(
   return resultado;
 }
 
-/** Lo que muestra el marco del panel: el nombre y los enlaces, con lo que hay para atender. */
-export async function datosDelMarco({ cliente, perfil, estado }: Acceso): Promise<{
+// Un aviso que no se pudo leer no puede dejar sin pantalla: el menú queda sin números.
+const avisosDelMarco = (cliente: Cliente, estado: EstadoDeAcceso): Promise<AvisoDelMarco[]> =>
+  avisosDelLocal(cliente, diaEnArgentina(new Date()), puedeEntrar(estado, 'admin'))
+    .then((avisos) => avisos.map(({ texto, seccion, cantidad }) => ({ texto, seccion, cantidad })))
+    .catch(() => []);
+
+/**
+ * Lo que muestra el marco del panel: el nombre, los enlaces y los avisos de los que salen sus
+ * números. Los avisos van como promesa: el menú y la pantalla no los esperan (pedido 243).
+ */
+export function datosDelMarco({ cliente, perfil, estado }: Acceso): {
   nombre: string;
-  enlaces: EnlaceDelMarco[];
-}> {
-  const pendientes = puedeEntrar(estado, 'encargado')
-    ? await pendientesDelLocal(cliente, puedeEntrar(estado, 'admin'))
-    : SIN_PENDIENTES;
-  return { nombre: perfil.nombre, enlaces: enlacesDelMarco(estado, pendientes) };
-}
-
-const SIN_PENDIENTES: PendientesDelMarco = {
-  usuarios: 0,
-  caja: 0,
-  gastos: 0,
-  ventas: 0,
-  costos: 0,
-  menu: 0,
-  'materia-prima': 0,
-  proveedores: 0,
-};
-
-// Lo mismo que suman los avisos de Ventas de hoy (pedido 104).
-async function ventasPendientes(cliente: Cliente, hoy: string): Promise<number> {
-  const [ventas, nuevos] = await Promise.all([
-    ventasParaAvisar(cliente, hoy),
-    avisosNuevosDeVentas(cliente, hoy),
-  ]);
-  const { preciosBajados, fueraDeLoNormal } = nuevos;
-  const deHoy = ventas.descuentosGrandes + ventas.editadasHoy;
-  return deHoy + preciosBajados.length + fueraDeLoNormal.ventas.length;
-}
-
-// Lo de Costos, Materia prima, Proveedores y Menu (pedidos 120, 121 y 125).
-async function pendientesDelCatalogo(cliente: Cliente, hoy: string, conMargenes: boolean) {
-  const casos = await casosDelCatalogo(cliente, hoy, conMargenes);
-  const delMenu = numerosDeMenu(casos.menu);
-  const deMateria = numerosDeMateriaPrima(casos.materiaPrima);
+  enlaces: EnlaceDelPanel[];
+  avisos: Promise<AvisoDelMarco[]> | null;
+} {
   return {
-    costos: casos.debajoDelMinimo + delMenu.costos + numeroDeRecetas(casos.recetas),
-    menu: delMenu.menu,
-    'materia-prima': deMateria['materia-prima'],
-    // Los pedidos atrasados vienen con Materia prima; lo demas es de Proveedores.
-    proveedores: deMateria.proveedores + numeroDeProveedores(casos.proveedores),
+    nombre: perfil.nombre,
+    enlaces: enlacesDelPanel(estado),
+    avisos: puedeEntrar(estado, 'encargado') ? avisosDelMarco(cliente, estado) : null,
   };
-}
-
-// Lo sin clasificar y los pagos vencidos o de la semana: lo que «Para atender» cuenta en Gastos.
-async function pendientesDeGastos(cliente: Cliente, hoy: string): Promise<number> {
-  const [sinClasificar, pagos] = await Promise.all([
-    gastosSinClasificar(cliente),
-    pagosDelInicio(cliente, hoy),
-  ]);
-  return numeroDeGastos(sinClasificar.cantidad, pagos);
-}
-
-// Las tres cosas que Inicio avisa de la caja y suman en su numero.
-async function pendientesDeCaja(cliente: Cliente, hoy: string): Promise<number> {
-  const [diferencias, deCaja, ayer] = await Promise.all([
-    cierresConDiferencia(cliente, hoy),
-    avisosDeCaja(cliente, hoy),
-    ayerSinCierre(cliente, hoy),
-  ]);
-  return numeroDeCaja(diferencias, deCaja.datos.fondoDistinto, ayer);
-}
-
-// Los mismos casos que los avisos de Inicio, para que la sidebar y el Inicio digan lo mismo. Al
-// encargado no le suman los recargos ni quienes esperan un rol, que la base no le muestra.
-async function pendientesDelLocal(
-  cliente: Cliente,
-  conMargenes: boolean,
-): Promise<PendientesDelMarco> {
-  const hoy = diaEnArgentina(new Date());
-  const [usuarios, caja, gastos, ventas, catalogo] = await Promise.all([
-    pendientesActuales(cliente),
-    pendientesDeCaja(cliente, hoy),
-    pendientesDeGastos(cliente, hoy),
-    ventasPendientes(cliente, hoy),
-    pendientesDelCatalogo(cliente, hoy, conMargenes),
-  ]);
-  return { usuarios, caja, gastos, ventas, ...catalogo };
 }

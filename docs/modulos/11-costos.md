@@ -259,3 +259,12 @@ Elegidas el 2026-11-28 (pedido 141): la 12, la 13 y la 14 de arriba (las tres de
   30 % o más, para arriba o para abajo, durante 7 días; guardarla igual lo vuelve a 0. Una receta
   nueva o sin costo antes no tiene cambio. Migración `20261128170000_cambio_de_costo_de_receta`.
 - Los tres llevan a la receta (o a Costos si son varios) y suman en Costos en la barra.
+
+## Revisión general (pedido 242, 2026-12-21)
+
+- Las cantidades aceptan decimales con coma, y algo mal escrito se marca en su renglón.
+- Una preparación se puede desactivar y reactivar; dice en qué se mide y cuánto cuesta por esa medida.
+- Una preparación con un insumo desactivado muestra su nombre.
+- La receta propia de un tamaño arranca con su parte de la del producto (de 40 medialunas, la docena
+  lleva 12 de 40), no con la tanda entera.
+- El aviso de los productos debajo del recargo mínimo dice cuáles son (pedido 243).

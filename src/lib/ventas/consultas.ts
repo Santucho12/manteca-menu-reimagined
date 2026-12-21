@@ -1,3 +1,4 @@
+import { quienCobro } from './quienCobro';
 import {
   edicionesDeLaVenta,
   type EdicionDeVenta,
@@ -64,7 +65,7 @@ function comprobar<T>(
 function columnasDe(filtros: FiltrosDeVentas, contar: boolean): string {
   const conEse = filtros.medio ? ', con_medio:pagos_de_venta!inner(medio)' : '';
   if (contar) return `id${conEse}`;
-  return `id, fecha, cerrada_en, turno, origen, estado, anulado, editada, descuento_centavos, descuento_porcentaje, descuento_tipo, total_centavos, canal:canales_de_venta(nombre), autor:perfiles!ventas_creado_por_fkey(nombre), pagos:pagos_de_venta(medio)${conEse}`;
+  return `id, fecha, cerrada_en, turno, origen, estado, anulado, editada, descuento_centavos, descuento_porcentaje, descuento_tipo, total_centavos, creado_por, canal:canales_de_venta(nombre), autor:perfiles!ventas_creado_por_fkey(nombre), pagos:pagos_de_venta(medio)${conEse}`;
 }
 
 function consultaDe(cliente: Cliente, filtros: FiltrosDeVentas, contar = false) {
@@ -105,13 +106,14 @@ async function totalesDe(cliente: Cliente, filtros: FiltrosDeVentas): Promise<To
 type Leida = Omit<FilaDeVenta, 'canal' | 'cargada_por' | 'medios'> & {
   canal: { nombre: string } | null;
   autor: { nombre: string } | null;
+  creado_por: string | null;
   pagos: { medio: Medio }[];
 };
 
-const aFila = ({ canal, autor, pagos, ...venta }: Leida): FilaDeVenta => ({
+const aFila = ({ canal, autor, creado_por, pagos, ...venta }: Leida): FilaDeVenta => ({
   ...venta,
   canal: canal?.nombre ?? null,
-  cargada_por: autor?.nombre ?? null,
+  cargada_por: quienCobro(autor?.nombre, creado_por),
   medios: [...new Set(pagos.map((pago) => pago.medio))],
 });
 
@@ -227,7 +229,7 @@ export type Venta = Omit<FilaDeVenta, 'medios'> & {
 const COLUMNAS_DE_VENTA =
   'id, fecha, fecha_creacion, turno, cerrada_en, origen, estado, anulado, editada, total_centavos, comentario, motivo_anulacion, ' +
   'en_la_caja, canal_id, motivo_edicion, editada_por, fecha_edicion, descuento_centavos, descuento_porcentaje, descuento_tipo, motivo_descuento, motivo_precio, ' +
-  'canal:canales_de_venta(nombre), autor:perfiles!ventas_creado_por_fkey(nombre), ' +
+  'creado_por, canal:canales_de_venta(nombre), autor:perfiles!ventas_creado_por_fkey(nombre), ' +
   'renglones:renglones_de_venta(id, producto_id, presentacion_id, descripcion, cantidad, precio_unitario_centavos, subtotal_centavos, precio_cambiado), ' +
   'pagos:pagos_de_venta(medio, monto_centavos)';
 
@@ -243,11 +245,13 @@ export async function ventaPorId(cliente: Cliente, id: string): Promise<Venta | 
     | (Omit<Venta, 'canal' | 'cargada_por'> & {
         canal: { nombre: string } | null;
         autor: { nombre: string } | null;
+        creado_por: string | null;
       })
     | null;
   if (!leida) return null;
-  const { autor, canal, ...venta } = leida;
-  return { ...venta, canal: canal?.nombre ?? null, cargada_por: autor?.nombre ?? null };
+  const { autor, canal, creado_por, ...venta } = leida;
+  const cargada_por = quienCobro(autor?.nombre, creado_por);
+  return { ...venta, canal: canal?.nombre ?? null, cargada_por };
 }
 
 /** Los renglones de una venta para corregirla: lo cobrado y lo que hace falta para la cuenta. */
@@ -263,8 +267,12 @@ export async function renglonesParaEditar(
 /** El historial de ediciones de la venta. Sale de una función: la caja no lee Auditoría. */
 export async function ediciones(cliente: Cliente, id: string): Promise<EdicionDeVenta[]> {
   if (!UUID.test(id)) return [];
-  const respuesta = await cliente.rpc('ventas_ediciones', { la_venta: id });
-  return edicionesDeLaVenta(comprobar(respuesta, 'las ediciones') as FilaDeAuditoriaDeVenta[]);
+  const [respuesta, canales] = await Promise.all([
+    cliente.rpc('ventas_ediciones', { la_venta: id }),
+    canalesDeVenta(cliente),
+  ]);
+  const filas = comprobar(respuesta, 'las ediciones') as FilaDeAuditoriaDeVenta[];
+  return edicionesDeLaVenta(filas, new Map(canales.map((c) => [c.id, c.nombre])));
 }
 
 /** Los productos del menu con cada presentacion y su precio, para cargar una venta a mano. */

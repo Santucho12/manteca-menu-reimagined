@@ -212,3 +212,13 @@ Ofrecidas el 2026-11-26 en la revisión del módulo, sin elegir todavía:
 2. Una categoría visible sin foto.
 3. Dos productos con el mismo nombre en la misma categoría.
 4. Un precio que no se tocó en 90 días mientras el costo subió 10 % o más.
+
+## Revisión general (pedido 242, 2026-12-21)
+
+- La carta muestra al lado de cada precio propio su tamaño, también si el producto tiene uno solo.
+- Aplicar el aumento dos veces seguidas no lo repite: los botones quedan trabados mientras se aplica.
+- El tacho de una forma de venta que ya estaba guardada pregunta antes: se lleva sus precios y recetas.
+- Un producto que cambia de categoría no recupera después sus precios viejos.
+- Mientras se sube una foto no se guarda la categoría, y los errores que no se veían se muestran.
+- Un producto de una categoría oculta no dice «En la carta», y «Fuera de la carta» cuenta cada
+  producto una sola vez.

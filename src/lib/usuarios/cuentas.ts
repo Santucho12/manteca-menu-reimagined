@@ -2,7 +2,7 @@ import { exito, fallo, type Resultado } from '../resultado';
 import type { Cliente } from '../supabase/cliente';
 import { crearClienteSinSesion } from '../supabase/sin-sesion';
 import { perfilPropio } from './consultas';
-import { MENSAJES, mensajeDeError } from './errores';
+import { errorDeLaActual, MENSAJES, mensajeDeError } from './errores';
 import type {
   DatosDeCambioDeContrasena,
   DatosDeCambioObligado,
@@ -33,11 +33,11 @@ export async function ingresar(cliente: Cliente, datos: DatosDeIngreso): Promise
 }
 
 // Se comprueba con un cliente aparte, para no tocar la sesion de la persona.
-async function contrasenaCoincide(email: string, contrasena: string): Promise<boolean> {
+async function problemaConLaActual(email: string, contrasena: string): Promise<string | null> {
   const aparte = crearClienteSinSesion();
   const { error } = await aparte.auth.signInWithPassword({ email, password: contrasena });
   if (!error) await aparte.auth.signOut({ scope: 'local' });
-  return !error;
+  return errorDeLaActual(error);
 }
 
 async function actualizarContrasena(cliente: Cliente, nueva: string): Promise<Resultado> {
@@ -52,9 +52,8 @@ export async function cambiarContrasena(
 ): Promise<Resultado> {
   const perfil = await perfilPropio(cliente);
   if (!perfil) return fallo(MENSAJES.sesionVencida);
-  if (!(await contrasenaCoincide(perfil.email, datos.actual))) {
-    return fallo(MENSAJES.actualNoCoincide);
-  }
+  const problema = await problemaConLaActual(perfil.email, datos.actual);
+  if (problema) return fallo(problema);
   return actualizarContrasena(cliente, datos.nueva);
 }
 
