@@ -31,6 +31,15 @@ describe('los precios bajados a mano (pedido 104)', () => {
     expect(preciosBajados(renglones, MENU)).toEqual([]);
   });
 
+  // Las surtidas no tienen producto: valían $0 para el aviso (pedido 239).
+  it('compara con el precio que tenía el menú al cobrar, si quedó guardado', () => {
+    const surtida = { ...renglon('Facturas surtidas', 90_000), productoId: null };
+    expect(preciosBajados([{ ...surtida, menuCentavos: 100_000 }], MENU)).toMatchObject([
+      { cobradoCentavos: 90_000, menuCentavos: 100_000 },
+    ]);
+    expect(preciosBajados([{ ...renglon('A', 70_000), menuCentavos: 70_000 }], MENU)).toEqual([]);
+  });
+
   it('arma el menú con el precio de cada producto en cada forma', () => {
     const catalogo = [
       {

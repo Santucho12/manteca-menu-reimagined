@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { diaEnArgentina } from '../../src/lib/fechas';
 import { diaLibre } from '../cierres-de-prueba';
+import { clienteSecretoDePruebas } from '../clientes';
 import { clienteComo } from '../sesiones';
 import {
   canalesDeVenta,
@@ -23,6 +24,7 @@ import {
   idDeCanal,
   productoParaVender,
   sembrarVenta,
+  ventaDe,
   type ParaVender,
 } from '../ventas-de-prueba';
 
@@ -129,6 +131,22 @@ describe('lista y totales', () => {
     const cerradas = await listarVentas(admin, filtros(dia, { estado: 'cerrada' }));
     expect(cerradas.filas.map((f) => f.id)).toContain(efectivo);
     expect(cerradas.filas.map((f) => f.id)).not.toContain(anulada);
+  });
+
+  it('al filtrar por un medio, una venta con dos sigue mostrando los dos (pedido 239)', async () => {
+    const dia = diaLibre();
+    const id = await guardar(dia, { medio: 'qr' });
+    const { error } = await clienteSecretoDePruebas()
+      .from('pagos_de_venta')
+      .insert({
+        venta_id: id,
+        local_id: String((await ventaDe(id)).local_id),
+        medio: 'debito',
+        monto_centavos: 100,
+      });
+    expect(error).toBeNull();
+    const { filas } = await listarVentas(await clienteComo('admin'), filtros(dia, { medio: 'qr' }));
+    expect(filas.map((f) => [...f.medios].sort())).toEqual([['debito', 'qr']]);
   });
 
   it('una venta de Fudo no se anula y se explica', async () => {

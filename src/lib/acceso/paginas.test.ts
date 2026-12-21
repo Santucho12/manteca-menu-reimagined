@@ -85,6 +85,7 @@ describe('lo que pide cada pantalla y cada acción del panel', () => {
       'anotarMovimientoDesdeElPanel',
       'anularMovimientoDesdeElPanel',
       'anularVentaDesdeElPanel',
+      'descartarLaVenta',
       'editarVentaDesdeElPanel',
       'guardarCierreDesdeElPanel',
       'venderDesdeElMostrador',
