@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 // Santiago, 2026-11-28: el pie con el nombre tiene siempre el aspecto que antes tenia solo con
-// el mouse encima: tarjeta blanca con borde (la sombra sigue solo con el mouse encima), y la inicial en el circulo de tinta.
+// el mouse encima: tarjeta blanca con borde (la sombra sigue solo con el mouse encima), y la inicial en un circulo.
 const pie = readFileSync('src/components/panel/PieDeSesion.tsx', 'utf8');
 
 describe('el pie de la sesion', () => {
@@ -15,8 +15,9 @@ describe('el pie de la sesion', () => {
     expect(pie).not.toContain('hover:bg-white');
   });
 
-  it('la inicial va siempre en el circulo de tinta', () => {
-    expect(pie).toContain('bg-primary flex items-center justify-center text-primary-foreground');
-    expect(pie).not.toContain('group-hover:bg-primary');
+  // Santiago, 2026-12-22 (pedido 245): el circulo, gris claro y no de color.
+  it('la inicial va en un circulo gris claro', () => {
+    expect(pie).toContain('bg-slate-200 flex items-center justify-center text-slate-600');
+    expect(pie).not.toContain('bg-primary');
   });
 });
