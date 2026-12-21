@@ -120,6 +120,10 @@ export async function terminarCierre(page: Page, fin: FinDelCierre = {}): Promis
   await page.getByRole('button', { name: /^Guardar (cierre|cambios)$/ }).click();
 }
 
+/** La pregunta que sale al cerrar la noche de hoy antes de su hora (pedido 240). */
+export const preguntaAntesDeHora = (page: Page) =>
+  page.getByRole('alertdialog', { name: /^Todavía no/ });
+
 /** Abre Vender y espera a que React tome las categorías. */
 export async function abrirVender(page: Page): Promise<void> {
   await page.goto('/admin/vender');

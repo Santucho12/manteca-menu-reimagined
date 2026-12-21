@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  avisoAntesDeHora,
   cierreACargar,
+  conservarLoContado,
   controlesEnCero,
   destinoDeLaFecha,
+  loContadoDe,
   MEDIOS_EN_CERO,
   QUEDA_EN_CERO,
 } from './cierreACargar';
@@ -98,5 +101,74 @@ describe('lo demás que se cuenta en un cierre nuevo', () => {
       { canalId: 'a', total: '0', cantidad: '' },
       { canalId: 'b', total: '0', cantidad: '' },
     ]);
+  });
+});
+
+// Pedido 240: cambiar el turno o la fecha no borra lo que ya se contó.
+describe('conservarLoContado', () => {
+  const inicial = {
+    fecha: HOY,
+    turno: '2' as const,
+    fondoInicial: '5.000',
+    ...MEDIOS_EN_CERO,
+    ...QUEDA_EN_CERO,
+    comentario: '',
+    retiros: [{ monto: '100', quien: 'Ana', movimientoId: '' }],
+    ingresos: [],
+    gastos: [],
+    vistos: [],
+    controles: [],
+  };
+  const otroTurno = {
+    ...inicial,
+    turno: '1' as const,
+    fondoInicial: '9.000',
+    efectivo: '25.000',
+    qr: '3.000',
+    quedaEnCaja: '8.000',
+    comentario: 'Todo bien',
+    retiros: [],
+  };
+
+  it('pasa los medios, lo que queda y el comentario; el resto es del turno nuevo', () => {
+    expect(conservarLoContado(inicial, loContadoDe(otroTurno))).toEqual({
+      ...inicial,
+      efectivo: '25.000',
+      qr: '3.000',
+      quedaEnCaja: '8.000',
+      comentario: 'Todo bien',
+    });
+  });
+
+  it('sin nada contado antes, queda como viene', () => {
+    expect(conservarLoContado(inicial, null)).toEqual(inicial);
+  });
+});
+
+// Pedido 240: después del cierre de la noche nadie vende hasta mañana.
+describe('avisoAntesDeHora', () => {
+  const deNoche = { ...estado, turno: 2 as const, horaDeCorte: '23:00' };
+  const abierta = { ...deNoche, proximaHora: '2026-11-20T02:00:00Z' };
+  const temprano = new Date('2026-11-19T19:05:00Z');
+  const noche = { fecha: HOY, turno: '2' as const };
+
+  it('avisa si todavía falta para la hora de la noche', () => {
+    expect(avisoAntesDeHora(noche, abierta, temprano)).toBe('Todavía no son las 23.');
+    const yMedia = { ...abierta, horaDeCorte: '23:30' };
+    expect(avisoAntesDeHora(noche, yMedia, temprano)).toBe('Todavía no son las 23:30.');
+  });
+
+  it('con el mediodía todavía abierto, lo dice sin la hora', () => {
+    const mediodia = { ...estado, proximaHora: '2026-11-19T19:30:00Z' };
+    expect(avisoAntesDeHora(noche, mediodia, temprano)).toBe(
+      'Todavía no llegó la hora del cierre de la noche.',
+    );
+  });
+
+  it('pasada la hora, en el mediodía o en otro día no pregunta', () => {
+    expect(avisoAntesDeHora(noche, abierta, new Date('2026-11-20T02:01:00Z'))).toBeNull();
+    expect(avisoAntesDeHora(noche, { ...deNoche, proximaHora: null }, temprano)).toBeNull();
+    expect(avisoAntesDeHora({ ...noche, turno: '1' }, abierta, temprano)).toBeNull();
+    expect(avisoAntesDeHora({ ...noche, fecha: '2026-11-18' }, abierta, temprano)).toBeNull();
   });
 });

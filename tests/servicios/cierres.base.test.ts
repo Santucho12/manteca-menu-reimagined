@@ -139,7 +139,8 @@ describe('listas', () => {
     expect((await listarCierres(admin, deOtro)).filas).toEqual([]);
     expect((await listarCierres(admin, filtros(fecha, { estado: 'cierra' }))).filas).toEqual([]);
     expect(await diasConCierre(admin, fecha, fecha)).toEqual([fecha]);
-    expect((await personasDeCaja(admin)).map((p) => p.nombre)).toContain('Prueba Caja');
+    const personas = (await personasDeCaja(admin)).map((p) => p.nombre);
+    expect(personas).toEqual(expect.arrayContaining(['Prueba Caja', 'Prueba Encargado']));
   });
 
   it('caja lee el cierre de otra persona igual que el admin', async () => {

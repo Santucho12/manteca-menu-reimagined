@@ -27,6 +27,24 @@ describe('detalles de los avisos', () => {
     expect(detalleDeCierres(tres)).toContain('y 1 más');
   });
 
+  // Pedido 240: un cierre puede no dar solo por un tipo de venta.
+  it('cierres: dice también el tipo de venta que no dio', () => {
+    const controles = [
+      {
+        canalId: 'py',
+        tipo: 'Pedidos Ya',
+        anotadoCentavos: 300000,
+        cargadoCentavos: 100000,
+        diferenciaCentavos: 200000,
+        cantidadAnotada: null,
+        cantidadCargada: 1,
+        fuera: true,
+      },
+    ];
+    const fila = { fecha: '2026-11-20', persona: 'Ana', diferencias: [], controles };
+    expect(detalleDeCierres([fila])).toBe('20/11, de Ana: Pedidos Ya: faltan cargar $2.000,00.');
+  });
+
   it('gastos: lo que suman y desde cuándo', () => {
     expect(detalleDeGastos(1250000, '2026-11-20')).toBe(
       'Suman $12.500,00. El más viejo es del 20/11.',

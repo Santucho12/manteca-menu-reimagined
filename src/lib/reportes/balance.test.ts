@@ -17,6 +17,7 @@ const cierre = (fecha: string, retiros: number, faltante = 0): CierreDelReporte 
   faltanteCentavos: faltante,
   sobranteCentavos: 0,
   medios: [],
+  controles: [],
   retirosCentavos: retiros,
   ingresosCentavos: 0,
   gastosCentavos: 0,

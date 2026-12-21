@@ -1,13 +1,17 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { diaEnArgentina } from '../../src/lib/fechas';
-import { diaLibre } from '../cierres-de-prueba';
+import { borrarCierres, diaLibre, sembrarCierre } from '../cierres-de-prueba';
 import { clienteSecretoDePruebas } from '../clientes';
+import { idDeCuentaDePrueba } from '../consultas-de-prueba';
+import { idDelLocalPrincipal } from '../locales';
 import { clienteComo } from '../sesiones';
 import {
   canalesDeVenta,
+  ediciones,
   listarVentas,
   opcionesParaVender,
   ventaPorId,
+  ventasDelTurno,
 } from '../../src/lib/ventas/consultas';
 import {
   anularVenta,
@@ -101,6 +105,57 @@ describe('guardar y leer una venta a mano', () => {
     });
     const caja = await guardarVenta(await clienteComo('caja'), datos(HOY));
     expect(caja).toEqual({ ok: false, mensaje: MENSAJES_DE_VENTAS.sinPermiso });
+  });
+
+  // Pedido 240: la ficha de un cierre decía «sin cerrar todavía» de sus propias ventas.
+  it('las ventas del turno traen su cierre', async () => {
+    const fecha = diaLibre();
+    const id = await guardar(fecha);
+    const cierre = await sembrarCierre({ fecha, turno: 2 });
+    try {
+      const [venta] = await ventasDelTurno(await clienteComo('caja'), fecha, 2);
+      expect(venta).toMatchObject({ id, cierre_id: cierre.id });
+    } finally {
+      await borrarCierres([cierre.id]);
+    }
+  });
+
+  // Pedido 240: Auditoría es del encargado y el admin, pero la ficha la mira también la caja.
+  it.each(['caja', 'encargado'] as const)(
+    '%s ve quién la cargó, su turno y sus ediciones',
+    async (rol) => {
+      const id = await guardar(diaLibre());
+      const { error } = await clienteSecretoDePruebas()
+        .from('auditoria')
+        .insert({
+          local_id: (await idDelLocalPrincipal(clienteSecretoDePruebas())) as string,
+          usuario_id: await idDeCuentaDePrueba('admin'),
+          tabla: 'ventas',
+          registro_id: id,
+          accion: 'cambio',
+          antes: { total_centavos: 300000 },
+          despues: { total_centavos: 200000 },
+          motivo: 'Era uno solo',
+        });
+      expect(error).toBeNull();
+      const cliente = await clienteComo(rol);
+      expect(await ventaPorId(cliente, id)).toMatchObject({
+        cargada_por: 'Prueba Admin',
+        fecha_creacion: expect.any(String),
+        turno: 2,
+      });
+      expect(await ediciones(cliente, id)).toEqual([
+        expect.objectContaining({ persona: 'Prueba Admin', motivo: 'Era uno solo' }),
+      ]);
+    },
+  );
+
+  it('las ediciones no las lee un invitado ni otro local', async () => {
+    const id = await guardar(diaLibre());
+    const invitado = await clienteComo('invitado');
+    expect((await invitado.rpc('ventas_ediciones', { la_venta: id })).error?.code).toBe('42501');
+    const ajeno = await clienteComo('adminOtroLocal');
+    expect((await ajeno.rpc('ventas_ediciones', { la_venta: id })).data).toEqual([]);
   });
 
   it('un id que no sirve no es una venta', async () => {
