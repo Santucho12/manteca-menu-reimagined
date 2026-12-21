@@ -9,6 +9,7 @@ import { Boton } from '@/components/bento/Botones';
 import { ErrorDeEnvio } from '@/components/bento/Campos';
 import { Costado, VistaPrevia } from '@/components/bento/Costado';
 import { Bloque, CLASES_DE_GRILLA } from '@/components/bento/Grilla';
+import { conRespuesta } from '@/lib/formularios/conRespuesta';
 import { useUnaVez } from '@/lib/formularios/useUnaVez';
 import {
   esquemaUnionesNuevas,
@@ -75,7 +76,9 @@ export function FormularioDeUniones({ proveedor, formas }: Props) {
   const ficha = `/admin/proveedores/${proveedor.id}`;
   const enviar = (datos: DatosDeUnionesNuevas) =>
     unaVez(async () => {
-      const resultado = await crearUnionesDesdeElPanel({ ...datos, proveedorId: proveedor.id });
+      const resultado = await conRespuesta(() =>
+        crearUnionesDesdeElPanel({ ...datos, proveedorId: proveedor.id }),
+      );
       setMensaje(resultado.ok ? null : resultado.mensaje);
       if (resultado.ok) router.push(ficha);
     });

@@ -61,7 +61,7 @@ describe('datoDe', () => {
       dato: 'Insumo de la receta',
     });
     expect(datoDe('costos_de_presentacion')).toEqual({ modulo: 'Costos', dato: 'Packaging' });
-    expect(datoDe('configuracion_de_costos')).toEqual({ modulo: 'Costos', dato: 'Márgenes' });
+    expect(datoDe('configuracion_de_costos')).toEqual({ modulo: 'Costos', dato: 'Recargos' });
     expect(datoDe('formas_de_compra')).toEqual({
       modulo: 'Materia prima',
       dato: 'Forma de compra',

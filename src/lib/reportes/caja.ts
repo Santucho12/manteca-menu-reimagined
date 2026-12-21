@@ -6,6 +6,7 @@ import { resultadoDeFila, type FilaConVentas } from '../caja/resultadoDeFila';
 import { nombreDelTurno, type Turno } from '../caja/turnos';
 import { fechaParaMostrar } from '../gastos/pantalla';
 import type { Periodo } from './periodos';
+import { cuantas } from './ventas';
 
 /** Lo que devuelve cierres_con_resultado de cada cierre. */
 export type CierreLeido = FilaConVentas & {
@@ -80,12 +81,11 @@ export function cierreDelReporte(c: CierreLeido): CierreDelReporte {
 }
 
 /** «Cierra», o cada medio que no cierra con lo que falta o sobra. */
-export function textoDelCierre(c: CierreDelReporte): string {
-  if (c.estado === 'cierra') return 'Cierra';
+export function textosDelCierre(c: CierreDelReporte): string[] {
+  if (c.estado === 'cierra') return ['Cierra'];
   return c.medios
     .filter((m) => m.fuera)
-    .map((m) => textoDeDiferenciaDeMedio({ medio: m.medio, centavos: m.diferenciaCentavos }))
-    .join(' · ');
+    .map((m) => textoDeDiferenciaDeMedio({ medio: m.medio, centavos: m.diferenciaCentavos }));
 }
 
 type Resumen = {
@@ -124,6 +124,10 @@ export const porTurno = (cierres: CierreDelReporte[]) =>
     nombre: nombreDelTurno(turno),
     ...cierres.filter((c) => c.turno === turno).reduce(sumarAlResumen, VACIO),
   }));
+
+/** La línea gris de un turno en el celular: «1 cierre · 1 con diferencia». */
+export const detalleDelTurno = (t: Pick<Resumen, 'cierres' | 'conDiferencia'>) =>
+  `${cuantas(t.cierres, 'cierre', 'cierres')} · ${t.conDiferencia} con diferencia`;
 
 export type CajaDePersona = Resumen & { persona: string };
 

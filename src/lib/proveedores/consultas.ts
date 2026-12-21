@@ -1,4 +1,5 @@
 import type { Cliente } from '../supabase/cliente';
+import { todas } from '../supabase/todas';
 import { sinAcentos } from '../panel/sinAcentos';
 import { POR_PAGINA, cantidadDePaginas } from '../usuarios/presentacion';
 import { resumenDeLoQueLeCompras } from './loQueLeCompras';
@@ -55,14 +56,16 @@ function filtrar<T extends Filtrable<T>>(
 /** Los proveedores a los que hoy se les compra un insumo, en cualquier presentación. */
 async function proveedoresDelInsumo(cliente: Cliente, insumo: string | null): Promise<Ids> {
   if (!insumo) return null;
-  const { data, error } = await cliente
-    .from('proveedores_de_formas')
-    .select('proveedor_id, formas_de_compra!inner(insumo_id)')
-    .eq('formas_de_compra.insumo_id', insumo)
-    .eq('activo', true)
-    .limit(5000);
-  if (error) throw new Error(`No pudimos leer a quién se le compra: ${error.message}`);
-  return [...new Set(data.map((u) => u.proveedor_id))];
+  const uniones = await todas<{ proveedor_id: string }>((desde, hasta) =>
+    cliente
+      .from('proveedores_de_formas')
+      .select('proveedor_id, formas_de_compra!inner(insumo_id)')
+      .eq('formas_de_compra.insumo_id', insumo)
+      .eq('activo', true)
+      .order('id')
+      .range(desde, hasta),
+  );
+  return [...new Set(uniones.map((u) => u.proveedor_id))];
 }
 
 async function contar(cliente: Cliente, filtros: FiltrosDeProveedores, ids: Ids) {

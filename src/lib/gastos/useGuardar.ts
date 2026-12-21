@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { conRespuesta } from '../formularios/conRespuesta';
 import { useUnaVez } from '../formularios/useUnaVez';
 import type { Resultado } from '../resultado';
 
@@ -11,7 +12,7 @@ export function useGuardar<T, R>(
   const { enviando, unaVez } = useUnaVez();
   const enviar = (datos: T) =>
     unaVez(async () => {
-      const resultado = await guardar(datos);
+      const resultado = await conRespuesta(() => guardar(datos));
       setMensaje(resultado.ok ? null : resultado.mensaje);
       if (resultado.ok) alGuardar(resultado.datos);
     });

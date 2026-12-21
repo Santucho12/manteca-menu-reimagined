@@ -8,6 +8,7 @@ import { useForm, useWatch } from 'react-hook-form';
 import { Entrada } from '@/components/bento/Campos';
 import { Costado, VistaPrevia } from '@/components/bento/Costado';
 import { Bloque, CLASES_DE_GRILLA } from '@/components/bento/Grilla';
+import { conRespuesta } from '@/lib/formularios/conRespuesta';
 import { conValorInicial } from '@/lib/formularios/valorInicial';
 import { useUnaVez } from '@/lib/formularios/useUnaVez';
 import type { UnidadDeUso } from '@/lib/materia-prima/costo';
@@ -44,7 +45,7 @@ export function FormularioDeForma({ insumo, inicial, id, volver, pie }: Props) {
   const [comoSeCompra, contenido] = useWatch({ control, name: ['comoSeCompra', 'contenido'] });
   const enviar = (datos: DatosDeFormaDeCompra) =>
     unaVez(async () => {
-      const resultado = await editarFormaDesdeElPanel({ ...datos, id });
+      const resultado = await conRespuesta(() => editarFormaDesdeElPanel({ ...datos, id }));
       setMensaje(resultado.ok ? null : resultado.mensaje);
       if (resultado.ok) router.push(volver);
     });

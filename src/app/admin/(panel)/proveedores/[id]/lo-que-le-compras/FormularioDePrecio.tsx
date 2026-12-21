@@ -9,6 +9,7 @@ import { BotonDeEstado } from '@/components/bento/BotonDeEstado';
 import { Entrada } from '@/components/bento/Campos';
 import { Costado, VistaPrevia } from '@/components/bento/Costado';
 import { Bloque, CLASES_DE_GRILLA } from '@/components/bento/Grilla';
+import { conRespuesta } from '@/lib/formularios/conRespuesta';
 import { useUnaVez } from '@/lib/formularios/useUnaVez';
 import { esquemaPrecioDeUnion, type DatosDePrecioDeUnion } from '@/lib/proveedores/loQueLeCompras';
 import { cambiarEstadoDeUnionDesdeElPanel, editarPrecioDeUnionDesdeElPanel } from '../../acciones';
@@ -33,7 +34,9 @@ export function FormularioDePrecio({ union, proveedorId, inicial, hoy }: Props) 
   const ficha = `/admin/proveedores/${proveedorId}`;
   const enviar = (datos: DatosDePrecioDeUnion) =>
     unaVez(async () => {
-      const resultado = await editarPrecioDeUnionDesdeElPanel({ ...datos, id: union.id });
+      const resultado = await conRespuesta(() =>
+        editarPrecioDeUnionDesdeElPanel({ ...datos, id: union.id }),
+      );
       setMensaje(resultado.ok ? null : resultado.mensaje);
       if (resultado.ok) router.push(ficha);
     });

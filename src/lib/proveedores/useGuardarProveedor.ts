@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { conRespuesta } from '../formularios/conRespuesta';
 import { useUnaVez } from '../formularios/useUnaVez';
 import type { Resultado } from '../resultado';
 import type { Creado } from './escritura';
@@ -30,7 +31,7 @@ export function useGuardarProveedor<T = DatosDeProveedor>(
   const { enviando, unaVez } = useUnaVez();
   const correr = (datos: T, confirmar: boolean) =>
     unaVez(async () => {
-      const resultado = await guardar(datos, confirmar);
+      const resultado = await conRespuesta(() => guardar(datos, confirmar));
       setEstado(estadoDe(resultado));
       if (resultado.ok && resultado.datos.estado === 'creado') alGuardar(resultado.datos.id);
     });

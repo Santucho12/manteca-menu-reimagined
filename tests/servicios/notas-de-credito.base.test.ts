@@ -3,6 +3,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { compraParaEditar } from '../../src/lib/compras/edicion';
 import { editarLoQueVino } from '../../src/lib/compras/escritura';
 import { diaEnArgentina } from '../../src/lib/fechas';
+import { clasificarGasto, editarGasto, MENSAJES_DE_GASTOS } from '../../src/lib/gastos/escritura';
 import { pagar, pagosPendientes } from '../../src/lib/gastos/pagos';
 import { cargarNotaDeCredito, saldosAFavor } from '../../src/lib/proveedores/notasDeCredito';
 import type { Json } from '../../src/lib/supabase/tipos';
@@ -29,6 +30,28 @@ async function conNota(monto = '3.000') {
   if (!nota.ok) throw new Error(nota.mensaje);
   return proveedor.id;
 }
+
+async function notaDe(proveedorId: string) {
+  const { data, error } = await clienteSecretoDePruebas()
+    .from('gastos')
+    .select('id, monto_centavos, categoria_id')
+    .eq('proveedor_id', proveedorId)
+    .eq('es_nota_de_credito', true)
+    .single();
+  if (error) throw new Error(`No encontré la nota: ${error.message}`);
+  return data;
+}
+
+// Lo que mandaba la ficha de la nota: el formulario de un gasto, con el monto sin el «-».
+const comoGasto = (proveedorId: string, categoriaId: string) => ({
+  fecha: HOY,
+  categoriaId,
+  monto: '4.200',
+  descripcion: '',
+  proveedorId,
+  medioDePago: 'transferencia' as const,
+  comprobante: 'NC-0001',
+});
 
 async function porPagarDe(proveedorId: string) {
   const { id } = await sembrarPorPagar({ proveedorId, categoria: 'Mercadería', vencimiento: HOY });
@@ -75,6 +98,27 @@ describe('notas de crédito', () => {
       ok: false,
       mensaje: 'No te alcanza el saldo a favor de este proveedor.',
     });
+  });
+
+  // Santiago, 2026-12-20 (pedido 238): editada desde Gastos, la nota pasaba a positivo y el saldo
+  // a favor se volvía deuda.
+  it('no se edita como un gasto: se anula y se carga otra', async () => {
+    const id = await conNota('4.200');
+    const nota = await notaDe(id);
+    const editada = await editarGasto(await admin(), nota.id, comoGasto(id, nota.categoria_id));
+    expect(editada).toEqual({ ok: false, mensaje: MENSAJES_DE_GASTOS.notaNoSeEdita });
+    expect((await notaDe(id)).monto_centavos).toBe(-420_000);
+    expect(await saldoDe(id)).toBe(420_000);
+  });
+
+  it('tampoco se le cambia la categoría ni el proveedor', async () => {
+    const id = await conNota();
+    const nota = await notaDe(id);
+    const otra = await siembra.proveedor();
+    const datos = { id: nota.id, categoriaId: nota.categoria_id, proveedorId: otra.id };
+    const clasificada = await clasificarGasto(await admin(), datos);
+    expect(clasificada).toEqual({ ok: false, mensaje: MENSAJES_DE_GASTOS.notaNoSeEdita });
+    expect(await saldoDe(id)).toBe(300_000);
   });
 
   it('caja no carga notas de crédito', async () => {

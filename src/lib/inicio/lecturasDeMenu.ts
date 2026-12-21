@@ -1,5 +1,6 @@
 import { listarCostos, margenesDelLocal, type ProductoConCosto } from '../costos/consultas';
-import { todas, ventasPorProducto } from '../reportes/consultas';
+import { ventasPorProducto } from '../reportes/consultas';
+import { todas } from '../supabase/todas';
 import { productosDelReporte } from '../reportes/ventas';
 import type { Cliente } from '../supabase/cliente';
 import type { DatosDeMenu, ProductoDeCarta } from './casosDeMenu';

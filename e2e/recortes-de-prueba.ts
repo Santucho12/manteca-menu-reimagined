@@ -63,7 +63,12 @@ export async function sembrarReportesDeMillones(): Promise<SiembraDeMillones> {
   const categoria = await sembrarCategoriaDeGasto();
   const [ventas, cierres] = await Promise.all([
     sembrarVentas(a, b),
-    Promise.all(DIAS_CON_CIERRE.map((fecha) => sembrarCierre({ fecha }))),
+    // El del 2 de mayo, además, con millones de más en tarjeta: dos diferencias en una etiqueta.
+    Promise.all(
+      DIAS_CON_CIERRE.map((fecha) =>
+        sembrarCierre({ fecha, creditoCentavos: fecha === '2015-05-02' ? 123_456_700 : 0 }),
+      ),
+    ),
     sembrarGasto({ categoriaId: categoria.id, fecha: '2015-05-04', montoCentavos: 600000000 }),
   ]);
   return {

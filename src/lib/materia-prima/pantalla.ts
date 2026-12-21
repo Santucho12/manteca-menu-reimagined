@@ -16,6 +16,10 @@ export const OPCIONES_DE_UNIDAD = (Object.keys(UNIDADES) as UnidadDeUso[]).map((
 
 export const textoDeUnidad = (unidad: UnidadDeUso) => UNIDADES[unidad].texto;
 
+/** La línea gris de un insumo en el celular: «Gramos · en 1 receta». */
+export const detalleDelInsumo = (fila: { unidad_de_uso: UnidadDeUso; recetas: number }) =>
+  `${textoDeUnidad(fila.unidad_de_uso)} · en ${fila.recetas} ${fila.recetas === 1 ? 'receta' : 'recetas'}`;
+
 /** El contenido se escribe en la unidad del insumo: la bolsa de 25 kg trae 25.000 gramos. */
 export const etiquetaDelContenido = (unidad: UnidadDeUso) =>
   `Cuánto trae, en ${UNIDADES[unidad].enElContenido}`;

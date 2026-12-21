@@ -3,7 +3,7 @@ import type { GananciaLeida } from './ganancia';
 import {
   avisoSinDetalle,
   categoriasConGanancia,
-  anchoDeLoQueDeja,
+  anchoDeBarra,
   ETIQUETAS_DE_PRODUCTOS,
   formasDelProducto,
   notaDeLaGanancia,
@@ -246,8 +246,14 @@ describe('la tabla de Productos (pedido 157)', () => {
   });
 
   it('la barrita de Deja va de 0 a 100, aunque la ganancia sea negativa', () => {
-    expect(anchoDeLoQueDeja(85.6)).toBe(85.6);
-    expect(anchoDeLoQueDeja(-20)).toBe(0);
-    expect(anchoDeLoQueDeja(120)).toBe(100);
+    expect(anchoDeBarra(85.6)).toBe(85.6);
+    expect(anchoDeBarra(-20)).toBe(0);
+    expect(anchoDeBarra(120)).toBe(100);
+  });
+
+  // Pedido 238: un proveedor con más notas de crédito que gastos representaba -1 % y su barra salía
+  // llena, porque un ancho negativo no vale y queda el de antes.
+  it('la de Representa también: una parte negativa no dibuja nada', () => {
+    expect(anchoDeBarra(-1)).toBe(0);
   });
 });

@@ -19,7 +19,14 @@ const enlaceDe = (p: ProductoConCosto) => `/admin/costos/productos/${p.productoI
  * mínimo lleva también su ícono y su nombre para el lector: no lo dice solo el color (pedido 214).
  */
 export function Deja({ fila }: { fila: PresentacionConCosto }) {
-  if (fila.porcentaje === null) return <Chip tono="naranja">{fila.motivo ?? 'Sin costo'}</Chip>;
+  // El motivo es largo: baja de renglón en vez de salirse de la tarjeta del celular (pedido 238).
+  if (fila.porcentaje === null) {
+    return (
+      <Chip tono="naranja" className="whitespace-normal rounded-xl">
+        {fila.motivo ?? 'Sin costo'}
+      </Chip>
+    );
+  }
   if (!fila.debajo) return <Chip tono="bien">{textoDelPorcentaje(fila.porcentaje)}</Chip>;
   return (
     <Chip tono="mal" icono={TriangleAlert}>
@@ -105,7 +112,7 @@ const columnasDe = (conMargenes: boolean): Columna<ProductoConCosto>[] =>
 // En el celular, cada etiqueta lleva el nombre de su forma: si no, «Falta la receta» se repetía
 // sin decir de cuál.
 const DejaDeLaForma = ({ fila }: { fila: PresentacionConCosto }) => (
-  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500">
+  <span className="inline-flex flex-wrap items-center gap-1 text-[11px] font-semibold text-slate-500">
     {fila.nombre}
     <Deja fila={fila} />
   </span>

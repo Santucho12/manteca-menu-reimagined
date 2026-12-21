@@ -7,6 +7,7 @@ import {
   postergarDesdeElMostrador,
 } from '@/app/admin/acciones-de-la-traba';
 import { trabaEnLaRuta } from '@/lib/caja/dondeTraba';
+import { conRespuesta } from '@/lib/formularios/conRespuesta';
 import { textoDePostergado, type EstadoDelTurno } from '@/lib/caja/turnos';
 import { useEstadoDelTurno } from '@/lib/caja/useEstadoDelTurno';
 import { VentanaDelCierre } from './VentanaDelCierre';
@@ -22,7 +23,7 @@ export function TrabaDelCierre({ inicial, acceso }: Props) {
   if (!trabaEnLaRuta(acceso, ruta)) return null;
   async function postergar() {
     setPostergando(true);
-    const resultado = await postergarDesdeElMostrador();
+    const resultado = await conRespuesta(postergarDesdeElMostrador);
     setError(resultado.ok ? undefined : resultado.mensaje);
     await refrescar();
     setPostergando(false);

@@ -140,5 +140,5 @@ export const formasDelProducto = (presentaciones: Forma[]) =>
     monto: formatearPesos(p.montoCentavos),
   }));
 
-/** El ancho de la barrita de Deja: de 0 a 100, aunque la ganancia sea negativa. */
-export const anchoDeLoQueDeja = (porcentaje: number) => Math.min(100, Math.max(0, porcentaje));
+/** El ancho de una barrita de porcentaje (Deja, Representa): de 0 a 100, aunque sea negativo. */
+export const anchoDeBarra = (porcentaje: number) => Math.min(100, Math.max(0, porcentaje));

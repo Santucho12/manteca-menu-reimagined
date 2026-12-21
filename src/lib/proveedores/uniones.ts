@@ -1,5 +1,6 @@
 import { exito, fallo, type Resultado } from '../resultado';
 import type { Cliente } from '../supabase/cliente';
+import { todas } from '../supabase/todas';
 import {
   precioDeUnionParaLaBase,
   unionesParaLaBase,
@@ -66,14 +67,21 @@ export async function loQueLeCompras(cliente: Cliente, proveedorId: string) {
 }
 
 async function formasActivas(cliente: Cliente) {
-  const { data, error } = await cliente
-    .from('formas_de_compra')
-    .select('id, como_se_compra, insumos!inner(nombre, activo)')
-    .eq('activo', true)
-    .eq('insumos.activo', true)
-    .limit(5000);
-  if (error) throw new Error(`No pudimos leer las formas de compra: ${error.message}`);
-  return data.map((f) => ({ id: f.id, insumo: f.insumos.nombre, comoSeCompra: f.como_se_compra }));
+  type Leida = { id: string; como_se_compra: string; insumos: { nombre: string } };
+  const formas = await todas<Leida>((desde, hasta) =>
+    cliente
+      .from('formas_de_compra')
+      .select('id, como_se_compra, insumos!inner(nombre, activo)')
+      .eq('activo', true)
+      .eq('insumos.activo', true)
+      .order('id')
+      .range(desde, hasta),
+  );
+  return formas.map((f) => ({
+    id: f.id,
+    insumo: f.insumos.nombre,
+    comoSeCompra: f.como_se_compra,
+  }));
 }
 
 /**

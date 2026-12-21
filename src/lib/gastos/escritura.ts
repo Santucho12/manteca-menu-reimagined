@@ -50,6 +50,8 @@ export const MENSAJES_DE_GASTOS = {
   sinSaldo: 'No te alcanza el saldo a favor de este proveedor.',
   notaYaUsada: 'Esa nota de crédito ya se usó en un pago: primero anulá ese pago.',
   notaNoSeCarga: 'No pudimos cargar la nota: revisá el proveedor y el monto.',
+  notaNoSeEdita:
+    'Una nota de crédito no se corrige: anulala y cargá la correcta desde la ficha del proveedor.',
   generico: 'No pudimos guardarlo. Revisá los datos e intentá de nuevo.',
 } as const;
 
@@ -115,10 +117,33 @@ export async function crearGasto(cliente: Cliente, datos: DatosDeGasto) {
   return alCrear(creado);
 }
 
+async function esNotaDeCredito(cliente: Cliente, id: string): Promise<boolean> {
+  const { data } = await cliente
+    .from('gastos')
+    .select('es_nota_de_credito')
+    .eq('id', id)
+    .maybeSingle();
+  return data?.es_nota_de_credito === true;
+}
+
+/**
+ * Una nota va en negativo y el formulario de un gasto la guardaba en positivo: el saldo a favor
+ * pasaba a ser deuda (pedido 238). La consulta ya la deja afuera; acá se dice por qué no cambió.
+ */
+async function sinTocarNotas(cliente: Cliente, id: string, respuesta: Respuesta) {
+  const resultado = alCambiar(respuesta);
+  if (resultado.ok || !(await esNotaDeCredito(cliente, id))) return resultado;
+  return fallo(MENSAJES_DE_GASTOS.notaNoSeEdita);
+}
+
 export async function editarGasto(cliente: Cliente, id: string, datos: DatosDeGasto) {
-  return alCambiar(
-    await cliente.from('gastos').update(gastoParaLaBase(datos)).eq('id', id).select('id'),
-  );
+  const respuesta = await cliente
+    .from('gastos')
+    .update(gastoParaLaBase(datos))
+    .eq('id', id)
+    .eq('es_nota_de_credito', false)
+    .select('id');
+  return sinTocarNotas(cliente, id, respuesta);
 }
 
 /** Quien y cuando los anota la base; lo anulado no cuenta en los totales. */
@@ -226,14 +251,14 @@ export async function editarRecurrente(
 /** Clasificar cambia solo la categoría y el proveedor: el monto de un gasto de caja no se toca. */
 export async function clasificarGasto(cliente: Cliente, datos: DatosDeClasificacion) {
   const cambios = { categoria_id: datos.categoriaId, proveedor_id: datos.proveedorId || null };
-  return alCambiar(
-    await cliente
-      .from('gastos')
-      .update(cambios)
-      .eq('id', datos.id)
-      .eq('anulado', false)
-      .select('id'),
-  );
+  const respuesta = await cliente
+    .from('gastos')
+    .update(cambios)
+    .eq('id', datos.id)
+    .eq('anulado', false)
+    .eq('es_nota_de_credito', false)
+    .select('id');
+  return sinTocarNotas(cliente, datos.id, respuesta);
 }
 
 export async function cambiarEstadoDeRecurrente(cliente: Cliente, id: string, activo: boolean) {

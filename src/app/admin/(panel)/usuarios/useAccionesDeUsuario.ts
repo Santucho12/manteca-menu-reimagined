@@ -1,4 +1,5 @@
 import { useState, useTransition } from 'react';
+import { conRespuesta } from '@/lib/formularios/conRespuesta';
 import { panelAlElegir, siguientePanel, type Panel } from '@/lib/usuarios/pantalla';
 import type { AccionDeUsuario } from '@/lib/usuarios/presentacion';
 import { OPERACIONES, type Operable } from './operaciones';
@@ -10,7 +11,7 @@ function useOperacion(id: string, alTerminar: (panel: Panel) => void) {
   function ejecutar(accion: Operable) {
     setMensaje(null);
     iniciar(async () => {
-      const resultado = await OPERACIONES[accion](id);
+      const resultado = await conRespuesta(() => OPERACIONES[accion](id));
       if (!resultado.ok) setMensaje(resultado.mensaje);
       alTerminar(siguientePanel(resultado));
     });

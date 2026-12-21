@@ -2,6 +2,7 @@ import { escapado, patronDe } from '../proveedores/consultas';
 import { sinAcentos } from '../panel/sinAcentos';
 import { idsSinPrecioEnRecetas } from '../inicio/lecturasDeMateriaPrima';
 import type { Cliente } from '../supabase/cliente';
+import { todas } from '../supabase/todas';
 import { POR_PAGINA, cantidadDePaginas } from '../usuarios/presentacion';
 import type { OrigenDelCosto, UnidadDeUso } from './costo';
 import { recetasPorInsumo, renglonesDeReceta } from './usos';
@@ -70,14 +71,16 @@ type Ids = string[] | null;
 /** Los insumos que hoy se le compran a un proveedor, en cualquier presentación. */
 async function insumosDelProveedor(cliente: Cliente, proveedor: string | null): Promise<Ids> {
   if (!proveedor) return null;
-  const { data, error } = await cliente
-    .from('proveedores_de_formas')
-    .select('formas_de_compra!inner(insumo_id)')
-    .eq('proveedor_id', proveedor)
-    .eq('activo', true)
-    .limit(5000);
-  if (error) throw new Error(`No pudimos leer lo que se le compra: ${error.message}`);
-  return [...new Set(data.map((u) => u.formas_de_compra.insumo_id))];
+  const uniones = await todas<{ formas_de_compra: { insumo_id: string } }>((desde, hasta) =>
+    cliente
+      .from('proveedores_de_formas')
+      .select('formas_de_compra!inner(insumo_id)')
+      .eq('proveedor_id', proveedor)
+      .eq('activo', true)
+      .order('id')
+      .range(desde, hasta),
+  );
+  return [...new Set(uniones.map((u) => u.formas_de_compra.insumo_id))];
 }
 
 /** Los ids a los que se limita la lista por proveedor y por precio; null si no se limita. */

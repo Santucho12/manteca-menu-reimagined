@@ -1,4 +1,5 @@
 import type { Cliente } from '../supabase/cliente';
+import { todas } from '../supabase/todas';
 
 import { DE_PERSONA } from './diccionario';
 import { tablasDe, type FiltrosDeAuditoria } from './pantalla';
@@ -111,18 +112,26 @@ const MISMA_OPERACION_MS = 5000;
 
 type Padres = Map<string, number>;
 
+type Alta = { tabla: string; despues: unknown; fecha: string };
+
+// Todas, de a tandas: un cierre con sus retiros y sus tipos pasa enseguida de mil (pedido 238).
+const altasDe = (cliente: Cliente, columna: string, tablas: string[], padres: Padres) =>
+  todas<Alta>((desde, hasta) =>
+    cliente
+      .from('auditoria')
+      .select('tabla, despues, fecha')
+      .eq('accion', 'alta')
+      .in('tabla', tablas)
+      .in(`despues->>${columna}`, [...padres.keys()])
+      .order('id')
+      .range(desde, hasta),
+  );
+
 /** Lo que se cargó junto con cada venta o cierre de la página, leído de sus propios registros. */
 async function hijosDe(cliente: Cliente, columna: string, tablas: string[], padres: Padres) {
   const porPadre = new Map<string, Hijo[]>();
   if (padres.size === 0) return porPadre;
-  const { data } = await cliente
-    .from('auditoria')
-    .select('tabla, despues, fecha')
-    .eq('accion', 'alta')
-    .in('tabla', tablas)
-    .in(`despues->>${columna}`, [...padres.keys()])
-    .limit(2000);
-  for (const { tabla, despues, fecha } of data ?? []) {
+  for (const { tabla, despues, fecha } of await altasDe(cliente, columna, tablas, padres)) {
     const fila = (despues ?? {}) as Fila;
     const padre = String(fila[columna]);
     if (Math.abs(Date.parse(fecha) - (padres.get(padre) ?? 0)) > MISMA_OPERACION_MS) continue;
