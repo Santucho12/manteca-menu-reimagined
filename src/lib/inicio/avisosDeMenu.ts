@@ -120,12 +120,3 @@ export function avisosDeMenu(casos?: CasosDeMenu): Aviso[] {
     ...sumando('menu', vacias, deVacias(vacias)),
   ];
 }
-
-/** Cuanto le suman estos avisos a cada seccion de la barra lateral. */
-export function numerosDeMenu(casos: CasosDeMenu): Record<Seccion, number> {
-  const numeros = { menu: 0, costos: 0 };
-  for (const { seccion, cantidad } of avisosDeMenu(casos)) {
-    numeros[seccion as Seccion] += cantidad ?? 0;
-  }
-  return numeros;
-}

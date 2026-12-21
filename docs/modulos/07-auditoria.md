@@ -12,7 +12,8 @@ Que de cualquier dato se pueda saber quién lo cargó, quién lo cambió y qué 
 
 ## Quién lo usa
 
-Solo Admin.
+Admin, y el Encargado desde el pedido 231. El Encargado no ve lo de las cuentas (Usuarios) ni los
+cambios de los recargos, que tampoco ve en su módulo (pedido 243).
 
 ## Qué se registra
 
@@ -43,7 +44,7 @@ No se registran los ingresos al sistema ni las consultas. Nunca se guarda una co
 
 - Lista de lo que pasó, de lo más nuevo a lo más viejo.
 - Lo que se carga junto es una sola tarjeta: una venta con lo que llevó y cómo se pagó, un cierre
-  con sus retiros, ingresos, gastos y tipos de venta. El alta de esas partes no se lista aparte (se
+  con sus retiros, ingresos, gastos y tipos de venta, una compra con lo que trajo. El alta de esas partes no se lista aparte (se
   siguen guardando); sus cambios y anulaciones sí se ven. Los cambios de un mismo movimiento se
   cuentan en una sola frase.
 - Filtros por persona, fechas y módulo (el de tipo de acción se sacó, 2026-11-22). La lista está paginada.
@@ -51,7 +52,10 @@ No se registran los ingresos al sistema ni las consultas. Nunca se guarda una co
   valor anterior y el nuevo de cada campo, y el motivo si lo hay (2026-11-22, pedido 107).
 - Cada movimiento de la lista lleva debajo sus datos: lo cargado o de qué a qué cambió. El detalle
   tiene un bloque «Qué hizo» que lo cuenta en frases con los datos (pedido 107).
-- Desde un registro se puede ir al dato afectado.
+- Desde un registro se puede ir al dato afectado: una venta y lo suyo llevan a su ficha.
+- Nunca se muestra un código ni un nombre técnico: los pagos, los productos, lo que trajo una compra
+  y las contraseñas se cuentan en palabras, y lo que se lee igual antes y después no es un cambio
+  (pedido 243).
 
 ### En cada ficha del sistema
 
@@ -72,6 +76,9 @@ entrar a Auditoría. La historia completa de ese dato se ve en Auditoría, filtr
 - Un aumento masivo de precios genera un registro por cada precio cambiado, además del
   registro del aumento.
 - Un cambio que no modifica ningún valor no genera registro.
+- Lo que se completa en la misma operación que cargó el dato queda en el alta, no como un cambio
+  aparte (pedido 243).
+- Lo vendido no guarda en Auditoría lo que cuesta: eso es de Costos (pedido 243).
 
 ## Fuera de alcance
 
@@ -95,7 +102,9 @@ sus columnas con nombre en español; hay un test que lo comprueba.
 ## Parte técnica
 
 El mecanismo se construyó con Usuarios (pedido 22): la tabla `auditoria`, el trigger
-`auditar()` en cada tabla operativa y la lectura solo para el admin de su local. La pantalla
+`auditar()` en cada tabla operativa y la lectura para el admin y el encargado de su local (el
+encargado, sin `perfiles`, `locales` ni `configuracion_de_costos`: migración
+`20261221170000_auditoria_clara_y_por_rol`). La pantalla
 se construyó el 2026-10-09 (pedido 29); el detalle está en
 `docs/superpowers/specs/2026-10-09-auditoria-design.md`.
 

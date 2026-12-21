@@ -25,6 +25,6 @@ describe('los puntos de miles se ponen solos', () => {
 
   it('en Vender: el precio a mano y los gramos de la balanza', () => {
     expect(leer('vender/Cuenta.tsx')).toContain('conPuntosDeMiles(e.target.value)');
-    expect(leer('vender/Balanza.tsx')).toContain('conPuntosDeMiles(String(gramos))');
+    expect(leer('vender/Balanza.tsx')).toContain('setEscrito(conPuntosDeMiles(');
   });
 });

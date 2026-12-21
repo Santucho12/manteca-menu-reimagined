@@ -18,6 +18,12 @@ function deLaNota(dia: string, anulada: boolean): TextosDeLaFicha {
   };
 }
 
+/** Qué pasa al anular el pago de algo que estaba por pagar: el de una compra la anula entera. */
+export const siLoAnulas = (deCompra: boolean) =>
+  deCompra
+    ? 'Si lo anulás, se anula la compra entera, con lo que vino.'
+    : 'Si lo anulás, vuelve a Próximos pagos.';
+
 /** El título, la línea de abajo y la ventana de Anular de la ficha de un gasto. */
 export function textosDeLaFicha(gasto: GastoDeLaFicha, conLoQueVino: boolean): TextosDeLaFicha {
   const dia = fechaParaMostrar(gasto.fecha);

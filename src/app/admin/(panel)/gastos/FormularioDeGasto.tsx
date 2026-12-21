@@ -15,7 +15,7 @@ import type { Opcion, OpcionDeCategoria } from '@/lib/gastos/consultas';
 import { esquemaCarga, quedaPorPagar, type DatosDeCarga } from '@/lib/gastos/esquemas';
 import { resumenDeRepeticion } from '@/lib/gastos/fijos';
 import { avisoDeLaCarga, opcionesDeFrecuencia } from '@/lib/gastos/pantalla';
-import { muestraProveedor } from '@/lib/gastos/proveedor';
+import { muestraProveedor, porQueNoCambiaElProveedor } from '@/lib/gastos/proveedor';
 import { useGuardar } from '@/lib/gastos/useGuardar';
 import { cargarGastoDesdeElPanel, editarGastoDesdeElPanel } from './acciones';
 import { CamposDelGasto, type PropsDeCampos } from './CamposDelGasto';
@@ -123,7 +123,7 @@ type Props = {
 
 /** Cargar (sin id) un gasto suelto, por pagar o fijo, o corregir (con id) un gasto ya cargado. */
 export function FormularioDeGasto({ inicial, id, categorias, proveedores, ...resto }: Props) {
-  const { deCaja = false, deCompra = false, hoy, pie, creditoUsadoCentavos } = resto;
+  const { deCaja = false, deCompra = false, hoy, pie, creditoUsadoCentavos = 0 } = resto;
   const router = useRouter();
   const guardar = (datos: DatosDeCarga) =>
     id ? editarGastoDesdeElPanel({ ...datos, id }) : cargarGastoDesdeElPanel(datos);
@@ -176,6 +176,7 @@ export function FormularioDeGasto({ inicial, id, categorias, proveedores, ...res
             categorias={categorias}
             proveedores={proveedores}
             conProveedor={conProveedor}
+            proveedorFijo={porQueNoCambiaElProveedor({ deCompra, creditoUsadoCentavos })}
             deCaja={deCaja}
             deCompra={deCompra}
             medioOpcional={quedaPorPagar({ seRepite, yaPagado })}

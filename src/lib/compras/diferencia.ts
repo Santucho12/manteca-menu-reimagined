@@ -29,25 +29,39 @@ type ParaEditar = {
   aparteCentavos: number;
   /** Por pagar: lo que dice la factura, que no baja solo (pedido 229). */
   facturadoCentavos: number;
+  /** Pagada en parte: lo que todavía se debe. */
+  quedanCentavos: number;
 };
 
-/** Pagada, lo pagado menos lo que vino; por pagar, solo si vino menos de lo facturado. */
+/**
+ * Pagada, lo pagado menos lo que vino; por pagar, solo si vino menos de lo facturado. Pagada en
+ * parte, lo que falta ya está por pagar y sigue solo al total nuevo (pedido 241).
+ */
 export function saldoAlEditar(compra: ParaEditar, valorCentavos: number): number {
-  if (compra.pagada) return saldoDeLaCompra({ ...compra, valorCentavos });
+  if (compra.pagada) {
+    const saldo = saldoDeLaCompra({ ...compra, valorCentavos });
+    return saldo < 0 && compra.quedanCentavos > 0 ? 0 : saldo;
+  }
   return Math.max(0, compra.facturadoCentavos - valorCentavos);
 }
 
 export type OpcionDeLaDiferencia = { valor: ComoSeResuelve; texto: string };
 
+// Lo pagado de más queda como saldo a favor del proveedor (Santiago, 2026-12-10). Las compras viejas
+// con «Me deben» o «Pérdida» se siguen mostrando como estaban.
+const CON_NOTA: OpcionDeLaDiferencia = {
+  valor: 'nota_de_credito',
+  texto: 'Me dieron una nota de crédito',
+};
+// Un error de carga no es una nota: se corrige lo pagado (Santiago, 2026-12-21, pedido 241).
 const DE_MENOS: OpcionDeLaDiferencia[] = [
-  // Lo pagado de más queda como saldo a favor del proveedor: es la única salida (Santiago,
-  // 2026-12-10). Las compras viejas con «Me deben» o «Pérdida» se siguen mostrando como estaban.
-  { valor: 'nota_de_credito', texto: 'Me dieron una nota de crédito' },
+  CON_NOTA,
+  { valor: 'devuelta', texto: 'Lo cargué mal: pagué solo lo que vino' },
 ];
 // Por pagar, también se puede pagar solo lo que vino (Santiago, 2026-12-18, pedido 230).
 const DE_MENOS_POR_PAGAR: OpcionDeLaDiferencia[] = [
   { valor: 'pago_menos', texto: 'Le pago solo lo que vino' },
-  ...DE_MENOS,
+  CON_NOTA,
 ];
 const DE_MAS: OpcionDeLaDiferencia[] = [
   { valor: 'por_pagar', texto: 'Lo pago después' },
@@ -116,7 +130,12 @@ type DatosDelPago = {
 
 const lineaDeAparte = ({ montoCentavos, pagado, vencimiento }: Aparte): LineaDelPago =>
   pagado
-    ? { titulo: 'Pagado aparte', detalle: 'Lo que vino de más.', montoCentavos, tono: 'bien' }
+    ? {
+        titulo: 'Pagado aparte',
+        detalle: 'Lo que quedaba por pagar.',
+        montoCentavos,
+        tono: 'bien',
+      }
     : {
         titulo: 'Queda por pagar',
         detalle: `Vence el ${fechaParaMostrar(vencimiento)}.`,
@@ -160,9 +179,15 @@ export function lineasDelPago(datos: DatosDelPago): LineaDelPago[] {
 }
 
 /** En la ficha de lo por pagar: con una nota de crédito se debe la factura, no lo que vino. */
-export function notaDeLoPorPagar(valorCentavos: number, debeCentavos: number): string {
+export function notaDeLoPorPagar(
+  valorCentavos: number,
+  debeCentavos: number,
+  conNota: boolean,
+): string {
   const vino = formatearPesos(valorCentavos);
   if (debeCentavos <= valorCentavos) return `Total ${vino}: es lo que se debe.`;
+  if (!conNota)
+    return `Vino por ${vino} y se deben ${formatearPesos(debeCentavos)}: editá la compra y decí qué pasó con la diferencia.`;
   return `Vino por ${vino} y se debe la factura, ${formatearPesos(debeCentavos)}: la diferencia quedó a tu favor.`;
 }
 
@@ -170,4 +195,12 @@ export function notaDeLoPorPagar(valorCentavos: number, debeCentavos: number): s
 export function resumenPorPagar(facturadoCentavos: number, saldo: number, como = ''): string {
   if (saldo <= 0 || como === 'pago_menos') return 'Lo que queda por pagar pasa a ser este total.';
   return `Le seguís debiendo ${formatearPesos(facturadoCentavos)}, lo que dice la factura. La diferencia queda a tu favor.`;
+}
+
+/** Editar una compra ya pagada: cuánto se pagó de más o de menos, o cuánto queda por pagar. */
+export function resumenDeLoPagado(compra: ParaEditar, valorCentavos: number): string {
+  const saldo = saldoDeLaCompra({ ...compra, valorCentavos });
+  if (saldo === 0) return 'Da lo mismo que lo pagado.';
+  if (saldo < 0 && compra.quedanCentavos > 0) return `Quedan por pagar ${formatearPesos(-saldo)}.`;
+  return textoDeLaDiferencia(saldo);
 }

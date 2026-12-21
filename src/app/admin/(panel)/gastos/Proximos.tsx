@@ -8,10 +8,10 @@ import { diaDeLaSemana } from '@/lib/caja/diaDeLaSemana';
 import { enlaceDelPorPagar } from '@/lib/gastos/editarPorPagar';
 import { cuandoVence } from '@/lib/gastos/fijos';
 import { fechaCorta } from '@/lib/gastos/filas';
-import { noSePaga } from '@/lib/gastos/montoDeCompra';
+import { noSePaga, tituloDeNoSePaga } from '@/lib/gastos/montoDeCompra';
 import { fechaParaMostrar, nombreDeFrecuencia } from '@/lib/gastos/pantalla';
 import { esElPagoPedido, type ItemPorPagar } from '@/lib/gastos/porPagar';
-import { tonoDeVencimiento, type VistasDePorPagar } from '@/lib/gastos/tablero';
+import { tonoDeVencimiento, vistaDelPago, type VistasDePorPagar } from '@/lib/gastos/tablero';
 import { VISIBLES_EN_LAS_TABLAS } from '@/lib/panel/desplegable';
 import { tonoDeFrecuencia } from '@/lib/panel/tonosDeLaRegla';
 import { formatearPesos } from '@/lib/plata';
@@ -50,11 +50,7 @@ function Acciones({ item, hoy, abierta }: { item: ItemPorPagar; hoy: string; abi
           chico
           id={quitar.id}
           anular={quitar.deCompra ? anularCompraDesdeElPanel : anularPorPagarDesdeElPanel}
-          titulo={
-            quitar.deCompra
-              ? `No se paga: se anula la compra de ${item.nombre} y lo que vino`
-              : `No se paga: ${item.nombre}`
-          }
+          titulo={tituloDeNoSePaga(item, quitar.deCompra)}
           texto="No se paga"
           confirmar="Confirmar"
           aviso={quitar.deCompra ? 'Compra anulada' : 'Quitado de por pagar'}
@@ -110,6 +106,9 @@ const columnas = (hoy: string, pagar?: string): Columna<ItemPorPagar>[] => [
         {/* De una compra: la factura y algunos artículos (pedido 205). */}
         {i.productos ? (
           <span className="block text-xs font-normal text-slate-400">{i.productos}</span>
+        ) : null}
+        {i.parcial ? (
+          <span className="block text-xs font-semibold text-amber-700">{i.parcial}</span>
         ) : null}
       </span>
     ),
@@ -215,6 +214,7 @@ export function ProximosPagos({ vistas, hoy, pagar }: PropsDeProximos) {
   );
   return (
     <SelectorDePorPagar
+      inicial={vistaDelPago(vistas, pagar)}
       vistas={[
         {
           valor: 'por-vencer',

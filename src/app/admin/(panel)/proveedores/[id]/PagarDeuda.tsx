@@ -4,16 +4,22 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Check, HandCoins, Info } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { Controller, useForm, useWatch, type Control, type UseFormRegister } from 'react-hook-form';
+import {
+  Controller,
+  useForm,
+  useWatch,
+  type Control,
+  type FieldErrors,
+  type UseFormRegister,
+} from 'react-hook-form';
 import { toast } from 'sonner';
 import { Boton } from '@/components/bento/Botones';
 import { Entrada, ErrorDeEnvio } from '@/components/bento/Campos';
-import { Casilla } from '@/components/bento/Formulario';
+import { Casilla, FechaConAtajos } from '@/components/bento/Formulario';
 import { ListaPropia } from '@/components/bento/ListaPropia';
 import { Aviso } from '@/components/bento/Pildoras';
 import { Ventana } from '@/components/bento/Ventana';
-import { montoParaEditar } from '@/lib/gastos/plata';
-import { centavosDeMonto } from '@/lib/gastos/plata';
+import { centavosDeMonto, montoParaEditar } from '@/lib/gastos/plata';
 import { opcionesDeMedio } from '@/lib/gastos/pantalla';
 import { useGuardar } from '@/lib/gastos/useGuardar';
 import { formatearPesos } from '@/lib/plata';
@@ -26,6 +32,7 @@ import {
   saldoParaUsar,
   soloLaSuya,
 } from '@/lib/proveedores/saldoDeLaDeuda';
+import { sumarDias } from '@/lib/reportes/periodos';
 import { pagarDeudaDesdeElPanel } from '../acciones';
 
 type Props = { proveedorId: string; deudas: Deuda[]; hoy: string; saldoCentavos: number };
@@ -147,6 +154,48 @@ function UsarSaldo({
   );
 }
 
+type PropsDelPago = { control: Form; hoy: string; errors: FieldErrors<FormularioDeLaDeuda> };
+
+/** Qué día se pagó (pedido 241: antes quedaba siempre con la de hoy) y con qué. */
+function CuandoYComo({ control, hoy, errors }: PropsDelPago) {
+  return (
+    <>
+      <Controller
+        control={control}
+        name="fecha"
+        render={({ field }) => (
+          <FechaConAtajos
+            id="fecha-de-la-deuda"
+            etiqueta="Fecha del pago"
+            valor={field.value}
+            alCambiar={field.onChange}
+            hasta={hoy}
+            atajos={[
+              { texto: 'Hoy', fecha: hoy },
+              { texto: 'Ayer', fecha: sumarDias(hoy, -1) },
+            ]}
+            error={errors.fecha?.message}
+          />
+        )}
+      />
+      <Controller
+        control={control}
+        name="medioDePago"
+        render={({ field }) => (
+          <ListaPropia
+            id="medio-de-la-deuda"
+            etiqueta="Medio de pago"
+            opciones={[{ valor: '', texto: 'Elegí cómo se pagó' }, ...opcionesDeMedio()]}
+            valor={field.value}
+            alCambiar={field.onChange}
+            error={errors.medioDePago?.message}
+          />
+        )}
+      />
+    </>
+  );
+}
+
 function FormularioDeLaDeuda({
   proveedorId,
   deudas,
@@ -198,20 +247,7 @@ function FormularioDeLaDeuda({
         deudas={deudas}
         saldoCentavos={saldoCentavos}
       />
-      <Controller
-        control={control}
-        name="medioDePago"
-        render={({ field }) => (
-          <ListaPropia
-            id="medio-de-la-deuda"
-            etiqueta="Medio de pago"
-            opciones={[{ valor: '', texto: 'Elegí cómo se pagó' }, ...opcionesDeMedio()]}
-            valor={field.value}
-            alCambiar={field.onChange}
-            error={errors.medioDePago?.message}
-          />
-        )}
-      />
+      <CuandoYComo control={control} hoy={hoy} errors={errors} />
       <Entrada
         id="factura-de-la-deuda"
         etiqueta="Número de factura (opcional)"

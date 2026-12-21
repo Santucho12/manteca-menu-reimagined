@@ -125,7 +125,7 @@ export default async function ReporteDeProductos({
         </SinDatos>
       ) : (
         <div className="space-y-4">
-          <Avisos sinCosto={totales.sinCosto} sinDetalle={sinDetalle} />
+          <Avisos sinCosto={totales.productosSinCosto} sinDetalle={sinDetalle} />
           <Grilla>
             <Cifras totales={totales} />
           </Grilla>

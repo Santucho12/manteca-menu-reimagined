@@ -2,15 +2,15 @@
 
 import { motion } from 'framer-motion';
 import { usePathname } from 'next/navigation';
-import type { EnlaceDelMarco } from '@/lib/acceso/marco';
+import type { EnlaceDelPanel } from '@/lib/acceso/estados';
 import { enlaceActivo, partirEnlaces } from '@/lib/acceso/navegacion';
 import { EnlaceLateral } from './EnlaceLateral';
 import { Marca } from './Marca';
 import { PieDeSesion } from './PieDeSesion';
 
-type Props = { nombre: string; enlaces: EnlaceDelMarco[] };
+type Props = { nombre: string; enlaces: EnlaceDelPanel[] };
 
-type PropsDeEnlace = { enlace: EnlaceDelMarco; activo: string | null };
+type PropsDeEnlace = { enlace: EnlaceDelPanel; activo: string | null };
 
 const Enlace = ({ enlace, activo }: PropsDeEnlace) => (
   <EnlaceLateral enlace={enlace} activo={enlace.clave === activo} deslizable compacto />

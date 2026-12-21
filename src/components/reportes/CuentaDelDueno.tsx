@@ -227,14 +227,19 @@ type PropsDeAvisos = { avisos: BalanceDelDueno['avisos']; periodos: PeriodosDelR
 /** Lo que falta revisar para que los números sean reales; si no falta nada, no aparece. */
 export function AvisosDeConfianza({ avisos, periodos }: PropsDeAvisos) {
   if (avisos.length === 0) return null;
-  const caja = enlaceDeReporte('/admin/reportes/caja', { actual: periodos.actual });
+  // A Control de cierres, que es donde se cargan: el reporte de Caja solo los cuenta.
+  const { desde, hasta } = periodos.actual;
+  const cierres = `/admin/caja/control?estado=pendiente&desde=${desde}&hasta=${hasta}`;
   return (
     <Aviso tono="naranja" icono={CircleAlert}>
       <span className="block font-semibold">Para que los números sean reales, revisá:</span>
       <ul className="mt-1 space-y-0.5">
         {avisos.map((a) => (
           <li key={a.texto}>
-            <Link href={a.donde === 'caja' ? caja : '/admin/gastos'} className="hover:underline">
+            <Link
+              href={a.donde === 'cierres' ? cierres : '/admin/gastos'}
+              className="hover:underline"
+            >
               {a.texto}
             </Link>
           </li>

@@ -116,7 +116,8 @@ export async function quitadosRecientes(cliente: Cliente, hoy: string): Promise<
     .from('gastos_por_pagar')
     .select(COLUMNAS_DE_LO_QUITADO)
     .eq('anulado', true)
-    .is('compra_id', null)
+    // Lo que se anuló solo, con su pago o su compra, no se quitó con «No se paga» (pedido 241).
+    .eq('vuelve_a_por_pagar', true)
     .gte('fecha_anulacion', `${sumarDias(hoy, -DIAS_DE_LO_QUITADO)}T03:00:00Z`)
     .order('vencimiento')
     .limit(100);

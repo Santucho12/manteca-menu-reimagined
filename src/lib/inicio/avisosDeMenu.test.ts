@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { avisosDeInicio } from './avisos';
-import { avisosDeMenu, numerosDeMenu } from './avisosDeMenu';
+import { avisosDeMenu } from './avisosDeMenu';
 import type { CasosDeMenu } from './casosDeMenu';
 import { gruposDeAvisos } from './gruposDeAvisos';
 
@@ -109,17 +109,11 @@ describe('avisos de menu', () => {
     });
   });
 
-  it('numerosDeMenu suma los casos de cada seccion de la barra', () => {
-    const lo = casos({ sinReceta: [medialuna], sinMedida: [docena], raros: [raro, raro] });
-    expect(numerosDeMenu(lo)).toEqual({ menu: 3, costos: 1 });
-    expect(numerosDeMenu(casos({}))).toEqual({ menu: 0, costos: 0 });
-  });
-
   it('en Inicio van al final, y los de Menu en su grupo', () => {
     const vacio = { cantidad: 0, desde: null };
     const avisos = avisosDeInicio({
       conDiferencia: vacio,
-      ayerSinCierre: null,
+      sinCierre: null,
       pendientes: 0,
       sinClasificar: { ...vacio, categoriaId: null },
       menu: casos({ sinPrecio: [medialuna], sinReceta: [medialuna] }),

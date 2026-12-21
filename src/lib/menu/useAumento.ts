@@ -1,5 +1,7 @@
 import { useCallback, useState } from 'react';
 import { conRespuesta } from '../formularios/conRespuesta';
+import { useUnaVez } from '../formularios/useUnaVez';
+import { cuantas } from '../reportes/ventas';
 import type { Resultado } from '../resultado';
 import type { CambioDePrecio } from './aumento';
 import type { DatosDeAplicarAumento, DatosDeAumento } from './esquemas';
@@ -20,23 +22,31 @@ function aplicacionDe({ datos, cambios }: Vista): DatosDeAplicarAumento {
 
 function despuesDeAplicar(resultado: Resultado<{ cantidad: number }>, vista: Vista): Estado {
   if (!resultado.ok) return { ...VACIO, vista, mensaje: resultado.mensaje };
-  return { ...VACIO, listo: `Listo: se actualizaron ${resultado.datos.cantidad} precios.` };
+  const { cantidad } = resultado.datos;
+  const verbo = cantidad === 1 ? 'actualizó' : 'actualizaron';
+  return { ...VACIO, listo: `Listo: se ${verbo} ${cuantas(cantidad, 'precio', 'precios')}.` };
 }
 
-/** La vista previa del aumento y su aplicacion. */
+function despuesDeVer(resultado: Resultado<CambioDePrecio[]>, datos: DatosDeAumento): Estado {
+  if (!resultado.ok) return { ...VACIO, mensaje: resultado.mensaje };
+  return { ...VACIO, vista: { datos, cambios: resultado.datos } };
+}
+
+/** La vista previa del aumento y su aplicacion. Un doble toque no lo aplica dos veces. */
 export function useAumento(acciones: Acciones) {
   const [estado, setEstado] = useState<Estado>(VACIO);
-  async function ver(datos: DatosDeAumento) {
-    const resultado = await conRespuesta(() => acciones.ver(datos));
-    if (resultado.ok) setEstado({ ...VACIO, vista: { datos, cambios: resultado.datos } });
-    else setEstado({ ...VACIO, mensaje: resultado.mensaje });
-  }
-  async function aplicar() {
-    const { vista } = estado;
-    if (!vista) return;
-    const resultado = await conRespuesta(() => acciones.aplicar(aplicacionDe(vista)));
-    setEstado(despuesDeAplicar(resultado, vista));
-  }
+  const { enviando, unaVez } = useUnaVez();
+  const { vista } = estado;
+  const ver = (datos: DatosDeAumento) =>
+    unaVez(async () =>
+      setEstado(despuesDeVer(await conRespuesta(() => acciones.ver(datos)), datos)),
+    );
+  const aplicar = () =>
+    unaVez(async () => {
+      if (!vista) return;
+      const resultado = await conRespuesta(() => acciones.aplicar(aplicacionDe(vista)));
+      setEstado(despuesDeAplicar(resultado, vista));
+    });
   const descartar = useCallback(() => setEstado((e) => ({ ...e, vista: null })), []);
-  return { ...estado, cambios: estado.vista?.cambios ?? null, ver, aplicar, descartar };
+  return { ...estado, cambios: vista?.cambios ?? null, enviando, ver, aplicar, descartar };
 }

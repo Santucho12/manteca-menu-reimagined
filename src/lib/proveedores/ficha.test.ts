@@ -47,11 +47,12 @@ describe('lo que le debes a un proveedor', () => {
     expect(deudasDelProveedor(pendientes, suyas, HOY)[0]!.saldoUsableCentavos).toBe(0);
   });
 
-  it('lo de mas de 30 dias no lleva a Gastos, que todavia no lo muestra', () => {
+  // Pedido 241: «Pagarla» no abría nada si vencía a más de 30 días.
+  it('todo lleva a Gastos con su pago abierto, tambien lo de mas de 30 dias', () => {
     const [, pronto, lejos] = deudasDelProveedor(pendientes, suyas, HOY);
     expect(pronto).toMatchObject({ vence: 'Vence el 01/12/2026', vencida: false });
     expect(pronto!.enlace).toBe('/admin/gastos?pagar=pronto');
-    expect(lejos!.enlace).toBeNull();
+    expect(lejos!.enlace).toBe('/admin/gastos?pagar=lejos');
   });
 });
 

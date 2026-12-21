@@ -6,6 +6,8 @@ import type { RenglonDelTicket } from './ticket';
 const CANTIDAD = 'La cantidad es un número entero, desde 1.';
 
 const renglon = z.object({
+  // El que ya estaba en la venta que se corrige: la base respeta lo que tenía (pedido 239).
+  renglonId: z.uuid().optional(),
   // Las surtidas no llevan producto: se arman después de cobrar (pedido 102).
   productoId: z.string().min(1, 'Elegí el producto.'),
   surtida: z.boolean().optional(),
@@ -37,7 +39,7 @@ const sinRepetir = (pagos: Pago[]) => new Set(pagos.map((p) => p.medio)).size ==
 // El descuento en el cobro (pedido 102): la base lo calcula y lo controla.
 const descuento = z.object({
   tipo: z.enum(['porcentaje', 'monto', 'total']),
-  valor: z.number().int().positive(),
+  valor: z.number().positive().multipleOf(0.01),
   motivo: z.string().trim().min(3, 'Escribí el motivo del descuento.').max(300),
 });
 
@@ -63,12 +65,16 @@ export const esquemaVentaDelMostrador = z.object({
 
 export type VentaDelMostrador = z.infer<typeof esquemaVentaDelMostrador>;
 
+/** Sin clave es una venta que se corrige: ya está guardada. */
+type VentaParaLaBase = Omit<VentaDelMostrador, 'clave'> & { clave?: string };
+
 /** Lo que recibe la función de la base, que vuelve a calcular los precios y el total. */
-export function ventaDelMostradorParaLaBase(venta: VentaDelMostrador) {
+export function ventaDelMostradorParaLaBase(venta: VentaParaLaBase) {
   return {
-    clave: venta.clave,
+    ...(venta.clave ? { clave: venta.clave } : {}),
     ...(venta.canalId ? { canal_id: venta.canalId } : {}),
     renglones: venta.renglones.map((r) => ({
+      ...(r.renglonId ? { renglon_id: r.renglonId } : {}),
       ...(r.surtida ? { surtida: true } : { producto_id: r.productoId }),
       presentacion_id: r.presentacionId,
       cantidad: r.cantidad,
@@ -83,6 +89,7 @@ export function ventaDelMostradorParaLaBase(venta: VentaDelMostrador) {
 }
 
 const renglonParaMandar = (r: RenglonDelTicket) => ({
+  ...(r.guardado ? { renglonId: r.guardado.id } : {}),
   ...(r.surtida ? { surtida: true } : {}),
   productoId: r.productoId,
   presentacionId: r.presentacionId,
@@ -106,3 +113,15 @@ export function ventaDelTicket(
     pagos,
   };
 }
+
+/** Una venta que quedó en el equipo y no se va a guardar: lo que se anota en Auditoría. */
+export const esquemaVentaDescartada = z.object({
+  clave: z.uuid(),
+  totalCentavos: z.number().int().positive(),
+  detalle: z.string().optional(),
+  cobradaEn: z.iso.datetime().optional(),
+  cobradaPor: z.string().optional(),
+  motivo: z.string().trim().min(3).max(300),
+});
+
+export type VentaDescartada = z.infer<typeof esquemaVentaDescartada>;

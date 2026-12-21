@@ -65,6 +65,25 @@ describe('cierreDelReporte', () => {
     });
   });
 
+  // Pedido 240: el mismo criterio que la ficha y Control de cierres.
+  it('un tipo de venta controlado que no da también es una diferencia, y se dice cuál', () => {
+    const pedidosYa = {
+      canalId: 'py',
+      tipo: 'Pedidos Ya',
+      anotadoCentavos: 900000,
+      cargadoCentavos: 800000,
+      diferenciaCentavos: 100000,
+      cantidadAnotada: null,
+      cantidadCargada: 1,
+      fuera: true,
+    };
+    const c = cierreDelReporte(leido(), [pedidosYa]);
+    expect(c.estado).toBe('con_diferencia');
+    expect(textosDelCierre(c)).toEqual(['Pedidos Ya: faltan cargar $1.000,00']);
+    const da = cierreDelReporte(leido(), [{ ...pedidosYa, fuera: false }]);
+    expect(textosDelCierre(da)).toEqual(['Cierra']);
+  });
+
   it('lo declarado suma todos los medios; trae quién, retiros, ingresos y gastos', () => {
     const c = cierreDelReporte(
       leido({
@@ -104,7 +123,7 @@ describe('detalleDelTurno', () => {
 });
 
 describe('cifras, turnos y personas', () => {
-  const cierres = [compensado, chico].map(cierreDelReporte);
+  const cierres = [compensado, chico].map((c) => cierreDelReporte(c));
 
   it('cuenta los cierres con diferencia y suma lo que faltó y sobró', () => {
     expect(cifrasDeCaja(cierres)).toEqual({
@@ -171,7 +190,7 @@ describe('cifras, turnos y personas', () => {
 describe('filasDeCaja', () => {
   it('suma los turnos pendientes y los días que no abrió, del más nuevo al más viejo', () => {
     const filas = filasDeCaja(
-      [compensado, chico].map(cierreDelReporte),
+      [compensado, chico].map((c) => cierreDelReporte(c)),
       [{ fecha: '2026-10-03', turno: 2 }],
       ['2026-10-05', '2026-10-02'],
     );
@@ -186,7 +205,7 @@ describe('filasDeCaja', () => {
 
 describe('diferenciasDelGrafico', () => {
   it('una barra por cada medio que no cierra, con su día, turno y medio', () => {
-    expect(diferenciasDelGrafico([compensado, chico].map(cierreDelReporte))).toEqual([
+    expect(diferenciasDelGrafico([compensado, chico].map((c) => cierreDelReporte(c)))).toEqual([
       { nombre: '02/10 Noche · Efectivo', montoCentavos: -500000 },
       { nombre: '02/10 Noche · Tarjeta de crédito', montoCentavos: 500000 },
     ]);

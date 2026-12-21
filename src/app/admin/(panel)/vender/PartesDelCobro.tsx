@@ -157,13 +157,19 @@ const TIPOS_DE_DESCUENTO = [
 type PropsDeDescuento = {
   abierto: boolean;
   escrito: DescuentoEscrito;
-  descontado: number;
+  descontadoCentavos: number;
   alternar: () => void;
   cambiar: (c: Partial<DescuentoEscrito>) => void;
 };
 
 /** Un descuento por porcentaje, por monto o escribiendo el total final; siempre con motivo. */
-export function Descuento({ abierto, escrito, descontado, alternar, cambiar }: PropsDeDescuento) {
+export function Descuento({
+  abierto,
+  escrito,
+  descontadoCentavos,
+  alternar,
+  cambiar,
+}: PropsDeDescuento) {
   const etiqueta =
     escrito.tipo === 'total'
       ? 'Total final'
@@ -202,12 +208,14 @@ export function Descuento({ abierto, escrito, descontado, alternar, cambiar }: P
           <Entrada
             id="motivo-del-descuento"
             etiqueta="Motivo del descuento"
+            maxLength={300}
             value={escrito.motivo}
             onChange={(e) => cambiar({ motivo: e.target.value })}
           />
-          {descontado > 0 ? (
+          {descontadoCentavos > 0 ? (
             <p className="flex items-center gap-1.5 text-sm font-bold text-rose-700">
-              <Percent size={14} aria-hidden="true" /> Se descuentan {formatearPesos(descontado)}
+              <Percent size={14} aria-hidden="true" /> Se descuentan{' '}
+              {formatearPesos(descontadoCentavos)}
             </p>
           ) : null}
         </div>

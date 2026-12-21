@@ -61,8 +61,12 @@ function TarjetaDeProveedor({ fila }: { fila: FilaConPagado }) {
       ficha={<Ficha icono={Truck} tono={fila.activo ? 'violeta' : 'apagado'} />}
       titulo={fila.nombre}
       detalle={fila.que_compra ?? 'Sin detalle de qué le comprás'}
-      chips={fila.porPagarCentavos > 0 ? <PorPagar fila={fila} /> : undefined}
-      derecha={<Monto valor={formatearPesos(fila.pagadoCentavos)} />}
+      chips={
+        fila.porPagarCentavos > 0 ? (
+          <Chip tono="naranja">Le debés {formatearPesos(fila.porPagarCentavos)}</Chip>
+        ) : undefined
+      }
+      derecha={<Monto valor={formatearPesos(fila.pagadoCentavos)} nota="Pagado este mes" />}
       acciones={fila.telefono ? <WhatsApp fila={fila} /> : undefined}
     />
   );

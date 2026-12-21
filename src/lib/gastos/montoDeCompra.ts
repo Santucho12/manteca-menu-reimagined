@@ -11,8 +11,14 @@ export function ayudaDelMonto({ deCaja, deCompra }: { deCaja: boolean; deCompra:
   return undefined;
 }
 
+/** «Marcar como pago» paga todo (pedido 227): anotar menos no deja el resto por pagar. */
 export const ayudaDelMontoDelPago = (item: Pick<ItemPorPagar, 'compraId'>) =>
-  item.compraId ? 'Es una compra: el monto sale de ella y no se cambia acá.' : undefined;
+  item.compraId
+    ? 'Es una compra: el monto sale de ella y no se cambia acá.'
+    : 'Si anotás menos, se da por pagado entero.';
+
+export const tituloDeNoSePaga = (item: Pick<ItemPorPagar, 'nombre'>, deCompra: boolean) =>
+  `No se paga: ${item.nombre}${deCompra ? '. Se anula la compra entera' : ''}`;
 
 /**
  * Qué anula «No se paga»: lo por pagar suelto, o la compra entera (lo que vino y su por pagar,

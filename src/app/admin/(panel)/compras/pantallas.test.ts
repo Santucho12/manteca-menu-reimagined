@@ -52,13 +52,13 @@ describe('las pantallas de Compras', () => {
   });
 
   // Santiago, 2026-11-30 (pedido 203).
-  it('desde la ficha se vuelve a pedir, y al pedir se recuerda lo que te debe', () => {
+  it('desde la ficha se vuelve a pedir, y al pedir se avisa el saldo a favor', () => {
     expect(carpeta('[id]')).toContain('?repetir=');
     expect(carpeta('[id]')).toContain('Volver a pedir');
     const nueva = leer('nueva/page.tsx');
     expect(nueva).toContain('compraRepetida(');
     expect(nueva).toContain('teDeben(');
-    expect(carpeta('nueva')).toContain('<LoQueTeDebe');
+    expect(carpeta('nueva')).toContain('<SaldoAFavor');
   });
 
   it('editar lo que vino se mudó de Gastos a Compras', () => {

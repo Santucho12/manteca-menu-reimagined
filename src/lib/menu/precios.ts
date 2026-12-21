@@ -50,3 +50,17 @@ export function preciosVigentes(
 export function tienePrecio(vigentes: PrecioVigente[]): boolean {
   return vigentes.some((vigente) => vigente.montoCentavos !== null);
 }
+
+type PrecioEscrito = { presentacionId: string; monto: string; original: string; seVende: boolean };
+
+/** Los precios a pedir en una categoria: los que el producto ya tenia ahi, y vacios los demas. */
+export function preciosDeLaCategoria(
+  presentaciones: string[],
+  guardados: PrecioEscrito[],
+): PrecioEscrito[] {
+  const vacio = { monto: '', original: '', seVende: true };
+  return presentaciones.map(
+    (presentacionId) =>
+      guardados.find((g) => g.presentacionId === presentacionId) ?? { presentacionId, ...vacio },
+  );
+}

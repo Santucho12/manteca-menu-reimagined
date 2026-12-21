@@ -1,11 +1,10 @@
 import { afterAll, describe, expect, it } from 'vitest';
-import { datosDelMarco } from '../../src/lib/acceso/servidor';
 import { diaEnArgentina } from '../../src/lib/fechas';
 import { casosDeMenu } from '../../src/lib/inicio/casosDeMenu';
 import { datosDelInicio } from '../../src/lib/inicio/consultas';
 import { leerMenuParaAvisar } from '../../src/lib/inicio/lecturasDeMenu';
-import { perfilPropio } from '../../src/lib/usuarios/consultas';
 import { borrarMenuDePrueba, sembrarCategoria, sembrarProducto } from '../menu-de-prueba';
+import { numerosDelMenu } from '../numeros-del-menu';
 import { clienteComo } from '../sesiones';
 
 // Pedido 121: lo que Inicio y la barra leen de la base para avisar del Menu, con RLS.
@@ -41,10 +40,8 @@ describe('leerMenuParaAvisar', () => {
     const cliente = await clienteComo('admin');
     const { avisos } = await datosDelInicio(cliente, HOY);
     expect(avisos.some((a) => a.seccion === 'menu')).toBe(true);
-    const perfil = (await perfilPropio(cliente))!;
-    const { enlaces } = await datosDelMarco({ cliente, perfil, estado: 'admin' });
-    const numeroDe = (clave: string) => enlaces.find((e) => e.clave === clave)?.insignia;
-    expect(numeroDe('menu')).toBeGreaterThanOrEqual(3);
-    expect(numeroDe('costos')).toBeGreaterThanOrEqual(1);
+    const { menu, costos } = await numerosDelMenu('admin');
+    expect(menu).toBeGreaterThanOrEqual(3);
+    expect(costos).toBeGreaterThanOrEqual(1);
   });
 });

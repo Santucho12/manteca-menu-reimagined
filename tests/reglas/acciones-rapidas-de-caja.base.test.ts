@@ -1,6 +1,12 @@
 import { afterAll, describe, expect, it, type TestContext } from 'vitest';
 import type { Json } from '../../src/lib/supabase/tipos';
-import { borrarAnotados, borrarCierres, datosDeCierre, diaLibre } from '../cierres-de-prueba';
+import {
+  borrarAnotados,
+  borrarCierres,
+  datosDeCierre,
+  diaLibre,
+  diaSiguiente,
+} from '../cierres-de-prueba';
 import { clienteSecretoDePruebas } from '../clientes';
 import { idDeCuentaDePrueba } from '../consultas-de-prueba';
 import type { RolDePrueba } from '../cuentas';
@@ -222,7 +228,7 @@ describe('guardar el cierre con lo anotado', () => {
 
   it('un renglón que dice venir de lo anotado tiene que ser de ese turno: si no, se rechaza (PC319)', async () => {
     const fecha = diaLibre();
-    const deOtroDia = await anotado(diaLibre(), 'retiro', 1000, 'Otro día');
+    const deOtroDia = await anotado(diaSiguiente(fecha), 'retiro', 1000, 'Otro día');
     const { error } = await guardar(
       'caja',
       datosDeCierre(fecha, {
@@ -236,7 +242,7 @@ describe('guardar el cierre con lo anotado', () => {
   it('caja no puede tomar un gasto que no es de este turno ni cambiarle el monto (PC319)', async () => {
     const fecha = diaLibre();
     const categoria = await idDeCategoria('Alquiler');
-    const ajeno = await gastoAnotado(diaLibre(), 12345, 'Otro día', categoria);
+    const ajeno = await gastoAnotado(diaSiguiente(fecha), 12345, 'Otro día', categoria);
     const { error } = await guardar(
       'caja',
       datosDeCierre(fecha, {

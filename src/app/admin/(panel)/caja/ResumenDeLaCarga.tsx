@@ -4,6 +4,7 @@ import { ArrowDownLeft, ArrowUpRight, Lock, Save, Wallet, type LucideIcon } from
 import { useWatch, type Control } from 'react-hook-form';
 import { Boton } from '@/components/bento/Botones';
 import { ErrorDeEnvio } from '@/components/bento/Campos';
+import { Pregunta } from '@/components/bento/Pregunta';
 import { FLOTA } from '@/components/bento/tonos';
 import type { DatosDeCierre } from '@/lib/caja/esquemas';
 import { contadoAlCargar } from '@/lib/caja/vistaDelCierre';
@@ -39,10 +40,35 @@ type Props = {
   enviando: boolean;
   mensaje: string | null;
   texto: string;
+  /** Falta para la hora de cerrar la noche: se pregunta antes de guardar. */
+  aviso: string | null;
+  alConfirmar: () => void;
+  alVolver: () => void;
 };
 
+// El botón, o la pregunta si todavía no es la hora de cerrar la noche.
+function Guardar({ enviando, texto, aviso, alConfirmar, alVolver }: Omit<Props, 'control'>) {
+  if (aviso) {
+    return (
+      <Pregunta
+        titulo={aviso}
+        lista={['Con la noche cerrada no se vende hasta mañana.']}
+        pie="¿Cerrás la caja de hoy?"
+        enviando={enviando}
+        alConfirmar={alConfirmar}
+        alVolver={alVolver}
+      />
+    );
+  }
+  return (
+    <Boton type="submit" estilo="principal" tamano="grande" ancho icono={Save} disabled={enviando}>
+      {enviando ? 'Guardando...' : texto}
+    </Boton>
+  );
+}
+
 /** A la derecha (lo fijo es su columna, en Carga): lo que se lleva contado (solo lo escrito, a ciegas) y el botón para guardar. */
-export function ResumenDeLaCarga({ control, enviando, mensaje, texto }: Props) {
+export function ResumenDeLaCarga({ control, ...guardar }: Props) {
   const datos = useWatch({ control }) as DatosDeCierre;
   const { mediosCentavos, salidasCentavos, entradasCentavos, quedaCentavos } =
     contadoAlCargar(datos);
@@ -88,17 +114,8 @@ export function ResumenDeLaCarga({ control, enviando, mensaje, texto }: Props) {
           color="bg-slate-100 text-slate-600"
         />
       </div>
-      <ErrorDeEnvio mensaje={mensaje} />
-      <Boton
-        type="submit"
-        estilo="principal"
-        tamano="grande"
-        ancho
-        icono={Save}
-        disabled={enviando}
-      >
-        {enviando ? 'Guardando...' : texto}
-      </Boton>
+      <ErrorDeEnvio mensaje={guardar.mensaje} />
+      <Guardar {...guardar} />
     </aside>
   );
 }

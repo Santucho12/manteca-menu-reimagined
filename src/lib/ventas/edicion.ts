@@ -3,10 +3,8 @@ import { puedeEntrar, type EstadoDeAcceso } from '../acceso/estados';
 import { MEDIOS, type Medio, type MedioDeVenta } from '../caja/resultado';
 import { montoParaEditar } from '../gastos/plata';
 import type { EleccionDeCobro } from '../vender/cobro';
-import type { DescuentoEscrito } from '../vender/descuento';
-import type { CategoriaParaVender } from '../vender/catalogo';
+import type { DescuentoGuardado } from '../vender/descuento';
 import { esquemaVentaDelMostrador, ventaDelMostradorParaLaBase } from '../vender/esquemas';
-import type { RenglonDelTicket } from '../vender/ticket';
 
 const MOTIVO = 'Escribí el motivo del cambio.';
 
@@ -19,79 +17,26 @@ export const esquemaEdicionDeVenta = esquemaVentaDelMostrador.omit({ clave: true
 export type EdicionDeVenta = z.infer<typeof esquemaEdicionDeVenta>;
 
 /** Lo que recibe ventas_editar: la venta, los datos como el mostrador y el motivo. */
-export function edicionParaLaBase(edicion: EdicionDeVenta) {
-  const { renglones, pagos, descuento } = ventaDelMostradorParaLaBase({ ...edicion, clave: '' });
-  const tipo = edicion.canalId ? { canal_id: edicion.canalId } : {};
-  return {
-    la_venta: edicion.id,
-    datos: {
-      ...tipo,
-      renglones,
-      pagos,
-      ...(descuento ? { descuento } : {}),
-      // Un precio a mano lleva motivo: al editar, el de la edición (pedido 102).
-      ...(renglones.some((r) => 'precio_especial' in r) ? { motivo_precio: edicion.motivo } : {}),
-    },
-    el_motivo: edicion.motivo,
-  };
-}
-
-export type RenglonGuardado = {
-  precio_cambiado?: boolean;
-  precio_unitario_centavos?: number;
-  producto_id: string | null;
-  presentacion_id: string | null;
-  cantidad: number;
-};
-
-type Forma = CategoriaParaVender['productos'][number]['formas'][number];
-
-/**
- * La forma del menú de un renglón: la de su producto o, si esa va en la tarjeta surtida (lo surtido,
- * o una factura vendida suelta antes), la surtida de su forma (pedido 226).
- */
-function formaDelRenglon(formas: Forma[], r: RenglonGuardado): Forma | undefined {
-  const propia = formas.find(
-    (f) => f.productoId === r.producto_id && f.presentacionId === r.presentacion_id,
-  );
-  return propia ?? formas.find((f) => f.surtida && f.presentacionId === r.presentacion_id);
-}
-
-/**
- * El ticket de una venta guardada, con los precios del menú de hoy: al guardar se cobra a esos.
- * Lo pesado vuelve a gramos (1,2 cuartos son 300 g). Lo que ya no está en el menú no entra.
- */
-export function ticketDeLaVenta(renglones: RenglonGuardado[], catalogo: CategoriaParaVender[]) {
-  const formas = catalogo.flatMap((c) => c.productos.flatMap((p) => p.formas));
-  const ticket: RenglonDelTicket[] = [];
-  for (const r of renglones) {
-    const forma = formaDelRenglon(formas, r);
-    if (!forma) continue;
-    const gramos = forma.gramosDeLaForma
-      ? Math.round(r.cantidad * forma.gramosDeLaForma)
-      : undefined;
-    const especial = r.precio_cambiado ? { precioEspecial: r.precio_unitario_centavos } : {};
-    ticket.push(
-      gramos
-        ? { ...forma, ...especial, cantidad: 1, gramos }
-        : { ...forma, ...especial, cantidad: r.cantidad },
-    );
-  }
-  return { ticket, faltan: renglones.length - ticket.length };
+export function edicionParaLaBase({ id, motivo, ...edicion }: EdicionDeVenta) {
+  const datos = ventaDelMostradorParaLaBase(edicion);
+  return { la_venta: id, datos, el_motivo: motivo };
 }
 
 const MENSAJES: Record<string, string> = {
   '42501': 'No tenés permiso para editar ventas.',
   PV302: 'Sumá al menos un producto.',
-  PV304: 'Uno de los productos ya no se vende. Sacalo de la venta.',
+  PV304: 'Un producto de la venta ya no se vende. Revisala antes de guardar.',
   PV305: 'Esta venta está anulada y ya no se puede cambiar.',
   PV310: 'Cambió un precio del menú. Revisá la venta antes de guardar.',
   PV311: 'Los pagos no suman el total. Revisá cómo se cobra.',
-  PV316: 'Esa venta no está disponible. Recargá la página.',
+  PV313: 'La cantidad es un número entero, desde 1.',
+  PV316: 'Ese tipo de venta ya no está disponible. Elegí otro.',
   PV317: 'Esta venta vino de Fudo, antes de dejarlo: no se edita.',
   PV318: 'Pasó más de una hora desde que se cobró: pedile al encargado o al admin que la edite.',
   PV319: MOTIVO,
   PV320: 'El descuento no es válido: revisá el número y el motivo.',
+  PV323: 'El precio a mano no es válido: revisalo.',
+  PV326: 'Esta venta ya se corrigió desde que la abriste. Volvé a abrirla para ver cómo quedó.',
 };
 
 /** Lo que se le dice a quien edita cuando la base no deja guardar. */
@@ -161,17 +106,29 @@ export function vueltoDeLaDireccion(texto: string | string[] | undefined): numbe
 }
 
 type ConDescuento = {
+  total_centavos: number;
   descuento_centavos: number;
   descuento_porcentaje?: number | null;
+  descuento_tipo?: string | null;
   motivo_descuento: string | null;
 };
 
-/** El descuento de la venta para editarlo: como monto en pesos, con su motivo; null si no tuvo. */
-export function descuentoDeLaVenta(venta: ConDescuento): DescuentoEscrito | null {
+/** El descuento de la venta para corregirla, como se hizo (pedido 239); null si no tuvo. */
+export function descuentoDeLaVenta(venta: ConDescuento): DescuentoGuardado | null {
   if (!venta.descuento_centavos) return null;
   const motivo = venta.motivo_descuento ?? '';
-  if (venta.descuento_porcentaje)
-    return { tipo: 'porcentaje', valor: String(venta.descuento_porcentaje), motivo };
-  const valor = montoParaEditar(venta.descuento_centavos);
-  return { tipo: 'monto', valor, motivo: venta.motivo_descuento ?? '' };
+  const sumaCentavos = venta.total_centavos + venta.descuento_centavos;
+  const enMonto = {
+    tipo: 'monto' as const,
+    valor: montoParaEditar(venta.descuento_centavos),
+    motivo,
+  };
+  if (venta.descuento_porcentaje) {
+    const valor = String(venta.descuento_porcentaje).replace('.', ',');
+    const escrito = { tipo: 'porcentaje' as const, valor, motivo };
+    return { escrito, siCambiaLaSuma: escrito, sumaCentavos };
+  }
+  const final = { tipo: 'total' as const, valor: montoParaEditar(venta.total_centavos), motivo };
+  const escrito = venta.descuento_tipo === 'total' ? final : enMonto;
+  return { escrito, siCambiaLaSuma: enMonto, sumaCentavos };
 }

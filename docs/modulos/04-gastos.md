@@ -90,7 +90,10 @@ días, se anota con "¿Ya lo pagaste? Todavía no". Queda con su vencimiento, en
 - **Pagado** abre una ventana con la fecha (hoy), el monto y el medio de pago ya completos: se
   confirma o se corrige. El gasto pasa a Pagados con la fecha del pago.
 - **No se paga** lo quita, con motivo. Nada se borra.
-- Si se anula el gasto de un pago, vuelve a Próximos pagos.
+- Si se anula el gasto de un pago, vuelve a Próximos pagos. El de una compra anula la compra entera, y
+  la pantalla lo dice antes (pedido 241).
+- Un enlace a un pago («Pagarla») lo abre aunque venza a más de 30 días (pedido 241).
+- El proveedor de una compra, o de lo pagado con su saldo a favor, no se cambia (pedido 241).
 - Lo vencido queda arriba, en rosa.
 - Se paga entero: no hay pagos parciales.
 

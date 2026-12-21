@@ -32,8 +32,9 @@ function Precios({ producto }: { producto: ProductoDelPanel }) {
   );
 }
 
-const Estado = ({ producto }: { producto: ProductoDelPanel }) => {
-  const { texto, tono } = estadoDelProducto(producto);
+type PropsDeEstado = { producto: ProductoDelPanel; categoriaVisible: boolean };
+const Estado = ({ producto, categoriaVisible }: PropsDeEstado) => {
+  const { texto, tono } = estadoDelProducto(producto, categoriaVisible);
   return <Chip tono={tono}>{texto}</Chip>;
 };
 
@@ -47,15 +48,19 @@ const Acciones = ({ producto }: { producto: ProductoDelPanel }) => (
   />
 );
 
-const COLUMNAS: Columna<ProductoDelPanel>[] = [
+const columnas = (categoriaVisible: boolean): Columna<ProductoDelPanel>[] => [
   { titulo: 'Producto', ancho: 'minmax(0,1.3fr)', celda: (p) => p.nombre },
   { titulo: 'Precios', ancho: 'minmax(0,2fr)', celda: (p) => <Precios producto={p} /> },
   { titulo: 'Etiqueta', ancho: 'minmax(0,0.9fr)', celda: (p) => <Etiqueta producto={p} /> },
-  { titulo: 'Estado', ancho: 'minmax(0,0.9fr)', celda: (p) => <Estado producto={p} /> },
+  {
+    titulo: 'Estado',
+    ancho: 'minmax(0,0.9fr)',
+    celda: (p) => <Estado producto={p} categoriaVisible={categoriaVisible} />,
+  },
   { titulo: 'Acciones', ancho: 'minmax(0,1.4fr)', celda: (p) => <Acciones producto={p} /> },
 ];
 
-function TarjetaDeProducto({ producto }: { producto: ProductoDelPanel }) {
+function TarjetaDeProducto({ producto, categoriaVisible }: PropsDeEstado) {
   return (
     <Fila
       href={enlaceDe(producto)}
@@ -67,7 +72,7 @@ function TarjetaDeProducto({ producto }: { producto: ProductoDelPanel }) {
         .join(' · ')}
       chips={
         <>
-          <Estado producto={producto} />
+          <Estado producto={producto} categoriaVisible={categoriaVisible} />
           <Etiqueta producto={producto} />
         </>
       }
@@ -83,10 +88,10 @@ export function TablaDeProductos({ categoria }: { categoria: CategoriaDelPanel }
       etiqueta={`Productos de ${categoria.nombre}`}
       filas={categoria.productos}
       clave={(p) => p.id}
-      columnas={COLUMNAS}
+      columnas={columnas(categoria.visible)}
       enlace={enlaceDe}
       apagada={(p) => !p.visible}
-      tarjeta={(p) => <TarjetaDeProducto producto={p} />}
+      tarjeta={(p) => <TarjetaDeProducto producto={p} categoriaVisible={categoria.visible} />}
     />
   );
 }

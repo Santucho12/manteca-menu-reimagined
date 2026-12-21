@@ -40,12 +40,6 @@ export function activoEnMas(mas: { clave: string }[], activo: string | null): bo
   return activo !== null && mas.some((enlace) => enlace.clave === activo);
 }
 
-/** Lo que avisan los enlaces que quedaron en "Mas": se ve sobre el boton aunque este cerrado. */
-export function insigniaDeMas(mas: { insignia: number | null }[]): number | null {
-  const total = mas.reduce((suma, enlace) => suma + (enlace.insignia ?? 0), 0);
-  return total > 0 ? total : null;
-}
-
 type ConGrupo = { clave: string; grupo?: string };
 
 /**

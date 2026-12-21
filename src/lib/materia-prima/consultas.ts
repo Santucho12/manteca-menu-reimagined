@@ -5,7 +5,7 @@ import type { Cliente } from '../supabase/cliente';
 import { todas } from '../supabase/todas';
 import { POR_PAGINA, cantidadDePaginas } from '../usuarios/presentacion';
 import type { OrigenDelCosto, UnidadDeUso } from './costo';
-import { recetasPorInsumo, renglonesDeReceta } from './usos';
+import { recetasPorInsumo, usosDeInsumos } from './usos';
 
 export type FiltrosDeInsumos = {
   busqueda: string | null;
@@ -114,7 +114,7 @@ async function conCosto<T extends { id: string }>(cliente: Cliente, filas: T[]) 
 
 /** Cada fila con en cuantas recetas esta su insumo. */
 async function conRecetas(cliente: Cliente, filas: FilaDeInsumo[]): Promise<FilaDeLaLista[]> {
-  const renglones = await renglonesDeReceta(
+  const renglones = await usosDeInsumos(
     cliente,
     filas.map((f) => f.id),
   );

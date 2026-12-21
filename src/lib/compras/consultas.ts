@@ -24,7 +24,11 @@ export type FilaDeCompra = {
   vencimiento: string | null;
 };
 /** Una compra de la lista, con lo que falta pagar si se pagó en parte (pedido 237). */
-export type CompraDeLaLista = FilaDeCompra & { faltan: Falta[] };
+export type CompraDeLaLista = FilaDeCompra & {
+  faltan: Falta[];
+  /** Lo que se debe hoy: con una nota de crédito, la factura y no lo que vino (pedido 241). */
+  debeCentavos: number;
+};
 export type RenglonDeLaCompra = {
   formaId: string;
   insumo: string;
@@ -58,7 +62,11 @@ type CompraDeLaBase = {
   gasto_id: string | null;
   proveedores: { nombre: string } | null;
   renglones_de_compra: { count: number }[];
-  gastos_por_pagar: { vencimiento: string; pagos: { id: string; anulado: boolean }[] } | null;
+  gastos_por_pagar: {
+    vencimiento: string;
+    monto_centavos: number;
+    pagos: { id: string; anulado: boolean }[];
+  } | null;
 };
 export type DetalleDeLaBase = {
   forma_de_compra_id: string;
@@ -81,7 +89,7 @@ type CompraEnteraDeLaBase = CompraDeLaBase & {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const COLUMNAS_DE_LISTA =
-  'id, estado, anulado, fecha, total_centavos, gasto_id, proveedores(nombre), renglones_de_compra(count), gastos_por_pagar!compras_por_pagar_id_fkey(vencimiento, pagos:gastos(id, anulado))';
+  'id, estado, anulado, fecha, total_centavos, gasto_id, proveedores(nombre), renglones_de_compra(count), gastos_por_pagar!compras_por_pagar_id_fkey(vencimiento, monto_centavos, pagos:gastos(id, anulado))';
 const COLUMNAS_DE_LA_COMPRA = `${COLUMNAS_DE_LISTA}, proveedor_id, por_pagar_id, factura, otros_cargos_centavos, diferencia, motivo_anulacion, proveedor:proveedores(telefono), detalle:renglones_de_compra(forma_de_compra_id, cantidad_pedida, cantidad, precio_unitario_centavos, subtotal_centavos, formas_de_compra(como_se_compra, insumos(nombre)))`;
 
 function filaDe(c: CompraDeLaBase): FilaDeCompra {
@@ -205,6 +213,14 @@ export async function gastoParaCompra(
 const SE_CORRIGIO = 'Se corrigió lo que vino';
 type FilaDeLaLista = CompraDeLaBase & { motivo_anulacion: string | null };
 
+function deLaLista(f: FilaDeLaLista, faltan: Falta[]): CompraDeLaLista {
+  const fila = filaDe(f);
+  const debeCentavos = fila.pagada
+    ? faltan.reduce((suma, falta) => suma + falta.montoCentavos, 0)
+    : (f.gastos_por_pagar?.monto_centavos ?? 0);
+  return { ...fila, faltan, debeCentavos: f.anulado ? 0 : debeCentavos };
+}
+
 type FiltrosDeCompras = { mes: string; proveedorId: string | null };
 
 /** Las recibidas del mes, del proveedor si se eligió uno, de la más nueva a la más vieja. */
@@ -239,7 +255,7 @@ export async function listarCompras(
     (f) => f.motivo_anulacion !== SE_CORRIGIO,
   );
   const faltan = await loQueFaltaDe(cliente, new Map(filas.map((f) => [f.id, pagosDeLaCompra(f)])));
-  return filas.map((f) => ({ ...filaDe(f), faltan: faltan.get(f.id) ?? [] }));
+  return filas.map((f) => deLaLista(f, faltan.get(f.id) ?? []));
 }
 
 type ResumenLeido = {

@@ -13,7 +13,8 @@ async function estadoParaLaTraba({ cliente, estado }: Acceso) {
 
 export default async function LayoutDelMarco({ children }: { children: ReactNode }) {
   const acceso = await exigirPagina('panel');
-  const [marco, traba] = await Promise.all([datosDelMarco(acceso), estadoParaLaTraba(acceso)]);
+  const marco = datosDelMarco(acceso);
+  const traba = await estadoParaLaTraba(acceso);
   return (
     <MarcoDelPanel {...marco}>
       {traba ? <TrabaDelCierre inicial={traba} acceso={acceso.estado} /> : null}

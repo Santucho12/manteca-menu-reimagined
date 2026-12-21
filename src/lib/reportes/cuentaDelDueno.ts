@@ -1,3 +1,4 @@
+import { nombreDelMes } from '../gastos/meses';
 import { fechaParaMostrar, mesDe } from '../gastos/pantalla';
 import { formatearPesos } from '../plata';
 import type { FilaDeGasto } from './gastos';
@@ -91,7 +92,7 @@ export function loQueDebes(
 }
 
 type Faltante = { turnosSinCierre: number; pagosVencidos: number; gastosSinClasificar: number };
-export type AvisoDeConfianza = { texto: string; donde: 'caja' | 'gastos' };
+export type AvisoDeConfianza = { texto: string; donde: 'cierres' | 'gastos' };
 
 const turnos = (n: number) =>
   `${n} ${n === 1 ? 'turno' : 'turnos'} sin cierre: lo retirado y lo que faltó en la caja salen de los cierres`;
@@ -107,7 +108,7 @@ const sinClasificar = (n: number) =>
 /** Lo que falta cargar para que los números sean reales, con dónde se resuelve. Si nada, nada. */
 export function avisosDeConfianza(f: Faltante): AvisoDeConfianza[] {
   const avisos: AvisoDeConfianza[] = [];
-  if (f.turnosSinCierre) avisos.push({ texto: turnos(f.turnosSinCierre), donde: 'caja' });
+  if (f.turnosSinCierre) avisos.push({ texto: turnos(f.turnosSinCierre), donde: 'cierres' });
   if (f.pagosVencidos) avisos.push({ texto: pagos(f.pagosVencidos), donde: 'gastos' });
   if (f.gastosSinClasificar)
     avisos.push({ texto: sinClasificar(f.gastosSinClasificar), donde: 'gastos' });
@@ -125,6 +126,19 @@ const primeroDeHace = (fecha: string, meses: number) => {
 export function periodoDeLaTendencia(periodo: Periodo): Periodo {
   const seisMeses = primeroDeHace(periodo.hasta, MESES_DE_LA_TENDENCIA - 1);
   return { desde: periodo.desde < seisMeses ? periodo.desde : seisMeses, hasta: periodo.hasta };
+}
+
+const NOTA_DE_MES_A_MES =
+  'Los últimos seis meses hasta el del período: ventas, gastos y lo que quedó.';
+
+/** La nota de Mes a mes: si el período corta el último mes, lo dice, porque se ve más bajo. */
+export function notaDeMesAMes(periodo: Periodo, hoy: string): string {
+  const { hasta } = periodo;
+  if (hasta >= hoy || hasta === mesDe(hasta).hasta) return NOTA_DE_MES_A_MES;
+  const [mes = ''] = nombreDelMes(hasta.slice(0, 7)).split(' ');
+  const conMayuscula = mes.charAt(0).toUpperCase() + mes.slice(1);
+  const dia = fechaParaMostrar(hasta).slice(0, 5);
+  return `${NOTA_DE_MES_A_MES} ${conMayuscula}, solo hasta el ${dia}.`;
 }
 
 /** Debajo de Te quedó: de cada $100 vendidos, cuánto quedó o cuánto se perdió. */

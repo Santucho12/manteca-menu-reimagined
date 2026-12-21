@@ -111,7 +111,7 @@ export function LoQueLlevo({ venta }: { venta: Venta }) {
       lleno
       ancho="dosTercios"
       titulo="Lo que llevó"
-      nota={`${venta.renglones.length} productos`}
+      nota={`${venta.renglones.length} ${venta.renglones.length === 1 ? 'producto' : 'productos'}`}
       icono={Package}
       tono="violeta"
     >

@@ -28,7 +28,13 @@ export const MODULOS = {
   },
   ventas: {
     nombre: 'Ventas',
-    tablas: ['ventas', 'renglones_de_venta', 'pagos_de_venta', 'canales_de_venta'],
+    tablas: [
+      'ventas',
+      'renglones_de_venta',
+      'pagos_de_venta',
+      'canales_de_venta',
+      'ventas_sin_mandar',
+    ],
   },
   caja: {
     nombre: 'Caja',
@@ -106,8 +112,13 @@ export function enlaceDeAuditoria(filtros: FiltrosDeAuditoria, hoy: string): str
   return texto ? `/admin/auditoria?${texto}` : '/admin/auditoria';
 }
 
-export const opcionesDeModulo = () =>
-  Object.entries(MODULOS).map(([valor, modulo]) => ({ valor, texto: modulo.nombre as string }));
+// Las cuentas las ve y las cambia solo el admin, también en Auditoría (pedido 243).
+const SOLO_DEL_ADMIN: string[] = ['usuarios'] satisfies Modulo[];
+
+export const opcionesDeModulo = (rol: 'admin' | 'encargado') =>
+  Object.entries(MODULOS)
+    .filter(([valor]) => rol === 'admin' || !SOLO_DEL_ADMIN.includes(valor))
+    .map(([valor, modulo]) => ({ valor, texto: modulo.nombre as string }));
 
 export const opcionesDeAccion = () =>
   Object.entries(ACCIONES).map(([valor, texto]) => ({ valor, texto }));

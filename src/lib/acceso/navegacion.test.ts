@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  activoEnMas,
-  enlaceActivo,
-  insigniaDeMas,
-  partirEnlaces,
-  repartirParaCelular,
-} from './navegacion';
+import { activoEnMas, enlaceActivo, partirEnlaces, repartirParaCelular } from './navegacion';
 
 const enlaces = [
   { clave: 'inicio', href: '/admin' },
@@ -76,14 +70,6 @@ describe('activoEnMas', () => {
   it('no lo marca si la activa esta abajo o no hay ninguna', () => {
     expect(activoEnMas(mas, 'gastos')).toBe(false);
     expect(activoEnMas(mas, null)).toBe(false);
-  });
-});
-
-describe('insigniaDeMas', () => {
-  it('suma lo que avisan los enlaces que quedaron en Mas', () => {
-    expect(insigniaDeMas([{ insignia: 3 }, { insignia: null }, { insignia: 2 }])).toBe(5);
-    expect(insigniaDeMas([{ insignia: null }])).toBeNull();
-    expect(insigniaDeMas([])).toBeNull();
   });
 });
 

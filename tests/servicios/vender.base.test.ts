@@ -150,6 +150,28 @@ describe('guardar una venta del mostrador', () => {
     expect(await vender(datos)).toEqual({ ok: false, mensaje: MENSAJES_DEL_MOSTRADOR.pagos });
   });
 
+  // Punto 15 f de la revisión general (pedido 239): decía «Revisá la conexión».
+  it('un tipo de venta apagado, una cantidad o un precio a mano que no van tienen su mensaje', async () => {
+    const datos = venta(
+      [renglon(hereda, unidad(), 200000)],
+      [{ medio: 'qr', montoCentavos: 400000 }],
+    );
+    const con = (cambios: object) => ({
+      ...datos,
+      renglones: [{ ...datos.renglones[0]!, ...cambios }],
+    });
+    const rechazo = (mensaje: string) => ({ ok: false, mensaje });
+    expect(await vender({ ...datos, canalId: crypto.randomUUID() })).toEqual(
+      rechazo('Ese tipo de venta ya no está disponible. Elegí otro.'),
+    );
+    expect(await vender(con({ cantidad: 0 }))).toEqual(
+      rechazo('La cantidad es un número entero, desde 1.'),
+    );
+    expect(await vender({ ...con({ precioEspecial: -1 }), motivoPrecio: 'Promo' })).toEqual(
+      rechazo('El precio a mano no es válido: revisalo.'),
+    );
+  });
+
   it('mandada dos veces con la misma clave, queda una sola', async () => {
     const datos = venta(
       [renglon(hereda, unidad(), 200000)],

@@ -3,7 +3,7 @@ import { avisosDeInicio, type DatosDeAvisos } from './avisos';
 
 const base: DatosDeAvisos = {
   conDiferencia: { cantidad: 0, desde: null },
-  ayerSinCierre: null,
+  sinCierre: null,
   pendientes: 0,
   sinClasificar: { cantidad: 0, desde: null, categoriaId: null },
 };

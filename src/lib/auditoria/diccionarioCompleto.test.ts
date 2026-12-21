@@ -81,3 +81,35 @@ describe('las tablas que se auditan', () => {
     expect(nombreDeCampo('preparacion_id')).toBe('Preparación');
   });
 });
+
+// Pedido 243: se leía «rinde_preparacion: 5 → 6». Cada columna que se audita tiene nombre, o es de
+// las que no le dicen nada a una persona.
+const TIPOS = readFileSync('src/lib/supabase/tipos.ts', 'utf8').replaceAll('\r', '');
+function columnasDe(tabla: string): string[] {
+  const desde = TIPOS.indexOf(`      ${tabla}: {\n        Row: {`);
+  if (desde < 0) return [];
+  const fin = TIPOS.indexOf('        }', desde);
+  // Una función sobre la fila figura en los tipos como una columna más, y no se guarda en ella.
+  const calculadas =
+    /^        }\n        ComputedFields: (.+)$/m.exec(TIPOS.slice(fin, fin + 300))?.[1] ?? '';
+  return [...TIPOS.slice(desde, fin).matchAll(/^          ([a-z_]+):/gm)]
+    .map((m) => m[1]!)
+    .filter((columna) => !calculadas.includes(`"${columna}"`));
+}
+
+describe('las columnas que se auditan', () => {
+  it('todas tienen nombre', () => {
+    expect(columnasDe('ventas')).toContain('total_centavos');
+    const sinNombre = [...AUDITADAS].flatMap((tabla) =>
+      columnasDe(tabla)
+        .filter((c) => !(c in CAMPOS) && !OCULTAS.has(c))
+        .map((c) => `${tabla}.${c}`),
+    );
+    expect(sinNombre).toEqual([]);
+  });
+
+  it('las de una venta que se descartó sin mandar también', () => {
+    expect(nombreDeCampo('cobrada_en')).toBe('Cobrada');
+    expect(nombreDeCampo('cobrada_por')).toBe('Cobrada por');
+  });
+});

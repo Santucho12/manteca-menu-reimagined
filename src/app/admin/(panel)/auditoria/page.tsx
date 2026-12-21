@@ -4,6 +4,7 @@ import { Escena } from '@/components/bento/Escena';
 import { Paginado } from '@/components/bento/Filas';
 import { Bloque } from '@/components/bento/Grilla';
 import { Chip } from '@/components/bento/Pildoras';
+import { puedeEntrar } from '@/lib/acceso/estados';
 import { exigirPaginaYLeer } from '@/lib/acceso/servidor';
 import {
   cantidadDePaginas,
@@ -29,7 +30,7 @@ export default async function Auditoria({
 }) {
   const hoy = diaEnArgentina(new Date());
   const filtros = filtrosDeAuditoria(await searchParams, hoy);
-  const { cliente, datos } = await exigirPaginaYLeer('encargado', (c) =>
+  const { cliente, estado, datos } = await exigirPaginaYLeer('encargado', (c) =>
     Promise.all([listarRegistros(c, filtros), personasDeAuditoria(c)]),
   );
   const [lista, personas] = datos;
@@ -50,7 +51,12 @@ export default async function Auditoria({
         accion={<Chip>{cantidadDeResultados(lista.total)}</Chip>}
       >
         <div className="px-6 pb-4 md:px-7">
-          <FiltrosDeAuditoria filtros={filtros} personas={personas} hoy={hoy} />
+          <FiltrosDeAuditoria
+            filtros={filtros}
+            personas={personas}
+            hoy={hoy}
+            rol={puedeEntrar(estado, 'admin') ? 'admin' : 'encargado'}
+          />
         </div>
         <ListaDeRegistros registros={lista.filas} nombres={nombres} />
       </Bloque>

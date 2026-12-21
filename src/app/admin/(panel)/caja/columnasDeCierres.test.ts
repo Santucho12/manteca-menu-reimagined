@@ -19,6 +19,10 @@ describe('las columnas de la lista de cierres', () => {
     expect(fuente).toContain('quedaEnCajaCentavos');
   });
 
+  it('la diferencia dice también qué tipo de venta no dio (pedido 240)', () => {
+    expect(fuente).toContain('textosDeControles(cierre.controles)');
+  });
+
   it('ya no tienen una sola columna de Fondo', () => {
     expect(fuente).not.toContain("titulo: 'Fondo'");
   });

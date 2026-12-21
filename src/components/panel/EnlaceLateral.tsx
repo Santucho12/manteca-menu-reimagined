@@ -2,7 +2,7 @@
 
 import { motion } from 'framer-motion';
 import Link from 'next/link';
-import type { EnlaceDelMarco } from '@/lib/acceso/marco';
+import type { EnlaceDelPanel } from '@/lib/acceso/estados';
 import { esProximamente } from '@/lib/acceso/proximamente';
 import { cn } from '@/lib/utils';
 import { avisarProximamente } from './avisarProximamente';
@@ -10,7 +10,7 @@ import { ICONOS_DEL_PANEL } from './iconos';
 import { Insignia } from './Insignia';
 
 type Props = {
-  enlace: EnlaceDelMarco;
+  enlace: EnlaceDelPanel;
   activo: boolean;
   /** Solo en la barra lateral: el fondo verde se desliza de una seccion a otra. */
   deslizable?: boolean;
@@ -53,7 +53,7 @@ export function EnlaceLateral({
     >
       <span className="relative shrink-0">
         <Icono size={compacto ? 18 : 20} strokeWidth={activo ? 2.5 : 2} />
-        <Insignia numero={enlace.insignia} clave={enlace.clave} />
+        <Insignia claves={[enlace.clave]} />
       </span>
       <span className="relative z-10">{enlace.texto}</span>
       {/* Ultimo: queda sobre el icono (apenas tenido) y bajo el texto (z-10), como en PRP. */}

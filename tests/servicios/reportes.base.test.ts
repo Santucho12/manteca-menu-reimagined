@@ -93,6 +93,7 @@ describe('consultas de los reportes', () => {
         faltanteCentavos: 0,
         sobranteCentavos: 1000000,
         medios: [{ medio: 'efectivo', diferenciaCentavos: 1000000, fuera: true }],
+        controles: [],
         retirosCentavos: 0,
         ingresosCentavos: 0,
         gastosCentavos: 0,

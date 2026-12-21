@@ -68,17 +68,26 @@ describe('tablasDe', () => {
       'renglones_de_venta',
       'pagos_de_venta',
       'canales_de_venta',
+      'ventas_sin_mandar',
     ]);
   });
 });
 
 describe('opciones de los filtros', () => {
   it('modulos y acciones, con su nombre', () => {
-    expect(opcionesDeModulo()).toContainEqual({ valor: 'gastos', texto: 'Gastos' });
+    expect(opcionesDeModulo('admin')).toContainEqual({ valor: 'gastos', texto: 'Gastos' });
     expect(opcionesDeAccion()).toContainEqual({
       valor: 'reseteo_de_contrasena',
       texto: 'Reseteo de contraseña',
     });
+  });
+
+  // Pedido 243: el encargado no entra a Usuarios, y en Auditoría tampoco ve las cuentas.
+  it('al encargado no le ofrece Usuarios', () => {
+    const modulos = (rol: 'admin' | 'encargado') => opcionesDeModulo(rol).map((o) => o.valor);
+    expect(modulos('admin')).toContain('usuarios');
+    expect(modulos('encargado')).not.toContain('usuarios');
+    expect(modulos('encargado')).toContain('costos');
   });
 
   it('el filtro de accion ofrece la subida del Excel, y la URL la acepta', () => {

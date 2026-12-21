@@ -117,6 +117,18 @@ describe('ventaDelTicket', () => {
   });
 });
 
+describe('lo que ya estaba en una venta (pedido 239)', () => {
+  it('viaja con su id, para que la base respete lo que tenía', () => {
+    const guardado = { id: CLAVE, cantidad: 2, subtotalCentavos: 3_600_000, deLaCategoria: 1 };
+    const renglon = { ...venta.renglones[0]!, nombre: 'Medialuna', presentacion: 'Docena' };
+    const mandado = ventaDelTicket([{ ...renglon, guardado }, renglon], venta.pagos);
+    const leido = esquemaVentaDelMostrador.parse({ clave: CLAVE, ...mandado });
+    const { renglones } = ventaDelMostradorParaLaBase(leido);
+    expect(renglones[0]).toHaveProperty('renglon_id', CLAVE);
+    expect(renglones[1]).not.toHaveProperty('renglon_id');
+  });
+});
+
 describe('el tipo de venta y Fuera de la caja (pedido 99)', () => {
   it('sin tipo no manda canal; con tipo, lo manda', () => {
     expect(ventaDelMostradorParaLaBase(esquemaVentaDelMostrador.parse(venta))).not.toHaveProperty(
@@ -130,5 +142,19 @@ describe('el tipo de venta y Fuera de la caja (pedido 99)', () => {
   it('ya no acepta cobrar Fuera de la caja', () => {
     const pagos = venta.pagos.map((p, i) => (i === 0 ? { ...p, medio: 'fuera_de_caja' } : p));
     expect(esquemaVentaDelMostrador.safeParse({ ...venta, pagos }).success).toBe(false);
+  });
+});
+
+describe('el descuento con decimales (pedido 239)', () => {
+  const con = (valor: number) =>
+    esquemaVentaDelMostrador.shape.descuento.safeParse({
+      tipo: 'porcentaje',
+      valor,
+      motivo: 'Promo',
+    }).success;
+
+  it('acepta hasta dos', () => {
+    expect([7.5, 7.55, 1500.55].map(con)).toEqual([true, true, true]);
+    expect([7.555, 0, -1].map(con)).toEqual([false, false, false]);
   });
 });

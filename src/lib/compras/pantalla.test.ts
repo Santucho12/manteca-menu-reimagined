@@ -133,13 +133,16 @@ describe('inicialDeLaCompra', () => {
 describe('precioAlElegir', () => {
   const formas = [forma({ ultimoPrecioCentavos: 3_000_000 })];
 
-  it('al elegir que llego propone su precio si el renglon no tenia', () => {
-    expect(precioAlElegir(formas, 'f1', '')).toBe('30.000');
+  it('al elegir que llego propone su precio', () => {
+    expect(precioAlElegir(formas, 'f1')).toBe('30.000');
   });
 
-  it('no pisa un precio ya escrito ni inventa uno para lo que no conoce', () => {
-    expect(precioAlElegir(formas, 'f1', '29.000')).toBeNull();
-    expect(precioAlElegir(formas, 'otra', '')).toBeNull();
+  // Pedido 241: al cambiar de artículo quedaba el precio del anterior.
+  it('sin precio conocido lo deja vacio, para escribirlo: el que habia era de otro articulo', () => {
+    expect(precioAlElegir([...formas, forma({ id: 'f2', referenciaCentavos: null })], 'f2')).toBe(
+      '',
+    );
+    expect(precioAlElegir(formas, '')).toBe('');
   });
 });
 
@@ -181,5 +184,20 @@ describe('estadoEnLaLista', () => {
     expect(estadoEnLaLista({ ...pagada, pagada: false }, '2026-11-30').texto).toBe('En 10 días');
     const anulada = { ...pagada, anulado: true, faltan: [falta] };
     expect(estadoEnLaLista(anulada, '2026-11-30').texto).toBe('Anulada');
+  });
+});
+
+// Pedido 241: corregida la compra, el mensaje decía lo que llegó y no lo que se pidió.
+describe('el mensaje de un pedido que llegó distinto', () => {
+  it('dice lo que se pidió, y no nombra lo que vino sin pedirlo', () => {
+    const renglon = { insumo: 'Harina', comoSeCompra: 'Bolsa', cantidad: 1 };
+    const texto = textoDelPedido([
+      { ...renglon, cantidadPedida: 3 },
+      { ...renglon, insumo: 'Azúcar', cantidadPedida: null },
+      { ...renglon, insumo: 'Sal', cantidadPedida: 0 },
+    ]);
+    expect(texto).toContain('- 3 × Harina (Bolsa)');
+    expect(texto).toContain('- 1 × Azúcar (Bolsa)');
+    expect(texto).not.toContain('Sal');
   });
 });

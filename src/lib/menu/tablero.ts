@@ -11,6 +11,8 @@ export type CifrasDelMenu = {
   enLaCarta: number;
   ocultos: number;
   sinPrecio: number;
+  /** Los que el cliente no ve, cada uno una sola vez: oculto y sin precio es uno (pedido 242). */
+  fuera: number;
 };
 
 const enLaCarta = (c: CategoriaDelPanel, p: ProductoDelPanel) =>
@@ -26,13 +28,18 @@ export function cifrasDelMenu(menu: CategoriaDelPanel[]): CifrasDelMenu {
     enLaCarta: productos.filter(({ c, p }) => enLaCarta(c, p)).length,
     ocultos: productos.filter(({ p }) => !p.visible).length,
     sinPrecio: productos.filter(({ p }) => !p.conPrecio).length,
+    fuera: productos.filter(({ c, p }) => !enLaCarta(c, p)).length,
   };
 }
 
 /** Cómo está un producto: sin precio no se puede mostrar; oculto, el cliente no lo ve. */
-export function estadoDelProducto(producto: ProductoDelPanel): { texto: string; tono: Tono } {
+export function estadoDelProducto(
+  producto: ProductoDelPanel,
+  categoriaVisible: boolean,
+): { texto: string; tono: Tono } {
   if (!producto.conPrecio) return { texto: 'Sin precio', tono: 'mal' };
   if (!producto.visible) return { texto: 'Oculto', tono: 'apagado' };
+  if (!categoriaVisible) return { texto: 'Categoría oculta', tono: 'apagado' };
   return { texto: 'En la carta', tono: 'bien' };
 }
 

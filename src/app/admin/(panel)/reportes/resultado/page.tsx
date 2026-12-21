@@ -11,10 +11,12 @@ import { exigirPaginaYLeer } from '@/lib/acceso/servidor';
 import { diaEnArgentina } from '@/lib/fechas';
 import { escalaDe } from '@/lib/reportes/agrupar';
 import { balanceDelDueno, type BalanceDelDueno } from '@/lib/reportes/balance';
+import { notaDeMesAMes } from '@/lib/reportes/cuentaDelDueno';
 import { leerElBalance } from '@/lib/reportes/lecturasDelBalance';
 import {
   periodosDelReporte,
   type ParametrosDeReporte,
+  type Periodo,
   type PeriodosDelReporte,
 } from '@/lib/reportes/periodos';
 
@@ -26,12 +28,14 @@ const RUTA = '/admin/reportes/resultado';
 // qué se fue cada $100, lo retirado, lo que se debe, lo que faltó, si los números son reales,
 // cada día y cómo viene mes a mes.
 
+type PropsDeMesAMes = { meses: BalanceDelDueno['meses']; periodo: Periodo; hoy: string };
+
 /** Mes a mes siempre: los últimos seis meses hasta el del período. */
-function MesAMes({ meses, hoy }: { meses: BalanceDelDueno['meses']; hoy: string }) {
+function MesAMes({ meses, periodo, hoy }: PropsDeMesAMes) {
   return (
     <BloqueDeReporte
       titulo="Mes a mes"
-      nota="Los últimos seis meses hasta el del período: ventas, gastos y lo que quedó."
+      nota={notaDeMesAMes(periodo, hoy)}
       icono={BarChart3}
       tono="azul"
     >
@@ -56,7 +60,7 @@ function Contenido({ b, periodos, hoy }: PropsDelContenido) {
       <Grilla>
         <LaCuenta cuenta={b.cuenta} tramos={b.tramos} />
         <Ademas ademas={b.ademas} periodos={periodos} />
-        {b.meses.length ? <MesAMes meses={b.meses} hoy={hoy} /> : null}
+        {b.meses.length ? <MesAMes meses={b.meses} periodo={periodos.actual} hoy={hoy} /> : null}
         <DiaPorDiaDelDueno
           filas={b.dias}
           porMes={escalaDe(periodos.actual) === 'mes'}

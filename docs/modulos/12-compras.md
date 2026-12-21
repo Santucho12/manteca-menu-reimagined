@@ -101,8 +101,10 @@ pedido 237). Una compra editada aparece una vez, como quedó. Arriba, «Nueva co
   su fecha, va a Próximos pagos y se paga desde Gastos. El pago arranca sin elegir. También los
   otros cargos. La factura no se pide: al pedir todavía no hay.
 - Un proveedor no se repite en la misma carga.
-- Si el proveedor elegido te debe dinero o mercadería de una compra anterior («Me deben», pedido
-  197), lo recuerda, con enlace a esa compra (pedido 203).
+- Si con el proveedor elegido hay saldo a favor por notas de crédito, lo avisa; ya pagada, se escribe
+  cuánto de ese saldo se usó (pedidos 203 y 241).
+- Al elegir o cambiar un artículo se pone su precio; si no se conoce, queda vacío para escribirlo. Un
+  precio vacío se avisa: lo bonificado se escribe, $0 (pedido 241).
 - Al guardar queda una compra por proveedor: todas o ninguna. Con una sola se va a su ficha; con
   varias, a la lista.
 - `?proveedor=` arranca con ese proveedor (desde su ficha); `&forma=`, también con ese artículo
@@ -162,8 +164,14 @@ nueva, que reemplaza a la anterior, o a la ventana de pago si se venía de ahí.
    La nota de crédito sigue a su compra (pedido 233): no paga esa misma compra, se vuelve a calcular
    al editarla, esté pagada o no, y se anula con ella. Si ya se usó en otro pago no se puede sacar ni
    achicar: primero se anula ese pago.
-6. El precio unitario de cada renglón es mayor que cero, salvo una bonificación (un renglón a
-   $0, que no cambia el precio del insumo).
+   Desde el pedido 241 (Santiago, 2026-12-21): con el mismo total, corregir no cambia lo pagado ni la
+   nota, que conserva su fecha y su número. Pagada en parte, lo que falta sigue solo al total nuevo.
+   Ya pagada y vino menos, además de la nota se puede elegir «Lo cargué mal: pagué solo lo que vino»,
+   que corrige lo pagado. La factura que llega después se anota también en Gastos. Anular el pago de
+   una parte no cambia lo que se debe en total. El proveedor de una compra no se cambia desde su
+   gasto. Por pagar y con nota, Compras dice que se debe la factura, igual que Gastos.
+6. El precio unitario de cada renglón es mayor que cero, salvo una bonificación: se escribe 0, y no
+   cambia el precio del insumo. Vacío no se acepta (pedido 241).
 7. La misma carga mandada dos veces no la duplica.
 8. Cada alta, recepción y anulación queda en la auditoría.
 

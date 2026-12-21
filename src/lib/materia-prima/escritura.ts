@@ -17,6 +17,8 @@ export const MENSAJES_DE_MATERIA_PRIMA = {
   insumoApagado: 'Reactivá primero el insumo.',
   // Las compras se leen con este contenido: cambiarlo cambiaría lo que costaron (pedido 147).
   contenidoConCompras: 'Esa forma ya tiene compras: para otro tamaño, agregá una forma nueva.',
+  medidaEnUso:
+    'Ya está en una receta o en una compra: no se puede cambiar en qué se mide. Cargalo como un insumo nuevo.',
   generico: 'No pudimos guardarlo. Revisá los datos e intentá de nuevo.',
 } as const;
 
@@ -26,6 +28,7 @@ const POR_CODIGO: Record<string, string> = {
   '42501': MENSAJES_DE_MATERIA_PRIMA.sinPermiso,
   PI301: MENSAJES_DE_MATERIA_PRIMA.ajeno,
   PI302: MENSAJES_DE_MATERIA_PRIMA.insumoApagado,
+  PI303: MENSAJES_DE_MATERIA_PRIMA.medidaEnUso,
   PI306: MENSAJES_DE_MATERIA_PRIMA.contenidoConCompras,
 };
 

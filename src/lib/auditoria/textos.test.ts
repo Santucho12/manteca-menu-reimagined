@@ -144,7 +144,6 @@ describe('enlaceDe', () => {
     expect(enlaceDe(registro({ tabla: 'compras', registro_id: 'c1' }))).toBe('/admin/compras/c1');
     const renglon = registro({ tabla: 'renglones_de_compra', despues: { compra_id: 'c1' } });
     expect(enlaceDe(renglon)).toBe('/admin/compras/c1');
-    expect(enlaceDe(registro({ tabla: 'renglones_de_compra' }))).toBe('/admin/gastos');
   });
 
   it('una receta lleva a la del producto, y el agregado y los margenes a Ajustes', () => {

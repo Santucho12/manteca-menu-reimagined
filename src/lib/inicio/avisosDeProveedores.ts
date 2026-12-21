@@ -13,6 +13,11 @@ import type {
 const PROVEEDORES = '/admin/proveedores';
 const fichaDe = (id: string) => `${PROVEEDORES}/${id}`;
 const gastoDe = (id: string) => `/admin/gastos/${id}`;
+// Gastos abre en el mes de hoy: con pagos del anterior, no se verían (pedido 243).
+const gastosDelMesDe = (casos: { fecha: string }[]) => {
+  const [masNuevo] = casos.map((c) => c.fecha.slice(0, 7)).sort((a, b) => b.localeCompare(a));
+  return `/admin/gastos?mes=${masNuevo}`;
+};
 const MOSTRADOS = 2;
 
 /** Los primeros dos y cuantos mas quedan: el detalle tiene que entrar en una linea. */
@@ -37,7 +42,7 @@ function deDobles(casos: PosibleDoble[]): Aviso[] {
   if (casos.length > 1) {
     const texto = `${casos.length} pagos a proveedores parecen cargados dos veces.`;
     const cada = casos.map((d) => `${d.proveedor} (${formatearPesos(d.montoCentavos)})`);
-    return [aviso(texto, '/admin/gastos', `${algunos(cada)}.`, 'Ver gastos')];
+    return [aviso(texto, gastosDelMesDe(casos), `${algunos(cada)}.`, 'Ver gastos')];
   }
   const cuando = c.diasEntre === 0 ? 'el mismo día' : `con ${enDias(c.diasEntre)} de diferencia`;
   const texto = `Hay dos pagos de ${formatearPesos(c.montoCentavos)} a ${c.proveedor} ${cuando}.`;
@@ -78,7 +83,7 @@ function deRaros(casos: PagoRaro[]): Aviso[] {
   if (casos.length > 1) {
     const texto = `${casos.length} pagos a proveedores están muy por encima de lo habitual.`;
     const cada = casos.map((r) => `${r.proveedor} (${formatearPesos(r.montoCentavos)})`);
-    return [aviso(texto, '/admin/gastos', `${algunos(cada)}.`, 'Ver gastos')];
+    return [aviso(texto, gastosDelMesDe(casos), `${algunos(cada)}.`, 'Ver gastos')];
   }
   const veces = Math.floor(c.montoCentavos / c.habitual);
   const texto = `Le pagaste ${formatearPesos(c.montoCentavos)} a ${c.proveedor}, ${veces} veces lo habitual.`;
@@ -86,23 +91,20 @@ function deRaros(casos: PagoRaro[]): Aviso[] {
   return [aviso(texto, gastoDe(c.id), detalle, 'Revisar el gasto')];
 }
 
-// '2026-11-20' -> '20/11'
-const diaYMes = (dia: string) => dia.slice(5).split('-').reverse().join('/');
-// Se resuelve editando la compra, en Compras (pedido 199).
-const loQueVino = (compraId: string) => `/admin/compras/${compraId}/editar`;
-
-/** Lo que te deben de una compra (pedido 197): se resuelve editando lo que vino. */
+/** El saldo a favor por notas de crédito (pedidos 197 y 241): avisa hasta que se usa. */
 function deTeDeben(casos: ATuFavor[]): Aviso[] {
   const [c] = casos;
   if (!c) return [];
-  const detalle = 'Cuando lo traigan o te devuelvan el dinero, editá lo que vino.';
   if (casos.length === 1) {
-    const texto = `${c.proveedor} te debe dinero o mercadería de la compra del ${diaYMes(c.fecha)}.`;
-    return [aviso(texto, loQueVino(c.compraId), detalle, 'Ver la compra')];
+    const texto = `Tenés ${formatearPesos(c.centavos)} a favor con ${c.proveedor}.`;
+    const detalle = 'Es por notas de crédito: usalo al pagarle.';
+    return [aviso(texto, fichaDe(c.proveedorId), detalle, 'Ver el proveedor')];
   }
-  const texto = `Te deben dinero o mercadería de ${casos.length} compras.`;
-  const cada = casos.map((t) => `${t.proveedor} (${diaYMes(t.fecha)})`);
-  return [aviso(texto, loQueVino(c.compraId), `${algunos(cada)}. ${detalle}`, 'Ver la más vieja')];
+  const total = casos.reduce((suma, t) => suma + t.centavos, 0);
+  const texto = `Tenés ${formatearPesos(total)} a favor con ${casos.length} proveedores.`;
+  const cada = casos.map((t) => `${t.proveedor} (${formatearPesos(t.centavos)})`);
+  const detalle = `${algunos(cada)}. Usalo al pagarles.`;
+  return [aviso(texto, `${PROVEEDORES}/notas-de-credito`, detalle, 'Ver las notas')];
 }
 
 // Todos suman en Proveedores aunque lleven a Gastos: la seccion manda en el grupo y la barra.
@@ -121,7 +123,3 @@ export function avisosDeProveedores(casos?: CasosDeProveedores): Aviso[] {
     ...sumando(teDeben.length, deTeDeben(teDeben)),
   ];
 }
-
-/** Cuanto le suman estos avisos a Proveedores en la barra lateral. */
-export const numeroDeProveedores = (casos: CasosDeProveedores) =>
-  avisosDeProveedores(casos).reduce((suma, a) => suma + (a.cantidad ?? 0), 0);

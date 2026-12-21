@@ -126,7 +126,7 @@ describe('formas apagadas (pedido 132)', () => {
   it('al editar, la forma apagada viene sin vender y las demás vendiéndose', () => {
     expect(productoParaEditar(armarPanel(conApagada()), ID.flor)?.precios).toEqual([
       { presentacionId: ID.docena, monto: '', original: '', seVende: false },
-      { presentacionId: ID.unidad, monto: '3500', original: '3500', seVende: true },
+      { presentacionId: ID.unidad, monto: '3.500', original: '3.500', seVende: true },
     ]);
   });
 });
@@ -161,7 +161,7 @@ describe('datos para editar', () => {
       nombre: 'Facturas',
       precioCompartido: true,
       presentaciones: [
-        { id: ID.docena, nombre: 'Docena', compartido: '20000' },
+        { id: ID.docena, nombre: 'Docena', compartido: '20.000' },
         { id: ID.unidad, nombre: 'Unidad', compartido: '' },
       ],
     });
@@ -174,7 +174,7 @@ describe('datos para editar', () => {
       visible: false,
       precios: [
         { presentacionId: ID.docena, monto: '' },
-        { presentacionId: ID.unidad, monto: '3500' },
+        { presentacionId: ID.unidad, monto: '3.500' },
       ],
     });
     expect(productoParaEditar(panel, 'otro')).toBeNull();

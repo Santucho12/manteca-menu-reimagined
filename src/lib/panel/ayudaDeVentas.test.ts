@@ -117,6 +117,15 @@ describe('las ayudas de Vender y Ventas al día (pedido 102)', () => {
       expect(texto('vender')).toContain(parte);
   });
 
+  it('Vender cuenta qué hacer con una venta sin mandar y que corregir conserva el precio (239)', () => {
+    for (const parte of ['Corregir', 'Descartar', 'no se manda sola'])
+      expect(texto('vender')).toContain(parte);
+    expect(texto('vender')).not.toContain('No cierres la pestaña');
+    expect(texto('vender')).not.toContain('Sin motivo no se aplica');
+    expect(texto('ventas')).toContain('conserva el precio con que se cobró');
+    expect(texto('ventas')).not.toContain('Se cobra con los precios del menú de hoy');
+  });
+
   it('Ventas cuenta el filtro por empleado, el descuento y el precio por cantidad', () => {
     for (const parte of ['empleado', 'descuento', 'por cantidad'])
       expect(texto('ventas')).toContain(parte);

@@ -80,6 +80,31 @@ describe('menuPublico', () => {
     ]);
   });
 
+  // Revisión general (pedido 242): cinco cafés mostraban el precio sin decir de qué tamaño.
+  it('si la categoría se vende en más de una forma, el que va en una sola también dice cuál', () => {
+    const forma = (presentacion: string, monto_centavos: number) => ({
+      presentacion,
+      monto_centavos,
+      compartido: false,
+    });
+    const categoria = unica([
+      fila({ producto_id: 'p1', orden: 0, precios: [forma('Mediano', 380000)] }),
+      fila({
+        producto_id: 'p2',
+        orden: 1,
+        precios: [forma('Mediano', 400000), forma('Grande', 520000)],
+      }),
+    ]);
+    expect(categoria.productos.map((p) => p.precios)).toEqual([
+      [{ etiqueta: 'Mediano', texto: '$3.800' }],
+      [
+        { etiqueta: 'Mediano', texto: '$4.000' },
+        { etiqueta: 'Grande', texto: '$5.200' },
+      ],
+    ]);
+    expect(categoria.encabezados).toEqual(['Mediano', 'Grande']);
+  });
+
   it('ordena categorias y productos, y arma anclas unicas', () => {
     const categorias = menuPublico([
       fila({ producto_id: 'p2', nombre: 'Danesa', orden: 1 }),

@@ -15,7 +15,7 @@ export function LoQueLeDebes({ deudas, proveedorId, hoy, saldoCentavos }: Props)
     <Bloque
       lleno
       titulo="Lo que le debés"
-      nota="Tocá uno para anotar el pago en Gastos. Lo de más de 30 días aparece allá cuando se acerque."
+      nota="Tocá uno para anotar el pago en Gastos, o pagá varias juntas."
       icono={Hourglass}
       tono="naranja"
       accion={
@@ -31,7 +31,7 @@ export function LoQueLeDebes({ deudas, proveedorId, hoy, saldoCentavos }: Props)
         {deudas.map((d) => (
           <Fila
             key={d.clave}
-            {...(d.enlace ? { href: d.enlace } : {})}
+            href={d.enlace}
             ficha={<Ficha icono={Hourglass} tono={d.vencida ? 'mal' : 'naranja'} />}
             titulo={d.nombre}
             chips={

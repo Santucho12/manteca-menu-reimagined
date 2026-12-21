@@ -54,6 +54,7 @@ const ACCIONES: Record<string, TonoDeLaRegla> = {
   reactivacion: 'azul',
   anulacion: 'mal',
   desactivacion: 'apagado',
+  baja: 'apagado',
 };
 
 export const tonoDeAccion = (accion: string): TonoDeLaRegla => ACCIONES[accion] ?? 'violeta';

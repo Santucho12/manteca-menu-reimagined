@@ -85,7 +85,7 @@ export default async function FichaDeGasto({ params }: { params: Promise<{ id: s
       }
       ayuda="gastos"
     >
-      <Avisos gasto={gasto} fijo={fijo} />
+      <Avisos gasto={gasto} fijo={fijo} deCompra={detalle !== null} />
       <LoQueVino detalle={detalle} pagadoCentavos={gasto.monto_centavos} anulado={gasto.anulado} />
       {gasto.anulado ? (
         <GastoAnulado gasto={gasto} pie={pie} {...opciones} />

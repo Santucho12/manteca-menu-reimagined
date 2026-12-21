@@ -33,7 +33,7 @@ describe('lo por pagar de una compra', () => {
     expect(ayudaDelMontoDelPago(deCompra!)).toBe(
       'Es una compra: el monto sale de ella y no se cambia acá.',
     );
-    expect(ayudaDelMontoDelPago(suelto!)).toBeUndefined();
+    expect(ayudaDelMontoDelPago(suelto!)).toBe('Si anotás menos, se da por pagado entero.');
   });
 
   it('No se paga anula la compra entera; lo suelto, solo lo por pagar', () => {

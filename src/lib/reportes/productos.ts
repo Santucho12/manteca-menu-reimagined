@@ -64,14 +64,17 @@ export function totalesDeProductos(productos: ProductoConGanancia[]) {
     costoCentavos: sumar((p) => p.costoCentavos),
     gananciaCentavos: sumar((p) => p.gananciaCentavos),
     sinCosto: sumar((p) => p.sinCosto),
+    productosSinCosto: productos.filter((p) => p.sinCosto > 0).length,
   };
 }
+
+type TotalesConCosto = Omit<ReturnType<typeof totalesDeProductos>, 'productosSinCosto'>;
 
 /**
  * La nota de la cifra de Ganancia: lo vendido sin costo está en Ventas pero no en la ganancia, así
  * que «ventas menos costo» solo vale si todo tiene costo.
  */
-export function notaDeLaGanancia(t: ReturnType<typeof totalesDeProductos>): string {
+export function notaDeLaGanancia(t: TotalesConCosto): string {
   if (t.sinCosto === 0) return 'Ventas menos el costo de los productos, falta restarle los gastos';
   const conCosto = t.gananciaCentavos + t.costoCentavos;
   if (conCosto === 0) return 'Nada de lo vendido tiene costo cargado';
@@ -142,3 +145,14 @@ export const formasDelProducto = (presentaciones: Forma[]) =>
 
 /** El ancho de una barrita de porcentaje (Deja, Representa): de 0 a 100, aunque sea negativo. */
 export const anchoDeBarra = (porcentaje: number) => Math.min(100, Math.max(0, porcentaje));
+
+/**
+ * El ancho de la barrita del recargo: contra el más alto de la lista, porque casi todos pasan de
+ * 100 % y saldría siempre llena (pedido 243). Con pérdida, vacía.
+ */
+export const barraDelRecargo = (porcentaje: number, masAlto: number) =>
+  anchoDeBarra((porcentaje * 100) / Math.max(100, masAlto));
+
+/** El recargo más alto de una lista, para medir las barras contra él. */
+export const recargoMasAlto = (filas: { porcentaje: number | null }[]) =>
+  Math.max(0, ...filas.map((f) => f.porcentaje ?? 0));

@@ -1,6 +1,6 @@
-import { textoDeAyerSinCierre } from '../caja/turnos';
 import { formatearPesos } from '../plata';
 import { textoDePendientes } from '../usuarios/presentacion';
+import { avisoDeSinCierre, type SinCierre } from './avisoDeSinCierre';
 import { avisosDeMateriaPrima } from './avisosDeMateriaPrima';
 import type { CasosDeMateriaPrima } from './casosDeMateriaPrima';
 import { avisosDeMenu } from './avisosDeMenu';
@@ -16,16 +16,16 @@ import { avisoDePreciosBajados, type PrecioBajado } from './preciosBajados';
 export type ConFecha = { cantidad: number; desde: string | null; detalle?: string };
 export type DatosDeAvisos = {
   conDiferencia: ConFecha;
-  /** Los turnos de ayer con ventas y sin cierre; nulo si no falta ninguno. */
-  ayerSinCierre: { fecha: string; turnos: number[] } | null;
+  /** Los turnos con ventas y sin cierre; nulo si no falta ninguno. */
+  sinCierre: SinCierre | null;
   /** Cierres de la última semana con un medio que falta o sobra el umbral o más. */
   diferenciaGrande?: ConFecha & { umbralCentavos: number };
   /** Cierres de la última semana que arrancaron con otro fondo del que quedó. */
   fondoDistinto?: ConFecha;
   pendientes: number;
   sinClasificar: ConFecha & { categoriaId: string | null };
-  /** Los productos con alguna presentacion debajo del margen minimo (Costos). */
-  debajoDelMinimo?: number;
+  /** Los nombres de los productos con alguna presentacion debajo del recargo minimo (Costos). */
+  debajoDelMinimo?: string[];
   materiaPrima?: CasosDeMateriaPrima;
   menu?: CasosDeMenu;
   /** Errores de carga en las recetas (pedido 141): suman en Costos. */
@@ -112,13 +112,6 @@ function deFondoDistinto(fondo?: ConFecha): Aviso[] {
   ];
 }
 
-function deAyer(ayer: DatosDeAvisos['ayerSinCierre']): Aviso[] {
-  const texto = ayer ? textoDeAyerSinCierre(ayer.turnos) : null;
-  if (!ayer || !texto) return [];
-  const enlace = `/admin/caja/control?desde=${ayer.fecha}&hasta=${ayer.fecha}`;
-  return [{ texto, enlace, seccion: 'caja', cantidad: ayer.turnos.length }];
-}
-
 const dePendientes = (n: number, detalle?: string): Aviso[] =>
   n === 0
     ? []
@@ -164,15 +157,19 @@ function dePagos(pagos?: PagosParaAvisar): Aviso[] {
   return [{ texto, enlace: `/admin/gastos${pagar}`, detalle, accion, seccion: 'gastos', cantidad }];
 }
 
-function deCostos(cantidad = 0): Aviso[] {
+const NOMBRES_A_LA_VISTA = 2;
+
+function deCostos(debajo: string[] = []): Aviso[] {
+  const cantidad = debajo.length;
   if (cantidad === 0) return [];
   const texto = enPlural(cantidad, '1 producto está', `${cantidad} productos están`);
-  const detalle = 'Revisá su precio o su receta en Costos.';
+  const mas = cantidad - NOMBRES_A_LA_VISTA;
+  const cuales = `${debajo.slice(0, NOMBRES_A_LA_VISTA).join(' · ')}${mas > 0 ? ` y ${mas} más` : ''}`;
   return [
     {
       texto: `${texto} debajo del recargo mínimo.`,
       enlace: '/admin/costos?filtro=debajo',
-      detalle,
+      detalle: `${cuales}. Revisá su precio o su receta.`,
       accion: 'Ver costos',
       seccion: 'costos',
       cantidad,
@@ -217,7 +214,7 @@ export function avisosDeInicio(datos: DatosDeAvisos): Aviso[] {
     ...deCierres(datos.conDiferencia, datos.detalles?.cierres),
     ...deDiferenciaGrande(datos),
     ...deFondoDistinto(datos.fondoDistinto),
-    ...deAyer(datos.ayerSinCierre),
+    ...avisoDeSinCierre(datos.sinCierre),
     ...dePendientes(datos.pendientes, datos.detalles?.pendientes),
     ...deGastos(datos.sinClasificar, datos.detalles?.gastos),
     ...dePagos(datos.pagos),

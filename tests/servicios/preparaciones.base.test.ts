@@ -3,9 +3,9 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { listarCostos } from '../../src/lib/costos/consultas';
 import { guardarReceta } from '../../src/lib/costos/escritura';
 import {
+  fichaDePreparacion,
   guardarPreparacion,
   listarPreparaciones,
-  preparacionParaEditar,
 } from '../../src/lib/costos/preparaciones';
 import { listarInsumos } from '../../src/lib/materia-prima/consultas';
 import { SiembraDeCostos, sembrarUnidades } from '../costos-de-prueba';
@@ -79,9 +79,9 @@ describe('preparaciones', () => {
 
   it('se edita con lo que tenía, y no aparece en Materia prima', async () => {
     const { id, nombre } = await crema();
-    const leida = await preparacionParaEditar(await admin(), id);
-    expect(leida).toMatchObject({ id, nombre, unidad: 'g', rinde: '1.000' });
-    expect(leida?.renglones).toHaveLength(1);
+    const leida = await fichaDePreparacion(await admin(), id);
+    expect(leida?.inicial).toMatchObject({ id, nombre, unidad: 'g', rinde: '1.000' });
+    expect(leida?.inicial.renglones).toHaveLength(1);
     const insumos = await listarInsumos(await admin(), {
       busqueda: nombre,
       desactivados: false,

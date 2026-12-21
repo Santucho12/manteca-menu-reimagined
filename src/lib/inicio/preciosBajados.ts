@@ -8,6 +8,8 @@ export type RenglonConPrecioCambiado = {
   presentacionId: string | null;
   descripcion: string;
   precioCentavos: number;
+  /** El precio que tenía el menú al cobrar, si quedó guardado (pedido 239). */
+  menuCentavos?: number | null;
   motivo: string | null;
 };
 
@@ -32,7 +34,8 @@ export function preciosDelMenu(catalogo: CatalogoConPrecios): Map<string, number
 }
 
 /**
- * Lo cobrado por debajo del precio que tiene hoy el menú (Santiago, 2026-11-21, pedido 104).
+ * Lo cobrado por debajo del precio del menú (Santiago, 2026-11-21, pedido 104): el que tenía al
+ * cobrar o, si no quedó guardado, el de hoy.
  * Lo cobrado igual o más caro, como Pedidos Ya, no cuenta; lo que ya no está en el menú no se
  * puede comparar.
  */
@@ -41,7 +44,7 @@ export function preciosBajados(
   menu: Map<string, number>,
 ): PrecioBajado[] {
   return renglones.flatMap((r) => {
-    const delMenu = menu.get(clave(r.productoId, r.presentacionId));
+    const delMenu = r.menuCentavos ?? menu.get(clave(r.productoId, r.presentacionId));
     if (delMenu === undefined || r.precioCentavos >= delMenu) return [];
     const { ventaId, descripcion, motivo } = r;
     return [

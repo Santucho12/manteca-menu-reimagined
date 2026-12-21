@@ -5,13 +5,21 @@ import { formatearPesos } from '../plata';
 import type { FormaParaComprar } from './formas';
 import { contenidoParaEditar } from '../materia-prima/esquemas';
 
-type RenglonDelPedido = { insumo: string; comoSeCompra: string; cantidad: number };
+type RenglonDelPedido = {
+  insumo: string;
+  comoSeCompra: string;
+  cantidad: number;
+  cantidadPedida?: number | null;
+};
+
+// Corregida la compra, `cantidad` es lo que llegó: al proveedor se le manda lo que se pidió.
+const loPedido = (r: RenglonDelPedido) => r.cantidadPedida ?? r.cantidad;
 
 /** El mensaje que se le manda al proveedor por WhatsApp. */
 export function textoDelPedido(renglones: RenglonDelPedido[]): string {
-  const lineas = renglones.map(
-    (r) => `- ${contenidoParaEditar(r.cantidad)} × ${r.insumo} (${r.comoSeCompra})`,
-  );
+  const lineas = renglones
+    .filter((r) => loPedido(r) > 0)
+    .map((r) => `- ${contenidoParaEditar(loPedido(r))} × ${r.insumo} (${r.comoSeCompra})`);
   return ['Hola, te hago un pedido para Manteca:', ...lineas, 'Gracias.'].join('\n');
 }
 
@@ -104,16 +112,10 @@ export function inicialDeLaCompra(
   };
 }
 
-/** Al elegir que llego, el precio que se completa solo; nada si ya habia uno escrito. */
-export function precioAlElegir(
-  formas: FormaParaComprar[],
-  formaId: string,
-  precioActual: string,
-): string | null {
-  if (precioActual.trim() !== '') return null;
+/** Al elegir un articulo, su precio; vacio si no se conoce: el que habia era de otro (pedido 241). */
+export function precioAlElegir(formas: FormaParaComprar[], formaId: string): string {
   const forma = formas.find((f) => f.id === formaId);
-  const propuesto = forma ? precioPropuesto(forma) : '';
-  return propuesto === '' ? null : propuesto;
+  return forma ? precioPropuesto(forma) : '';
 }
 
 type FilaConPago = { anulado: boolean; pagada: boolean; vencimiento: string | null };

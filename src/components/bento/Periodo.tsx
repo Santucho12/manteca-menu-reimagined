@@ -79,7 +79,7 @@ function Atajos({ desde, hasta, hoy, periodos = PERIODOS_RAPIDOS }: PropsDeAtajo
           aria-pressed={elegido === periodo}
           onClick={(evento) => elegir(periodo, evento.currentTarget)}
           className={cn(
-            'h-9 rounded-full px-4 text-sm font-semibold transition-all active:scale-95 pointer-coarse:h-11',
+            'h-9 rounded-full px-4 text-sm font-semibold transition-all active:scale-95 pointer-coarse:h-11 max-sm:px-2.5 max-sm:text-[13px]',
             elegido === periodo
               ? 'bg-slate-900 text-white shadow-[0_6px_14px_-6px_rgba(15,23,42,0.6)]'
               : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
@@ -102,7 +102,7 @@ export function PildoraDePeriodo(props: PropsDeAtajos) {
     () => periodoDelRango(desde, hasta, hoy, periodos) === null,
   );
   return (
-    <div className="inline-flex flex-wrap items-center gap-1 rounded-[24px] bg-white p-1 ring-1 ring-slate-200">
+    <div className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-[24px] bg-white p-1 ring-1 ring-slate-200">
       {personalizado ? (
         <>
           <Fecha name="desde" etiqueta="Desde" valor={desde} maximo={hasta} />
@@ -113,7 +113,7 @@ export function PildoraDePeriodo(props: PropsDeAtajos) {
       )}
       {/* En el celular Personalizado baja de renglón: la rayita quedaría sola (pedido 206). */}
       <span aria-hidden="true" className="hidden h-6 w-px bg-slate-200 sm:block" />
-      <span className="px-2.5">
+      <span className="px-2.5 max-sm:px-1.5 max-sm:text-[13px]">
         <Interruptor
           prendido={personalizado}
           cambiar={() => setPersonalizado((antes) => !antes)}

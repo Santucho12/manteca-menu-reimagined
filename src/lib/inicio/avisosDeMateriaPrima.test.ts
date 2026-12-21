@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { avisosDeInicio } from './avisos';
-import { avisosDeMateriaPrima, numerosDeMateriaPrima } from './avisosDeMateriaPrima';
+import { avisosDeMateriaPrima } from './avisosDeMateriaPrima';
 import type { CasosDeMateriaPrima } from './casosDeMateriaPrima';
 import { gruposDeAvisos } from './gruposDeAvisos';
 
@@ -33,6 +33,16 @@ describe('avisos de materia prima', () => {
       texto: 'Harina 000 está en tus recetas y no tiene precio.',
       enlace: '/admin/materia-prima/h',
       accion: 'Ver insumo',
+    });
+  });
+
+  it('una preparación sin precio lleva a su pantalla de Costos (pedido 243)', () => {
+    const crema = { ...insumo('c', 'Crema pastelera'), esPreparacion: true };
+    expect(uno({ sinPrecio: [crema] })).toMatchObject({
+      texto: 'Crema pastelera está en tus recetas y no tiene costo.',
+      detalle: 'A alguno de sus insumos le falta el precio.',
+      enlace: '/admin/costos/preparaciones/c',
+      accion: 'Ver preparación',
     });
   });
 
@@ -105,20 +115,14 @@ describe('avisos de materia prima', () => {
     ]);
   });
 
-  it('numerosDeMateriaPrima suma lo de cada seccion', () => {
-    const lo = casos({ sinPrecio: [harina], atrasados: [pedido('a', 'Molino A', 6)] });
-    expect(numerosDeMateriaPrima(lo)).toEqual({ 'materia-prima': 1, proveedores: 0 });
-    expect(numerosDeMateriaPrima(casos({}))).toEqual({ 'materia-prima': 0, proveedores: 0 });
-  });
-
   it('el de Costos suma los productos debajo del margen', () => {
     const vacio = { cantidad: 0, desde: null };
     const [aviso] = avisosDeInicio({
       conDiferencia: vacio,
-      ayerSinCierre: null,
+      sinCierre: null,
       pendientes: 0,
       sinClasificar: { ...vacio, categoriaId: null },
-      debajoDelMinimo: 2,
+      debajoDelMinimo: ['Alfajor', 'Budín'],
     });
     expect(aviso).toMatchObject({ seccion: 'costos', cantidad: 2 });
   });
@@ -127,10 +131,10 @@ describe('avisos de materia prima', () => {
     const vacio = { cantidad: 0, desde: null };
     const avisos = avisosDeInicio({
       conDiferencia: vacio,
-      ayerSinCierre: null,
+      sinCierre: null,
       pendientes: 0,
       sinClasificar: { ...vacio, categoriaId: null },
-      debajoDelMinimo: 1,
+      debajoDelMinimo: ['Alfajor'],
       materiaPrima: casos({ sinPrecio: [harina], atrasados: [pedido('a', 'Molino A', 5)] }),
     });
     expect(avisos.map((a) => a.enlace)).toEqual([

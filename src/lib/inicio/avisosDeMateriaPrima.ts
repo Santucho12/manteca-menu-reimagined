@@ -9,10 +9,16 @@ import {
   type Suba,
 } from './casosDeMateriaPrima';
 
-type SeccionDeAviso = 'materia-prima' | 'proveedores';
+type SeccionDeAviso = 'materia-prima';
 
 const LISTA = '/admin/materia-prima';
 const fichaDe = (id: string) => `${LISTA}/${id}`;
+// Una preparación se arregla en Costos: su ficha de Materia prima no tiene dónde (pedido 243).
+type Arreglable = Pick<InsumoAvisable, 'id' | 'esPreparacion'>;
+const dondeSeArregla = ({ id, esPreparacion }: Arreglable) =>
+  esPreparacion ? `/admin/costos/preparaciones/${id}` : fichaDe(id);
+const accionDe = ({ esPreparacion }: Arreglable) =>
+  esPreparacion ? 'Ver preparación' : 'Ver insumo';
 const MOSTRADOS = 2;
 
 /** Los primeros dos por nombre y cuantos mas quedan: el detalle tiene que entrar en una linea. */
@@ -28,9 +34,11 @@ function deSinPrecio(casos: InsumoAvisable[]): Aviso[] {
   const [primero] = casos;
   if (!primero) return [];
   if (casos.length === 1) {
-    const texto = `${primero.nombre} está en tus recetas y no tiene precio.`;
-    const detalle = 'Los productos que lo usan no tienen costo.';
-    return [{ texto, enlace: fichaDe(primero.id), detalle, accion: 'Ver insumo' }];
+    const texto = `${primero.nombre} está en tus recetas y no tiene ${primero.esPreparacion ? 'costo' : 'precio'}.`;
+    const detalle = primero.esPreparacion
+      ? 'A alguno de sus insumos le falta el precio.'
+      : 'Los productos que lo usan no tienen costo.';
+    return [{ texto, enlace: dondeSeArregla(primero), detalle, accion: accionDe(primero) }];
   }
   const texto = `${casos.length} insumos de tus recetas no tienen precio.`;
   const detalle = `${algunos(casos.map((i) => i.nombre))}. Los productos que los usan no tienen costo.`;
@@ -56,7 +64,7 @@ function deDesactivados(casos: Desactivado[]): Aviso[] {
   if (casos.length === 1) {
     const texto = `${primero.nombre} está desactivado y sigue en ${enRecetas(primero.recetas)}.`;
     const detalle = 'Cambiá esas recetas o volvé a activarlo.';
-    return [{ texto, enlace: fichaDe(primero.id), detalle, accion: 'Ver insumo' }];
+    return [{ texto, enlace: dondeSeArregla(primero), detalle, accion: accionDe(primero) }];
   }
   const texto = `${casos.length} insumos desactivados siguen en recetas.`;
   const detalle = `${algunos(casos.map((d) => `${d.nombre} (${enRecetas(d.recetas)})`))}.`;
@@ -90,13 +98,4 @@ export function avisosDeMateriaPrima(casos?: CasosDeMateriaPrima): Aviso[] {
     ...sumando('materia-prima', desactivados, deDesactivados(desactivados)),
     ...sumando('materia-prima', diferencias, deDiferencias(diferencias)),
   ];
-}
-
-/** Cuanto le suma Materia prima a cada seccion de la barra lateral: lo mismo que sus avisos. */
-export function numerosDeMateriaPrima(casos: CasosDeMateriaPrima): Record<SeccionDeAviso, number> {
-  const numeros = { 'materia-prima': 0, proveedores: 0 };
-  for (const { seccion, cantidad } of avisosDeMateriaPrima(casos)) {
-    numeros[seccion as SeccionDeAviso] += cantidad ?? 0;
-  }
-  return numeros;
 }

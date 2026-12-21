@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   controlesPorCierre,
@@ -83,5 +84,34 @@ describe('textoDelControl', () => {
     expect(textoDelControl({ ...control, cantidadCargada: 2, fuera: true })).toBe(
       'Se anotaron 3 ventas y hay 2 cargadas',
     );
+  });
+});
+
+// Pedido 240: la lista de cierres, Reportes e Inicio dicen con palabras qué tipo no dio.
+describe('textosDeControles', () => {
+  it('uno por cada tipo que no da, con su nombre', async () => {
+    const { textosDeControles, resultadoDeControl } = await import('./controles');
+    const leido = {
+      cierre_id: 'c',
+      canal_id: 'py',
+      tipo: 'Pedidos Ya',
+      cantidad: null,
+      total_centavos: 100000,
+      ventas_cantidad: 1,
+      ventas_centavos: 300000,
+    };
+    const bien = { ...leido, canal_id: 'm', tipo: 'Mayorista', ventas_centavos: 100000 };
+    const controles = [leido, bien].map((c) => resultadoDeControl(c, 50000));
+    expect(textosDeControles(controles)).toEqual(['Pedidos Ya: hay $2.000,00 cargados de más']);
+  });
+});
+
+// Más de 1.000 filas no entran en una lectura: sin tandas, un cierre viejo se vería sin diferencia.
+describe('los controles de un período largo', () => {
+  it('se leen por tandas, y los cierres también', () => {
+    expect(readFileSync('src/lib/caja/consultasDeTurnos.ts', 'utf8')).toContain(
+      'todas<ControlLeido>',
+    );
+    expect(readFileSync('src/lib/caja/consultas.ts', 'utf8')).toContain('todas<SinControles>');
   });
 });

@@ -76,7 +76,7 @@ export const AYUDAS_DE_CONTROL: Partial<Record<ClaveDeAyuda, Ayuda>> = {
         titulo: 'La lista',
         puntos: [
           'Cada cuenta es una tarjeta con su inicial, su nombre, su email, su estado y, si es la tuya, la etiqueta Vos.',
-          'Cada rol y cada estado tiene su color, así se distinguen de un vistazo. El rol tiñe la inicial y la píldora Rol: violeta Admin, turquesa Caja y amarillo Pendiente. La etiqueta del estado: naranja Pendiente, verde Activa, gris Desactivada y rojo Rechazada.',
+          'Cada rol y cada estado tiene su color, así se distinguen de un vistazo. El rol tiñe la inicial y la píldora Rol: violeta Admin, azul Encargado, turquesa Caja y amarillo Pendiente. La etiqueta del estado: naranja Pendiente, verde Activa, gris Desactivada y rojo Rechazada.',
           'Los estados son Pendiente (invitado que espera un rol), Activa y Desactivada. Rechazada queda solo en cuentas viejas: desde la pantalla ya no se puede rechazar a nadie, y a quien no le das un rol queda Pendiente sin ver nada.',
           'Los que esperan un rol van primero, y el menú de la izquierda muestra cuántos son. La cantidad de resultados se ve arriba a la derecha de Las cuentas.',
           'En Buscar por nombre o email la lista se filtra mientras escribís. El estado filtra Todos, Esperando rol, Activos o Desactivados. La lista se pagina de a 25, con las flechas del pie, y si nada coincide aparece Sin cuentas.',
@@ -85,7 +85,7 @@ export const AYUDAS_DE_CONTROL: Partial<Record<ClaveDeAyuda, Ayuda>> = {
       {
         titulo: 'Qué podés hacer con una cuenta',
         puntos: [
-          'El rol se elige en la píldora Rol, al pie de la tarjeta: Caja o Admin a quien se registró, o el cambio de rol de alguien que ya entra. Se asigna en el momento, sin pedir confirmación. Pendiente le saca el rol y lo deja esperando.',
+          'El rol se elige en la píldora Rol, al pie de la tarjeta: Caja, Encargado o Admin a quien se registró, o el cambio de rol de alguien que ya entra. Se asigna en el momento, sin pedir confirmación. Pendiente le saca el rol y lo deja esperando.',
           'A quien espera un rol solo se le ve la píldora Rol: el interruptor y los tres puntos aparecen cuando ya tiene uno.',
           'Con el interruptor Cuenta activa, Desactivar le saca el acceso en el momento, aunque tenga la sesión abierta, y Reactivar se lo devuelve con el rol que tenía.',
           'En los tres puntos, Resetear contraseña muestra una temporal una sola vez: pasásela a la persona, que la cambia apenas entra. Después no la vas a poder ver de nuevo, y un reseteo nuevo reemplaza al anterior.',
@@ -113,15 +113,15 @@ export const AYUDAS_DE_CONTROL: Partial<Record<ClaveDeAyuda, Ayuda>> = {
   auditoria: {
     titulo: 'Cómo funciona la Auditoría',
     introduccion:
-      'Todo lo que se cargó o se cambió en el sistema, quién lo hizo y cuándo. La anota el sistema solo, en cada cambio. La ven el encargado y el admin.',
+      'Todo lo que se cargó o se cambió en el sistema, quién lo hizo y cuándo. La anota el sistema solo, en cada cambio. La ven el encargado y el admin; lo de las cuentas y los recargos, solo el admin.',
     temas: [
       {
         titulo: 'Cómo se lee',
         puntos: [
           'Va de lo más nuevo a lo más viejo, de a 50 por página, y arranca en los últimos 7 días. Con las flechas del pie pasás de página.',
           'Cada movimiento es una tarjeta: su título («Retiro cargado», «Venta anulada»), una línea con sus datos principales, quién lo hizo y de qué módulo es. A la derecha, el día y la hora, y el botón Ver detalle.',
-          'El ícono de la izquierda dice qué se hizo: verde un alta, rojo una anulación, gris una desactivación, azul una reactivación y violeta un cambio, un reseteo o un cambio de contraseña.',
-          'Lo que se carga junto es una sola tarjeta: una venta con lo que llevó y cómo se pagó, un cierre con sus retiros, ingresos, gastos y tipos de venta. Esas partes no se listan aparte, salvo que se cambien o se anulen.',
+          'El ícono de la izquierda dice qué se hizo: verde un alta, rojo una anulación, gris una desactivación o una baja, azul una reactivación y violeta un cambio, un reseteo o un cambio de contraseña.',
+          'Lo que se carga junto es una sola tarjeta: una venta con lo que llevó y cómo se pagó, un cierre con sus retiros, ingresos, gastos y tipos de venta, una compra con lo que trajo. Esas partes no se listan aparte, salvo que se cambien o se anulen.',
           'Lo que hace el sistema solo (como cargar un gasto fijo) figura como El sistema.',
         ],
       },

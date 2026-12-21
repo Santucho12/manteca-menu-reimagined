@@ -181,20 +181,15 @@ function TarjetaDeGasto({ g, sinFrecuencia }: { g: FilaDeGasto; sinFrecuencia?: 
       detalle={detalleDelGasto(g)}
       // Lo anulado lo dice también en el celular, no solo con el gris y el tachado (pedido 211).
       chips={
-        g.anulado || conFrecuencia ? (
+        g.anulado || conFrecuencia || pildoraDelSaldo(g) ? (
           <>
             {g.anulado ? <Chip>Anulado</Chip> : null}
             {conFrecuencia ? <Frecuencia g={g} /> : null}
+            <PildoraDelSaldo g={g} />
           </>
         ) : undefined
       }
-      derecha={
-        <Monto
-          valor={formatearPesos(g.monto_centavos)}
-          tachado={g.anulado}
-          nota={pildoraDelSaldo(g) ? <PildoraDelSaldo g={g} /> : undefined}
-        />
-      }
+      derecha={<Monto valor={formatearPesos(g.monto_centavos)} tachado={g.anulado} />}
     />
   );
 }

@@ -4,15 +4,15 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Ellipsis, X } from 'lucide-react';
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
-import type { EnlaceDelMarco } from '@/lib/acceso/marco';
-import { activoEnMas, insigniaDeMas } from '@/lib/acceso/navegacion';
+import type { EnlaceDelPanel } from '@/lib/acceso/estados';
+import { activoEnMas } from '@/lib/acceso/navegacion';
 import { useBloquearElFondo, useCerrarConEscape, useDestinoEnMain } from '@/lib/panel/ventanas';
 import { cn } from '@/lib/utils';
 import { EnlaceLateral } from './EnlaceLateral';
 import { CERRAR_VENTANA, LUGAR_DE_ABAJO } from './estilos';
 import { Insignia } from './Insignia';
 
-type Props = { enlaces: EnlaceDelMarco[]; activo: string | null };
+type Props = { enlaces: EnlaceDelPanel[]; activo: string | null };
 
 /** "Mas" (extension): el quinto lugar de abajo. La hoja va a main con un portal. */
 export function MasSecciones({ enlaces, activo }: Props) {
@@ -37,7 +37,7 @@ export function MasSecciones({ enlaces, activo }: Props) {
         className={cn(LUGAR_DE_ABAJO, marcado ? 'text-primary' : 'text-muted-foreground')}
       >
         <span className="relative">
-          <Insignia numero={insigniaDeMas(enlaces)} />
+          <Insignia claves={enlaces.map((e) => e.clave)} />
           <Ellipsis size={20} strokeWidth={marcado ? 2.5 : 2} />
         </span>
         <span className="truncate max-w-full px-0.5">Más</span>

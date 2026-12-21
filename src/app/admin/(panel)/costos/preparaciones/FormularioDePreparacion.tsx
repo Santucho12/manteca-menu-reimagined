@@ -11,6 +11,7 @@ import { Entrada, ErrorDeEnvio, Lista } from '@/components/bento/Campos';
 import { Bloque, Grilla } from '@/components/bento/Grilla';
 import type { InsumoParaReceta } from '@/lib/costos/consultas';
 import { esquemaPreparacion, type DatosDePreparacion } from '@/lib/costos/esquemas';
+import { errorDeLaLista } from '@/lib/formularios/errorDeLaLista';
 import { useGuardar } from '@/lib/gastos/useGuardar';
 import { guardarPreparacionDesdeElPanel } from '../acciones';
 
@@ -96,7 +97,7 @@ function Insumos({ formulario, insumos }: PropsDeInsumos) {
           </li>
         ))}
       </ul>
-      <ErrorDeEnvio mensaje={errores?.message ?? null} />
+      <ErrorDeEnvio mensaje={errorDeLaLista(errores)} />
       <Boton
         estilo="oscuro"
         tamano="chico"

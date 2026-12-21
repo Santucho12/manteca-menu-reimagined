@@ -1,7 +1,10 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { guardarMargenes } from '../../src/lib/costos/escritura';
 import { crearClienteSinSesion } from '../../src/lib/supabase/sin-sesion';
 import { SiembraDeCostos, sembrarAgregado, sembrarUnidades } from '../costos-de-prueba';
+import { clienteSecretoDePruebas } from '../clientes';
 import type { RolDePrueba } from '../cuentas';
+import { idDelLocalPrincipal } from '../locales';
 import { clienteComo } from '../sesiones';
 
 const SIN_PERMISO: RolDePrueba[] = ['invitado', 'caja', 'desactivado', 'adminOtroLocal'];
@@ -35,7 +38,14 @@ beforeAll(async () => {
   if (error) throw new Error(error.message);
 });
 
-afterAll(() => siembra.borrar());
+afterAll(async () => {
+  await siembra.borrar();
+  const secreto = clienteSecretoDePruebas();
+  await secreto
+    .from('configuracion_de_costos')
+    .delete()
+    .eq('local_id', await idDelLocalPrincipal(secreto));
+});
 
 describe('RLS de costos', () => {
   it.each(['admin', 'encargado'] as const)(
@@ -129,6 +139,25 @@ describe('RLS de costos', () => {
       .in('presentacion_id', [unidadId, docenaId]);
     expect(data).toHaveLength(1);
     expect(data![0]!.agregado_centavos).not.toBe(1);
+  });
+
+  // Pedido 243: los recargos son del admin, tampoco se leen.
+  it('el admin lee los recargos y el encargado no', async () => {
+    const leer = async (rol: RolDePrueba) => {
+      const { data, error } = await (
+        await clienteComo(rol)
+      )
+        .from('configuracion_de_costos')
+        .select('recargo_minimo_porcentaje');
+      expect(error).toBeNull();
+      return data;
+    };
+    const admin = await clienteComo('admin');
+    expect(await guardarMargenes(admin, { objetivo: 150, minimo: 90 })).toMatchObject({
+      ok: true,
+    });
+    expect(await leer('admin')).toEqual([{ recargo_minimo_porcentaje: 90 }]);
+    expect(await leer('encargado')).toEqual([]);
   });
 
   it.each(['caja', 'encargado'] as const)('%s no cambia los recargos', async (rol) => {

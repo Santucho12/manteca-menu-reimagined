@@ -1,7 +1,7 @@
 import { mesDeLaUrl } from '../gastos/meses';
-import { fechaParaMostrar } from '../gastos/pantalla';
-import { centavosDeMonto } from '../gastos/plata';
+import { centavosDeMonto, montoParaEditar } from '../gastos/plata';
 import { contenidoDeTexto, contenidoParaEditar } from '../materia-prima/esquemas';
+import { formatearPesos } from '../plata';
 import { enlaceDeLaCompra } from './destino';
 import type { DatosDeCompras } from './esquemas';
 import type { FormaParaComprar } from './formas';
@@ -34,8 +34,8 @@ export function compraNueva(
   const renglones = forma
     ? [{ formaId: forma.id, cantidad: '', precio: precioPropuesto(forma) }]
     : [];
-  const pago = '' as CompraNueva['pago'];
-  return { ...inicialDeLaCompra(hoy, null, formas), proveedorId, renglones, pago, clave };
+  const sinElegir = { pago: '' as CompraNueva['pago'], credito: '' };
+  return { ...inicialDeLaCompra(hoy, null, formas), proveedorId, renglones, clave, ...sinElegir };
 }
 
 type ParaSumar = { renglones: { cantidad: string; precio: string }[]; otrosCargos: string };
@@ -109,18 +109,19 @@ export function compraRepetida(
   return { ...compraNueva(hoy, formas, clave, { proveedorId: anterior.proveedorId }), renglones };
 }
 
-/** Una compra en la que el proveedor te debe dinero o mercadería (pedido 197). */
-export type Debe = { compraId: string; proveedorId: string; fecha: string };
+/** Lo que hay a favor con un proveedor, por sus notas de crédito (pedido 241). */
+export type ATuFavor = { proveedorId: string; proveedor: string; centavos: number };
 
-/** Lo que te debe el proveedor elegido, para recordarlo al pedirle (pedido 203). */
-export const loQueTeDebe = <T extends Debe>(aFavor: T[], proveedorId: string) =>
-  aFavor.filter((deuda) => deuda.proveedorId === proveedorId);
+/** El saldo a favor del proveedor elegido; sin elegir o sin saldo, cero. */
+export const saldoAFavorDe = (saldos: ATuFavor[], proveedorId: string) =>
+  saldos.find((s) => s.proveedorId === proveedorId)?.centavos ?? 0;
 
-export function textoDeLoQueTeDebe(casos: Debe[]): string | null {
-  const [primera] = casos;
-  if (!primera) return null;
-  const dia = fechaParaMostrar(primera.fecha).slice(0, 5);
-  const de =
-    casos.length === 1 ? `la compra del ${dia}` : `${casos.length} compras, desde la del ${dia}`;
-  return `Te debe dinero o mercadería de ${de}: aprovechá para reclamarlo.`;
+/** Se avisa al pedirle, para no olvidarlo (pedidos 203 y 241). */
+export function textoDelSaldoAFavor(centavos: number): string | null {
+  if (centavos <= 0) return null;
+  return `Tenés ${formatearPesos(centavos)} a favor con este proveedor por notas de crédito. Si ya la pagaste, abajo podés usarlo.`;
 }
+
+/** Usar todo: el saldo, sin pasar de lo que suma esta compra. */
+export const creditoParaUsar = (compra: ParaSumar, saldoCentavos: number) =>
+  montoParaEditar(Math.min(saldoCentavos, totalDeUna(compra)));

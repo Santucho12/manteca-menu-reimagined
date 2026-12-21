@@ -28,13 +28,14 @@ describe('sinDescartados', () => {
   });
 });
 
-describe('el número del menú lateral con avisos eliminados', () => {
-  it('resta lo eliminado hoy de su sección, sin bajar de cero', async () => {
-    const { insigniaSinDescartados } = await import('./avisosALaVista');
-    const descartados = { dia: '2026-11-20', textos: ['x'], restas: { ventas: 3 } };
-    expect(insigniaSinDescartados(4, 'ventas', descartados, '2026-11-20')).toBe(1);
-    expect(insigniaSinDescartados(3, 'ventas', descartados, '2026-11-20')).toBeNull();
-    expect(insigniaSinDescartados(4, 'ventas', descartados, '2026-11-21')).toBe(4);
-    expect(insigniaSinDescartados(5, 'caja', descartados, '2026-11-20')).toBe(5);
+describe('conUnDescartado', () => {
+  it('suma uno a los de hoy y olvida los de otro día', async () => {
+    const { conUnDescartado } = await import('./avisosALaVista');
+    const previos = { dia: '2026-11-20', textos: ['a1'] };
+    expect(conUnDescartado(previos, aviso(2), '2026-11-20').textos).toEqual(['a1', 'a2']);
+    expect(conUnDescartado(previos, aviso(2), '2026-11-21')).toEqual({
+      dia: '2026-11-21',
+      textos: ['a2'],
+    });
   });
 });

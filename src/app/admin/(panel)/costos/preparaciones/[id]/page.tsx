@@ -5,7 +5,8 @@ import { Escena } from '@/components/bento/Escena';
 import { Volver } from '@/components/bento/Pildoras';
 import { exigirPaginaYLeer } from '@/lib/acceso/servidor';
 import { insumosParaReceta } from '@/lib/costos/consultas';
-import { preparacionParaEditar } from '@/lib/costos/preparaciones';
+import { fichaDePreparacion } from '@/lib/costos/preparaciones';
+import { EstadoDeLaPreparacion } from '../EstadoDeLaPreparacion';
 import { FormularioDePreparacion } from '../FormularioDePreparacion';
 
 export const metadata: Metadata = { title: 'Preparación' };
@@ -13,10 +14,13 @@ export const metadata: Metadata = { title: 'Preparación' };
 export default async function Preparacion({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { datos } = await exigirPaginaYLeer('encargado', (c) =>
-    Promise.all([preparacionParaEditar(c, id), insumosParaReceta(c)]),
+    Promise.all([fichaDePreparacion(c, id), insumosParaReceta(c)]),
   );
-  const [inicial, insumos] = datos;
-  if (!inicial) notFound();
+  const [ficha, activos] = datos;
+  if (!ficha) notFound();
+  const { inicial, activa, apagados } = ficha;
+  // Una preparación no se lleva a sí misma: la base lo frena igual al guardar.
+  const insumos = [...activos.filter((i) => i.id !== id), ...apagados];
   return (
     <Escena
       titulo={inicial.nombre}
@@ -25,8 +29,10 @@ export default async function Preparacion({ params }: { params: Promise<{ id: st
       arriba={<Volver href="/admin/costos/preparaciones">Preparaciones</Volver>}
       ayuda="costos"
     >
-      {/* Una preparación no se lleva a sí misma: la base lo frena igual al guardar. */}
-      <FormularioDePreparacion inicial={inicial} insumos={insumos.filter((i) => i.id !== id)} />
+      <div className="space-y-4">
+        <FormularioDePreparacion inicial={inicial} insumos={insumos} />
+        <EstadoDeLaPreparacion id={id} activa={activa} />
+      </div>
     </Escena>
   );
 }

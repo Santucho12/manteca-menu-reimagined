@@ -1,4 +1,5 @@
 import type { Cliente } from '../supabase/cliente';
+import { todas } from '../supabase/todas';
 import { POR_PAGINA, cantidadDePaginas } from '../usuarios/presentacion';
 import { diferenciasPorMedio, type DiferenciaDeMedio } from './diferencias';
 import { fondosAnterioresDe } from './fondosAnteriores';
@@ -25,6 +26,8 @@ type Leida = FilaConVentas & {
   /** Los tipos de venta controlados en este cierre (pedido 99). */
   controles: ResultadoDeControl[];
 };
+
+type SinControles = Omit<Leida, 'controles'>;
 
 export type FilaDeCierre = {
   id: string;
@@ -71,11 +74,14 @@ function aFila(leida: Leida): FilaDeCierre {
 
 // Cada cierre con sus controles por tipo, leidos a la vez.
 async function leerCierres(cliente: Cliente, desde: string, hasta: string, persona?: string) {
-  const [respuesta, controles] = await Promise.all([
-    cliente.rpc('cierres_con_resultado', { desde, hasta, persona }),
+  const [leidas, controles] = await Promise.all([
+    todas<SinControles>(
+      (primera, ultima) =>
+        cliente.rpc('cierres_con_resultado', { desde, hasta, persona }).range(primera, ultima),
+      'los cierres',
+    ),
     controlesDelRango(cliente, desde, hasta),
   ]);
-  const leidas = comprobar(respuesta, 'los cierres') as unknown as Omit<Leida, 'controles'>[];
   const tolerancia = leidas[0]?.tolerancia_centavos ?? 0;
   const grupos = controlesPorCierre(controles, tolerancia);
   return leidas.map((l) => ({ ...l, controles: grupos.get(l.id) ?? [] })) as Leida[];
@@ -284,7 +290,7 @@ export async function personasDeCaja(cliente: Cliente): Promise<{ id: string; no
   const respuesta = await cliente
     .from('perfiles')
     .select('id, nombre')
-    .in('rol', ['caja', 'admin'])
+    .in('rol', ['caja', 'encargado', 'admin'])
     .order('nombre');
   return comprobar(respuesta, 'las personas');
 }

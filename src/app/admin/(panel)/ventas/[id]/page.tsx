@@ -6,10 +6,10 @@ import { BotonEnlace } from '@/components/bento/Botones';
 import { Escena } from '@/components/bento/Escena';
 import { Grilla } from '@/components/bento/Grilla';
 import { Aviso, Volver } from '@/components/bento/Pildoras';
-import { CargadoPor } from '@/components/panel/CargadoPor';
 import { puedeEntrar } from '@/lib/acceso/estados';
 import { exigirPaginaYLeer } from '@/lib/acceso/servidor';
 import { diaEnArgentina } from '@/lib/fechas';
+import { fechaYHora } from '@/lib/auditoria/textos';
 import { fechaParaMostrar } from '@/lib/gastos/pantalla';
 import { ediciones, turnoConCierre, ventaPorId } from '@/lib/ventas/consultas';
 import { puedeAnular, puedeEditar } from '@/lib/ventas/edicion';
@@ -74,9 +74,11 @@ export default async function FichaDeVenta({ params }: { params: Promise<{ id: s
             venta={venta}
             ediciones={historial}
             pie={
-              <div className="mt-4 border-t border-slate-100 pt-4 text-[13px]">
-                <CargadoPor cliente={cliente} tabla="ventas" id={venta.id} />
-              </div>
+              venta.cargada_por ? (
+                <p className="mt-4 border-t border-slate-100 pt-4 text-xs text-slate-400">
+                  Cargado por {venta.cargada_por} el {fechaYHora(venta.fecha_creacion)}
+                </p>
+              ) : null
             }
           />
         </div>

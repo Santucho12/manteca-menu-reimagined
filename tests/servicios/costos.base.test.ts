@@ -1,10 +1,10 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import {
-  cuantosDebajoDelMinimo,
   insumosParaReceta,
   listarCostos,
   margenesDelLocal,
   presentacionesParaAjustar,
+  productosDebajoDelMinimo,
   recetaDelProducto,
 } from '../../src/lib/costos/consultas';
 import { guardarAgregado, guardarMargenes, guardarReceta } from '../../src/lib/costos/escritura';
@@ -84,11 +84,10 @@ describe('listarCostos', () => {
     expect(await filaDe(sinReceta.producto.id, 'sin_costo')).toBeDefined();
   });
 
-  it('cuenta los productos debajo del minimo, para el aviso de Inicio', async () => {
-    const antes = await cuantosDebajoDelMinimo(await admin());
-    await productoConCosto([50_000, null]);
-    expect(await cuantosDebajoDelMinimo(await admin())).toBe(antes + 1);
-    expect(await cuantosDebajoDelMinimo(await clienteComo('caja'))).toBe(0);
+  it('dice cuales son los productos debajo del minimo, para el aviso de Inicio', async () => {
+    const { producto } = await productoConCosto([50_000, null]);
+    expect(await productosDebajoDelMinimo(await admin())).toContain(producto.nombre);
+    expect(await productosDebajoDelMinimo(await clienteComo('caja'))).toEqual([]);
   });
 
   it('caja no ve costos', async () => {

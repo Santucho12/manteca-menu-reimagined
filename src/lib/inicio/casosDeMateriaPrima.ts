@@ -7,7 +7,13 @@ export const DIFERENCIA_ENTRE_PROVEEDORES = 25;
 export const DIAS_DE_PRECIO_VIGENTE = 60;
 export const DIAS_DE_PEDIDO = 7;
 
-export type InsumoAvisable = { id: string; nombre: string; activo: boolean };
+export type InsumoAvisable = {
+  id: string;
+  nombre: string;
+  activo: boolean;
+  /** Una preparación se hace: su costo sale de sus insumos, y se arregla en Costos. */
+  esPreparacion?: boolean;
+};
 export type CompraDeInsumo = {
   insumoId: string;
   formaId: string;
@@ -43,7 +49,7 @@ export type DatosDeMateriaPrima = {
 
 type Nombrado = { id: string; nombre: string };
 export type Suba = Nombrado & { porcentaje: number };
-export type Desactivado = Nombrado & { recetas: number };
+export type Desactivado = Nombrado & { recetas: number; esPreparacion?: boolean };
 export type Diferencia = Nombrado & { caro: string; barato: string; porcentaje: number };
 export type Atrasado = PedidoPendiente & { dias: number };
 export type CasosDeMateriaPrima = {
@@ -81,7 +87,12 @@ export function insumosSinPrecio(
 function desactivados(datos: DatosDeMateriaPrima): Desactivado[] {
   return datos.insumos
     .filter((i) => !i.activo)
-    .map(({ id, nombre }) => ({ id, nombre, recetas: recetasDe(datos, id) }))
+    .map(({ id, nombre, esPreparacion }) => ({
+      id,
+      nombre,
+      esPreparacion,
+      recetas: recetasDe(datos, id),
+    }))
     .filter((d) => d.recetas > 0);
 }
 

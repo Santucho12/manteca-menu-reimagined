@@ -14,7 +14,7 @@ import { comprasDelInsumo } from '@/lib/compras/delInsumo';
 import { insumoPorId, type Insumo } from '@/lib/materia-prima/consultas';
 import { costoParaMostrar, textoDelOrigen } from '@/lib/materia-prima/costo';
 import { textoDeUnidad } from '@/lib/materia-prima/pantalla';
-import { renglonesDeReceta, usosDelInsumo } from '@/lib/materia-prima/usos';
+import { usosDeInsumos, usosDelInsumo } from '@/lib/materia-prima/usos';
 import type { Cliente } from '@/lib/supabase/cliente';
 import { EstadoDelInsumo } from '../Estados';
 import { ComprasDelInsumo, FormasDelInsumo, RecetasDelInsumo } from './PartesDelInsumo';
@@ -27,7 +27,7 @@ async function leer(cliente: Cliente, id: string) {
     insumoPorId(cliente, id),
     ultimosPrecios(cliente),
     comprasDelInsumo(cliente, id),
-    renglonesDeReceta(cliente, [id]),
+    usosDeInsumos(cliente, [id]),
     altaDe(cliente, 'insumos', id),
   ]);
   return { insumo, precios, compras, usos: usosDelInsumo(renglones), alta };
@@ -103,7 +103,7 @@ export default async function FichaDelInsumo({ params }: { params: Promise<{ id:
         <Cifra
           etiqueta="En recetas"
           valor={String(usos.length)}
-          nota="Productos que lo usan"
+          nota="Productos y preparaciones"
           icono={BookOpen}
           tono="violeta"
         />

@@ -13,3 +13,13 @@ export function muestraProveedor(
   if (categorias.some((c) => c.id === categoriaId && c.pide_proveedor)) return true;
   return categoriaId !== '' && categoriaId === inicial.categoriaId && inicial.proveedorId !== '';
 }
+
+type DelPago = { deCompra: boolean; creditoUsadoCentavos: number };
+
+/** Cambiarlo pasaría la compra o el saldo a otro proveedor (pedido 241): la base tampoco lo deja. */
+export function porQueNoCambiaElProveedor({ deCompra, creditoUsadoCentavos }: DelPago) {
+  if (deCompra) return 'Es el de la compra: si no era ese, anulala y cargala de nuevo.';
+  if (creditoUsadoCentavos > 0)
+    return 'Se pagó con su saldo a favor: si no era ese, anulá el pago.';
+  return undefined;
+}

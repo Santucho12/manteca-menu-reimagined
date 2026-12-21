@@ -1,4 +1,5 @@
 import { diasQueNoAbrio } from '../caja/dias';
+import { estadoConControles, textosDeControles, type ResultadoDeControl } from '../caja/controles';
 import { textoDeDiferenciaDeMedio } from '../caja/diferencias';
 import { nombreDeMedio } from '../caja/pantalla';
 import type { EstadoDelCierre, Medio } from '../caja/resultado';
@@ -30,6 +31,8 @@ export type CierreDelReporte = {
   sobranteCentavos: number;
   /** Los medios que no dan exacto, cada uno con si pasa la tolerancia. */
   medios: DiferenciaDelMedio[];
+  /** Los tipos de venta controlados: si uno no da, el cierre tampoco (pedido 240). */
+  controles: ResultadoDeControl[];
   retirosCentavos: number;
   ingresosCentavos: number;
   gastosCentavos: number;
@@ -56,36 +59,46 @@ const mediosConDiferencia = (c: CierreLeido) =>
     .medios.filter((m) => m.diferenciaCentavos !== 0)
     .map(({ medio, diferenciaCentavos, fuera }) => ({ medio, diferenciaCentavos, fuera }));
 
+const datosDelCierre = (c: CierreLeido) => ({
+  id: c.id,
+  fecha: c.fecha,
+  turno: (c.turno === 1 ? 1 : 2) as Turno,
+  personaId: c.cargado_por,
+  persona: c.persona_nombre,
+  declaradoCentavos: declaradoDe(c),
+  retirosCentavos: c.retiros_centavos,
+  ingresosCentavos: c.ingresos_centavos ?? 0,
+  gastosCentavos: c.gastos_centavos,
+});
+
 /**
  * Un cierre con el mismo resultado que Control de cierres: cada medio contra la tolerancia, sin
  * que un faltante en uno se tape con un sobrante en otro (pedido 85). Faltante y sobrante suman
  * lo de cada medio, también lo que queda dentro de la tolerancia.
  */
-export function cierreDelReporte(c: CierreLeido): CierreDelReporte {
+export function cierreDelReporte(
+  c: CierreLeido,
+  controles: ResultadoDeControl[] = [],
+): CierreDelReporte {
   const medios = mediosConDiferencia(c);
+  const deLaCaja = medios.some((m) => m.fuera) ? 'con_diferencia' : 'cierra';
   return {
-    id: c.id,
-    fecha: c.fecha,
-    turno: c.turno === 1 ? 1 : 2,
-    personaId: c.cargado_por,
-    persona: c.persona_nombre,
-    declaradoCentavos: declaradoDe(c),
-    estado: medios.some((m) => m.fuera) ? 'con_diferencia' : 'cierra',
+    ...datosDelCierre(c),
+    estado: estadoConControles(deLaCaja, controles),
     faltanteCentavos: sumarLoQue(medios, -1),
     sobranteCentavos: sumarLoQue(medios, 1),
     medios,
-    retirosCentavos: c.retiros_centavos,
-    ingresosCentavos: c.ingresos_centavos ?? 0,
-    gastosCentavos: c.gastos_centavos,
+    controles,
   };
 }
 
-/** «Cierra», o cada medio que no cierra con lo que falta o sobra. */
+/** «Cierra», o cada medio y cada tipo de venta que no da, con lo que falta o sobra. */
 export function textosDelCierre(c: CierreDelReporte): string[] {
   if (c.estado === 'cierra') return ['Cierra'];
-  return c.medios
+  const medios = c.medios
     .filter((m) => m.fuera)
     .map((m) => textoDeDiferenciaDeMedio({ medio: m.medio, centavos: m.diferenciaCentavos }));
+  return [...medios, ...textosDeControles(c.controles)];
 }
 
 type Resumen = {

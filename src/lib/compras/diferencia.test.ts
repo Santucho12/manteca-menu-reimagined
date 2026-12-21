@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  resumenDeLoPagado,
   resumenPorPagar,
   saldoAlEditar,
   diferenciaValida,
@@ -27,15 +28,16 @@ describe('qué se puede elegir con la diferencia', () => {
   const valores = (saldo: number, deCaja = false) =>
     opcionesDeLaDiferencia(saldo, deCaja).map((o) => o.valor);
 
-  it('si vino de menos: me deben, me devolvieron el dinero o no lo recupero', () => {
-    // Santiago, 2026-12-10: lo pagado de más se resuelve solo con una nota de crédito.
-    expect(valores(500)).toEqual(['nota_de_credito']);
+  it('si vino de menos: una nota de crédito o, si se cargó mal, corregir lo pagado', () => {
+    // Santiago, 2026-12-21 (pedido 241): antes, un error de carga solo se podía nombrar como nota.
+    expect(valores(500)).toEqual(['nota_de_credito', 'devuelta']);
   });
 
   // Santiago, 2026-11-30 (pedido 197).
   it('dicen que te pueden deber dinero o mercadería', () => {
     expect(opcionesDeLaDiferencia(500, false).map((o) => o.texto)).toEqual([
       'Me dieron una nota de crédito',
+      'Lo cargué mal: pagué solo lo que vino',
     ]);
     const lineas = lineasDelPago({
       valorCentavos: 9_000,
@@ -97,7 +99,7 @@ describe('lo pagado, debajo de lo que vino', () => {
     const lineas = lineasDelPago({ ...base, valorCentavos: 12_000, aparte });
     expect(lineas.map((l) => [l.titulo, l.detalle])).toEqual([
       ['Pagaste', 'Lo que salió al pagarla.'],
-      ['Pagado aparte', 'Lo que vino de más.'],
+      ['Pagado aparte', 'Lo que quedaba por pagar.'],
       ['Queda por pagar', 'Vence el 05/12/2026.'],
     ]);
   });
@@ -141,6 +143,7 @@ describe('faltaElegirQuePaso', () => {
 
   it('lo que pagó la caja no se devuelve desde acá: esa opción no cuenta', () => {
     expect(faltaElegirQuePaso({ como: 'devuelta', vencimiento: '' }, 5_000, true)).toBe(true);
+    expect(faltaElegirQuePaso({ como: 'devuelta', vencimiento: '' }, 5_000, false)).toBe(false);
   });
 });
 
@@ -162,6 +165,7 @@ describe('la diferencia al editar una compra por pagar (pedido 229)', () => {
     pagadoCentavos: 0,
     aparteCentavos: 0,
     facturadoCentavos: 20_000_000,
+    quedanCentavos: 0,
   };
 
   it('si vino menos, pregunta por lo que falta', () => {
@@ -201,11 +205,13 @@ describe('el resumen de una compra por pagar al editarla (pedido 229)', () => {
 // Con su nota de crédito se debe la factura, no lo que vino (Santiago, 2026-12-19, pedido 233).
 describe('lo que se debe, en la ficha de lo por pagar de una compra', () => {
   it('si vino lo que dice la factura, es el total', () => {
-    expect(notaDeLoPorPagar(15_000_000, 15_000_000)).toBe('Total $150.000,00: es lo que se debe.');
+    expect(notaDeLoPorPagar(15_000_000, 15_000_000, false)).toBe(
+      'Total $150.000,00: es lo que se debe.',
+    );
   });
 
   it('con la diferencia a favor, es la factura', () => {
-    expect(notaDeLoPorPagar(15_000_000, 20_000_000)).toBe(
+    expect(notaDeLoPorPagar(15_000_000, 20_000_000, true)).toBe(
       'Vino por $150.000,00 y se debe la factura, $200.000,00: la diferencia quedó a tu favor.',
     );
   });
@@ -228,4 +234,50 @@ describe('por pagar y vino menos: pagar solo lo que vino (pedido 230)', () => {
       'Lo que queda por pagar pasa a ser este total.',
     );
   });
+});
+
+// Revisión general (Santiago, 2026-12-21, pedido 241).
+describe('una compra pagada en parte', () => {
+  const enParte = {
+    pagada: true,
+    pagadoCentavos: 4_000_000,
+    aparteCentavos: 0,
+    facturadoCentavos: 6_000_000,
+    quedanCentavos: 2_000_000,
+  };
+
+  it('con el mismo total no pregunta: lo que falta ya está por pagar', () => {
+    expect(saldoAlEditar(enParte, 6_000_000)).toBe(0);
+    expect(resumenDeLoPagado(enParte, 6_000_000)).toBe('Quedan por pagar $20.000,00.');
+  });
+
+  it('si vino más, lo que falta sube solo', () => {
+    expect(saldoAlEditar(enParte, 7_000_000)).toBe(0);
+    expect(resumenDeLoPagado(enParte, 7_000_000)).toBe('Quedan por pagar $30.000,00.');
+  });
+
+  it('si vino menos de lo pagado, pregunta', () => {
+    expect(saldoAlEditar(enParte, 3_000_000)).toBe(1_000_000);
+    expect(resumenDeLoPagado(enParte, 3_000_000)).toBe('Pagaste $10.000,00 más de lo que vino.');
+  });
+
+  it('pagada entera, da lo mismo que lo pagado', () => {
+    const entera = { ...enParte, pagadoCentavos: 6_000_000, quedanCentavos: 0 };
+    expect(resumenDeLoPagado(entera, 6_000_000)).toBe('Da lo mismo que lo pagado.');
+  });
+});
+
+describe('se debe la factura y no hay nota', () => {
+  it('no dice que quedó a favor: falta decir qué pasó', () => {
+    expect(notaDeLoPorPagar(15_000_000, 20_000_000, false)).toBe(
+      'Vino por $150.000,00 y se deben $200.000,00: editá la compra y decí qué pasó con la diferencia.',
+    );
+  });
+});
+
+it('por pagar no ofrece «Lo cargué mal»: ya está «Le pago solo lo que vino»', () => {
+  expect(opcionesDeLaDiferencia(500, false, false).map((o) => o.valor)).toEqual([
+    'pago_menos',
+    'nota_de_credito',
+  ]);
 });

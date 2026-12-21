@@ -30,6 +30,11 @@ function clienteDelPedido(pedido: NextRequest, salida: Salida) {
   );
 }
 
+// Una acción contesta ella que la sesión venció: con el redirect, el formulario perdía lo escrito y
+// Vender creía que no había internet (pedido 239). Cada acción vuelve a exigir la sesión.
+const esUnaAccion = (pedido: NextRequest) =>
+  pedido.method === 'POST' && pedido.headers.has('next-action');
+
 function alIngreso(pedido: NextRequest): NextResponse {
   const destino = pedido.nextUrl.clone();
   destino.pathname = '/admin/ingresar';
@@ -44,6 +49,7 @@ export async function actualizarSesion(pedido: NextRequest): Promise<NextRespons
   const supabase = clienteDelPedido(pedido, salida);
   // Nada entre crear el cliente y getClaims: es lo que refresca una sesion vencida.
   const { data } = await supabase.auth.getClaims();
-  if (!data?.claims && requiereSesion(pedido.nextUrl.pathname)) return alIngreso(pedido);
+  const sinSesion = !data?.claims && requiereSesion(pedido.nextUrl.pathname);
+  if (sinSesion && !esUnaAccion(pedido)) return alIngreso(pedido);
   return salida.respuesta;
 }

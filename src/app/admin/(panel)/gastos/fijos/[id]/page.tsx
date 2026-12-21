@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
 import { categoriasSinMercaderia } from '@/lib/gastos/sinMercaderia';
-import { Receipt, Repeat } from 'lucide-react';
+import { CalendarCheck, Receipt, Repeat } from 'lucide-react';
 import { notFound } from 'next/navigation';
 import { Escena } from '@/components/bento/Escena';
 import { Ficha, Fila, Monto } from '@/components/bento/Filas';
 import { Bloque, Grilla } from '@/components/bento/Grilla';
-import { Chip, Volver } from '@/components/bento/Pildoras';
+import { Aviso, Chip, Volver } from '@/components/bento/Pildoras';
 import { Tabla, type Columna } from '@/components/bento/Tabla';
 import { exigirPaginaYLeer } from '@/lib/acceso/servidor';
 import { diaDeLaSemana } from '@/lib/caja/diaDeLaSemana';
@@ -18,6 +18,8 @@ import {
 } from '@/lib/gastos/consultas';
 import { datosDeFijoParaEditar } from '@/lib/gastos/esquemas';
 import { fechaCorta } from '@/lib/gastos/filas';
+import { proximoYaAnotado } from '@/lib/gastos/fijos';
+import { vencimientosTomados } from '@/lib/gastos/pagos';
 import { fechaParaMostrar } from '@/lib/gastos/pantalla';
 import { formatearPesos } from '@/lib/plata';
 import type { Cliente } from '@/lib/supabase/cliente';
@@ -109,7 +111,11 @@ export default async function FichaDeFijo({ params }: { params: Promise<{ id: st
   const [fijo, opciones] = datos;
   if (!fijo) notFound();
   const hoy = diaEnArgentina(new Date());
-  const pagos = await pagosDelRecurrente(cliente, fijo.id);
+  const [pagos, tomados] = await Promise.all([
+    pagosDelRecurrente(cliente, fijo.id),
+    vencimientosTomados(cliente, hoy),
+  ]);
+  const yaAnotado = fijo.activo ? proximoYaAnotado(fijo, hoy, tomados) : null;
   return (
     <Escena
       titulo={fijo.descripcion ?? 'Gasto fijo'}
@@ -118,6 +124,7 @@ export default async function FichaDeFijo({ params }: { params: Promise<{ id: st
       arriba={<Volver href="/admin/gastos">Gastos</Volver>}
       ayuda="fijos"
     >
+      {yaAnotado ? <Aviso icono={CalendarCheck}>{yaAnotado}</Aviso> : null}
       <FormularioDeFijo
         id={fijo.id}
         inicial={datosDeFijoParaEditar(fijo, hoy)}

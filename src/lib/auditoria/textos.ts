@@ -1,7 +1,9 @@
 import { enlaceDeLaCompra } from '../compras/destino';
 import { fechaParaMostrar } from '../gastos/pantalla';
 import { formatearPesos } from '../plata';
-import { ACCIONES, CAMPOS, DATOS, DE_PERSONA, OCULTAS, VALORES } from './diccionario';
+import { textosDeRenglones, type RenglonDeVenta } from '../ventas/renglonesEditados';
+import { ACCIONES, CAMPOS, DATOS, guardaCodigo, OCULTAS, VALORES } from './diccionario';
+import { pagosDeLaVenta } from './ventaResumida';
 
 export type Fila = Record<string, unknown>;
 export type RegistroDeAuditoria = {
@@ -62,31 +64,60 @@ export function horaYDia(instante: string): { hora: string; dia: string } {
   return { hora, dia: dia.slice(0, 5) };
 }
 
-export function textoDe(columna: string, valor: unknown, nombres: Nombres): string {
-  if (valor === null || valor === undefined || valor === '') return '—';
-  if (typeof valor === 'boolean') return valor ? 'Sí' : 'No';
-  if (columna.endsWith('_centavos') && typeof valor === 'number') return formatearPesos(valor);
-  if (columna.endsWith('_id') || DE_PERSONA.has(columna)) {
-    return nombres.get(String(valor)) ?? 'Dato no disponible';
-  }
-  if (typeof valor !== 'string') return JSON.stringify(valor);
+const SIN_NOMBRE = 'Dato no disponible';
+
+// Lo que una venta guarda como lista. Cualquier otra lista no se muestra: sería código de la base.
+function textoDeLista(columna: string, valor: unknown): string {
+  if (!Array.isArray(valor)) return SIN_NOMBRE;
+  if (columna === 'pagos') return pagosDeLaVenta(valor as Parameters<typeof pagosDeLaVenta>[0]);
+  if (columna === 'renglones') return textosDeRenglones(valor as RenglonDeVenta[], []).antes;
+  return SIN_NOMBRE;
+}
+
+function textoDeTexto(valor: string): string {
   if (DIA.test(valor)) return fechaParaMostrar(valor);
   if (INSTANTE.test(valor)) return fechaYHora(valor);
   if (HORA.test(valor)) return valor.slice(0, 5);
   return VALORES[valor] ?? valor;
 }
 
-/** Cada campo que se cargo o cambio, con su nombre y sus valores como se leen en pantalla. */
+export function textoDe(columna: string, valor: unknown, nombres: Nombres): string {
+  if (valor === null || valor === undefined || valor === '') return '—';
+  if (typeof valor === 'boolean') return valor ? 'Sí' : 'No';
+  if (columna.endsWith('_centavos') && typeof valor === 'number') return formatearPesos(valor);
+  if (guardaCodigo(columna)) return nombres.get(String(valor)) ?? SIN_NOMBRE;
+  if (typeof valor === 'number') return String(valor).replace('.', ',');
+  return typeof valor === 'string' ? textoDeTexto(valor) : textoDeLista(columna, valor);
+}
+
+type Lados = Pick<Cambio, 'antes' | 'despues'>;
+
+function ladosDe(columna: string, antes: Fila, despues: Fila, nombres: Nombres): Lados {
+  const [previo, nuevo] = [antes[columna], despues[columna]];
+  if (columna === 'renglones' && Array.isArray(previo) && Array.isArray(nuevo)) {
+    return textosDeRenglones(previo, nuevo);
+  }
+  return { antes: textoDe(columna, previo, nombres), despues: textoDe(columna, nuevo, nombres) };
+}
+
+/**
+ * Cada campo que se cargo o cambio, con su nombre y sus valores como se leen en pantalla. Lo que
+ * se lee igual antes y despues no es un cambio para quien mira.
+ */
 export function cambiosDe(registro: RegistroDeAuditoria, nombres: Nombres): Cambio[] {
+  const { antes } = registro;
   const despues = registro.despues ?? {};
-  const antes = registro.antes;
-  return Object.keys(despues)
-    .filter((columna) => !OCULTAS.has(columna))
-    .map((columna) => ({
+  const columnas = Object.keys(despues).filter((columna) => !OCULTAS.has(columna));
+  if (!antes) {
+    return columnas.map((columna) => ({
       campo: nombreDeCampo(columna),
-      antes: antes ? textoDe(columna, antes[columna], nombres) : null,
+      antes: null,
       despues: textoDe(columna, despues[columna], nombres),
     }));
+  }
+  return columnas
+    .map((c) => ({ campo: nombreDeCampo(c), ...ladosDe(c, antes, despues, nombres) }))
+    .filter((cambio) => cambio.antes !== cambio.despues);
 }
 
 const deFila = (registro: RegistroDeAuditoria, columna: string) => {
@@ -106,6 +137,8 @@ const CON_NOMBRE = new Set([
   'categorias_de_gasto',
   'cierres_de_caja',
   'gastos_recurrentes',
+  'canales_de_venta',
+  'formas_de_compra',
 ]);
 
 function periodoDeLaSubida(registro: RegistroDeAuditoria): string | null {
@@ -118,7 +151,10 @@ function periodoDeLaSubida(registro: RegistroDeAuditoria): string | null {
 /** Cual dato fue: su nombre, o el producto y la presentacion de un precio; null si no tiene. */
 export function nombreDelDato(registro: RegistroDeAuditoria, nombres: Nombres): string | null {
   if (esSubida(registro)) return periodoDeLaSubida(registro);
-  if (CON_NOMBRE.has(registro.tabla)) return nombres.get(registro.registro_id) ?? null;
+  if (CON_NOMBRE.has(registro.tabla)) {
+    // Lo que se dio de baja ya no está en su tabla: el nombre queda en el registro.
+    return nombres.get(registro.registro_id) ?? deFila(registro, 'nombre');
+  }
   if (registro.tabla !== 'precios') return null;
   const partes = [deFila(registro, 'producto_id'), deFila(registro, 'presentacion_id')]
     .map((id) => (id ? nombres.get(id) : undefined))
@@ -126,7 +162,15 @@ export function nombreDelDato(registro: RegistroDeAuditoria, nombres: Nombres): 
   return partes.length > 0 ? partes.join(' · ') : null;
 }
 
+const deLaVenta = (registro: RegistroDeAuditoria) => {
+  const venta = deFila(registro, 'venta_id');
+  return venta ? `/admin/ventas/${venta}` : '/admin/ventas';
+};
+
 const RUTAS: Record<string, (registro: RegistroDeAuditoria) => string | null> = {
+  ventas: (r) => `/admin/ventas/${r.registro_id}`,
+  renglones_de_venta: deLaVenta,
+  pagos_de_venta: deLaVenta,
   gastos: (r) => `/admin/gastos/${r.registro_id}`,
   gastos_recurrentes: (r) => `/admin/gastos/fijos/${r.registro_id}`,
   // Las categorías se editan en una ventana dentro de Gastos.
@@ -135,11 +179,10 @@ const RUTAS: Record<string, (registro: RegistroDeAuditoria) => string | null> = 
   gastos_por_pagar: () => '/admin/gastos',
   proveedores: (r) => `/admin/proveedores/${r.registro_id}`,
   insumos: (r) => `/admin/materia-prima/${r.registro_id}`,
-  // Sin la sección Compras (pedido 118): la compra tiene su dirección dentro de Gastos.
   compras: (r) => enlaceDeLaCompra(r.registro_id),
   renglones_de_compra: (r) => {
     const compra = deFila(r, 'compra_id');
-    return compra ? enlaceDeLaCompra(compra) : '/admin/gastos';
+    return compra ? enlaceDeLaCompra(compra) : '/admin/compras';
   },
   recetas: (r) => {
     const producto = deFila(r, 'producto_id');
@@ -215,8 +258,11 @@ export function personaDe(usuarioId: string | null, nombres: Nombres): string {
 /** En un cambio, los campos que cambiaron; en el resto, nada: la accion ya lo dice. */
 export function resumenDe(registro: RegistroDeAuditoria): string {
   if (registro.accion !== 'cambio') return '';
-  return Object.keys(registro.despues ?? {})
-    .filter((columna) => !OCULTAS.has(columna))
+  const { antes, despues } = registro;
+  const cambio = (columna: string) =>
+    !antes || JSON.stringify(antes[columna]) !== JSON.stringify(despues?.[columna]);
+  return Object.keys(despues ?? {})
+    .filter((columna) => !OCULTAS.has(columna) && cambio(columna))
     .map(nombreDeCampo)
     .join(', ');
 }

@@ -10,11 +10,11 @@ export const AYUDAS_DE_COMPRAS: Partial<Record<ClaveDeAyuda, Ayuda>> = {
       {
         titulo: 'Nueva compra',
         puntos: [
-          'Elegí el proveedor: aparecen solo las materias primas que le comprás. Poné cuánto pedís y a qué precio; el precio arranca con el último que pagaste.',
+          'Elegí el proveedor: aparecen solo las materias primas que le comprás. Poné cuánto pedís y a qué precio; el precio arranca con el último que pagaste. Si algo vino bonificado, poné 0: un precio vacío se avisa.',
           'Con Agregar otro proveedor sumás otro a la misma carga: queda una compra por proveedor, cada una con su pago. Si una no se puede guardar, no se guarda ninguna.',
           'Ya lo pagué pide cómo y qué día: va a Pagados. Lo pago el… pide la fecha: va a Próximos pagos y lo pagás desde Gastos.',
           'Al guardar, cada insumo toma el precio de la compra.',
-          'Si el proveedor que elegís te debe dinero o mercadería de una compra anterior, te lo recuerda.',
+          'Si con el proveedor que elegís tenés saldo a favor por notas de crédito, te lo avisa. Si ya la pagaste, en El pago ponés cuánto de ese saldo usaste.',
         ],
       },
       {
@@ -29,10 +29,10 @@ export const AYUDAS_DE_COMPRAS: Partial<Record<ClaveDeAyuda, Ayuda>> = {
       {
         titulo: 'Si llegó distinto',
         puntos: [
-          'Editá la compra. Por pagar, si vino más, lo que debés sube a lo que vino; si vino menos, seguís debiendo la factura y la diferencia queda como nota de crédito a tu favor. Ya pagada y vino menos, elegís «Me dieron una nota de crédito»; si vino más, lo pagás después o ya se lo pagaste.',
+          'Editá la compra. Por pagar, si vino más, lo que debés sube a lo que vino; si vino menos, seguís debiendo la factura y la diferencia queda como nota de crédito a tu favor. Ya pagada y vino menos, elegís «Me dieron una nota de crédito» o, si lo pagado estaba mal cargado, «Lo cargué mal: pagué solo lo que vino»; si vino más, lo pagás después o ya se lo pagaste. Pagada en parte, lo que falta sigue solo al total nuevo.',
           'La nota de crédito de una compra no paga esa misma compra: queda a favor para las otras de ese proveedor. Si ya la usaste en otro pago, para cambiarla o anular la compra primero anulá ese pago.',
           'La factura llega con la mercadería: anotala al editar la compra.',
-          'Si vino menos de lo pedido, Inicio avisa que llegó incompleto. Lo que te deben queda como aviso en Inicio hasta que se resuelve.',
+          'Si vino menos de lo pedido, Inicio avisa que llegó incompleto. El saldo a favor por notas de crédito queda como aviso en Inicio hasta que se usa.',
         ],
       },
       {
@@ -116,9 +116,9 @@ export const AYUDAS_DE_COMPRAS: Partial<Record<ClaveDeAyuda, Ayuda>> = {
       {
         titulo: 'Lo que cuesta hoy',
         puntos: [
-          'Es el precio de la última compra cargada con lo que vino, en Gastos, de cualquier proveedor y forma de compra: si la bolsa de 25 kg salió $32.000, el kilo cuesta $1.280.',
+          'Es el precio de la última compra cargada en Compras, de cualquier proveedor y forma de compra: si la bolsa de 25 kg salió $32.000, el kilo cuesta $1.280.',
           'Si todavía no se compró, vale el Precio de referencia que cambiaste por última vez, de cualquier proveedor.',
-          'Si anulás esa compra o le sacás lo que vino, vuelve solo el precio anterior.',
+          'Si anulás esa compra, vuelve solo el precio anterior.',
           'No se guarda: se calcula cada vez, así que Costos lo toma al momento.',
         ],
       },
@@ -145,7 +145,7 @@ export const AYUDAS_DE_COMPRAS: Partial<Record<ClaveDeAyuda, Ayuda>> = {
         puntos: [
           'Arriba, el Costo hoy, cuántas formas de compra activas tiene y en cuántas recetas está.',
           'En Datos están en qué se mide, si está activo, las observaciones y Cargado por: quién lo dio de alta y cuándo.',
-          'Últimas compras: de quién, cuántas y a cuánto cada una. Tocá una para ver su gasto.',
+          'Últimas compras: de quién, cuántas y a cuánto cada una. Tocá una para ver su compra.',
           'Recetas que lo usan: cada producto que lo lleva en su receta.',
           'Cada lista muestra hasta 3; con más, Ver todas las abre y Ver menos las cierra.',
         ],

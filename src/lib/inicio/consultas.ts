@@ -1,4 +1,5 @@
-import { cuantosDebajoDelMinimo } from '../costos/consultas';
+import { cache } from 'react';
+import { productosDebajoDelMinimo } from '../costos/consultas';
 import { listarCierres } from '../caja/consultas';
 import { turnosPendientes } from '../caja/consultasDeTurnos';
 import type { FiltrosDeControl } from '../caja/pantalla';
@@ -19,6 +20,7 @@ import {
   detalleDePendientes,
   detalleDeVentas,
 } from './detallesDeAvisos';
+import type { TurnoSinCierre } from './avisoDeSinCierre';
 import { avisosDeCaja } from './avisosDeCaja';
 import { avisosDeInicio, type Aviso, type ConFecha, type DatosDeAvisos } from './avisos';
 import { masVendidos, mesEnCurso, ultimosDoceMeses } from './meses';
@@ -65,11 +67,10 @@ export async function cierresConDiferencia(cliente: Cliente, hoy: string): Promi
   };
   const lista = await listarCierres(cliente, { ...filtros, pagina: 1 });
   const fechas = lista.filas.map((fila) => fila.fecha).sort();
-  const conDiferencia = lista.filas.filter((f) => f.diferencias.length > 0);
   return {
     cantidad: lista.total,
     desde: fechas[0] ?? null,
-    detalle: detalleDeCierres(conDiferencia),
+    detalle: detalleDeCierres(lista.filas),
   };
 }
 
@@ -105,14 +106,20 @@ async function nombresDePendientes(cliente: Cliente): Promise<string[]> {
   return lista.filas.map((fila) => fila.nombre);
 }
 
-/** Los turnos de ayer con ventas en la caja y sin cierre (la base ya saca los dias sin abrir). */
-export async function ayerSinCierre(
+// Hasta dónde se busca un turno sin cierre: antes se miraba solo ayer (pedido 243).
+const DIAS_DE_TURNOS = 60;
+
+/** Los turnos con ventas en la caja y sin cierre (la base ya saca los dias sin abrir). */
+export async function turnosSinCierre(
   cliente: Cliente,
   hoy: string,
-): Promise<DatosDeAvisos['ayerSinCierre']> {
+): Promise<DatosDeAvisos['sinCierre']> {
   const ayer = sumarDias(hoy, -1);
-  const pendientes = await turnosPendientes(cliente, ayer, ayer);
-  return pendientes.length === 0 ? null : { fecha: ayer, turnos: pendientes.map((p) => p.turno) };
+  const pendientes = await turnosPendientes(cliente, sumarDias(hoy, -DIAS_DE_TURNOS), ayer);
+  if (pendientes.length === 0) return null;
+  const porDia = (a: TurnoSinCierre, b: TurnoSinCierre) =>
+    a.fecha.localeCompare(b.fecha) || a.turno - b.turno;
+  return { ayer, turnos: [...pendientes].sort(porDia) };
 }
 
 function detallesDeAvisos(
@@ -138,7 +145,7 @@ function detallesDeAvisos(
 const leerLosAvisos = (cliente: Cliente, hoy: string) =>
   Promise.all([
     cierresConDiferencia(cliente, hoy),
-    ayerSinCierre(cliente, hoy),
+    turnosSinCierre(cliente, hoy),
     contarPendientes(cliente),
     gastosSinClasificar(cliente),
     ventasParaAvisar(cliente, hoy),
@@ -149,11 +156,20 @@ const leerLosAvisos = (cliente: Cliente, hoy: string) =>
   ]);
 
 export async function datosDeAvisos(cliente: Cliente, hoy: string): Promise<DatosDeAvisos> {
-  const [conDiferencia, ayer, pendientes, sinClasificar, ventas, total, nombres, nuevos, caja] =
-    await leerLosAvisos(cliente, hoy);
+  const [
+    conDiferencia,
+    sinCierre,
+    pendientes,
+    sinClasificar,
+    ventas,
+    total,
+    nombres,
+    nuevos,
+    caja,
+  ] = await leerLosAvisos(cliente, hoy);
   const { resumen, ...cuentas } = ventas;
   const todos = [conDiferencia, sinClasificar, resumen, total, nombres, caja.detalles] as const;
-  const base = { conDiferencia, ayerSinCierre: ayer, pendientes, sinClasificar };
+  const base = { conDiferencia, sinCierre, pendientes, sinClasificar };
   return { ...base, ...caja.datos, ...cuentas, ...nuevos, detalles: detallesDeAvisos(...todos) };
 }
 
@@ -172,12 +188,12 @@ export async function pagosDelInicio(cliente: Cliente, hoy: string): Promise<Pag
 }
 
 /**
- * Lo que avisan Costos, Materia prima, el Menu y Proveedores: lo usan Inicio y la barra. Los
+ * Lo que avisan Costos, Materia prima, el Menu y Proveedores: los usan Inicio y los números del menú. Los
  * recargos son del admin: sin ellos, ni se leen (pedido 231).
  */
 export async function casosDelCatalogo(cliente: Cliente, hoy: string, conMargenes: boolean) {
   const [debajoDelMinimo, materiaPrima, menu, proveedores, recetas] = await Promise.all([
-    conMargenes ? cuantosDebajoDelMinimo(cliente) : 0,
+    conMargenes ? productosDebajoDelMinimo(cliente) : [],
     leerMateriaPrima(cliente, hoy),
     leerMenuParaAvisar(cliente, hoy, conMargenes),
     leerProveedoresParaAvisar(cliente, hoy),
@@ -192,39 +208,43 @@ export async function casosDelCatalogo(cliente: Cliente, hoy: string, conMargene
   };
 }
 
+/**
+ * Lo que hay para atender. Con cache: en un mismo pedido lo usan Inicio y los números del menú, y
+ * se lee una sola vez (pedido 243). Sin los recargos, que son del admin, es lo del encargado.
+ */
+export const avisosDelLocal = cache(
+  async (cliente: Cliente, hoy: string, conMargenes: boolean): Promise<Aviso[]> => {
+    const [avisos, pagos, catalogo] = await Promise.all([
+      datosDeAvisos(cliente, hoy),
+      pagosDelInicio(cliente, hoy),
+      casosDelCatalogo(cliente, hoy, conMargenes),
+    ]);
+    return avisosDeInicio({ ...avisos, pagos, ...catalogo });
+  },
+);
+
+/** El Inicio del encargado: lo que hay para atender, sin la plata del mes ni los recargos. */
+export const avisosDelEncargado = (cliente: Cliente, hoy: string) =>
+  avisosDelLocal(cliente, hoy, false);
+
 // Todo sale a la vez: cada viaje a la base cuesta unos 300 ms y en serie se suman.
 function leerElInicio(cliente: Cliente, hoy: string) {
   const mes = mesEnCurso(hoy);
   return Promise.all([
-    datosDeAvisos(cliente, hoy),
     datosDelResultado(cliente, mes),
     datosDelResultado(cliente, periodoAnterior(mes)),
     datosDelResultado(cliente, ultimosDoceMeses(hoy)),
     ventasPorProducto(cliente, mes),
     ventasPorDia(cliente, rangoDeSemanas(hoy)),
-    pagosDelInicio(cliente, hoy),
-    casosDelCatalogo(cliente, hoy, true),
+    avisosDelLocal(cliente, hoy, true),
   ]);
-}
-
-/** El Inicio del encargado: lo que hay para atender, sin la plata del mes ni los recargos. */
-export async function avisosDelEncargado(cliente: Cliente, hoy: string): Promise<Aviso[]> {
-  const [avisos, pagos, catalogo] = await Promise.all([
-    datosDeAvisos(cliente, hoy),
-    pagosDelInicio(cliente, hoy),
-    casosDelCatalogo(cliente, hoy, false),
-  ]);
-  return avisosDeInicio({ ...avisos, pagos, ...catalogo });
 }
 
 /** Todo lo de Inicio, con el mismo calculo que Reportes. */
 export async function datosDelInicio(cliente: Cliente, hoy: string) {
-  const [avisos, actual, anterior, anio, productos, dias, pagos, catalogo] = await leerElInicio(
-    cliente,
-    hoy,
-  );
+  const [actual, anterior, anio, productos, dias, avisos] = await leerElInicio(cliente, hoy);
   return {
-    avisos: avisosDeInicio({ ...avisos, pagos, ...catalogo }),
+    avisos,
     actual,
     anterior,
     meses: resultadoPorMes(anio.ventas, anio.gastos),

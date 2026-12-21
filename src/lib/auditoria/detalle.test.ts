@@ -223,3 +223,89 @@ describe('tablaDelCierre', () => {
     expect(tablaDelCierre(registro({}), nombres)).toBeNull();
   });
 });
+
+// Pedido 243: «Precio modificado — Monto: $1 → $2» no decía de qué producto, y una venta anulada
+// no decía cuál ni de cuánto.
+describe('cada movimiento dice de qué es', () => {
+  const PRODUCTO = 'c1a87b1b-3c2e-4d2f-8b7c-2a3b4c5d6e7f';
+  const PROVEEDOR = 'd1a87b1b-3c2e-4d2f-8b7c-2a3b4c5d6e7f';
+  const con = new Map([
+    [PRODUCTO, 'Medialuna'],
+    [PROVEEDOR, 'Molino Sur'],
+  ]);
+
+  it('un cambio de precio, el producto', () => {
+    const precio = registro({
+      tabla: 'precios',
+      accion: 'cambio',
+      antes: { monto_centavos: 100000 },
+      despues: { monto_centavos: 120000 },
+      contexto: { producto_id: PRODUCTO },
+    });
+    expect(lineaDeLaLista(precio, con)).toBe('Medialuna · Monto: $1.000,00 → $1.200,00');
+  });
+
+  it('una venta anulada, cuál y de cuánto', () => {
+    const anulada = registro({
+      tabla: 'ventas',
+      accion: 'anulacion',
+      motivo: 'Se arrepintió',
+      contexto: { fecha: '2026-11-21', total_centavos: 840000 },
+    });
+    expect(lineaDeLaLista(anulada, con)).toBe('Del 21/11/2026, $8.400,00 · Motivo: Se arrepintió');
+    expect(queHizo(anulada, con)).toEqual([
+      'Anuló la venta del 21/11/2026, de $8.400,00.',
+      'Motivo: Se arrepintió.',
+    ]);
+  });
+
+  it('una compra es una sola tarjeta: a quién, cuánto y qué trajo', () => {
+    const FORMA = 'e1a87b1b-3c2e-4d2f-8b7c-2a3b4c5d6e7f';
+    const compra = registro({
+      tabla: 'compras',
+      despues: { proveedor_id: PROVEEDOR, fecha: '2026-11-21', total_centavos: 6000000 },
+      contexto: {
+        hijos: [{ tabla: 'renglones_de_compra', forma_de_compra_id: FORMA, cantidad: 2 }],
+      },
+    });
+    const nombresDeLaCompra = new Map([...con, [FORMA, 'Harina · Bolsa de 25 kg']]);
+    expect(lineaDeLaLista(compra, nombresDeLaCompra)).toBe(
+      'Proveedor: Molino Sur · Total: $60.000,00 · Trajo: 2 × Harina · Bolsa de 25 kg',
+    );
+    expect(queHizo(compra, nombresDeLaCompra)).toEqual([
+      'Cargó una compra a Molino Sur del 21/11/2026, por $60.000,00. Trajo: 2 × Harina · Bolsa de 25 kg.',
+    ]);
+  });
+
+  it('lo que se da de baja', () => {
+    const baja = registro({
+      tabla: 'canales_de_venta',
+      accion: 'baja',
+      antes: { nombre: 'Cheaf' },
+    });
+    expect(tituloDelMovimiento(baja)).toBe('Tipo de venta dado de baja');
+    expect(tituloDelMovimiento(registro({ tabla: 'ventas', accion: 'baja' }))).toBe(
+      'Venta dada de baja',
+    );
+    expect(queHizo(baja, con)).toEqual(['Dio de baja el tipo de venta · Cheaf.']);
+    expect(lineaDeLaLista(baja, con)).toBe('Cheaf');
+  });
+
+  it('una contraseña no se «anula»', () => {
+    const de = (accion: string) =>
+      queHizo(registro({ tabla: 'perfiles', registro_id: ANA, accion }), nombres);
+    expect(de('reseteo_de_contrasena')).toEqual(['Reseteó la contraseña de Ana.']);
+    expect(de('cambio_de_contrasena')).toEqual(['Cambió la contraseña de Ana.']);
+  });
+
+  it('si no cambió nada de lo que se muestra, lo dice', () => {
+    const interno = registro({
+      tabla: 'gastos',
+      accion: 'cambio',
+      antes: { busqueda: 'a' },
+      despues: { busqueda: 'b' },
+    });
+    expect(queHizo(interno, nombres)).toEqual(['Cambió un dato interno, que no se muestra.']);
+    expect(lineaDeLaLista(interno, nombres)).toBe('Un dato interno, que no se muestra');
+  });
+});

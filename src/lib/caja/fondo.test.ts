@@ -28,6 +28,10 @@ describe('avisoDelFondo', () => {
     expect(avisoDelFondo('2026-10-27', '2026-10-28')).toBeNull();
   });
 
+  it('no avisa si viene del mediodía del mismo día (pedido 240)', () => {
+    expect(avisoDelFondo('2026-10-28', '2026-10-28')).toBeNull();
+  });
+
   it('no avisa si no hay un cierre del que venga', () => {
     expect(avisoDelFondo(null, '2026-10-28')).toBeNull();
   });

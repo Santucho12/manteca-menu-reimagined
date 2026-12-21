@@ -52,7 +52,7 @@ test('un doble clic en aplicar aplica una sola vez y avisa que salio bien', asyn
   categorias.push(categoria.id);
   await prepararAumento(page, categoria.nombre, '10');
   await page.getByRole('button', { name: 'Aplicar aumento' }).dblclick();
-  await expect(page.getByText('Listo: se actualizaron 1 precios.')).toBeVisible();
+  await expect(page.getByText('Listo: se actualizó 1 precio.')).toBeVisible();
   await expect(aviso(page).filter({ hasText: 'cambiaron' })).toHaveCount(0);
   const { data } = await clienteSecretoDePruebas()
     .from('precios')

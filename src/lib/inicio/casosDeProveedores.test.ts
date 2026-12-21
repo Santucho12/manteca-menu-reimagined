@@ -17,6 +17,7 @@ const gasto = (id: string, cambios: Partial<GastoDeProveedor> = {}): GastoDeProv
   fijo: false,
   mercaderia: false,
   conDetalle: false,
+  cargado: `2026-11-26T12:00:0${id.charCodeAt(0) % 10}Z`,
   ...cambios,
 });
 
@@ -39,7 +40,7 @@ describe('¿cargado dos veces?', () => {
 
   it('mismo proveedor y monto, el mismo dia o con uno de diferencia', () => {
     expect(dobles(gasto('a', { fecha: '2026-11-25' }), gasto('b'))).toEqual([
-      { ...molino, id: 'b', montoCentavos: 100_000, diasEntre: 1 },
+      { ...molino, id: 'b', montoCentavos: 100_000, diasEntre: 1, fecha: HOY },
     ]);
     expect(dobles(gasto('a'), gasto('b'))).toMatchObject([{ diasEntre: 0 }]);
   });
@@ -49,6 +50,12 @@ describe('¿cargado dos veces?', () => {
     expect(dobles(gasto('a'), gasto('b', { proveedorId: 'x' }))).toEqual([]);
     expect(dobles(gasto('a', { fecha: '2026-11-24' }), gasto('b'))).toEqual([]);
     expect(dobles(gasto('a', { fijo: true }), gasto('b'))).toEqual([]);
+  });
+
+  // Pedido 243: «Pagar deuda» anota en el mismo momento un pago por cada factura.
+  it('no si los dos se cargaron juntos, en la misma operación', () => {
+    const cargado = '2026-11-26T15:00:00Z';
+    expect(dobles(gasto('a', { cargado }), gasto('b', { cargado }))).toEqual([]);
   });
 
   it('solo si el mas nuevo es de los ultimos 7 dias, y una vez por gasto', () => {
@@ -89,7 +96,8 @@ describe('llego de menos', () => {
   const recibido = (fecha: string, ...renglones: ReturnType<typeof renglon>[]) => ({
     ...molino,
     compraId: 'c1',
-    fecha,
+    llego: fecha,
+    conNota: false,
     renglones,
   });
 
@@ -98,6 +106,11 @@ describe('llego de menos', () => {
     expect(casos({ recibidos }).faltantes).toEqual([
       { ...molino, compraId: 'c1', faltaron: ['2 × Azúcar (Bolsa de 25 kg)'] },
     ]);
+  });
+
+  it('no si el proveedor ya dio la nota de crédito (pedido 243)', () => {
+    const conNota = { ...recibido(HOY, renglon(5, 3)), conNota: true };
+    expect(casos({ recibidos: [conNota] }).faltantes).toEqual([]);
   });
 
   it('solo de los ultimos 7 dias, y lo que no vino entero', () => {
@@ -115,7 +128,7 @@ describe('pago fuera de lo normal', () => {
 
   it('desde 4 veces lo habitual de los 90 dias anteriores', () => {
     expect(raros({ montoCentavos: 400_008 })).toEqual([
-      { ...molino, id: 'r', montoCentavos: 400_008, habitual: 100_002 },
+      { ...molino, id: 'r', montoCentavos: 400_008, habitual: 100_002, fecha: HOY },
     ]);
     expect(raros({ montoCentavos: 400_000 })).toEqual([]);
   });
@@ -150,10 +163,10 @@ describe('compras sin detalle', () => {
   });
 });
 
-// Pedido 197: lo que te deben de una compra se avisa hasta que se resuelve.
+// Pedidos 197 y 241: el saldo a favor se avisa mientras no se use.
 describe('lo que te deben', () => {
-  it('pasa tal cual, de la más vieja a la más nueva', () => {
-    const aFavor = { proveedorId: 'm', proveedor: 'Molino', compraId: 'c1', fecha: '2026-11-20' };
+  it('pasa tal cual', () => {
+    const aFavor = { proveedorId: 'm', proveedor: 'Molino', centavos: 3_600_000 };
     expect(casos({ teDeben: [aFavor] }).teDeben).toEqual([aFavor]);
   });
 });

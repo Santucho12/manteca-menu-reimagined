@@ -42,6 +42,7 @@ Las dos direcciones: quien debe SÍ puede, y quien no debe NO puede.
 | **Caja** cambia el cierre de otro, o lee o escribe cualquier otra tabla | 🔒 vacío / 0 filas |
 | **Encargado** opera lo de su local | ✅ funciona |
 | **Encargado** lee reportes o cambia cuentas o ajustes del sistema | 🔒 rechazado |
+| **Encargado** lee los recargos, o en `auditoria` lo de `perfiles`, `locales` y `configuracion_de_costos` | 🔒 vacío |
 | **Anon** lee el menú publicado (productos y categorías visibles) | ✅ funciona |
 | **Anon** lee productos ocultos, costos, ventas o cualquier otra tabla | 🔒 vacío |
 | Usuario del **local B** lee o escribe datos del **local A** | 🔒 vacío / 0 filas |

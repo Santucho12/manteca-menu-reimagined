@@ -4,16 +4,18 @@ import type { ReactNode } from 'react';
 import { Bloque, Grilla } from '@/components/bento/Grilla';
 import { Aviso, Dato, Datos } from '@/components/bento/Pildoras';
 import type { Gasto, Opcion } from '@/lib/gastos/consultas';
+import { siLoAnulas } from '@/lib/gastos/ficha';
 import { fechaParaMostrar, nombreDeMedio } from '@/lib/gastos/pantalla';
 import { formatearPesos } from '@/lib/plata';
 
 const ENLACE = 'font-semibold underline underline-offset-4';
-const VUELVE = 'Si lo anulás, vuelve a Próximos pagos.';
 
 export type FijoDelGasto = { id: string; nombre: string } | null;
 
 /** De dónde salió el gasto: un cierre de caja, un fijo o algo que estaba por pagar. Lo que vino va aparte. */
-export function Avisos({ gasto, fijo }: { gasto: Gasto; fijo: FijoDelGasto }) {
+type PropsDeAvisos = { gasto: Gasto; fijo: FijoDelGasto; deCompra: boolean };
+
+export function Avisos({ gasto, fijo, deCompra }: PropsDeAvisos) {
   const vuelve = gasto.por_pagar_id !== null;
   return (
     <>
@@ -37,10 +39,10 @@ export function Avisos({ gasto, fijo }: { gasto: Gasto; fijo: FijoDelGasto }) {
           <Link href={`/admin/gastos/fijos/${fijo.id}`} className={ENLACE}>
             editá el gasto fijo
           </Link>
-          .{vuelve ? ` ${VUELVE}` : null}
+          .{vuelve ? ` ${siLoAnulas(deCompra)}` : null}
         </Aviso>
       ) : vuelve ? (
-        <Aviso icono={Info}>Es el pago de algo que estaba por pagar. {VUELVE}</Aviso>
+        <Aviso icono={Info}>Es el pago de algo que estaba por pagar. {siLoAnulas(deCompra)}</Aviso>
       ) : null}
     </>
   );

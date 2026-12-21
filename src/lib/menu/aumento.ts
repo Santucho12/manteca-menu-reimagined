@@ -1,3 +1,5 @@
+import { cuantas } from '../reportes/ventas';
+
 export const REDONDEOS_CENTAVOS = [1000, 5000, 10000, 50000] as const;
 export type RedondeoCentavos = (typeof REDONDEOS_CENTAVOS)[number];
 export const REDONDEO_POR_DEFECTO: RedondeoCentavos = 10000;
@@ -47,4 +49,16 @@ export function vistaPrevia(
     ...precio,
     nuevoCentavos: precioAumentado(precio.montoCentavos, porcentaje, redondeoCentavos),
   }));
+}
+
+const cambia = (c: CambioDePrecio) => c.nuevoCentavos !== c.montoCentavos;
+
+export const cuantosCambian = (cambios: CambioDePrecio[]) => cambios.filter(cambia).length;
+
+/** «2 precios cambian · 1 queda igual»: el redondeo puede dejar alguno como estaba. */
+export function textoDeLosCambios(cambios: CambioDePrecio[]): string {
+  const cambian = cuantosCambian(cambios);
+  const iguales = cambios.length - cambian;
+  const texto = cuantas(cambian, 'precio cambia', 'precios cambian');
+  return iguales ? `${texto} · ${cuantas(iguales, 'queda igual', 'quedan igual')}` : texto;
 }

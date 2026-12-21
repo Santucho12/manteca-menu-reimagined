@@ -35,7 +35,7 @@ function PieDeTarjeta({ etiqueta, punto }: { etiqueta: string; punto: string }) 
 /** Las tarjetas de numeros de FiestaCobra (Plan Reminder Pro): ventas, gastos, balance y ticket del mes. */
 export function TarjetasDelMes({ items }: { items: NumeroDelMes[] }) {
   return (
-    <motion.dl
+    <motion.div
       variants={GRILLA}
       initial="hidden"
       animate="show"
@@ -53,17 +53,21 @@ export function TarjetasDelMes({ items }: { items: NumeroDelMes[] }) {
             {/* En el celular el número va debajo del ícono, a todo el ancho: a su lado, un monto de
                 millones se partía en dos a 360 px (pedido 218). Desde sm queda al lado, como antes. */}
             <div className="relative z-10 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 gap-y-1">
-              <dt className="self-center sm:self-start text-[10px] font-bold text-slate-500 uppercase tracking-widest leading-tight">
-                {item.etiqueta}
-              </dt>
+              {/* Cada tarjeta es su propia lista de un dato: en una sola, el ícono y el pie quedaban
+                  adentro y un lector de pantalla no la entendía (pedido 243). */}
+              <dl className="contents">
+                <dt className="col-start-1 row-start-1 self-center sm:self-start text-[10px] font-bold text-slate-500 uppercase tracking-widest leading-tight">
+                  {item.etiqueta}
+                </dt>
+                <dd className="col-start-1 row-start-2 col-span-2 sm:col-span-1 font-display text-xl sm:text-2xl 2xl:text-3xl font-bold tracking-tight text-slate-900 wrap-break-word">
+                  {item.valor}
+                </dd>
+              </dl>
               <div
                 className={`col-start-2 row-start-1 sm:row-span-2 shrink-0 rounded-lg p-1.5 md:p-2 ${icono} border ${borde}`}
               >
                 <Icono size={18} aria-hidden="true" />
               </div>
-              <dd className="col-span-2 sm:col-span-1 font-display text-xl sm:text-2xl 2xl:text-3xl font-bold tracking-tight text-slate-900 wrap-break-word">
-                {item.valor}
-              </dd>
             </div>
             <div className="mt-auto pt-4">
               <PieDeTarjeta etiqueta={item.etiqueta} punto={punto} />
@@ -71,6 +75,6 @@ export function TarjetasDelMes({ items }: { items: NumeroDelMes[] }) {
           </motion.div>
         );
       })}
-    </motion.dl>
+    </motion.div>
   );
 }

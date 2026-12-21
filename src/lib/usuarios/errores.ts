@@ -14,6 +14,7 @@ export const MENSAJES = {
   propiaContrasena: 'Tu propia contraseña la cambiás desde Mi cuenta.',
   sesionVencida: 'Tu sesión venció. Volvé a ingresar.',
   datosInvalidos: 'Revisá los datos e intentá de nuevo.',
+  sinRespuesta: 'No pudimos comprobar tu contraseña. Revisá la conexión e intentá de nuevo.',
   generico: 'No pudimos hacerlo. Revisá los datos e intentá de nuevo.',
 } as const;
 
@@ -30,6 +31,16 @@ const POR_CODIGO: Record<string, string> = {
   PM002: MENSAJES.ultimoAdmin,
   PM003: MENSAJES.emailSoloAdmin,
 };
+
+/**
+ * Al comprobar la contraseña actual: que no coincide se dice solo si no coincide. Sin conexión o
+ * con demasiados intentos, lo que pasó es otra cosa (pedido 243).
+ */
+export function errorDeLaActual(error: { code?: string | null } | null): string | null {
+  if (!error) return null;
+  if (error.code === 'invalid_credentials') return MENSAJES.actualNoCoincide;
+  return POR_CODIGO[error.code ?? ''] ?? MENSAJES.sinRespuesta;
+}
 
 /** Traduce un error de Supabase (de Auth o de la base) a un mensaje para la persona. */
 export function mensajeDeError(error: { code?: string | null } | null | undefined): string {

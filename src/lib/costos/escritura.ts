@@ -17,6 +17,9 @@ export const MENSAJES_DE_COSTOS: Record<string, string> = {
   PK303: 'Un insumo está dos veces en la receta.',
   PK304: 'Agregá al menos un insumo.',
   PK305: 'Esa presentación ya usa la receta del producto. Recargá la página.',
+  // Lo frena la misma regla que en Materia prima: sus cantidades cambiarían de sentido (pedido 242).
+  PI303:
+    'Ya está en una receta: no se puede cambiar en qué se mide. Armala como una preparación nueva.',
   PK306: 'Una preparación no puede llevarse a sí misma.',
 };
 const GENERICO = 'No pudimos guardarlo. Revisá los datos e intentá de nuevo.';

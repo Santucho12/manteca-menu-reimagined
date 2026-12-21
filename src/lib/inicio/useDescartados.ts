@@ -5,7 +5,6 @@ import { diaEnArgentina } from '../fechas';
 import type { Aviso } from './avisos';
 import { conUnDescartado, sinDescartados, type Descartados } from './avisosALaVista';
 
-// v2: los eliminados guardan cuánto restan del menú lateral.
 const CLAVE = 'manteca.avisosDescartados.v2';
 
 const EVENTO = 'manteca:avisos-descartados';

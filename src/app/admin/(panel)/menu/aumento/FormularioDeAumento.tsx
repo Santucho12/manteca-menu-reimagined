@@ -9,6 +9,7 @@ import { Entrada, ErrorDeEnvio, Lista } from '@/components/bento/Campos';
 import { Opciones } from '@/components/bento/Formulario';
 import { Bloque, CLASES_DE_GRILLA } from '@/components/bento/Grilla';
 import { Aviso } from '@/components/bento/Pildoras';
+import { cuantosCambian, textoDeLosCambios } from '@/lib/menu/aumento';
 import { esquemaAumento, type DatosDeAumento } from '@/lib/menu/esquemas';
 import { useAumento } from '@/lib/menu/useAumento';
 import { aplicarAumentoDelMenu, verCambiosDelAumento } from '../acciones';
@@ -51,7 +52,7 @@ function Resumen({
         </p>
         <p className="mt-3 text-[13px] text-white/85">
           {aumento.cambios
-            ? `${aumento.cambios.length} precios cambian`
+            ? textoDeLosCambios(aumento.cambios)
             : 'Tocá Ver cambios para revisarlo.'}
         </p>
       </div>
@@ -62,15 +63,23 @@ function Resumen({
             {aumento.listo}
           </Aviso>
         ) : null}
-        <Boton type="submit" form="aumento" tamano="grande" ancho icono={Eye}>
+        <Boton
+          type="submit"
+          form="aumento"
+          tamano="grande"
+          ancho
+          icono={Eye}
+          disabled={aumento.enviando}
+        >
           Ver cambios
         </Boton>
-        {aumento.cambios?.length ? (
+        {cuantosCambian(aumento.cambios ?? []) > 0 ? (
           <Boton
             estilo="principal"
             tamano="grande"
             ancho
             icono={TrendingUp}
+            disabled={aumento.enviando}
             onClick={aumento.aplicar}
           >
             Aplicar aumento

@@ -12,11 +12,22 @@ const FICHAS: Record<string, string[]> = {
   controles_de_cierre: ['canal_id', 'total_centavos', 'cantidad'],
   gastos: ['descripcion', 'monto_centavos', 'fecha'],
   ventas: ['total_centavos', 'pagos'],
+  compras: ['proveedor_id', 'total_centavos', 'trajo'],
   pagos_de_venta: ['medio', 'monto_centavos'],
   renglones_de_venta: ['descripcion', 'cantidad', 'subtotal_centavos'],
   cierres_de_caja: ['fecha', 'turno', 'efectivo_centavos'],
   perfiles: ['nombre', 'email', 'rol'],
   postergaciones_de_cierre: ['fecha', 'turno'],
+  proveedores_de_formas: ['proveedor_id', 'forma_de_compra_id', 'precio_referencia_centavos'],
+  formas_de_compra: ['insumo_id', 'como_se_compra'],
+  formas_apagadas: ['producto_id', 'presentacion_id'],
+  precios: ['producto_id', 'presentacion_id', 'monto_centavos'],
+  recetas: ['producto_id', 'presentacion_id'],
+  renglones_de_receta: ['insumo_id', 'cantidad'],
+  renglones_de_preparacion: ['insumo_id', 'cantidad'],
+  costos_de_presentacion: ['presentacion_id', 'agregado_centavos'],
+  configuracion_de_costos: ['recargo_minimo_porcentaje', 'recargo_objetivo_porcentaje'],
+  aumentos: ['categoria_id', 'porcentaje'],
 };
 const COLUMNAS_UTILES = [
   'nombre',
@@ -54,8 +65,11 @@ function ficha(registro: RegistroDeAuditoria, leer: Leer): string {
   return datos.slice(0, FICHAS[registro.tabla] ? columnas.length : MAXIMO_DE_LA_LISTA).join(' · ');
 }
 
+const INTERNO = 'n dato interno, que no se muestra';
+
 function deUnCambio(registro: RegistroDeAuditoria, nombres: Nombres): string {
   const cambios = cambiosDe(registro, nombres);
+  if (cambios.length === 0) return `U${INTERNO}`;
   const vistos = cambios
     .slice(0, MAXIMO_DE_CAMBIOS)
     .map((c) => `${c.campo}: ${c.antes} → ${c.despues}`);
@@ -63,11 +77,25 @@ function deUnCambio(registro: RegistroDeAuditoria, nombres: Nombres): string {
   return `${vistos.join(' · ')}${mas > 0 ? ` y ${mas} más` : ''}`;
 }
 
-/** La línea de la lista: qué cargó, de qué a qué cambió, o por qué se anuló. */
+const CON_FECHA_Y_TOTAL = new Set(['ventas', 'compras']);
+
+/** De cuál se habla: su nombre o, en una venta y en una compra, de qué día y de cuánto fue. */
+function deCual(registro: RegistroDeAuditoria, nombres: Nombres): string | null {
+  if (!CON_FECHA_Y_TOTAL.has(registro.tabla)) return nombreDelDato(registro, nombres);
+  const leer = lectorDe(registro, nombres);
+  const [quien, fecha, total] = [leer('proveedor_id'), leer('fecha'), leer('total_centavos')];
+  if (!fecha) return null;
+  return [quien, `Del ${fecha}`, total].filter(Boolean).join(', ');
+}
+
+const juntos = (partes: (string | null)[]) => partes.filter(Boolean).join(' · ');
+
+/** La línea de la lista: de cuál se trata y qué cargó, de qué a qué cambió, o por qué se anuló. */
 export function lineaDeLaLista(registro: RegistroDeAuditoria, nombres: Nombres): string {
-  if (registro.accion === 'cambio') return deUnCambio(registro, nombres);
   if (registro.accion === 'alta') return ficha(registro, lectorDe(registro, nombres));
-  return registro.motivo ? `Motivo: ${registro.motivo}` : '';
+  const cual = deCual(registro, nombres);
+  if (registro.accion === 'cambio') return juntos([cual, deUnCambio(registro, nombres)]);
+  return juntos([cual, registro.motivo ? `Motivo: ${registro.motivo}` : null]);
 }
 
 type Genero = { femenino: boolean; plural: boolean };
@@ -108,6 +136,8 @@ const RELATOS: Record<string, (l: Leer) => string> = {
     `Cargó un gasto de ${l('monto_centavos')}: ${l('descripcion') ?? 'sin descripción'}${l('categoria_id') ? `, en la categoría ${l('categoria_id')}` : ''}${l('fecha') ? `, del ${l('fecha')}` : ''}.`,
   ventas: (l) =>
     `Cobró una venta de ${l('total_centavos')} el ${l('fecha')}, en el turno ${l('turno')}.${cosa('Llevó', l('productos'))}${cosa('Pagó', l('pagos'))}`,
+  compras: (l) =>
+    `Cargó una compra${l('proveedor_id') ? ` a ${l('proveedor_id')}` : ''}${l('fecha') ? ` del ${l('fecha')}` : ''}, por ${l('total_centavos')}.${cosa('Trajo', l('trajo_todo'))}`,
   pagos_de_venta: (l) => `Cobró ${l('monto_centavos')} con ${l('medio')} en una venta.`,
   renglones_de_venta: (l) =>
     `Agregó ${l('descripcion')} × ${l('cantidad')} a una venta, por ${l('subtotal_centavos')}.`,
@@ -116,7 +146,16 @@ const RELATOS: Record<string, (l: Leer) => string> = {
   perfiles: (l) => `Creó el usuario ${l('nombre')} (${l('email')}) con rol ${l('rol')}.`,
 };
 
-const VERBOS: Record<string, string> = { desactivacion: 'Desactivó', reactivacion: 'Reactivó' };
+const VERBOS: Record<string, string> = {
+  desactivacion: 'Desactivó',
+  reactivacion: 'Reactivó',
+  baja: 'Dio de baja',
+  importacion: 'Subió',
+};
+const DE_CONTRASENAS: Record<string, string> = {
+  reseteo_de_contrasena: 'Reseteó',
+  cambio_de_contrasena: 'Cambió',
+};
 
 function deLaAlta(registro: RegistroDeAuditoria, leer: Leer, dato: string): string {
   const relato = RELATOS[registro.tabla];
@@ -125,21 +164,36 @@ function deLaAlta(registro: RegistroDeAuditoria, leer: Leer, dato: string): stri
   return `Cargó ${algo(dato)}${con ? ` con: ${con}` : ''}.`;
 }
 
+/** «la venta del 21/11/2026, de $8.400,00», «el proveedor · La Serenísima». */
+function cualFue(registro: RegistroDeAuditoria, nombres: Nombres): string {
+  const { dato } = datoDelRegistro(registro);
+  const leer = lectorDe(registro, nombres);
+  if (!CON_FECHA_Y_TOTAL.has(registro.tabla) || !leer('fecha')) {
+    const nombre = nombreDelDato(registro, nombres);
+    return `${eso(dato)}${nombre ? ` · ${nombre}` : ''}`;
+  }
+  const [quien, total] = [leer('proveedor_id'), leer('total_centavos')];
+  const a = quien ? ` a ${quien}` : '';
+  return `${eso(dato)}${a} del ${leer('fecha')}${total ? `, de ${total}` : ''}`;
+}
+
+function deLoDemas(registro: RegistroDeAuditoria, nombres: Nombres): string {
+  const contrasena = DE_CONTRASENAS[registro.accion];
+  if (!contrasena) return `${VERBOS[registro.accion] ?? 'Anuló'} ${cualFue(registro, nombres)}.`;
+  const nombre = nombreDelDato(registro, nombres);
+  return `${contrasena} la contraseña${nombre ? ` de ${nombre}` : ''}.`;
+}
+
 /** Lo que hizo la persona, en frases con los datos: una por cosa cambiada. */
 export function queHizo(registro: RegistroDeAuditoria, nombres: Nombres): string[] {
-  const { dato } = datoDelRegistro(registro);
-  const nombre = nombreDelDato(registro, nombres);
-  const cual = `${eso(dato)}${nombre ? ` · ${nombre}` : ''}`;
-  if (registro.tabla === 'cierres_de_caja' && registro.accion === 'alta') {
-    return frasesDelCierre(lectorDe(registro, nombres));
+  const { accion, tabla, motivo } = registro;
+  if (accion === 'cambio') return [cambiosEnUnaFrase(registro, nombres)];
+  if (accion === 'alta') {
+    const leer = lectorDe(registro, nombres);
+    if (tabla === 'cierres_de_caja') return frasesDelCierre(leer);
+    return [deLaAlta(registro, leer, datoDelRegistro(registro).dato)];
   }
-  if (registro.accion === 'alta') return [deLaAlta(registro, lectorDe(registro, nombres), dato)];
-  if (registro.accion === 'cambio') {
-    return [cambiosEnUnaFrase(registro, nombres)];
-  }
-  const verbo = VERBOS[registro.accion] ?? 'Anuló';
-  const motivo = registro.motivo ? [`Motivo: ${registro.motivo}.`] : [];
-  return [`${verbo} ${cual}.`, ...motivo];
+  return [deLoDemas(registro, nombres), ...(motivo ? [`Motivo: ${motivo}.`] : [])];
 }
 
 const PARTICIPIOS: Record<string, string> = {
@@ -148,6 +202,7 @@ const PARTICIPIOS: Record<string, string> = {
   anulacion: 'anulad',
   desactivacion: 'desactivad',
   reactivacion: 'reactivad',
+  baja: 'dad',
 };
 const TITULOS_FIJOS: Record<string, string> = {
   reseteo_de_contrasena: 'Contraseña reseteada',
@@ -162,7 +217,8 @@ export function tituloDelMovimiento(registro: RegistroDeAuditoria): string {
   const { dato } = datoDelRegistro(registro);
   const { femenino, plural } = generoDe(dato);
   const participio = PARTICIPIOS[registro.accion] ?? registro.accion;
-  return `${dato} ${participio}${femenino ? 'a' : 'o'}${plural ? 's' : ''}`;
+  const deBaja = registro.accion === 'baja' ? ' de baja' : '';
+  return `${dato} ${participio}${femenino ? 'a' : 'o'}${plural ? 's' : ''}${deBaja}`;
 }
 
 // Todos los campos cambiados juntos: «Cambió A de x a y; B de x a y.»
@@ -170,7 +226,7 @@ function cambiosEnUnaFrase(registro: RegistroDeAuditoria, nombres: Nombres): str
   const cambios = cambiosDe(registro, nombres).map(
     (c) => `${c.campo} de ${c.antes} a ${c.despues}`,
   );
-  return `Cambió ${cambios.join('; ')}.`;
+  return cambios.length > 0 ? `Cambió ${cambios.join('; ')}.` : `Cambió u${INTERNO}.`;
 }
 
 // Un cierre se cuenta en una frase por tema: así se lee de un vistazo.

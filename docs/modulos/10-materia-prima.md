@@ -151,3 +151,10 @@ Ofrecidas el 2026-11-26 en la revisión del módulo, sin elegir todavía:
 2. Un insumo usado en recetas sin compras en 60 días (precio viejo).
 3. Un insumo sin recetas ni compras en 90 días (candidato a desactivar).
 4. Dos insumos con nombres casi iguales (posible duplicado).
+
+## Revisión general (pedido 242, 2026-12-21)
+
+- En qué se mide un insumo no cambia si está en una receta, en una preparación o en una compra.
+- El precio de referencia que vale es el cargado último (`proveedores_de_formas.fecha_del_precio`):
+  desactivar o volver a activar lo que vende un proveedor no lo hace más nuevo.
+- «Recetas que lo usan» no lleva a la ficha de un producto desactivado, y suma las preparaciones.

@@ -1,4 +1,5 @@
 import { contenidoParaEditar } from '../materia-prima/esquemas';
+import type { ATuFavor } from '../compras/nueva';
 import { sumarDias } from '../reportes/periodos';
 
 // Las reglas de los avisos de Proveedores en Inicio (Santiago, 2026-11-26, pedido 125).
@@ -14,6 +15,8 @@ export type GastoDeProveedor = DelProveedor & {
   id: string;
   montoCentavos: number;
   fecha: string;
+  /** El momento en que se cargó. */
+  cargado: string;
   fijo: boolean;
   mercaderia: boolean;
   conDetalle: boolean;
@@ -27,7 +30,10 @@ export type RenglonRecibido = {
 };
 export type PedidoRecibido = DelProveedor & {
   compraId: string;
-  fecha: string;
+  /** El día en que se recibió: los de novedad se cuentan desde ahí, no desde que se pidió. */
+  llego: string;
+  /** Ya tiene la nota de crédito por lo que faltó: no hay nada para reclamar. */
+  conNota: boolean;
   renglones: RenglonRecibido[];
 };
 export type DatosDeProveedores = {
@@ -37,15 +43,25 @@ export type DatosDeProveedores = {
   conQueComprar: string[];
   vencidas: PagoVencido[];
   recibidos: PedidoRecibido[];
-  /** Las compras en las que te deben dinero o mercadería (pedido 197), la más vieja primero. */
+  /** Con quién hay saldo a favor por notas de crédito (pedidos 197 y 241). */
   teDeben: ATuFavor[];
 };
 
-export type ATuFavor = DelProveedor & { compraId: string; fecha: string };
-export type PosibleDoble = DelProveedor & { id: string; montoCentavos: number; diasEntre: number };
+export type { ATuFavor };
+export type PosibleDoble = DelProveedor & {
+  id: string;
+  montoCentavos: number;
+  fecha: string;
+  diasEntre: number;
+};
 export type Deudor = DelProveedor & { montoCentavos: number; dias: number };
 export type Faltante = DelProveedor & { compraId: string; faltaron: string[] };
-export type PagoRaro = DelProveedor & { id: string; montoCentavos: number; habitual: number };
+export type PagoRaro = DelProveedor & {
+  id: string;
+  montoCentavos: number;
+  fecha: string;
+  habitual: number;
+};
 export type SinDetalle = DelProveedor & { cuantos: number; ids: string[] };
 export type CasosDeProveedores = {
   dobles: PosibleDoble[];
@@ -66,12 +82,16 @@ const delProveedor = ({ proveedorId, proveedor }: DelProveedor) => ({ proveedorI
 const porFecha = (a: GastoDeProveedor, b: GastoDeProveedor) =>
   a.fecha.localeCompare(b.fecha) || a.id.localeCompare(b.id);
 
-/** El gasto anterior del mismo proveedor y monto, del mismo dia o del anterior. */
+/**
+ * El gasto anterior del mismo proveedor y monto, del mismo dia o del anterior. Dos cargados en el
+ * mismo instante son varias facturas pagadas juntas, no un repetido (pedido 243).
+ */
 function gemeloDe(gasto: GastoDeProveedor, antes: GastoDeProveedor[]) {
   return antes.find(
     (a) =>
       a.proveedorId === gasto.proveedorId &&
       a.montoCentavos === gasto.montoCentavos &&
+      a.cargado !== gasto.cargado &&
       diasEntre(a.fecha, gasto.fecha) <= 1,
   );
 }
@@ -83,7 +103,8 @@ function dobles(gastos: GastoDeProveedor[], desde: string): PosibleDoble[] {
     const gemelo = g.fecha < desde ? undefined : gemeloDe(g, sueltos.slice(0, i));
     if (!gemelo) return [];
     const { id, montoCentavos, fecha } = g;
-    return [{ ...delProveedor(g), id, montoCentavos, diasEntre: diasEntre(gemelo.fecha, fecha) }];
+    const entre = diasEntre(gemelo.fecha, fecha);
+    return [{ ...delProveedor(g), id, montoCentavos, fecha, diasEntre: entre }];
   });
 }
 
@@ -107,7 +128,7 @@ const queFalto = (r: RenglonRecibido) =>
 
 function faltantes(recibidos: PedidoRecibido[], desde: string): Faltante[] {
   return recibidos
-    .filter((p) => p.fecha >= desde)
+    .filter((p) => p.llego >= desde && !p.conNota)
     .map((p) => ({
       ...delProveedor(p),
       compraId: p.compraId,
@@ -137,7 +158,8 @@ function raros(gastos: GastoDeProveedor[], desde: string): PagoRaro[] {
     .flatMap((g) => {
       const habitual = habitualAntesDe(g, gastos);
       if (habitual === null || g.montoCentavos < habitual * VECES_DE_PAGO_RARO) return [];
-      return [{ ...delProveedor(g), id: g.id, montoCentavos: g.montoCentavos, habitual }];
+      const { id, montoCentavos, fecha } = g;
+      return [{ ...delProveedor(g), id, montoCentavos, fecha, habitual }];
     });
 }
 
@@ -163,7 +185,7 @@ export function casosDeProveedores(datos: DatosDeProveedores, hoy: string): Caso
     faltantes: faltantes(datos.recibidos, novedad),
     raros: raros(datos.gastos, novedad),
     sinDetalle: sinDetalle(datos, desdeHace(hoy, DIAS_SIN_DETALLE)),
-    // Hasta que se resuelve, sin plazo: es plata o mercadería que falta.
+    // Hasta que se usa, sin plazo: es plata a favor.
     teDeben: datos.teDeben,
   };
 }

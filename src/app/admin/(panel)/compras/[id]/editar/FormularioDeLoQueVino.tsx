@@ -11,9 +11,9 @@ import { Costado, VistaPrevia } from '@/components/bento/Costado';
 import { Bloque, CLASES_DE_GRILLA } from '@/components/bento/Grilla';
 import {
   diferenciaValida,
+  resumenDeLoPagado,
   resumenPorPagar,
   saldoAlEditar,
-  textoDeLaDiferencia,
 } from '@/lib/compras/diferencia';
 import { adondeVolver, type CompraParaEditar, type DesdeDonde } from '@/lib/compras/edicion';
 import { esquemaLoQueVino, type DatosDeLoQueVino } from '@/lib/compras/esquemas';
@@ -143,7 +143,7 @@ function Resumen({ compra, valorCentavos, saldo, como }: PropsDelResumen) {
       {compra.pagada ? (
         <>
           <p>Pagaste {formatearPesos(compra.pagadoCentavos + compra.aparteCentavos)}.</p>
-          <p>{saldo === 0 ? 'Da lo mismo que lo pagado.' : textoDeLaDiferencia(saldo)}</p>
+          <p>{resumenDeLoPagado(compra, valorCentavos)}</p>
         </>
       ) : (
         <p>{resumenPorPagar(compra.facturadoCentavos, saldo, como)}</p>

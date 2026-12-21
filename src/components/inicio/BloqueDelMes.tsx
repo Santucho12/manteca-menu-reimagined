@@ -17,7 +17,6 @@ type Props = { resultado: ResultadoDelPeriodo; cantidad: number };
 
 /** El bloque oscuro del mes, en su azul casi negro de siempre (Santiago, pedido 102), con las ventas del mes. */
 export function BloqueDelMes({ resultado, cantidad }: Props) {
-  const porcion = porcionDelResultado(resultado);
   const final = resultado.resultadoCentavos;
   return (
     <motion.section
@@ -59,7 +58,7 @@ export function BloqueDelMes({ resultado, cantidad }: Props) {
               </p>
             </div>
           </div>
-          <Avance porcion={porcion} />
+          <Avance resultado={resultado} />
         </div>
       </div>
       <div className="absolute top-0 right-0 h-full w-1/3 bg-linear-to-l/srgb from-emerald-500/5 to-transparent pointer-events-none" />
@@ -71,7 +70,8 @@ export function BloqueDelMes({ resultado, cantidad }: Props) {
   );
 }
 
-function Avance({ porcion }: { porcion: number | null }) {
+function Avance({ resultado }: { resultado: ResultadoDelPeriodo }) {
+  const porcion = porcionDelResultado(resultado);
   return (
     <div className="space-y-2">
       {porcion === null ? null : (
@@ -84,7 +84,7 @@ function Avance({ porcion }: { porcion: number | null }) {
           />
         </div>
       )}
-      <p className="text-xs text-[#64748b] leading-relaxed">{textoDeLaPorcion(porcion)}</p>
+      <p className="text-xs text-[#64748b] leading-relaxed">{textoDeLaPorcion(resultado)}</p>
     </div>
   );
 }
