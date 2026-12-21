@@ -29,7 +29,7 @@ publicación, solo con OK de Santiago.
 
 ### Tarea 1 · La base: surtidas a mano, editar sin cambiar lo demás y descuento con decimales
 
-**Archivos:** `supabase/migrations/20261221120000_vender_y_editar_sin_cambiar_lo_demas.sql`, su reversa y
+**Archivos:** `supabase/migrations/20261221120000_corregir_sin_cambiar_lo_demas.sql`, su reversa y
 `supabase/schema.sql`. Tests: `tests/reglas/surtidas-a-mano.base.test.ts`,
 `tests/reglas/editar-sin-cambiar-lo-demas.base.test.ts`, `tests/reglas/descuento-con-decimales.base.test.ts`
 y `tests/rls/vender.base.test.ts`.
