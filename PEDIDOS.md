@@ -9,6 +9,26 @@ completan cuando se verificó el resultado, y se anota cómo.
 
 ## Todos los pedidos
 
+### 243. Inicio, Reportes, Auditoría y los números del menú: lo de la revisión general
+
+Puntos 17, 22 y 23, y lo de estos módulos del 15 y del 25, de la revisión general (`docs/verificacion/revision-general-2026-12-21.md`; Santiago, 2026-12-21: «ok arregla todo eso»). Si falla la lectura de un número rojo del menú, la pantalla se abre igual, sin ese número. La Auditoría se lee en palabras, dice de qué venta o producto habla y no le muestra al encargado recargos, costos ni cuentas. Los avisos de Inicio no repiten ni se callan: un turno viejo sin cierre se sigue avisando y pagar juntas varias deudas iguales no parece un error.
+
+### 242. Menú, Costos, Materia prima y la carta: lo de la revisión general
+
+Puntos 13, 14 y 24, y lo de estos módulos del 15 y del 25. La carta dice el tamaño aunque el producto se venda en uno solo. Un aumento no se puede aplicar dos veces con un doble toque, una receta que pasa a ser por tamaño no multiplica su costo y un producto que vuelve a su categoría no recupera su precio viejo. Guardar una receta sin insumos o una categoría con la foto subiendo lo dice, y sacar una forma de venta pregunta antes.
+
+### 241. Gastos, Compras y Proveedores: lo de la revisión general
+
+Puntos 9, 10, 11, 12 y 21, y lo de estos módulos del 25. Anular o corregir un pago o una compra ya no duplica, deja viva ni borra una deuda. Nueva compra vuelve a decir cuánto te debe el proveedor y deja usarlo. Un artículo bonificado se puede cargar en $0, un monto mal escrito en una compra pagada se corrige con «Lo cargué mal», y pagar una deuda deja elegir la fecha.
+
+### 240. Caja y cierres: lo de la revisión general
+
+Puntos 4, 5, 6, 7, 16 y 20. Lo que se anota en un turno que no vendió pasa al turno siguiente. Después del cierre de la noche, la caja solo deja de vender: ve el resultado de su cierre y puede salir. Cierres, Control y Reportes dicen lo mismo de un cierre. Cambiar el turno o la fecha al cargarlo conserva lo contado, y cerrar la noche mucho antes de hora pide confirmación.
+
+### 239. Vender y Ventas: lo de la revisión general
+
+Puntos 1, 2, 3, 8, 18 y 19, y lo de estos módulos del 15 y del 25. Las facturas surtidas se cobran con el precio cambiado a mano. Sin internet, una venta rechazada no traba a las demás: se corrige o se descarta. Un descuento acepta decimales y no se cobra con uno a medio escribir. Editar una venta conserva el precio y el costo de lo que no se tocó. Vender avisa cuando con una factura más se paga menos.
+
 ### 238. Los arreglos de la revisión
 
 De la revisión completa del sistema (Santiago, 2026-12-20): la nota de crédito ya no se edita como un gasto, porque al guardarla pasaba a positivo y daba vuelta el saldo a favor: se ve su ficha y se anula. La web publicada responde desde São Paulo, al lado de la base. Guardar cualquier cosa sin internet lo avisa, sin perder lo escrito. Lo que falla y lo que no existe se ven en español y con la estética de Manteca. Se actualizó `zod` por su aviso de seguridad. El total de una búsqueda en Gastos y los últimos precios pagados cuentan también lo que pasa de 1.000 registros. Auditoría nombra las formas apagadas, lo que se le compra a un proveedor y los insumos de una preparación. Detalles: la barra de un porcentaje negativo, el «%» que bajaba de renglón, las etiquetas largas en el celular, y «1 receta» y «1 cierre». Al compartir la carta por WhatsApp sale una foto.
@@ -925,6 +945,11 @@ La pestaña del navegador no muestra ningún ícono. Va la medialuna 🥐, como 
 
 | # | Pedido | Qué falta |
 |---|---|---|
+| 243 | Inicio, Reportes, Auditoría y los números del menú: lo de la revisión general | En curso en `fix/revision-general` |
+| 242 | Menú, Costos, Materia prima y la carta: lo de la revisión general | En curso en `fix/revision-general` |
+| 241 | Gastos, Compras y Proveedores: lo de la revisión general | En curso en `fix/revision-general` |
+| 240 | Caja y cierres: lo de la revisión general | En curso en `fix/revision-general` |
+| 239 | Vender y Ventas: lo de la revisión general | En curso en `fix/revision-general` |
 | 222 | Recargo sobre el costo en lugar de margen | Hecho con TDD: tipos, lint, los 1928 puros, los de base de Costos y su e2e en la computadora. Migración en pruebas y real. Publicado el 10/12 con OK de Santiago, sin la corrida entera |
 | 221 | Preparaciones: recetas dentro de recetas | Hecho con TDD: tipos, lint, los 1931 puros, los de base de Costos y preparaciones y su e2e en la computadora. Migración en pruebas y real. Publicado el 10/12 con OK de Santiago, sin la corrida entera |
 | 220 | Notas de crédito de proveedores | Hecho el 10/12: la nota es un gasto de Mercadería en negativo con su proveedor (resta el mes en que llega) y deja saldo a favor; desde la ficha del proveedor se carga («Cargar nota de crédito»), al marcar como pago se usa el saldo («Saldo a favor que usás») y una compra pagada que vino de menos ofrece «Me dieron una nota de crédito». Migración en pruebas y en la real. En verde: tipos, lint, 1934 puros, 102 de base de gastos y compras, e2e de notas y factura en computadora. Falta: `npm run e2e` entero y el celular |
