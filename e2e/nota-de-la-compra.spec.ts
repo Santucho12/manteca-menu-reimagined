@@ -26,7 +26,7 @@ const captura = (nombre: string) => ({
 });
 
 /** Desde la ficha del gasto, corrige cuántas bolsas vinieron: la diferencia, en nota de crédito. */
-async function editarDesdeElGasto(page: Page, ficha: string, bolsas: string) {
+async function editarDesdeElGasto(page: Page, ficha: string, bolsas: string, vuelve = ficha) {
   await page.goto(ficha);
   await page.getByRole('link', { name: 'Editar la compra' }).click();
   const cantidad = page.getByLabel('Cantidad', { exact: true });
@@ -34,7 +34,7 @@ async function editarDesdeElGasto(page: Page, ficha: string, bolsas: string) {
   await cantidad.fill(bolsas);
   await page.getByText('Me dieron una nota de crédito', { exact: true }).click();
   await page.getByRole('button', { name: 'Guardar lo que vino' }).click();
-  await expect(page).toHaveURL(ficha);
+  await expect(page).toHaveURL(vuelve);
 }
 
 /** Carga una compra por pagar de tantas bolsas de $50.000 y queda en su ficha. */
@@ -60,7 +60,10 @@ async function compraConSuNota(page: Page, proveedorId: string) {
     .select('id')
     .eq('proveedor_id', proveedorId)
     .single();
-  await editarDesdeElGasto(page, `/admin/gastos/por-pagar/${data!.id}`, '3');
+  // Sin pagar, al guardar vuelve a la ventana de pago (pedido 244); la prueba sigue en la ficha.
+  const ficha = `/admin/gastos/por-pagar/${data!.id}`;
+  await editarDesdeElGasto(page, ficha, '3', `/admin/gastos?pagar=${data!.id}`);
+  await page.goto(ficha);
   return data!.id;
 }
 
