@@ -15,6 +15,8 @@ export type RenglonParaLaCuenta = {
   gramosDeLaForma?: number | null;
   /** Si el precio es el de la categoría para todos: solo esos entran en la docena variada. */
   compartido: boolean;
+  /** Si ya estaba en la venta: lo que salía, null si se tocó, y cuántos eran en su categoría. */
+  guardado?: { subtotalCentavos: number | null; deLaCategoria: number };
 };
 
 /** Una forma con unidades y precio para todos; el nombre es el de la forma (Docena). */
@@ -117,17 +119,35 @@ function variadaDe(categoriaId: string, grupo: RenglonParaLaCuenta[], paquetes: 
   return { categoriaId, unidades, antesCentavos, ahoraCentavos, desglose, paquetes: usados };
 }
 
+/** Lo que salía cada renglón, si la categoría quedó como estaba en la venta guardada (pedido 239). */
+function loQueSalia(grupo: RenglonParaLaCuenta[]): number[] | null {
+  const salian = grupo.flatMap((r) => r.guardado?.subtotalCentavos ?? []);
+  const sigueIgual =
+    salian.length === grupo.length && grupo[0]?.guardado?.deLaCategoria === grupo.length;
+  return sigueIgual ? salian : null;
+}
+
+/** Una categoría del ticket: lo que salía si no se tocó o, si no, la docena variada y lo suelto. */
+function cuentaDeLaCategoria(id: string, grupo: RenglonParaLaCuenta[], paquetes: Paquetes) {
+  const salian = loQueSalia(grupo);
+  if (salian) return { subtotales: salian, variada: null };
+  const juntos = grupo.filter(entraEnLaVariada);
+  const variada = variadaDe(id, juntos, paquetes);
+  if (!variada) return { subtotales: grupo.map(subtotalSolo), variada };
+  const partes = repartir(juntos.map(subtotalSolo), variada.ahoraCentavos);
+  const subtotales = grupo.map((r) => partes[juntos.indexOf(r)] ?? subtotalSolo(r));
+  return { subtotales, variada };
+}
+
 /** El total del ticket, con la docena variada de cada categoría y lo pesado a su precio. */
 export function cuentaDelTicket(ticket: RenglonParaLaCuenta[], paquetes: Paquetes): Cuenta {
-  const subtotales = new Map(ticket.map((r) => [r.clave, subtotalSolo(r)]));
+  const subtotales = new Map<string, number>();
   const variadas: Variada[] = [];
-  for (const categoriaId of new Set(ticket.filter(entraEnLaVariada).map((r) => r.categoriaId))) {
-    const grupo = ticket.filter((r) => entraEnLaVariada(r) && r.categoriaId === categoriaId);
-    const variada = variadaDe(categoriaId, grupo, paquetes);
-    if (!variada) continue;
-    variadas.push(variada);
-    const partes = repartir(grupo.map(subtotalSolo), variada.ahoraCentavos);
-    grupo.forEach((r, i) => subtotales.set(r.clave, partes[i]!));
+  for (const categoriaId of new Set(ticket.map((r) => r.categoriaId))) {
+    const grupo = ticket.filter((r) => r.categoriaId === categoriaId);
+    const cuenta = cuentaDeLaCategoria(categoriaId, grupo, paquetes);
+    grupo.forEach((r, i) => subtotales.set(r.clave, cuenta.subtotales[i]!));
+    if (cuenta.variada) variadas.push(cuenta.variada);
   }
   const renglones = ticket.map((r) => ({
     clave: r.clave,

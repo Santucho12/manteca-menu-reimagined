@@ -6,6 +6,8 @@ import type { RenglonDelTicket } from './ticket';
 const CANTIDAD = 'La cantidad es un número entero, desde 1.';
 
 const renglon = z.object({
+  // El que ya estaba en la venta que se corrige: la base respeta lo que tenía (pedido 239).
+  renglonId: z.uuid().optional(),
   // Las surtidas no llevan producto: se arman después de cobrar (pedido 102).
   productoId: z.string().min(1, 'Elegí el producto.'),
   surtida: z.boolean().optional(),
@@ -63,12 +65,16 @@ export const esquemaVentaDelMostrador = z.object({
 
 export type VentaDelMostrador = z.infer<typeof esquemaVentaDelMostrador>;
 
+/** Sin clave es una venta que se corrige: ya está guardada. */
+type VentaParaLaBase = Omit<VentaDelMostrador, 'clave'> & { clave?: string };
+
 /** Lo que recibe la función de la base, que vuelve a calcular los precios y el total. */
-export function ventaDelMostradorParaLaBase(venta: VentaDelMostrador) {
+export function ventaDelMostradorParaLaBase(venta: VentaParaLaBase) {
   return {
-    clave: venta.clave,
+    ...(venta.clave ? { clave: venta.clave } : {}),
     ...(venta.canalId ? { canal_id: venta.canalId } : {}),
     renglones: venta.renglones.map((r) => ({
+      ...(r.renglonId ? { renglon_id: r.renglonId } : {}),
       ...(r.surtida ? { surtida: true } : { producto_id: r.productoId }),
       presentacion_id: r.presentacionId,
       cantidad: r.cantidad,
@@ -83,6 +89,7 @@ export function ventaDelMostradorParaLaBase(venta: VentaDelMostrador) {
 }
 
 const renglonParaMandar = (r: RenglonDelTicket) => ({
+  ...(r.guardado ? { renglonId: r.guardado.id } : {}),
   ...(r.surtida ? { surtida: true } : {}),
   productoId: r.productoId,
   presentacionId: r.presentacionId,

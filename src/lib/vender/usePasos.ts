@@ -1,15 +1,12 @@
 import { useState } from 'react';
 import type { TipoParaVender } from './consultas';
-import type { ItemDelCatalogo, RenglonDelTicket } from './ticket';
+import { renglonDe, type ItemDelCatalogo, type RenglonDelTicket } from './ticket';
 
 export type Pesando = { forma: ItemDelCatalogo; gramos: number } | null;
 
 /** El peso con que abre la balanza: el que ya se pesó o el de la forma (Por cuarto = 250). */
 export function pesoInicial(forma: ItemDelCatalogo, ticket: RenglonDelTicket[]): number {
-  const previo = ticket.find(
-    (r) => r.productoId === forma.productoId && r.presentacionId === forma.presentacionId,
-  );
-  return previo?.gramos ?? forma.gramosDeLaForma ?? 250;
+  return renglonDe(ticket, forma)?.gramos ?? forma.gramosDeLaForma ?? 250;
 }
 
 /** Lo que se está pesando, si hay algo. */

@@ -71,13 +71,17 @@ export const paquetesDelCatalogo = (catalogo: CategoriaParaVender[]): Paquetes =
     ),
   );
 
-/** El ticket con los precios que rigen hoy; lo que ya no se vende sale. */
+/**
+ * El ticket con los precios que rigen hoy; lo que ya no se vende sale. Lo que ya estaba en una venta
+ * guardada se queda como estaba (pedido 239).
+ */
 export function preciosAlDia(
   ticket: RenglonDelTicket[],
   catalogo: CategoriaParaVender[],
 ): RenglonDelTicket[] {
   const formas = catalogo.flatMap((c) => c.productos.flatMap((p) => p.formas));
   return ticket.flatMap((renglon) => {
+    if (renglon.guardado) return [renglon];
     const forma = formas.find((f) => claveDe(f) === claveDe(renglon));
     return forma ? [{ ...renglon, precioCentavos: forma.precioCentavos }] : [];
   });

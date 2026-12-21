@@ -7,17 +7,13 @@ import { formatearPesos } from '@/lib/plata';
 import { cn } from '@/lib/utils';
 import type { CategoriaParaVender, ProductoParaVender } from '@/lib/vender/catalogo';
 import { tonoEnLista, type Tono } from '@/lib/vender/colores';
-import { claveDe, type ItemDelCatalogo, type RenglonDelTicket } from '@/lib/vender/ticket';
+import { cuantasVan, type ItemDelCatalogo, type RenglonDelTicket } from '@/lib/vender/ticket';
 
 type Props = {
   catalogo: CategoriaParaVender[];
   ticket: RenglonDelTicket[];
   elegir: (forma: ItemDelCatalogo) => void;
 };
-
-// Cuántas de esa forma ya van en la cuenta: se ve en una burbuja sobre el botón.
-const cuantas = (ticket: RenglonDelTicket[], forma: ItemDelCatalogo) =>
-  ticket.find((r) => claveDe(r) === claveDe(forma))?.cantidad ?? 0;
 
 function Forma({
   forma,
@@ -79,7 +75,7 @@ function Producto({
             key={forma.presentacionId}
             forma={forma}
             tono={tono}
-            enCuenta={cuantas(ticket, forma)}
+            enCuenta={cuantasVan(ticket, forma)}
             elegir={() => elegir(forma)}
           />
         ))}

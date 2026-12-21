@@ -9,6 +9,7 @@ import type { Cliente } from '../supabase/cliente';
 import { POR_PAGINA, cantidadDePaginas } from '../usuarios/presentacion';
 import { opcionesDeVenta, type OpcionDeVenta } from './opciones';
 import type { FiltrosDeVentas, Origen } from './pantalla';
+import type { RenglonParaEditar } from './ticketGuardado';
 
 export type FilaDeVenta = {
   id: string;
@@ -237,6 +238,16 @@ export async function ventaPorId(cliente: Cliente, id: string): Promise<Venta | 
   const leida = comprobar(respuesta, 'la venta') as unknown as
     (Omit<Venta, 'canal'> & { canal: { nombre: string } | null }) | null;
   return leida ? { ...leida, canal: leida.canal?.nombre ?? null } : null;
+}
+
+/** Los renglones de una venta para corregirla: lo cobrado y lo que hace falta para la cuenta. */
+export async function renglonesParaEditar(
+  cliente: Cliente,
+  id: string,
+): Promise<RenglonParaEditar[]> {
+  if (!UUID.test(id)) return [];
+  const respuesta = await cliente.rpc('ventas_para_editar', { la_venta: id });
+  return comprobar(respuesta, 'los productos de la venta');
 }
 
 /** Lo que quedó en Auditoría de esa venta, para armar el historial de sus ediciones. */

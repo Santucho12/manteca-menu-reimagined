@@ -109,8 +109,8 @@ export function useCobrar(vender: Vender, alCobrar: (venta: VentaGuardada) => vo
 }
 
 /** El motivo del precio a mano: solo se pide si algún renglón tiene uno (pedido 102). */
-export function useMotivoDelPrecio(ticket: RenglonDelTicket[]) {
-  const [motivo, setMotivo] = useState('');
+export function useMotivoDelPrecio(ticket: RenglonDelTicket[], inicial = '') {
+  const [motivo, setMotivo] = useState(inicial);
   const aMano = ticket.some((r) => r.precioEspecial);
   return { motivo, setMotivo, aMano, listo: !aMano || motivo.trim().length >= 3 };
 }

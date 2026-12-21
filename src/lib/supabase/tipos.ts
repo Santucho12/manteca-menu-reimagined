@@ -3099,6 +3099,26 @@ export type Database = {
         Args: { los_ids: string[] }
         Returns: undefined
       }
+      ventas_para_editar: {
+        Args: { la_venta: string }
+        Returns: {
+          cantidad: number
+          categoria_id: string
+          compartido: boolean
+          descripcion: string
+          especial_centavos: number
+          gramos: number
+          gramos_de_la_forma: number
+          menu_centavos: number
+          precio_centavos: number
+          presentacion_id: string
+          producto_id: string
+          renglon_id: string
+          subtotal_centavos: number
+          surtida: boolean
+          unidades: number
+        }[]
+      }
       ventas_poner_renglones: {
         Args: { datos: Json; el_local: string; la_venta: string }
         Returns: undefined
