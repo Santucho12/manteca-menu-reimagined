@@ -4,10 +4,11 @@ import Link from 'next/link';
 import { BotonEnlace } from '@/components/bento/Botones';
 import { Escena } from '@/components/bento/Escena';
 import { Bloque, Grilla } from '@/components/bento/Grilla';
-import { Volver } from '@/components/bento/Pildoras';
+import { Chip, Volver } from '@/components/bento/Pildoras';
 import { exigirPaginaYLeer } from '@/lib/acceso/servidor';
-import { textoDelCostoDePreparacion } from '@/lib/costos/costoDePreparacion';
+import { textoDelCostoDePreparacion, textoDelRinde } from '@/lib/costos/costoDePreparacion';
 import { listarPreparaciones, type FilaDePreparacion } from '@/lib/costos/preparaciones';
+import { cuantas } from '@/lib/reportes/ventas';
 
 export const metadata: Metadata = { title: 'Preparaciones' };
 
@@ -21,10 +22,11 @@ function Fila({ p }: { p: FilaDePreparacion }) {
         <span className="min-w-0">
           <span className="block font-display text-sm font-bold text-slate-900">{p.nombre}</span>
           <span className="block text-[13px] text-slate-500">
-            Rinde {p.rinde} {p.unidad} · {p.insumos} {p.insumos === 1 ? 'insumo' : 'insumos'}
+            {textoDelRinde(p.rinde, p.unidad)} · {cuantas(p.insumos, 'insumo', 'insumos')}
           </span>
         </span>
-        <span className="text-sm font-semibold tabular-nums text-slate-900">
+        <span className="flex flex-wrap items-center gap-2 text-sm font-semibold tabular-nums text-slate-900">
+          {p.activa ? null : <Chip>Desactivada</Chip>}
           {textoDelCostoDePreparacion(p.costoPorUnidad, p.unidad)}
         </span>
       </Link>

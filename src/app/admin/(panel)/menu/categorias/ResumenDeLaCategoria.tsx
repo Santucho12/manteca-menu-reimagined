@@ -40,13 +40,15 @@ function VistaPrevia() {
 
 type Props = {
   enviando: boolean;
+  subiendo: boolean;
   mensaje: string | null;
   nuevo: boolean;
   pregunta?: ReactNode;
 };
 
 /** Al costado: la vista previa, guardar y cancelar, y la pregunta si quedan productos sin precio. */
-export function ResumenDeLaCategoria({ enviando, mensaje, nuevo, pregunta }: Props) {
+export function ResumenDeLaCategoria({ enviando, subiendo, mensaje, nuevo, pregunta }: Props) {
+  const guardar = nuevo ? 'Crear categoría' : 'Guardar';
   return (
     <Bloque
       ancho="tercio"
@@ -67,9 +69,9 @@ export function ResumenDeLaCategoria({ enviando, mensaje, nuevo, pregunta }: Pro
               tamano="grande"
               ancho
               icono={Save}
-              disabled={enviando}
+              disabled={enviando || subiendo}
             >
-              {enviando ? 'Guardando...' : nuevo ? 'Crear categoría' : 'Guardar'}
+              {enviando ? 'Guardando...' : subiendo ? 'Subiendo la foto...' : guardar}
             </Boton>
             <BotonEnlace href="/admin/menu" estilo="cancelar" ancho>
               Cancelar

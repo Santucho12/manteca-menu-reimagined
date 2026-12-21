@@ -1,3 +1,4 @@
+import { contenidoParaEditar } from '../materia-prima/esquemas';
 import type { PrecioDelAlcance } from './aumento';
 import type { DatosDeCategoria, DatosDeProducto } from './esquemas';
 import type { Icono } from './iconos';
@@ -183,17 +184,21 @@ export function armarPanel(filas: FilasDelMenu): CategoriaDelPanel[] {
     .map((c) => categoriaDelPanel(c, filas, precios));
 }
 
+// Como se lee en el menu: el precio de todos primero, y despues cada producto con sus formas.
+function enElOrdenDe({ productos, presentaciones }: CategoriaDelPanel) {
+  const producto = (p: FilaPrecio) => productos.findIndex((x) => x.id === p.producto_id);
+  const forma = (p: FilaPrecio) => presentaciones.findIndex((x) => x.id === p.presentacion_id);
+  return (a: FilaPrecio, b: FilaPrecio) => producto(a) - producto(b) || forma(a) - forma(b);
+}
+
 function alcanceDeCategoria(categoria: CategoriaDelPanel, filas: FilasDelMenu): PrecioDelAlcance[] {
   const ids = new Set(categoria.presentaciones.map((p) => p.id));
   const productos = new Map(categoria.productos.map((p) => [p.id, p]));
   const presentacion = (id: string) => categoria.presentaciones.find((p) => p.id === id)!.nombre;
+  const loToca = (p: FilaPrecio) => p.producto_id === null || productos.has(p.producto_id);
   return filas.precios
-    .filter(
-      (p) =>
-        p.activo &&
-        ids.has(p.presentacion_id) &&
-        (p.producto_id === null || productos.has(p.producto_id)),
-    )
+    .filter((p) => p.activo && ids.has(p.presentacion_id) && loToca(p))
+    .sort(enElOrdenDe(categoria))
     .map((p) => ({
       id: p.id,
       categoria: categoria.nombre,
@@ -233,7 +238,9 @@ export function desactivados(filas: FilasDelMenu): Desactivados {
   };
 }
 
-const enPesos = (centavos: number | null) => (centavos === null ? '' : String(centavos / 100));
+// Con sus puntos de miles, como quedan al escribirlos.
+const enPesos = (centavos: number | null) =>
+  centavos === null ? '' : contenidoParaEditar(centavos / 100);
 
 function medidaDe(p: PresentacionDelMenu) {
   if (p.unidades) return { medida: 'unidades' as const, cantidad: String(p.unidades) };

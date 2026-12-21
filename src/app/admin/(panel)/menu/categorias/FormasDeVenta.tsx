@@ -1,14 +1,21 @@
 'use client';
 
 import { ArrowDown, ArrowUp, Info, Plus, Ruler, Trash2, type LucideIcon } from 'lucide-react';
+import { useState } from 'react';
 import { Controller, useFieldArray, useFormContext, useWatch } from 'react-hook-form';
 import { Boton } from '@/components/bento/Botones';
 import { Entrada } from '@/components/bento/Campos';
 import { Opciones } from '@/components/bento/Formulario';
 import { Bloque } from '@/components/bento/Grilla';
 import { Interruptor } from '@/components/bento/Interruptor';
+import { Pregunta } from '@/components/bento/Pregunta';
 import type { DatosDeCategoria } from '@/lib/menu/esquemas';
-import { formasParaAgregar, fraseDeLaForma, type FormaComun } from '@/lib/menu/formasDeVenta';
+import {
+  avisoAlQuitar,
+  formasParaAgregar,
+  fraseDeLaForma,
+  type FormaComun,
+} from '@/lib/menu/formasDeVenta';
 import { cn } from '@/lib/utils';
 
 const MAXIMO = 6;
@@ -92,6 +99,31 @@ function Cabeza({ i, total, mover, quitar }: Omit<PropsDeForma, 'conPrecio'>) {
   );
 }
 
+/** Quitar una forma que ya estaba guardada se lleva sus precios y recetas: se pregunta antes. */
+function CabezaConPregunta({ quitar, ...resto }: Omit<PropsDeForma, 'conPrecio'>) {
+  const { getValues } = useFormContext<DatosDeCategoria>();
+  const [aviso, setAviso] = useState<string | null>(null);
+  const pedir = (i: number) => {
+    const pregunta = avisoAlQuitar(getValues(`presentaciones.${i}`));
+    if (pregunta) setAviso(pregunta);
+    else quitar(i);
+  };
+  return (
+    <>
+      <Cabeza {...resto} quitar={pedir} />
+      {aviso ? (
+        <Pregunta
+          titulo={aviso}
+          lista={[]}
+          enviando={false}
+          alConfirmar={() => quitar(resto.i)}
+          alVolver={() => setAviso(null)}
+        />
+      ) : null}
+    </>
+  );
+}
+
 /** Una forma de venta: cómo se llama, cómo se cuenta, cuánto trae y, si es para todos, su precio. */
 function Forma({ i, total, conPrecio, mover, quitar }: PropsDeForma) {
   const { register, control, formState } = useFormContext<DatosDeCategoria>();
@@ -99,7 +131,7 @@ function Forma({ i, total, conPrecio, mover, quitar }: PropsDeForma) {
   const errores = formState.errors.presentaciones?.[i];
   return (
     <li className="space-y-4 rounded-[22px] bg-slate-50 p-4 md:p-5">
-      <Cabeza i={i} total={total} mover={mover} quitar={quitar} />
+      <CabezaConPregunta i={i} total={total} mover={mover} quitar={quitar} />
       <div className={cn('grid gap-3', conPrecio && 'md:grid-cols-[minmax(0,1fr)_12rem]')}>
         <Entrada
           id={`presentacion-${i}`}

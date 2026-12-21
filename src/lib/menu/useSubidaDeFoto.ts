@@ -17,3 +17,5 @@ export function useSubidaDeFoto(localId: string, alSubir: (ruta: string) => void
   }
   return { mensaje, subiendo, elegir };
 }
+
+export type SubidaDeFoto = ReturnType<typeof useSubidaDeFoto>;

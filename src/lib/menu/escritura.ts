@@ -78,6 +78,11 @@ export async function reactivar(cliente: Cliente, { tipo, id }: ElementoDelMenu)
   return resultadoDe((await cliente.rpc('menu_reactivar', { el_tipo: tipo, el_id: id })).error);
 }
 
+type AntesYDespues = { antes_centavos: number; despues_centavos: number };
+// El redondeo puede dejar alguno igual: se cuentan los que cambiaron.
+const cambiados = (precios: AntesYDespues[]) =>
+  precios.filter((p) => p.antes_centavos !== p.despues_centavos).length;
+
 /** El precio nuevo lo calcula el servidor; del navegador llega solo el precio que se vio antes. */
 export async function aplicarAumento(
   cliente: Cliente,
@@ -97,5 +102,5 @@ export async function aplicarAumento(
     precios,
   };
   const { error } = await cliente.rpc('menu_aplicar_aumento', { datos: aumento });
-  return error ? fallo(mensajeDelMenu(error)) : exito({ cantidad: precios.length });
+  return error ? fallo(mensajeDelMenu(error)) : exito({ cantidad: cambiados(precios) });
 }

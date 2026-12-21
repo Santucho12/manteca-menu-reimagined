@@ -65,13 +65,20 @@ function subtituloDe(fila: FilaPublica): string | null {
   return partes.length > 0 ? partes.join(' · ') : null;
 }
 
-// Una columna por presentacion cuando hay varias y ninguna tiene precio compartido.
-function encabezadosDe(fila: FilaPublica): string[] | null {
-  if (fila.precios.length < 2 || fila.compartidos.length > 0) return null;
-  return fila.precios.map((p) => p.presentacion);
+type Formas = { formas: string[]; encabezados: string[] | null };
+
+// Todas las formas en que se vende la categoria: un producto puede ir en una sola (pedido 242).
+function formasDe(filas: FilaPublica[]): string[] {
+  const deMasAMenos = [...filas].sort((a, b) => b.precios.length - a.precios.length);
+  return [...new Set(deMasAMenos.flatMap((f) => f.precios.map((p) => p.presentacion)))];
 }
 
-function preciosDe(fila: FilaPublica, encabezados: string[] | null): PrecioPublico[] {
+// Una columna por presentacion cuando hay varias y ninguna tiene precio compartido.
+function encabezadosDe(fila: FilaPublica, formas: string[]): string[] | null {
+  return formas.length < 2 || fila.compartidos.length > 0 ? null : formas;
+}
+
+function preciosDe(fila: FilaPublica, { formas, encabezados }: Formas): PrecioPublico[] {
   if (encabezados)
     return fila.precios.map((p) => ({
       etiqueta: p.presentacion,
@@ -79,20 +86,20 @@ function preciosDe(fila: FilaPublica, encabezados: string[] | null): PrecioPubli
     }));
   // El heredado ya esta en el subtitulo: el producto muestra solo los suyos.
   const propios = fila.precios.filter((p) => !p.compartido && p.monto_centavos !== null);
-  const conEtiqueta = fila.precios.length > 1;
+  const conEtiqueta = formas.length > 1;
   return propios.map((p) => ({
     etiqueta: conEtiqueta ? p.presentacion : null,
     texto: textoDe(p.monto_centavos),
   }));
 }
 
-function productoDe(fila: FilaPublica, encabezados: string[] | null): ProductoPublico {
+function productoDe(fila: FilaPublica, formas: Formas): ProductoPublico {
   return {
     id: fila.producto_id,
     nombre: fila.nombre,
     descripcion: fila.descripcion,
     etiqueta: fila.etiqueta ? TEXTOS_DE_ETIQUETA[fila.etiqueta] : null,
-    precios: preciosDe(fila, encabezados),
+    precios: preciosDe(fila, formas),
   };
 }
 
@@ -114,7 +121,8 @@ type Grupo = [FilaPublica, ...FilaPublica[]];
 
 function categoriaDe(filas: Grupo, usadas: Set<string>): CategoriaPublica {
   const [primera] = filas;
-  const encabezados = encabezadosDe(primera);
+  const formas = formasDe(filas);
+  const encabezados = encabezadosDe(primera, formas);
   return {
     id: primera.categoria_id,
     ancla: anclaDe(primera.categoria, usadas),
@@ -124,7 +132,7 @@ function categoriaDe(filas: Grupo, usadas: Set<string>): CategoriaPublica {
     subtitulo: subtituloDe(primera),
     columnas: encabezados ? 1 : 2,
     encabezados,
-    productos: filas.map((fila) => productoDe(fila, encabezados)),
+    productos: filas.map((fila) => productoDe(fila, { formas, encabezados })),
   };
 }
 

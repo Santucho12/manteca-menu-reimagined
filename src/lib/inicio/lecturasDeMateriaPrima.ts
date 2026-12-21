@@ -93,13 +93,13 @@ type UnionLeida = {
   proveedor_id: string;
   forma_de_compra_id: string;
   precio_referencia_centavos: number | null;
-  fecha_actualizacion: string;
+  fecha_del_precio: string;
   proveedores: { nombre: string };
   formas_de_compra: { insumo_id: string; contenido: number };
 };
 
 const COLUMNAS_DE_UNION =
-  'proveedor_id, forma_de_compra_id, precio_referencia_centavos, fecha_actualizacion, proveedores!inner(nombre, activo), formas_de_compra!inner(insumo_id, contenido, activo)';
+  'proveedor_id, forma_de_compra_id, precio_referencia_centavos, fecha_del_precio, proveedores!inner(nombre, activo), formas_de_compra!inner(insumo_id, contenido, activo)';
 
 const aUnion = (u: UnionLeida): UnionDeInsumo => ({
   insumoId: u.formas_de_compra.insumo_id,
@@ -108,7 +108,7 @@ const aUnion = (u: UnionLeida): UnionDeInsumo => ({
   proveedorId: u.proveedor_id,
   proveedor: u.proveedores.nombre,
   referenciaCentavos: u.precio_referencia_centavos,
-  cambiada: instante(u.fecha_actualizacion),
+  cambiada: instante(u.fecha_del_precio),
 });
 
 async function uniones(cliente: Cliente): Promise<UnionDeInsumo[]> {

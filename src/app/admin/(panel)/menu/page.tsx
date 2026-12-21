@@ -36,8 +36,8 @@ function Cifras({ cifras }: { cifras: CifrasDelMenu }) {
         tono="violeta"
       />
       <Cifra
-        etiqueta="Ocultos o sin precio"
-        valor={String(cifras.ocultos + cifras.sinPrecio)}
+        etiqueta="Fuera de la carta"
+        valor={String(cifras.fuera)}
         nota={`${cifras.ocultos} ocultos · ${cifras.sinPrecio} sin precio`}
         icono={EyeOff}
         tono={cifras.sinPrecio > 0 ? 'mal' : 'apagado'}

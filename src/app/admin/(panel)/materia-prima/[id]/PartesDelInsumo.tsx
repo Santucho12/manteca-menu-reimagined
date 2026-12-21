@@ -144,7 +144,7 @@ export function ComprasDelInsumo({ compras }: { compras: CompraDelInsumo[] }) {
   );
 }
 
-/** Los productos cuya receta lo usa: si cambia su precio, cambia el costo de estos. */
+/** Los productos y las preparaciones que lo llevan: si cambia su precio, cambia el costo de estos. */
 export function RecetasDelInsumo({ usos }: { usos: UsoDelInsumo[] }) {
   return (
     <Bloque lleno titulo="Recetas que lo usan" icono={BookOpen} tono="violeta">
@@ -154,13 +154,12 @@ export function RecetasDelInsumo({ usos }: { usos: UsoDelInsumo[] }) {
         <FilasPlegables etiqueta="Recetas que lo usan">
           {usos.map((uso) => (
             <Fila
-              key={uso.recetaId}
-              href={`/admin/costos/productos/${uso.productoId}`}
-              ficha={<Ficha icono={BookOpen} tono="violeta" />}
-              titulo={uso.producto}
-              detalle={
-                uso.presentacion ? `Receta propia de ${uso.presentacion}` : 'Receta del producto'
-              }
+              key={uso.id}
+              href={uso.enlace ?? undefined}
+              apagada={!uso.enlace}
+              ficha={<Ficha icono={BookOpen} tono={uso.enlace ? 'violeta' : 'apagado'} />}
+              titulo={uso.nombre}
+              detalle={uso.detalle}
             />
           ))}
         </FilasPlegables>

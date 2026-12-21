@@ -10,6 +10,7 @@ import { Entrada, ErrorDeEnvio, Lista } from '@/components/bento/Campos';
 import { Costado } from '@/components/bento/Costado';
 import { VistaQueSeRecalcula } from '@/components/panel/VistaQueSeRecalcula';
 import { Bloque, CLASES_DE_GRILLA } from '@/components/bento/Grilla';
+import { errorDeLaLista } from '@/lib/formularios/errorDeLaLista';
 import type { InsumoParaReceta } from '@/lib/costos/consultas';
 import { esquemaReceta, type DatosDeReceta } from '@/lib/costos/esquemas';
 import { useGuardarConAviso } from '@/lib/costos/useGuardarConAviso';
@@ -174,7 +175,7 @@ function Insumos({
             />
           ))}
         </ul>
-        <ErrorDeEnvio mensaje={formulario.formState.errors.renglones?.message ?? null} />
+        <ErrorDeEnvio mensaje={errorDeLaLista(formulario.formState.errors.renglones)} />
         <Boton
           id={idDe(formulario, 'agregar-insumo')}
           estilo="oscuro"

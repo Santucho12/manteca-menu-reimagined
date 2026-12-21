@@ -8,7 +8,7 @@ import {
   esquemaPreparacion,
   esquemaReceta,
 } from '@/lib/costos/esquemas';
-import { guardarPreparacion } from '@/lib/costos/preparaciones';
+import { cambiarEstadoDePreparacion, guardarPreparacion } from '@/lib/costos/preparaciones';
 import {
   guardarPackagingDeCategoria,
   guardarMargenes,
@@ -42,6 +42,13 @@ export async function usarLaRecetaDelProductoDesdeElPanel(datos: unknown) {
     datos,
     ({ cliente }, { productoId, presentacionId }) =>
       usarLaRecetaDelProducto(cliente, productoId, presentacionId),
+  );
+}
+
+export async function cambiarEstadoDePreparacionDesdeElPanel(datos: unknown) {
+  const esquema = z.object({ id: z.uuid(), activo: z.boolean() });
+  return ejecutarAccion('encargado', esquema, datos, ({ cliente }, { id, activo }) =>
+    cambiarEstadoDePreparacion(cliente, id, activo),
   );
 }
 

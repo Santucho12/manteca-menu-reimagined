@@ -10,7 +10,7 @@ import { conValorInicial } from '@/lib/formularios/valorInicial';
 import type { DatosDeCategoria } from '@/lib/menu/esquemas';
 import { urlDeFoto } from '@/lib/menu/fotos';
 import { ICONOS } from '@/lib/menu/iconos';
-import { useSubidaDeFoto } from '@/lib/menu/useSubidaDeFoto';
+import type { SubidaDeFoto } from '@/lib/menu/useSubidaDeFoto';
 
 /** El ícono de la categoría en la carta: se elige tocando uno. */
 function ElegirIcono() {
@@ -40,10 +40,10 @@ function ElegirIcono() {
 }
 
 /** La foto de la categoría: se sube al elegirla y queda guardada con la categoría. */
-function Foto({ localId }: { localId: string }) {
-  const { setValue, control } = useFormContext<DatosDeCategoria>();
+function Foto({ subida }: { subida: SubidaDeFoto }) {
+  const { control } = useFormContext<DatosDeCategoria>();
   const [foto, nombre] = useWatch({ control, name: ['foto', 'nombre'] });
-  const { mensaje, subiendo, elegir } = useSubidaDeFoto(localId, (ruta) => setValue('foto', ruta));
+  const { mensaje, subiendo, elegir } = subida;
   const url = urlDeFoto(foto || null, leerEntornoPublico().NEXT_PUBLIC_SUPABASE_URL);
   return (
     <div className="space-y-2">
@@ -79,10 +79,10 @@ function Foto({ localId }: { localId: string }) {
   );
 }
 
-type Props = { inicial: DatosDeCategoria; localId: string };
+type Props = { inicial: DatosDeCategoria; subida: SubidaDeFoto };
 
 /** Lo que el cliente ve de la categoría en la carta: nombre, subtítulo, ícono y foto. */
-export function DatosDeLaCategoria({ inicial, localId }: Props) {
+export function DatosDeLaCategoria({ inicial, subida }: Props) {
   const { register, formState } = useFormContext<DatosDeCategoria>();
   const registro = conValorInicial(register, inicial);
   const { errors } = formState;
@@ -105,7 +105,7 @@ export function DatosDeLaCategoria({ inicial, localId }: Props) {
           />
         </div>
         <ElegirIcono />
-        <Foto localId={localId} />
+        <Foto subida={subida} />
       </div>
     </Bloque>
   );

@@ -28,3 +28,9 @@ export function fraseDeLaForma({ nombre = '', medida = '', cantidad = '' }: Form
   if (medida === 'gramos') return `${forma} se cobra por peso: ${cuanto} gramos.`;
   return `Una ${forma} trae ${cuanto} ${cuanto === '1' ? 'unidad' : 'unidades'}.`;
 }
+
+/** Lo que se pierde al quitar una forma ya guardada; la recién agregada se quita sin preguntar. */
+export function avisoAlQuitar({ id, nombre }: { id: string; nombre: string }): string | null {
+  if (!id) return null;
+  return `¿Quitar ${nombre.trim() || 'esta forma'}? Se pierden los precios propios, las recetas y el packaging que tenía. Si después la agregás de nuevo, arranca de cero.`;
+}
