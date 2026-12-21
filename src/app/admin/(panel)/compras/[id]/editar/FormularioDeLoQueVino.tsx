@@ -15,7 +15,7 @@ import {
   resumenPorPagar,
   saldoAlEditar,
 } from '@/lib/compras/diferencia';
-import { adondeVolver, type CompraParaEditar, type DesdeDonde } from '@/lib/compras/edicion';
+import { alGuardar, type CompraParaEditar, type DesdeDonde } from '@/lib/compras/edicion';
 import { esquemaLoQueVino, type DatosDeLoQueVino } from '@/lib/compras/esquemas';
 import type { FormaParaComprar } from '@/lib/compras/formas';
 import { formasDelProveedor } from '@/lib/compras/pantalla';
@@ -47,7 +47,7 @@ function useEdicion({ compra, desde }: Pick<Props, 'compra' | 'desde'>) {
     // Editar deja una compra nueva en lugar de la anterior: se va a la nueva (pedido 199).
     ({ id }) => {
       toast.success('Lo que vino quedó corregido');
-      router.push(adondeVolver({ ...compra, compraId: id }, desde));
+      router.push(alGuardar({ ...compra, compraId: id }, desde));
     },
   );
   const valorCentavos = useValorDeLoQueVino(formulario.control as never);
