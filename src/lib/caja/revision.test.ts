@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { avisosDeInicio } from '../inicio/avisos';
-import { numeroDeCaja } from '../inicio/cierresParaAvisar';
 import { AYUDAS } from '../panel/ayudas';
 import { AYUDAS_DE_CAJA } from '../panel/ayudasDeCaja';
 import { chipDeCierres, LIMITE_DE_CIERRES } from './cierresDelLocal';
@@ -9,25 +8,20 @@ import { puedeAnotar } from './turnos';
 
 // Revisión del módulo Caja (Santiago, 2026-11-26, pedido 126).
 describe('el número de Caja en la barra', () => {
-  it('suma también los turnos de ayer sin cierre, uno por turno', () => {
-    const ayer = { fecha: '2026-11-25', turnos: [1, 2] };
-    expect(numeroDeCaja({ cantidad: 2 }, { cantidad: 1 }, ayer)).toBe(5);
-    expect(numeroDeCaja({ cantidad: 0 }, undefined, null)).toBe(0);
-  });
-
   it('el aviso de ayer sin cierre cuenta en Caja, así al eliminarlo por hoy se descuenta', () => {
     const avisos = avisosDeInicio({
       conDiferencia: { cantidad: 0, desde: null },
-      ayerSinCierre: { fecha: '2026-11-25', turnos: [1, 2] },
+      sinCierre: {
+        ayer: '2026-11-25',
+        turnos: [
+          { fecha: '2026-11-25', turno: 1 },
+          { fecha: '2026-11-25', turno: 2 },
+        ],
+      },
       pendientes: 0,
       sinClasificar: { cantidad: 0, desde: null, categoriaId: null },
     });
     expect(avisos).toMatchObject([{ seccion: 'caja', cantidad: 2 }]);
-  });
-
-  it('suma los cierres con diferencia y los que arrancaron con otro fondo', () => {
-    expect(numeroDeCaja({ cantidad: 2 }, { cantidad: 1 })).toBe(3);
-    expect(numeroDeCaja({ cantidad: 2 })).toBe(2);
   });
 });
 
@@ -76,6 +70,6 @@ describe('los «Cómo funciona» de Caja', () => {
   it('el de Inicio dice qué suma el número de Caja en el menú', () => {
     const inicio = AYUDAS.inicio.temas.flatMap((tema) => tema.puntos).join(' ');
     expect(inicio).toContain('El número de Caja');
-    expect(inicio).toContain('los turnos de ayer sin cierre');
+    expect(inicio).toContain('y los turnos sin cierre');
   });
 });

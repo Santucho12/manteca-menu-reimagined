@@ -1,63 +1,39 @@
 import { describe, expect, it } from 'vitest';
-import { enlacesDelMarco } from './marco';
+import { numeroDeLasSecciones } from './marco';
 
-const NADA = {
-  usuarios: 0,
-  caja: 0,
-  gastos: 0,
-  ventas: 0,
-  costos: 0,
-  menu: 0,
-  'materia-prima': 0,
-  proveedores: 0,
-};
-const insigniaDe = (enlaces: ReturnType<typeof enlacesDelMarco>, clave: string) =>
-  enlaces.find((enlace) => enlace.clave === clave)?.insignia;
+// Pedido 243: el número de cada sección sale de los mismos avisos de Inicio, no de otra cuenta.
+const HOY = '2026-12-21';
+const avisos = [
+  { texto: 'a', seccion: 'caja', cantidad: 2 },
+  { texto: 'b', seccion: 'caja', cantidad: 1 },
+  { texto: 'c', seccion: 'gastos', cantidad: 4 },
+  // La diferencia grande ya está contada en los cierres con diferencia: no trae sección.
+  { texto: 'd' },
+];
 
-describe('enlacesDelMarco', () => {
-  it('al admin, cada seccion con pendientes le muestra cuantos hay', () => {
-    const enlaces = enlacesDelMarco('admin', { ...NADA, usuarios: 2, caja: 1, gastos: 3 });
-    expect(insigniaDe(enlaces, 'usuarios')).toBe(2);
-    expect(insigniaDe(enlaces, 'caja')).toBe(1);
-    expect(insigniaDe(enlaces, 'gastos')).toBe(3);
-    expect(enlaces.filter((enlace) => enlace.insignia !== null)).toHaveLength(3);
+describe('numeroDeLasSecciones', () => {
+  it('suma lo de los avisos de su sección', () => {
+    expect(numeroDeLasSecciones(avisos, ['caja'], null, HOY)).toBe(3);
+    expect(numeroDeLasSecciones(avisos, ['gastos'], null, HOY)).toBe(4);
   });
 
-  it('si no hay pendientes, ningun enlace lleva numero', () => {
-    expect(enlacesDelMarco('admin', NADA).every((enlace) => enlace.insignia === null)).toBe(true);
+  it('sin nada que atender no hay número', () => {
+    expect(numeroDeLasSecciones(avisos, ['menu'], null, HOY)).toBeNull();
+    expect(numeroDeLasSecciones([], ['caja'], null, HOY)).toBeNull();
   });
 
-  it('caja ve sus tres enlaces, sin numero', () => {
-    expect(enlacesDelMarco('caja', { ...NADA, usuarios: 3, caja: 2, gastos: 1 })).toEqual([
-      { clave: 'ventas', href: '/admin/ventas', texto: 'Ventas', insignia: null },
-      { clave: 'cierres', href: '/admin/caja/mis-cierres', texto: 'Cierres', insignia: null },
-      { clave: 'cuenta', href: '/admin/cuenta', texto: 'Mi cuenta', insignia: null },
-    ]);
+  it('«Más» junta lo de las secciones que quedaron adentro', () => {
+    expect(numeroDeLasSecciones(avisos, ['caja', 'gastos', 'menu'], null, HOY)).toBe(7);
   });
-});
 
-describe('las insignias del encargado (pedido 231)', () => {
-  it('ve los mismos números que el admin en las secciones a las que entra', () => {
-    const enlaces = enlacesDelMarco('encargado', { ...NADA, usuarios: 2, caja: 1, gastos: 3 });
-    expect(insigniaDe(enlaces, 'caja')).toBe(1);
-    expect(insigniaDe(enlaces, 'gastos')).toBe(3);
-    expect(enlaces.map((enlace) => enlace.clave)).not.toContain('usuarios');
+  it('lo eliminado hoy no cuenta; lo de otro día, sí', () => {
+    const eliminado = (dia: string) => ({ dia, textos: ['a'] });
+    expect(numeroDeLasSecciones(avisos, ['caja'], eliminado(HOY), HOY)).toBe(1);
+    expect(numeroDeLasSecciones(avisos, ['caja'], eliminado('2026-12-20'), HOY)).toBe(3);
   });
-});
 
-describe('las insignias de Costos, Materia prima y Proveedores (pedido 120)', () => {
-  it('al admin le muestran cuantos casos hay para atender', () => {
-    const pendientes = { ...NADA, costos: 1, 'materia-prima': 6, proveedores: 2 };
-    const enlaces = enlacesDelMarco('admin', pendientes);
-    expect(insigniaDe(enlaces, 'costos')).toBe(1);
-    expect(insigniaDe(enlaces, 'materia-prima')).toBe(6);
-    expect(insigniaDe(enlaces, 'proveedores')).toBe(2);
-  });
-});
-
-describe('la insignia de Ventas (pedido 102)', () => {
-  it('al admin le cuenta los descuentos grandes y las ventas editadas de hoy', () => {
-    const enlaces = enlacesDelMarco('admin', { ...NADA, ventas: 4 });
-    expect(enlaces.find((e) => e.clave === 'ventas')?.insignia).toBe(4);
+  it('un aviso eliminado que ya no está no resta de los demás', () => {
+    const viejo = { dia: HOY, textos: ['uno que se resolvió'] };
+    expect(numeroDeLasSecciones(avisos, ['caja'], viejo, HOY)).toBe(3);
   });
 });

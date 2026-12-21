@@ -5,6 +5,7 @@ import {
   enQueSeFue,
   loQueDebes,
   notaDeLoQueDebes,
+  notaDeMesAMes,
   periodoDeLaTendencia,
   textoDeLoQueQuedo,
 } from './cuentaDelDueno';
@@ -150,7 +151,7 @@ describe('avisosDeConfianza: lo que falta cargar para que los números sean real
     ).toEqual([
       {
         texto: '2 turnos sin cierre: lo retirado y lo que faltó en la caja salen de los cierres',
-        donde: 'caja',
+        donde: 'cierres',
       },
       {
         texto: '1 pago vencido sin marcar: si ya lo pagaste, falta en lo gastado',
@@ -208,5 +209,20 @@ describe('los textos de la cuenta', () => {
     expect(notaDeLoQueDebes({ cantidad: 0, hasta: '2026-10-31' })).toBe(
       'Nada que venza hasta el 31/10',
     );
+  });
+});
+
+// Pedido 243: con un período que termina a mitad de mes, el último mes parecía peor que los demás.
+describe('notaDeMesAMes', () => {
+  const base = 'Los últimos seis meses hasta el del período: ventas, gastos y lo que quedó.';
+
+  it('avisa que el último mes está cortado', () => {
+    const periodo = { desde: '2026-11-01', hasta: '2026-11-15' };
+    expect(notaDeMesAMes(periodo, '2026-12-21')).toBe(`${base} Noviembre, solo hasta el 15/11.`);
+  });
+
+  it('un mes entero, o el que está en curso, no', () => {
+    expect(notaDeMesAMes({ desde: '2026-11-01', hasta: '2026-11-30' }, '2026-12-21')).toBe(base);
+    expect(notaDeMesAMes({ desde: '2026-12-01', hasta: '2026-12-21' }, '2026-12-21')).toBe(base);
   });
 });

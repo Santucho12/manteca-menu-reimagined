@@ -232,7 +232,7 @@ test('los gastos del mes se ven en una torta, a la par de la semana', async ({ p
 
 test('la tarjeta de Balance va en azul', async ({ page }) => {
   await page.goto('/admin');
-  const tarjeta = page.getByRole('term').filter({ hasText: 'Balance' }).locator('xpath=../..');
+  const tarjeta = tarjetaDelMes(page, 'Balance');
   await expect(tarjeta.locator('svg').first()).toHaveCSS('color', 'rgb(37, 99, 235)');
 });
 

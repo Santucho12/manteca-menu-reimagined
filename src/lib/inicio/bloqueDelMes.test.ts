@@ -18,11 +18,18 @@ describe('porcionDelResultado', () => {
 });
 
 describe('textoDeLaPorcion', () => {
-  it('dice cuanto queda de cada peso', () =>
-    expect(textoDeLaPorcion(55)).toBe(
+  it('dice cuanto queda de lo vendido', () =>
+    expect(textoDeLaPorcion(r(1000000, 450000, 550000))).toBe(
       'Después de pagar los gastos, te queda el 55% de lo que vendiste',
     ));
-  it('sin porcion dice sin calcular', () => expect(textoDeLaPorcion(null)).toBe('Sin calcular'));
+  it('sin resultado dice sin calcular', () =>
+    expect(textoDeLaPorcion(r(1000000, 0, null))).toBe('Sin calcular'));
+  // Pedido 243: con pérdida decía «te queda el 0%», que no cuenta cuánto se perdió.
+  it('si se gasto mas de lo vendido, lo dice con el monto', () => {
+    const texto = 'Hasta hoy gastaste $20,00 más de lo que vendiste';
+    expect(textoDeLaPorcion(r(1000, 3000, -2000))).toBe(texto);
+    expect(textoDeLaPorcion(r(0, 2000, -2000))).toBe(texto);
+  });
 });
 
 describe('textoDeVentasDelMes', () => {

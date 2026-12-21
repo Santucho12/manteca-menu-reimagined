@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { avisosDeInicio } from './avisos';
-import { avisosDeRecetas, numeroDeRecetas } from './avisosDeRecetas';
+import { avisosDeRecetas } from './avisosDeRecetas';
 import type { CasosDeRecetas } from './casosDeRecetas';
 
 // Pedido 141: los avisos de Costos que detectan errores de carga en las recetas.
@@ -72,11 +72,10 @@ describe('avisos de recetas', () => {
         { productoId: 'l', producto: 'Lágrima', porcentaje: 35 },
       ],
     });
-    expect(numeroDeRecetas(todos)).toBe(4);
-    expect(numeroDeRecetas()).toBe(0);
+    expect(avisosDeRecetas(todos).reduce((suma, a) => suma + (a.cantidad ?? 0), 0)).toBe(4);
     const enInicio = avisosDeInicio({
       conDiferencia: { cantidad: 0, desde: null },
-      ayerSinCierre: null,
+      sinCierre: null,
       pendientes: 0,
       sinClasificar: { cantidad: 0, desde: null, categoriaId: null },
       recetas: todos,

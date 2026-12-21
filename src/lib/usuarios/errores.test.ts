@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MENSAJES, mensajeDeError } from './errores';
+import { errorDeLaActual, MENSAJES, mensajeDeError } from './errores';
 
 describe('mensajeDeError', () => {
   it.each([
@@ -30,5 +30,15 @@ describe('mensajeDeError', () => {
     expect(MENSAJES.credenciales).toBe(
       'El email o la contraseña no coinciden. Revisalos e intentá de nuevo.',
     );
+  });
+});
+
+// Pedido 243: cualquier error (sin conexión, demasiados intentos) decía que la contraseña estaba mal.
+describe('errorDeLaActual', () => {
+  it('solo dice que no coincide si no coincide', () => {
+    expect(errorDeLaActual(null)).toBeNull();
+    expect(errorDeLaActual({ code: 'invalid_credentials' })).toBe(MENSAJES.actualNoCoincide);
+    expect(errorDeLaActual({ code: 'over_request_rate_limit' })).toBe(MENSAJES.demasiadosIntentos);
+    expect(errorDeLaActual({ code: undefined })).toBe(MENSAJES.sinRespuesta);
   });
 });

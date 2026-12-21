@@ -1,11 +1,10 @@
 import { afterAll, describe, expect, it } from 'vitest';
-import { datosDelMarco } from '../../src/lib/acceso/servidor';
 import { diaEnArgentina } from '../../src/lib/fechas';
 import { casosDeRecetas } from '../../src/lib/inicio/casosDeRecetas';
 import { datosDelInicio } from '../../src/lib/inicio/consultas';
 import { leerRecetasParaAvisar } from '../../src/lib/inicio/lecturasDeRecetas';
-import { perfilPropio } from '../../src/lib/usuarios/consultas';
 import { SiembraDeCostos, sembrarUnidades, type DatosDeReceta } from '../costos-de-prueba';
+import { numerosDelMenu } from '../numeros-del-menu';
 import { clienteComo } from '../sesiones';
 
 // Pedido 141: lo que Inicio y la barra leen de la base para avisar errores de carga en las
@@ -58,9 +57,7 @@ describe('leerRecetasParaAvisar', () => {
     const { avisos } = await datosDelInicio(cliente, HOY);
     const deCostos = avisos.filter((a) => a.seccion === 'costos').map((a) => a.texto);
     expect(deCostos.some((t) => t.includes('rinde 1') || t.includes('rinden 1'))).toBe(true);
-    const perfil = (await perfilPropio(cliente))!;
-    const { enlaces } = await datosDelMarco({ cliente, perfil, estado: 'admin' });
-    expect(enlaces.find((e) => e.clave === 'costos')?.insignia).toBeGreaterThanOrEqual(3);
+    expect((await numerosDelMenu('admin')).costos).toBeGreaterThanOrEqual(3);
   });
 
   it('caja no lee recetas', async () => {

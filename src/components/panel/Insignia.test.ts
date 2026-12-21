@@ -14,7 +14,7 @@ describe('el contador de pendientes de la barra', () => {
   it('en la barra lateral va sobre el ícono, no al costado del nombre', () => {
     const enlace = readFileSync('src/components/panel/EnlaceLateral.tsx', 'utf8');
     expect(enlace).toMatch(
-      /<span className="relative[^"]*">\s*<Icono[\s\S]*?<Insignia numero=\{enlace\.insignia\} clave=\{enlace\.clave\} \/>\s*<\/span>/,
+      /<span className="relative[^"]*">\s*<Icono[\s\S]*?<Insignia claves=\{\[enlace\.clave\]\} \/>\s*<\/span>/,
     );
   });
 });

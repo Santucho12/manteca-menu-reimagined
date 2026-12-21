@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { avisosDeInicio } from './avisos';
-import { avisosDeProveedores, numeroDeProveedores } from './avisosDeProveedores';
+import { avisosDeProveedores } from './avisosDeProveedores';
 import type { CasosDeProveedores } from './casosDeProveedores';
 import { seccionDelAviso } from './colorDelAviso';
 import { gruposDeAvisos } from './gruposDeAvisos';
@@ -17,10 +17,16 @@ const casos = (cambios: Partial<CasosDeProveedores>): CasosDeProveedores => ({
 });
 const uno = (cambios: Partial<CasosDeProveedores>) => avisosDeProveedores(casos(cambios))[0]!;
 const molino = { proveedorId: 'm', proveedor: 'Molino' };
-const doble = { ...molino, id: 'g2', montoCentavos: 4_500_000, diasEntre: 1 };
+const doble = { ...molino, id: 'g2', montoCentavos: 4_500_000, diasEntre: 1, fecha: '2026-11-26' };
 const deuda = { ...molino, montoCentavos: 8_000_000, dias: 6 };
 const falto = { ...molino, compraId: 'c1', faltaron: ['2 × Azúcar (Bolsa)'] };
-const raro = { ...molino, id: 'g9', montoCentavos: 90_000_000, habitual: 20_000_000 };
+const raro = {
+  ...molino,
+  id: 'g9',
+  montoCentavos: 90_000_000,
+  habitual: 20_000_000,
+  fecha: '2026-11-26',
+};
 const sin = { ...molino, cuantos: 3, ids: ['a', 'b', 'c'] };
 
 describe('avisos de proveedores', () => {
@@ -40,7 +46,8 @@ describe('avisos de proveedores', () => {
     );
     expect(uno({ dobles: [doble, { ...doble, id: 'g3' }] })).toMatchObject({
       texto: '2 pagos a proveedores parecen cargados dos veces.',
-      enlace: '/admin/gastos',
+      // Al mes de esos pagos: Gastos abre en el de hoy (pedido 243).
+      enlace: '/admin/gastos?mes=2026-11',
     });
   });
 
@@ -92,7 +99,6 @@ describe('avisos de proveedores', () => {
       ['proveedores', 1],
       ['proveedores', 1],
     ]);
-    expect(numeroDeProveedores(todo)).toBe(2);
     expect(avisos.map(seccionDelAviso)).toEqual(['proveedores', 'proveedores']);
     expect(gruposDeAvisos(avisos).map((g) => g.titulo)).toEqual(['Proveedores']);
   });
@@ -101,7 +107,7 @@ describe('avisos de proveedores', () => {
     const vacio = { cantidad: 0, desde: null };
     const avisos = avisosDeInicio({
       conDiferencia: vacio,
-      ayerSinCierre: null,
+      sinCierre: null,
       pendientes: 0,
       sinClasificar: { ...vacio, categoriaId: null },
       proveedores: casos({ faltantes: [falto] }),
@@ -110,31 +116,31 @@ describe('avisos de proveedores', () => {
   });
 });
 
-// Santiago, 2026-11-30 (pedido 197): lo que te deben queda en Inicio, para recordarlo.
-describe('lo que te deben de una compra', () => {
-  const aFavor = { ...molino, compraId: 'c1', fecha: '2026-11-20' };
+// Pedidos 197 y 241: el saldo a favor de las notas de crédito queda en Inicio, para no olvidarlo.
+describe('el saldo a favor con un proveedor', () => {
+  const aFavor = { ...molino, centavos: 3_600_000 };
 
-  it('lleva a editar lo que vino, donde se resuelve', () => {
+  it('lleva a su ficha', () => {
     expect(uno({ teDeben: [aFavor] })).toMatchObject({
-      texto: 'Molino te debe dinero o mercadería de la compra del 20/11.',
-      enlace: '/admin/compras/c1/editar',
-      accion: 'Ver la compra',
+      texto: 'Tenés $36.000,00 a favor con Molino.',
+      enlace: '/admin/proveedores/m',
+      accion: 'Ver el proveedor',
       seccion: 'proveedores',
       cantidad: 1,
     });
   });
 
-  it('con varias, una sola línea que lleva a la más vieja', () => {
-    const otra = { ...aFavor, compraId: 'c2', proveedor: 'Granja', fecha: '2026-11-25' };
+  it('con varios, una sola línea que lleva a las notas de crédito', () => {
+    const otra = { proveedorId: 'g', proveedor: 'Granja', centavos: 400_000 };
     expect(uno({ teDeben: [aFavor, otra] })).toMatchObject({
-      texto: 'Te deben dinero o mercadería de 2 compras.',
-      enlace: '/admin/compras/c1/editar',
+      texto: 'Tenés $40.000,00 a favor con 2 proveedores.',
+      enlace: '/admin/proveedores/notas-de-credito',
       cantidad: 2,
     });
   });
 
   it('el «Cómo funciona» de Inicio lo cuenta', () => {
     const puntos = AYUDAS.inicio.temas.flatMap((tema) => tema.puntos).join(' ');
-    expect(puntos).toContain('lo que te deben de una compra');
+    expect(puntos).toContain('el saldo a favor que tenés con un proveedor');
   });
 });

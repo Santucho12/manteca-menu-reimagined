@@ -1,17 +1,16 @@
 import { afterAll, describe, expect, it } from 'vitest';
-import { datosDelMarco } from '../../src/lib/acceso/servidor';
 import { diaEnArgentina } from '../../src/lib/fechas';
 import { casosDeMateriaPrima } from '../../src/lib/inicio/casosDeMateriaPrima';
 import { datosDelInicio } from '../../src/lib/inicio/consultas';
 import { leerMateriaPrima } from '../../src/lib/inicio/lecturasDeMateriaPrima';
 import { listarInsumos } from '../../src/lib/materia-prima/consultas';
 import { sumarDias } from '../../src/lib/reportes/periodos';
-import { perfilPropio } from '../../src/lib/usuarios/consultas';
 import type { Json } from '../../src/lib/supabase/tipos';
 import { clienteSecretoDePruebas } from '../clientes';
 import { SiembraDeCompras, unaClave } from '../compras-de-prueba';
 import { SiembraDeCostos } from '../costos-de-prueba';
 import { unirProveedor } from '../materia-prima-de-prueba';
+import { numerosDelMenu } from '../numeros-del-menu';
 import { clienteComo } from '../sesiones';
 
 // Pedido 120: lo que Inicio lee de la base para avisar de Materia prima, con RLS.
@@ -136,11 +135,7 @@ describe('datosDelMarco', () => {
   // Desde el pedido 199 el pedido sin recibir ya no avisa: Materia prima suma lo suyo.
   it('la barra lateral le muestra al admin los numeros de Materia prima', async () => {
     await sembrarCasos();
-    const cliente = await clienteComo('admin');
-    const perfil = (await perfilPropio(cliente))!;
-    const { enlaces } = await datosDelMarco({ cliente, perfil, estado: 'admin' });
-    const numeroDe = (clave: string) => enlaces.find((e) => e.clave === clave)?.insignia;
-    expect(numeroDe('materia-prima')).toBeGreaterThanOrEqual(3);
+    expect((await numerosDelMenu('admin'))['materia-prima']).toBeGreaterThanOrEqual(3);
   });
 });
 

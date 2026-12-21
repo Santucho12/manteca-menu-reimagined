@@ -80,18 +80,27 @@ describe('avisos del inicio', () => {
     ventas.push(await sembrarVentaConPago({ fecha, turno, medio: 'qr', centavos: 1000 }));
   }
 
-  it('avisa los turnos de ayer con ventas y sin cierre, y no los que tienen cierre', async () => {
+  // Otros días sembrados pueden caer en los 60 que se miran: se mira solo el de esta prueba.
+  async function sinCierreDel(fecha: string, hoy: string) {
+    const { sinCierre } = await avisos(hoy);
+    return (sinCierre?.turnos ?? []).filter((t) => t.fecha === fecha).map((t) => t.turno);
+  }
+
+  it('avisa los turnos con ventas y sin cierre, y no los que tienen cierre', async () => {
     const fecha = diaLibre();
     await ventaDeLaCaja(fecha, 1);
     await ventaDeLaCaja(fecha, 2);
     cierres.push((await sembrarCierre({ fecha, turno: 2 })).id);
-    expect((await avisos(diaSiguiente(fecha))).ayerSinCierre).toEqual({ fecha, turnos: [1] });
+    expect(await sinCierreDel(fecha, diaSiguiente(fecha))).toEqual([1]);
+    // Pedido 243: a los días sigue avisando, hasta que se carga.
+    expect(await sinCierreDel(fecha, diaSiguiente(fecha, 10))).toEqual([1]);
     cierres.push((await sembrarCierre({ fecha, turno: 1 })).id);
-    expect((await avisos(diaSiguiente(fecha))).ayerSinCierre).toBeNull();
+    expect(await sinCierreDel(fecha, diaSiguiente(fecha))).toEqual([]);
   });
 
   it('un día sin ventas no se avisa: el local no abrió', async () => {
-    expect((await avisos(diaSiguiente(diaLibre()))).ayerSinCierre).toBeNull();
+    const fecha = diaLibre();
+    expect(await sinCierreDel(fecha, diaSiguiente(fecha))).toEqual([]);
   });
 
   it('si ayer esta marcado como que el local no abrio, no avisa', async () => {
@@ -100,7 +109,7 @@ describe('avisos del inicio', () => {
     await ventaDeLaCaja(ayer, 2);
     await sembrarDiaSinAbrir({ fecha: ayer });
     diasSinAbrir.push(ayer);
-    expect((await avisos(diaSiguiente(fecha, 2))).ayerSinCierre).toBeNull();
+    expect(await sinCierreDel(ayer, diaSiguiente(fecha, 2))).toEqual([]);
   });
 });
 

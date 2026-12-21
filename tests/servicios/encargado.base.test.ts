@@ -1,6 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { datosDelMarco } from '../../src/lib/acceso/servidor';
-import { cuantosDebajoDelMinimo } from '../../src/lib/costos/consultas';
+import { productosDebajoDelMinimo } from '../../src/lib/costos/consultas';
 import { guardarReceta } from '../../src/lib/costos/escritura';
 import { diaEnArgentina } from '../../src/lib/fechas';
 import { casosDeMenu } from '../../src/lib/inicio/casosDeMenu';
@@ -10,9 +9,9 @@ import { leerMenuParaAvisar } from '../../src/lib/inicio/lecturasDeMenu';
 import { leerFueraDeLoNormal } from '../../src/lib/inicio/lecturasDeVentas';
 import { ventasPorDia } from '../../src/lib/reportes/consultas';
 import { sumarDias } from '../../src/lib/reportes/periodos';
-import { perfilPropio } from '../../src/lib/usuarios/consultas';
 import { SiembraDeCostos, sembrarUnidades } from '../costos-de-prueba';
 import { borrarCuentaTemporal, crearCuentaTemporal } from '../cuentas-temporales';
+import { numerosDelMenu } from '../numeros-del-menu';
 import { clienteComo } from '../sesiones';
 
 // Pedido 231: el encargado entra a lo mismo que el admin, sin Reportes, cuentas ni recargos.
@@ -40,13 +39,6 @@ afterAll(async () => {
   await borrarCuentaTemporal(cuenta);
 }, 60_000);
 
-async function numerosDe(estado: 'admin' | 'encargado') {
-  const cliente = await clienteComo(estado);
-  const perfil = (await perfilPropio(cliente))!;
-  const { enlaces } = await datosDelMarco({ cliente, perfil, estado });
-  return Object.fromEntries(enlaces.map(({ clave, insignia }) => [clave, insignia ?? 0]));
-}
-
 describe('el encargado al entrar', () => {
   it('en Inicio tiene los avisos del admin, sin las cuentas ni los recargos', async () => {
     const { avisos: delAdmin } = await datosDelInicio(await clienteComo('admin'), HOY);
@@ -59,13 +51,13 @@ describe('el encargado al entrar', () => {
 
   it('en la barra tiene los mismos números; en Costos no suma los recargos', async () => {
     const admin = await clienteComo('admin');
-    const [suyos, delAdmin] = [await numerosDe('encargado'), await numerosDe('admin')];
+    const [suyos, delAdmin] = [await numerosDelMenu('encargado'), await numerosDelMenu('admin')];
     const { pocoMargen } = casosDeMenu(await leerMenuParaAvisar(admin, HOY));
     const { usuarios, reportes, costos, ...iguales } = delAdmin;
     expect([usuarios! > 0, reportes]).toEqual([true, 0]);
     expect(suyos).toEqual({
       ...iguales,
-      costos: costos! - (await cuantosDebajoDelMinimo(admin)) - pocoMargen.length,
+      costos: costos! - (await productosDebajoDelMinimo(admin)).length - pocoMargen.length,
     });
   });
 

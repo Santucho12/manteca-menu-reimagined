@@ -82,3 +82,38 @@ describe('edicionesDeLaVenta', () => {
     expect(edicionesDeLaVenta([vieja, nueva]).map((e) => e.motivo)).toEqual(['b', 'a']);
   });
 });
+
+// Pedido 243: decía «No cambió nada de lo que se ve acá» si solo cambió el tipo de venta.
+describe('lo que antes no se veía de una edición', () => {
+  const LOCAL = 'a4ad7087-0a35-409d-88b9-9839ea2a12d9';
+  const CHEAF = 'b4ad7087-0a35-409d-88b9-9839ea2a12d9';
+  const canales = new Map([
+    [LOCAL, 'Local'],
+    [CHEAF, 'Cheaf'],
+  ]);
+
+  it('el tipo de venta, por su nombre', () => {
+    const cambiada = registro({
+      motivo: 'Era de Cheaf',
+      antes: { canal_id: LOCAL },
+      despues: { canal_id: CHEAF },
+    });
+    expect(edicionesDeLaVenta([cambiada], canales)[0]!.cambios).toEqual([
+      { campo: 'Tipo de venta', antes: 'Local', despues: 'Cheaf' },
+    ]);
+  });
+
+  it('el precio de un producto, si lo demás quedó igual', () => {
+    const renglones = (subtotal_centavos: number) => [
+      { cantidad: 1, descripcion: 'Budín', subtotal_centavos },
+    ];
+    const cambiada = registro({
+      motivo: 'Precio viejo',
+      antes: { renglones: renglones(900000) },
+      despues: { renglones: renglones(800000) },
+    });
+    expect(edicionesDeLaVenta([cambiada])[0]!.cambios).toEqual([
+      { campo: 'Productos', antes: '1 × Budín a $9.000,00', despues: '1 × Budín a $8.000,00' },
+    ]);
+  });
+});

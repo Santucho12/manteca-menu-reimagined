@@ -4,6 +4,7 @@ import {
   avisoSinDetalle,
   categoriasConGanancia,
   anchoDeBarra,
+  barraDelRecargo,
   ETIQUETAS_DE_PRODUCTOS,
   formasDelProducto,
   notaDeLaGanancia,
@@ -201,6 +202,7 @@ describe('totalesDeProductos', () => {
       costoCentavos: 100000,
       gananciaCentavos: 200000,
       sinCosto: 3,
+      productosSinCosto: 2,
     });
   });
 });
@@ -249,6 +251,14 @@ describe('la tabla de Productos (pedido 157)', () => {
     expect(anchoDeBarra(85.6)).toBe(85.6);
     expect(anchoDeBarra(-20)).toBe(0);
     expect(anchoDeBarra(120)).toBe(100);
+  });
+
+  // Pedido 243: casi todos los recargos pasan de 100 %, así que la barra salía siempre llena.
+  it('la del recargo se mide contra el más alto de la lista, y con pérdida queda vacía', () => {
+    expect(barraDelRecargo(200, 400)).toBe(50);
+    expect(barraDelRecargo(400, 400)).toBe(100);
+    expect(barraDelRecargo(50, 80)).toBe(50);
+    expect(barraDelRecargo(-20, 400)).toBe(0);
   });
 
   // Pedido 238: un proveedor con más notas de crédito que gastos representaba -1 % y su barra salía

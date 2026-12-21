@@ -3,7 +3,7 @@ import { avisosDeInicio, type DatosDeAvisos } from './avisos';
 
 const NADA: DatosDeAvisos = {
   conDiferencia: { cantidad: 0, desde: null },
-  ayerSinCierre: null,
+  sinCierre: null,
   pendientes: 0,
   sinClasificar: { cantidad: 0, desde: null, categoriaId: 'sc' },
 };
@@ -18,20 +18,20 @@ const textosDe = (datos: Partial<DatosDeAvisos>) =>
 
 describe('avisosDeInicio', () => {
   it('avisa los productos debajo del margen minimo y lleva a Costos con ese filtro', () => {
-    expect(avisosDeInicio({ ...NADA, debajoDelMinimo: 3 })).toEqual([
+    expect(avisosDeInicio({ ...NADA, debajoDelMinimo: ['Alfajor', 'Budín', 'Chipa'] })).toEqual([
       {
         texto: '3 productos están debajo del recargo mínimo.',
         enlace: '/admin/costos?filtro=debajo',
-        detalle: 'Revisá su precio o su receta en Costos.',
+        detalle: 'Alfajor · Budín y 1 más. Revisá su precio o su receta.',
         accion: 'Ver costos',
         seccion: 'costos',
         cantidad: 3,
       },
     ]);
-    expect(textosDe({ debajoDelMinimo: 1 })).toEqual([
+    expect(textosDe({ debajoDelMinimo: ['Alfajor'] })).toEqual([
       '1 producto está debajo del recargo mínimo.',
     ]);
-    expect(textosDe({ debajoDelMinimo: 0 })).toEqual([]);
+    expect(textosDe({ debajoDelMinimo: [] })).toEqual([]);
   });
 
   it('sin nada pendiente no hay avisos', () => {
@@ -42,7 +42,7 @@ describe('avisosDeInicio', () => {
     expect(
       avisosDeInicio({
         conDiferencia: { cantidad: 2, desde: '2026-09-20' },
-        ayerSinCierre: { fecha: '2026-10-11', turnos: [2] },
+        sinCierre: { ayer: '2026-10-11', turnos: [{ fecha: '2026-10-11', turno: 2 }] },
         pendientes: 1,
         sinClasificar: { cantidad: 3, desde: '2026-08-02', categoriaId: 'sc' },
       }),
@@ -124,7 +124,7 @@ describe('avisosDeInicio', () => {
       pendientes: 1,
       sinClasificar: { cantidad: 1, desde: '2026-10-01', categoriaId: 'sc' },
       pagos: pagos(1, 0),
-      debajoDelMinimo: 1,
+      debajoDelMinimo: ['Alfajor'],
       editadasHoy: 1,
     }).map((a) => a.accion);
     expect(acciones).toEqual([
@@ -172,6 +172,42 @@ describe('avisos de Caja: diferencia grande y fondo distinto', () => {
     });
     expect(textosDe({ fondoDistinto: { cantidad: 3, desde: '2026-11-19' } })).toEqual([
       'Hay 3 cierres que arrancaron con otro fondo del que quedó.',
+    ]);
+  });
+});
+
+// Pedido 243: hasta acá solo se miraba el día de ayer; uno más viejo dejaba de avisarse.
+describe('los turnos viejos sin cierre', () => {
+  const con = (...turnos: { fecha: string; turno: 1 | 2 }[]) =>
+    avisosDeInicio({ ...NADA, sinCierre: { ayer: '2026-12-20', turnos } });
+
+  it('uno solo dice cuál y lleva a ese día', () => {
+    expect(con({ fecha: '2026-12-12', turno: 2 })).toMatchObject([
+      {
+        texto: 'Quedó sin cargar el cierre de la noche del 12/12.',
+        enlace: '/admin/caja/control?desde=2026-12-12&hasta=2026-12-12',
+        accion: 'Cargar cierre',
+        seccion: 'caja',
+        cantidad: 1,
+      },
+    ]);
+  });
+
+  it('varios dicen cuántos y cuáles, y llevan del más viejo al más nuevo', () => {
+    expect(
+      con(
+        { fecha: '2026-12-10', turno: 1 },
+        { fecha: '2026-12-10', turno: 2 },
+        { fecha: '2026-12-12', turno: 2 },
+        { fecha: '2026-12-20', turno: 1 },
+      ),
+    ).toMatchObject([
+      {
+        texto: 'Hay 4 turnos sin cierre.',
+        detalle: '10/12 (mediodía) · 10/12 (noche) y 2 más.',
+        enlace: '/admin/caja/control?desde=2026-12-10&hasta=2026-12-20',
+        cantidad: 4,
+      },
     ]);
   });
 });

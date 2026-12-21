@@ -1,14 +1,14 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { datosDelMarco } from '../../src/lib/acceso/servidor';
 import { diaEnArgentina } from '../../src/lib/fechas';
 import { casosDeProveedores } from '../../src/lib/inicio/casosDeProveedores';
 import { datosDelInicio, pagosDelInicio } from '../../src/lib/inicio/consultas';
 import { leerProveedoresParaAvisar } from '../../src/lib/inicio/lecturasDeProveedores';
 import { sumarDias } from '../../src/lib/reportes/periodos';
 import type { Json } from '../../src/lib/supabase/tipos';
-import { perfilPropio } from '../../src/lib/usuarios/consultas';
+import { clienteSecretoDePruebas } from '../clientes';
 import { SiembraDeCompras, unaClave } from '../compras-de-prueba';
 import { idDeCategoria, sembrarGasto, sembrarPorPagar } from '../gastos-de-prueba';
+import { numerosDelMenu } from '../numeros-del-menu';
 import { clienteComo } from '../sesiones';
 
 // Pedido 125: lo que Inicio y la barra leen de la base para avisar de Proveedores, con RLS.
@@ -91,6 +91,25 @@ describe('leerProveedoresParaAvisar', () => {
     expect(deEste(casos.faltantes)[0]!.faltaron[0]).toMatch(/^2 × Insumo/);
   });
 
+  // Pedido 243: ya no hay nada para reclamar.
+  it('un pedido incompleto deja de avisar cuando el proveedor da la nota de crédito', async () => {
+    const faltantesDe = async (compra: string) => {
+      const datos = await leerProveedoresParaAvisar(await clienteComo('admin'), HOY);
+      return casosDeProveedores(datos, HOY).faltantes.filter((f) => f.compraId === compra);
+    };
+    const forma = await siembra.forma(s.id);
+    const compra = await pedidoIncompleto(s.id, forma.id);
+    expect(await faltantesDe(compra)).toHaveLength(1);
+    const { id } = await sembrarGasto({ proveedorId: s.id, categoria: 'Mercadería', fecha: HOY });
+    siembra.gastos.push(id);
+    const { error } = await clienteSecretoDePruebas()
+      .from('gastos')
+      .update({ es_nota_de_credito: true, nota_de_la_compra: compra, monto_centavos: -1_400_000 })
+      .eq('id', id);
+    expect(error).toBeNull();
+    expect(await faltantesDe(compra)).toEqual([]);
+  });
+
   it('caja no lee nada', async () => {
     expect(await leerProveedoresParaAvisar(await clienteComo('caja'), HOY)).toEqual({
       gastos: [],
@@ -108,10 +127,7 @@ describe('en Inicio y en la barra', () => {
     const { avisos } = await datosDelInicio(cliente, HOY);
     // Sin el aviso de pagos sin lo que vino (pedido 199): quedan cuatro de lo sembrado.
     expect(avisos.filter((a) => a.seccion === 'proveedores').length).toBeGreaterThanOrEqual(4);
-    const perfil = (await perfilPropio(cliente))!;
-    const { enlaces } = await datosDelMarco({ cliente, perfil, estado: 'admin' });
-    const enBarra = enlaces.find((e) => e.clave === 'proveedores')?.insignia;
-    expect(enBarra).toBeGreaterThanOrEqual(4);
+    expect((await numerosDelMenu('admin')).proveedores).toBeGreaterThanOrEqual(4);
   });
 
   // Santiago, 2026-11-30 (pedido 202): la deuda vencida aparece en los dos avisos.

@@ -85,7 +85,7 @@ describe('el aviso de los precios bajados a mano (pedido 104)', () => {
 describe('Inicio suma los avisos nuevos de ventas a Para atender (pedido 104)', () => {
   const NADA: DatosDeAvisos = {
     conDiferencia: { cantidad: 0, desde: null },
-    ayerSinCierre: null,
+    sinCierre: null,
     pendientes: 0,
     sinClasificar: { cantidad: 0, desde: null, categoriaId: null },
   };
