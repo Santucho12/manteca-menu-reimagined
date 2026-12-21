@@ -52,6 +52,13 @@ export const MENSAJES_DE_GASTOS = {
   notaNoSeCarga: 'No pudimos cargar la nota: revisá el proveedor y el monto.',
   notaNoSeEdita:
     'Una nota de crédito no se corrige: anulala y cargá la correcta desde la ficha del proveedor.',
+  proveedorDeLaCompra:
+    'El proveedor es el de la compra: si no era ese, anulala y cargala de nuevo.',
+  proveedorDelSaldo: 'Se pagó con el saldo a favor de ese proveedor: si no era ese, anulá el pago.',
+  pagoDeMas: 'Es más de lo que se debe: revisá el monto.',
+  yaNoEsta: 'Algo de lo elegido ya no está por pagar. Volvé a abrirlo.',
+  primeroLoQueQuedaba: 'Primero anulá el pago de lo que quedaba: está en Pagados.',
+  montoNoValido: 'Ese monto no es válido. Revisalo.',
   generico: 'No pudimos guardarlo. Revisá los datos e intentá de nuevo.',
 } as const;
 
@@ -77,11 +84,17 @@ const POR_CODIGO: Record<string, string> = {
   PG216: MENSAJES_DE_GASTOS.pagadoNoSeEdita,
   PG217: MENSAJES_DE_GASTOS.delFijoNoSeEdita,
   PG213: MENSAJES_DE_GASTOS.mercaderiaFija,
+  PG218: MENSAJES_DE_GASTOS.proveedorDeLaCompra,
+  PG219: MENSAJES_DE_GASTOS.proveedorDelSaldo,
   PG220: MENSAJES_DE_GASTOS.saldoNoSeUsa,
   PG221: MENSAJES_DE_GASTOS.sinSaldo,
   PG222: MENSAJES_DE_GASTOS.notaNoSeCarga,
   PG223: NO_PAGA_LA_SUYA,
   PG224: MENSAJES_DE_GASTOS.notaYaUsada,
+  PG230: MENSAJES_DE_GASTOS.pagoDeMas,
+  PG231: MENSAJES_DE_GASTOS.yaNoEsta,
+  PG232: MENSAJES_DE_GASTOS.primeroLoQueQuedaba,
+  PG233: MENSAJES_DE_GASTOS.montoNoValido,
 };
 
 type Respuesta = {

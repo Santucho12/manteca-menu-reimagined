@@ -4,12 +4,15 @@ type CompraDelMes = {
   anulado: boolean;
   pagada: boolean;
   vencimiento: string | null;
+  /** Por pagar, lo que se debe: con una nota de crédito es la factura, no lo que vino. */
+  debeCentavos: number;
   /** Lo que falta de una compra pagada en parte (pedido 237). */
   faltan: { montoCentavos: number; vencimiento: string }[];
 };
 
 const vigentes = <T extends CompraDelMes>(compras: T[]) => compras.filter((c) => !c.anulado);
 const sumar = (compras: CompraDelMes[]) => compras.reduce((s, c) => s + c.total_centavos, 0);
+const sumarDeudas = (compras: CompraDelMes[]) => compras.reduce((s, c) => s + c.debeCentavos, 0);
 const debe = (c: CompraDelMes) => !c.pagada && c.vencimiento !== null;
 const sumarFaltas = (faltan: CompraDelMes['faltan']) =>
   faltan.reduce((s, f) => s + f.montoCentavos, 0);
@@ -26,9 +29,9 @@ export function resumenDelMes(compras: CompraDelMes[], hoy: string) {
   return {
     compradoCentavos: sumar(validas),
     pagadoCentavos: sumar(pagadas) - sumarFaltas(faltan),
-    porPagarCentavos: sumar(porPagar) + sumarFaltas(faltan),
+    porPagarCentavos: sumarDeudas(porPagar) + sumarFaltas(faltan),
     vencidoCentavos:
-      sumar(porPagar.filter((c) => c.vencimiento! < hoy)) +
+      sumarDeudas(porPagar.filter((c) => c.vencimiento! < hoy)) +
       sumarFaltas(faltan.filter((f) => f.vencimiento < hoy)),
     cantidad: validas.length,
   };

@@ -4,6 +4,7 @@ import { contenidoParaEditar } from '../materia-prima/esquemas';
 import type { Cliente } from '../supabase/cliente';
 import type { NombreDeLaDiferencia } from './diferencia';
 import type { DatosDeLoQueVino } from './esquemas';
+import { partesDelPago, sumarPartes } from './partes';
 
 // Lo que lee la pantalla de Editar lo que vino (Santiago, 2026-11-30, pedido 190).
 
@@ -41,6 +42,8 @@ export type CompraParaEditar = {
   pagadoCentavos: number;
   /** Lo que quedó por pagar aparte y ya se pagó: suma a lo pagado. */
   aparteCentavos: number;
+  /** Pagada en parte: lo que todavía se debe, que sigue solo a lo que vino (pedido 241). */
+  quedanCentavos: number;
   /** Por pagar: lo que dice la factura; si vino menos, la diferencia es nota de crédito (pedido 229). */
   facturadoCentavos: number;
   deCaja: boolean;
@@ -76,21 +79,9 @@ function inicialDe(c: CompraDeLaBase): DatosDeLoQueVino {
   };
 }
 
-type PorPagarAparte = { monto_centavos: number; pagos: { anulado: boolean }[] };
+type Partes = ReturnType<typeof sumarPartes>;
 
-async function pagadoAparte(cliente: Cliente, pagoId: string): Promise<number> {
-  const { data, error } = await cliente
-    .from('gastos_por_pagar')
-    .select('monto_centavos, pagos:gastos(anulado)')
-    .eq('diferencia_de', pagoId)
-    .eq('anulado', false);
-  if (error) throw new Error(`No pudimos leer lo que quedó por pagar: ${error.message}`);
-  return (data as unknown as PorPagarAparte[])
-    .filter((p) => p.pagos.some((pago) => !pago.anulado))
-    .reduce((suma, p) => suma + p.monto_centavos, 0);
-}
-
-function paraEditar(c: CompraDeLaBase, pago: Pago | null, aparteCentavos: number) {
+function paraEditar(c: CompraDeLaBase, pago: Pago | null, partes: Partes) {
   return {
     compraId: c.id,
     proveedorId: c.proveedor_id,
@@ -100,7 +91,7 @@ function paraEditar(c: CompraDeLaBase, pago: Pago | null, aparteCentavos: number
     inicial: inicialDe(c),
     pagada: pago !== null,
     pagadoCentavos: pago?.monto_centavos ?? 0,
-    aparteCentavos,
+    ...partes,
     facturadoCentavos: c.por_pagar?.monto_centavos ?? 0,
     deCaja: Boolean(pago && (pago.cierre_id || pago.anotado_en_el_turno)),
     pagoId: pago?.id ?? null,
@@ -120,7 +111,8 @@ export async function compraParaEditar(
   if (!c || c.anulado || c.estado !== 'recibida') return null;
   const pago = vigente(c.gasto) ?? vigente(c.por_pagar?.pagos.find((p) => !p.anulado));
   if (!pago && !c.por_pagar) return null;
-  return paraEditar(c, pago, pago ? await pagadoAparte(cliente, pago.id) : 0);
+  const partes = await partesDelPago(cliente, pago ? [pago.id] : []);
+  return paraEditar(c, pago, sumarPartes(partes));
 }
 
 /** Desde dónde se abrió: la ventana de pago, la ficha de su gasto o, si no, la de la compra. */

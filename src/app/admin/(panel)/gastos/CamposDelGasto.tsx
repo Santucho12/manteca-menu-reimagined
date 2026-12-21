@@ -24,6 +24,8 @@ export type PropsDeCampos = {
   proveedores: Opcion[];
   /** El proveedor va solo si la categoría lo pide (o si el gasto ya tenía uno). */
   conProveedor: boolean;
+  /** Por qué no se cambia el proveedor: es el de la compra o el del saldo usado (pedido 241). */
+  proveedorFijo?: string | undefined;
   /** El gasto salió de un cierre: su monto se corrige anulando el cierre. */
   deCaja?: boolean;
   /** Tiene lo que vino: su monto sale de los artículos. */
@@ -34,6 +36,37 @@ export type PropsDeCampos = {
   sinCategoria?: boolean;
 };
 
+type PropsDelProveedor = Pick<
+  PropsDeCampos,
+  'registro' | 'errors' | 'inicial' | 'proveedores' | 'proveedorFijo'
+>;
+
+/** Sin campo que cambiar, el formulario guarda el proveedor que tenía. */
+function ElProveedor(props: PropsDelProveedor) {
+  const { registro, errors, inicial, proveedores, proveedorFijo } = props;
+  const nombre = proveedores.find((p) => p.id === inicial.proveedorId)?.nombre ?? '';
+  if (proveedorFijo)
+    return (
+      <Entrada
+        id="proveedor"
+        etiqueta="Proveedor"
+        value={nombre}
+        readOnly
+        ayuda={proveedorFijo}
+        error={errors.proveedorId?.message}
+      />
+    );
+  return (
+    <Lista
+      id="proveedor"
+      etiqueta="Proveedor"
+      opciones={opcionesParaElegir(proveedores, inicial.proveedorId, 'Elegí un proveedor')}
+      error={errors.proveedorId?.message}
+      {...registro('proveedorId')}
+    />
+  );
+}
+
 export function CamposDelGasto({
   registro,
   control,
@@ -42,6 +75,7 @@ export function CamposDelGasto({
   categorias,
   proveedores,
   conProveedor,
+  proveedorFijo,
   deCaja = false,
   deCompra = false,
   medioOpcional = false,
@@ -59,13 +93,7 @@ export function CamposDelGasto({
         />
       )}
       {conProveedor && !sinCategoria ? (
-        <Lista
-          id="proveedor"
-          etiqueta="Proveedor"
-          opciones={opcionesParaElegir(proveedores, inicial.proveedorId, 'Elegí un proveedor')}
-          error={errors.proveedorId?.message}
-          {...registro('proveedorId')}
-        />
+        <ElProveedor {...{ registro, errors, inicial, proveedores, proveedorFijo }} />
       ) : null}
       <Entrada
         id="monto"

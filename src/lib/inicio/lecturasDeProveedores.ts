@@ -147,34 +147,27 @@ async function recibidos(cliente: Cliente, hoy: string): Promise<PedidoRecibido[
   return filas.map(aRecibido);
 }
 
-type ATuFavorLeido = {
-  id: string;
-  fecha: string;
-  proveedor_id: string;
-  proveedores: { nombre: string };
-};
+async function nombresDe(cliente: Cliente, ids: string[]): Promise<Map<string, string>> {
+  const { data, error } = await cliente.from('proveedores').select('id, nombre').in('id', ids);
+  if (error) throw new Error(`No pudimos leer los proveedores: ${error.message}`);
+  return new Map(data.map((p) => [p.id, p.nombre]));
+}
 
-const aFavor = (c: ATuFavorLeido): ATuFavor => ({
-  compraId: c.id,
-  fecha: c.fecha,
-  proveedorId: c.proveedor_id,
-  proveedor: c.proveedores.nombre,
-});
-
-/** Las compras en las que te deben dinero o mercadería (pedido 197): avisan hasta resolverse. */
+/** Con quién hay saldo a favor, de más a menos: por sus notas de crédito menos lo ya usado. */
 export async function teDeben(cliente: Cliente): Promise<ATuFavor[]> {
-  const filas = await todas<ATuFavorLeido>((desde, hasta) =>
-    cliente
-      .from('compras')
-      .select('id, fecha, proveedor_id, proveedores!inner(nombre)')
-      .eq('diferencia', 'a_favor')
-      .eq('estado', 'recibida')
-      .eq('anulado', false)
-      .order('fecha')
-      .order('id')
-      .range(desde, hasta),
-  );
-  return filas.map(aFavor);
+  const { data, error } = await cliente.rpc('saldos_a_favor');
+  if (error) throw new Error(`No pudimos leer los saldos a favor: ${error.message}`);
+  const saldos = data.filter((s) => Number(s.saldo_centavos) > 0);
+  if (saldos.length === 0) return [];
+  const ids = saldos.map((s) => s.proveedor_id);
+  const nombreDe = await nombresDe(cliente, ids);
+  return saldos
+    .map((s) => ({
+      proveedorId: s.proveedor_id,
+      proveedor: nombreDe.get(s.proveedor_id) ?? '',
+      centavos: Number(s.saldo_centavos),
+    }))
+    .sort((a, b) => b.centavos - a.centavos);
 }
 
 /** Todo a la vez: cada viaje a la base suma tiempo. */

@@ -8,6 +8,7 @@ import { Bloque } from '@/components/bento/Grilla';
 import { MEDIOS_DE_COMPRA, type DatosDeCompras } from '@/lib/compras/esquemas';
 import { nombreDeMedio } from '@/lib/gastos/pantalla';
 import { sumarDias } from '@/lib/reportes/periodos';
+import { UsarElSaldo } from './SaldoAFavor';
 
 type Props = { formulario: UseFormReturn<DatosDeCompras>; indice: number; hoy: string };
 
@@ -82,7 +83,7 @@ function CuandoYComo({ formulario, indice, hoy }: Props) {
 }
 
 /** El pago de un proveedor (pedido 199): ya pagado o con su fecha, y los otros cargos. */
-export function PagoDelProveedor(props: Props) {
+export function PagoDelProveedor({ saldoCentavos, ...props }: Props & { saldoCentavos: number }) {
   const { formulario, indice } = props;
   const errores = formulario.formState.errors.compras?.[indice];
   return (
@@ -103,6 +104,7 @@ export function PagoDelProveedor(props: Props) {
           )}
         />
         <CuandoYComo {...props} />
+        <UsarElSaldo formulario={formulario} indice={indice} saldoCentavos={saldoCentavos} />
         <Entrada
           id={`otros-cargos-${indice}`}
           etiqueta="Otros cargos"

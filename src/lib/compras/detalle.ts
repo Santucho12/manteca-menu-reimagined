@@ -1,6 +1,7 @@
 import type { Cliente } from '../supabase/cliente';
 import type { Aparte, NombreDeLaDiferencia } from './diferencia';
 import { compraPorId, renglonDe, type DetalleDeLaBase, type RenglonDeLaCompra } from './consultas';
+import { partesDelPago } from './partes';
 
 /** Lo que vino en un gasto de Mercadería (pedido 118). */
 export type DetalleDelGasto = {
@@ -11,7 +12,7 @@ export type DetalleDelGasto = {
   renglones: RenglonDeLaCompra[];
   /** Lo pagado de más, si se nombró (pedido 190). */
   diferencia: NombreDeLaDiferencia | null;
-  /** Lo que vino de más y quedó por pagar aparte, pagado o no (pedido 190). */
+  /** Lo que el pago dejó por pagar, pagado o no (pedidos 190 y 241). */
   aparte: Aparte[];
 };
 
@@ -42,28 +43,6 @@ async function compraDelGasto(cliente: Cliente, gastoId: string): Promise<string
   return fila?.compra_id ?? fila?.pago?.compra_id ?? null;
 }
 
-type AparteDeLaBase = {
-  monto_centavos: number;
-  vencimiento: string;
-  pagos: { anulado: boolean }[];
-};
-
-/** Lo que quedó por pagar aparte de este pago (pedido 190), del más viejo al más nuevo. */
-async function aparteDe(cliente: Cliente, gastoId: string): Promise<Aparte[]> {
-  const { data, error } = await cliente
-    .from('gastos_por_pagar')
-    .select('monto_centavos, vencimiento, pagos:gastos(anulado)')
-    .eq('diferencia_de', gastoId)
-    .eq('anulado', false)
-    .order('fecha_creacion');
-  if (error) throw new Error(`No pudimos leer lo que quedó por pagar: ${error.message}`);
-  return (data as unknown as AparteDeLaBase[]).map((p) => ({
-    montoCentavos: p.monto_centavos,
-    pagado: p.pagos.some((pago) => !pago.anulado),
-    vencimiento: p.vencimiento,
-  }));
-}
-
 /** Lo que vino en el gasto: los artículos, los otros cargos y el total. Sin detalle, nada. */
 export async function detalleDelGasto(
   cliente: Cliente,
@@ -80,7 +59,7 @@ export async function detalleDelGasto(
     totalCentavos: compra.total_centavos,
     renglones: compra.renglonesDeLaCompra,
     diferencia: compra.diferencia,
-    aparte: await aparteDe(cliente, gastoId),
+    aparte: await partesDelPago(cliente, [gastoId]),
   };
 }
 

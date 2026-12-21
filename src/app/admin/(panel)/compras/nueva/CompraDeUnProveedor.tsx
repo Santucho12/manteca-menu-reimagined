@@ -7,12 +7,12 @@ import { FechaConAtajos } from '@/components/bento/Formulario';
 import { Bloque } from '@/components/bento/Grilla';
 import type { DatosDeCompras } from '@/lib/compras/esquemas';
 import type { FormaParaComprar } from '@/lib/compras/formas';
-import type { Debe } from '@/lib/compras/nueva';
+import { saldoAFavorDe, type ATuFavor } from '@/lib/compras/nueva';
 import { formasDelProveedor } from '@/lib/compras/pantalla';
 import { sumarDias } from '@/lib/reportes/periodos';
 import { Renglones } from '../Renglones';
-import { LoQueTeDebe } from './LoQueTeDebe';
 import { PagoDelProveedor } from './PagoDelProveedor';
+import { SaldoAFavor } from './SaldoAFavor';
 
 export type Opcion = { valor: string; texto: string };
 type Props = {
@@ -20,7 +20,7 @@ type Props = {
   indice: number;
   proveedores: Opcion[];
   formas: FormaParaComprar[];
-  aFavor: Debe[];
+  aFavor: ATuFavor[];
   hoy: string;
   /** Null con un solo proveedor: la compra necesita al menos uno. */
   quitar: (() => void) | null;
@@ -41,7 +41,7 @@ const Quitar = ({ quitar }: { quitar: () => void }) => (
   </button>
 );
 
-/** Quién y cuándo. Cambiar de proveedor vacía los artículos: eran del anterior. */
+/** Quién y cuándo. Cambiar de proveedor vacía los artículos y el saldo: eran del anterior. */
 function ElProveedor({
   formulario,
   indice,
@@ -51,7 +51,10 @@ function ElProveedor({
 }: Omit<Props, 'formas' | 'aFavor'>) {
   const { register, control, setValue, formState } = formulario;
   const errores = formState.errors.compras?.[indice];
-  const vaciar = () => setValue(`compras.${indice}.renglones`, []);
+  const vaciar = () => {
+    setValue(`compras.${indice}.renglones`, []);
+    setValue(`compras.${indice}.credito`, '');
+  };
   return (
     <Bloque
       titulo={`Proveedor ${indice + 1}`}
@@ -99,10 +102,11 @@ export function CompraDeUnProveedor({ formas, aFavor, ...props }: Props) {
   const { formulario, indice } = props;
   const name = `compras.${indice}.proveedorId` as const;
   const proveedorId = useWatch({ control: formulario.control, name });
+  const saldoCentavos = saldoAFavorDe(aFavor, proveedorId);
   return (
     <>
       <ElProveedor {...props} />
-      <LoQueTeDebe aFavor={aFavor} proveedorId={proveedorId} />
+      <SaldoAFavor centavos={saldoCentavos} />
       <Renglones
         formulario={formulario as never}
         nombre={`compras.${indice}.renglones`}
@@ -110,7 +114,12 @@ export function CompraDeUnProveedor({ formas, aFavor, ...props }: Props) {
         sinProveedor={proveedorId === ''}
         titulo="Lo que pedís"
       />
-      <PagoDelProveedor formulario={formulario} indice={indice} hoy={props.hoy} />
+      <PagoDelProveedor
+        formulario={formulario}
+        indice={indice}
+        hoy={props.hoy}
+        saldoCentavos={saldoCentavos}
+      />
     </>
   );
 }

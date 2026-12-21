@@ -1,5 +1,5 @@
 import { fechaParaMostrar } from '../gastos/pantalla';
-import { dentroDeLosProximos, itemsPorPagar, type Pendiente } from '../gastos/porPagar';
+import { itemsPorPagar, type Pendiente } from '../gastos/porPagar';
 
 // Lo que muestra la ficha de un proveedor (Santiago, 2026-11-26, pedido 124).
 
@@ -9,8 +9,8 @@ export type Deuda = {
   montoCentavos: number;
   vence: string;
   vencida: boolean;
-  /** A Gastos con el pago abierto; null si Gastos todavia no lo muestra. */
-  enlace: string | null;
+  /** A Gastos con el pago abierto. */
+  enlace: string;
   /** Pagado en parte: «Faltan $X de $Y» (pedido 227). */
   parcial: string | null;
   /** Lo que se le puede usar del saldo a favor: sin la nota de esa misma compra (pedido 233). */
@@ -27,12 +27,10 @@ export function deudasDelProveedor(
     pendientes.filter((p) => suyas.has(p.id)),
     [],
   );
-  // Proximos pagos de Gastos solo lista lo vencido y lo de los proximos 30 dias.
-  const enGastos = new Set(dentroDeLosProximos(items, hoy).map((i) => i.clave));
   return items.map(({ clave, nombre, montoCentavos, fecha, parcial, saldoAFavorCentavos }) => {
     const vencida = fecha < hoy;
     const vence = `${vencida ? 'Venció' : 'Vence'} el ${fechaParaMostrar(fecha)}`;
-    const enlace = enGastos.has(clave) ? `/admin/gastos?pagar=${clave}` : null;
+    const enlace = `/admin/gastos?pagar=${clave}`;
     const deuda = { clave, nombre, montoCentavos, vence, vencida, enlace };
     return { ...deuda, parcial: parcial ?? null, saldoUsableCentavos: saldoAFavorCentavos ?? 0 };
   });

@@ -41,12 +41,22 @@ export function cuandoVence(fecha: string, hoy: string): string {
 }
 
 /** El próximo pago que todavía no se cargó: uno adelantado o anulado ya está tomado. */
-function proximoLibre(r: FilaDeRecurrente, hoy: string, tomados: Set<string>): string {
+type FijoConId = Serie & { id: string };
+
+function proximoLibre(r: FijoConId, hoy: string, tomados: Set<string>): string {
   let fecha = proximoPago(r, hoy);
   while (tomados.has(`${r.id}|${fecha}`)) {
     fecha = proximoVencimiento(r.primer_vencimiento, r.frecuencia, sumarDias(fecha, 1));
   }
   return fecha;
+}
+
+/** Si el próximo pago ya se adelantó, cuál es el que sigue (pedido 241); si no, nada. */
+export function proximoYaAnotado(r: FijoConId, hoy: string, tomados: Set<string>): string | null {
+  const proximo = proximoPago(r, hoy);
+  const sigue = proximoLibre(r, hoy, tomados);
+  if (sigue === proximo) return null;
+  return `El pago del ${fechaParaMostrar(proximo)} ya está anotado: el que sigue es el del ${fechaParaMostrar(sigue)}.`;
 }
 
 /**

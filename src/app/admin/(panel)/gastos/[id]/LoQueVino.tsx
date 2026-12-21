@@ -72,7 +72,11 @@ export function LoQueVinoPorPagar({ compra, debeCentavos }: PropsPorPagar) {
     <Bloque
       lleno
       titulo="Lo que vino"
-      nota={notaDeLoPorPagar(compra.total_centavos, debeCentavos)}
+      nota={notaDeLoPorPagar(
+        compra.total_centavos,
+        debeCentavos,
+        compra.diferencia === 'nota_de_credito',
+      )}
       icono={PackageCheck}
       tono="bien"
       accion={<EditarLaCompra compraId={compra.id} />}

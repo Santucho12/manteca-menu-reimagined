@@ -10,16 +10,28 @@ const CANTIDAD = 'Escribí la cantidad, con coma para los decimales: 2 o 1,5.';
 const MONTO = 'Escribí el monto en pesos, con coma para los centavos: 32.000 o 1.250,50.';
 const fecha = z.string().refine(esFechaValida, 'Elegí una fecha válida.');
 const cantidad = z.string().refine((escrito) => contenidoDeTexto(escrito) !== undefined, CANTIDAD);
-// Vacio es cero: una bonificacion, o sin otros cargos.
+/** Un precio en 0: escrito a propósito, se marca en la pantalla. */
+export const esBonificado = (escrito: string) => /^\$?\s*0+(,0{0,2})?$/.test(escrito.trim());
+const esMontoOCero = (escrito: string) =>
+  esBonificado(escrito) || centavosDeMonto(escrito) !== undefined;
+// Vacio es cero: sin otros cargos, o sin usar saldo a favor.
 const montoOCero = z
   .string()
-  .refine((escrito) => escrito.trim() === '' || centavosDeMonto(escrito) !== undefined, MONTO);
+  .refine((escrito) => escrito.trim() === '' || esMontoOCero(escrito), MONTO);
+// Un precio olvidado no es una bonificacion: para que cueste $0 hay que escribirlo (pedido 241).
+const precio = z
+  .string()
+  .refine((escrito) => escrito.trim() !== '', {
+    message: 'Escribí el precio. Si te lo bonificaron, poné 0.',
+    abort: true,
+  })
+  .refine(esMontoOCero, MONTO);
 const centavos = (escrito: string) => centavosDeMonto(escrito) ?? 0;
 
 const renglonRecibido = z.object({
   formaId: z.uuid('Elegí qué compraste.'),
   cantidad,
-  precio: montoOCero,
+  precio,
 });
 
 const PRECIO_DISTINTO = 'Ya está arriba a otro precio: poné el mismo o dejalo en un solo renglón.';
@@ -68,7 +80,8 @@ export const esquemaCompra = z.object(camposDeCompra).superRefine(controlarElPag
 
 // Compras vuelve a ser una sección (pedido 199): cada proveedor, su compra, su clave y su pago.
 const compraDeUnProveedor = z
-  .object({ ...camposDeCompra, clave: z.uuid() })
+  // El saldo a favor que se usa si ya está pagada (pedido 241).
+  .object({ ...camposDeCompra, clave: z.uuid(), credito: montoOCero.optional() })
   .superRefine(controlarElPago);
 
 /** El mismo proveedor dos veces serían dos compras a la par: se avisa en la segunda. */
@@ -159,14 +172,17 @@ function juntarRenglones(renglones: RenglonRecibido[]) {
   return [...juntos.values()];
 }
 
-function pagoParaLaBase(datos: DatosDeCompra) {
-  return datos.pago === 'pagada'
-    ? { tipo: 'pagada', medio: datos.medio, fecha: datos.fechaDePago }
-    : { tipo: 'por_pagar', vencimiento: datos.vencimiento };
+type ConSaldo = DatosDeCompra & { credito?: string | undefined };
+
+function pagoParaLaBase(datos: ConSaldo) {
+  if (datos.pago === 'por_pagar') return { tipo: 'por_pagar', vencimiento: datos.vencimiento };
+  const pago = { tipo: 'pagada', medio: datos.medio, fecha: datos.fechaDePago };
+  const credito = centavos(datos.credito ?? '');
+  return credito > 0 ? { ...pago, credito_centavos: credito } : pago;
 }
 
 /** Lo que recibe compras_recibir: centavos, cantidades leidas y la clave de esta carga. */
-export function compraParaLaBase(datos: DatosDeCompra, clave: string) {
+export function compraParaLaBase(datos: ConSaldo, clave: string) {
   return {
     compra_id: datos.compraId === '' ? null : datos.compraId,
     proveedor_id: datos.proveedorId,

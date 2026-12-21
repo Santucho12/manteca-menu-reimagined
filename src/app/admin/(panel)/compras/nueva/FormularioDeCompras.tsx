@@ -8,7 +8,7 @@ import { Costado, VistaPrevia } from '@/components/bento/Costado';
 import { CLASES_DE_GRILLA } from '@/components/bento/Grilla';
 import { esquemaCompras, type DatosDeCompras } from '@/lib/compras/esquemas';
 import type { FormaParaComprar } from '@/lib/compras/formas';
-import { compraNueva, totalDeLasCompras, type Debe } from '@/lib/compras/nueva';
+import { compraNueva, totalDeLasCompras, type ATuFavor } from '@/lib/compras/nueva';
 import { formatearPesos } from '@/lib/plata';
 import { CompraDeUnProveedor, type Opcion } from './CompraDeUnProveedor';
 import { useCargarCompras } from './useCargarCompras';
@@ -17,8 +17,8 @@ type Props = {
   inicial: DatosDeCompras;
   proveedores: Opcion[];
   formas: FormaParaComprar[];
-  /** Las compras en las que te deben algo: se recuerdan al elegir el proveedor (pedido 203). */
-  aFavor: Debe[];
+  /** El saldo a favor de cada proveedor: se avisa al elegirlo (pedidos 203 y 241). */
+  aFavor: ATuFavor[];
   hoy: string;
 };
 

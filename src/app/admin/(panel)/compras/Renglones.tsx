@@ -1,10 +1,11 @@
 'use client';
 
 import { Package, Plus, Trash2 } from 'lucide-react';
-import { get, useFieldArray, type FieldError, type UseFormReturn } from 'react-hook-form';
+import { get, useFieldArray, useWatch, type FieldError, type UseFormReturn } from 'react-hook-form';
 import { Boton } from '@/components/bento/Botones';
 import { Entrada, ErrorDeEnvio, Lista } from '@/components/bento/Campos';
 import { Bloque } from '@/components/bento/Grilla';
+import { esBonificado } from '@/lib/compras/esquemas';
 import type { FormaParaComprar } from '@/lib/compras/formas';
 import { opcionesDeFormas, precioAlElegir } from '@/lib/compras/pantalla';
 import { cn } from '@/lib/utils';
@@ -35,10 +36,10 @@ function Renglon({
 }: Pick<Props, 'formulario' | 'formas'> & { nombre: string; indice: number; quitar: () => void }) {
   const errores = get(formulario.formState.errors, `${nombre}.${indice}`) as ErroresDelRenglon;
   const alElegir = (evento: { target: { value: string } }) => {
-    const actual = formulario.getValues(ruta(nombre, indice, 'precio')) ?? '';
-    const precio = precioAlElegir(formas, evento.target.value, actual);
-    if (precio) formulario.setValue(ruta(nombre, indice, 'precio'), precio);
+    const precio = precioAlElegir(formas, evento.target.value);
+    formulario.setValue(ruta(nombre, indice, 'precio'), precio);
   };
+  const precio = useWatch({ control: formulario.control, name: ruta(nombre, indice, 'precio') });
   return (
     <li className="grid items-start gap-3 rounded-[22px] bg-slate-50 p-4 md:grid-cols-[minmax(0,1fr)_8rem_10rem_auto]">
       <Lista
@@ -63,6 +64,7 @@ function Renglon({
         prefijo="$"
         inputMode="decimal"
         className="bg-white"
+        ayuda={esBonificado(precio ?? '') ? 'Bonificado: no suma.' : undefined}
         error={errores?.precio?.message}
         {...formulario.register(ruta(nombre, indice, 'precio'))}
       />

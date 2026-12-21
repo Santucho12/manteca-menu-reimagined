@@ -12,6 +12,7 @@ import { centavosDeMonto } from './plata';
 import type { ResumenDeCategoria } from './porCategoria';
 import {
   dentroDeLosProximos,
+  esElPagoPedido,
   itemsPorPagar,
   itemsQuitados,
   type ItemPorPagar,
@@ -112,6 +113,17 @@ export function vistasDePorPagar(entrada: Entrada): VistasDePorPagar {
     fijos: [...todos.filter(deFijo), ...sacados.filter(deFijo), ...pausados],
     otros: [...todos.filter((i) => !deFijo(i)), ...sacados.filter((i) => !deFijo(i))],
   };
+}
+
+/** La tabla donde está el pago que pide un enlace: lo de más de 30 días no va en Por vencer. */
+export function vistaDelPago(
+  vistas: VistasDePorPagar,
+  pagar: string | undefined,
+): 'por-vencer' | 'fijos' | 'otros' {
+  const esta = (items: ItemPorPagar[]) => items.some((i) => esElPagoPedido(i, pagar));
+  if (esta(vistas.porVencer)) return 'por-vencer';
+  if (esta(vistas.fijos)) return 'fijos';
+  return esta(vistas.otros) ? 'otros' : 'por-vencer';
 }
 
 type Preguntas = { seRepite: string; yaPagado: string };

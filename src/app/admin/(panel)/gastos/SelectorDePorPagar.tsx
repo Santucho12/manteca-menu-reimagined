@@ -11,12 +11,14 @@ export type VistaDelSelector = {
   contenido: ReactNode;
 };
 
+type Props = { vistas: VistaDelSelector[]; inicial: string };
+
 /**
  * Los botones de Próximos pagos (pedido 171): cada uno muestra su tabla, que llega armada del
- * servidor, así cambiar de vista es al instante. El primero viene elegido.
+ * servidor, así cambiar de vista es al instante. Viene elegida la del pago que pidió un enlace.
  */
-export function SelectorDePorPagar({ vistas }: { vistas: VistaDelSelector[] }) {
-  const [elegida, setElegida] = useState(vistas[0]?.valor);
+export function SelectorDePorPagar({ vistas, inicial }: Props) {
+  const [elegida, setElegida] = useState(inicial);
   const actual = vistas.find((v) => v.valor === elegida) ?? vistas[0];
   return (
     <div className="space-y-4">

@@ -1,4 +1,5 @@
 import { contenidoParaEditar } from '../materia-prima/esquemas';
+import type { ATuFavor } from '../compras/nueva';
 import { sumarDias } from '../reportes/periodos';
 
 // Las reglas de los avisos de Proveedores en Inicio (Santiago, 2026-11-26, pedido 125).
@@ -37,11 +38,11 @@ export type DatosDeProveedores = {
   conQueComprar: string[];
   vencidas: PagoVencido[];
   recibidos: PedidoRecibido[];
-  /** Las compras en las que te deben dinero o mercadería (pedido 197), la más vieja primero. */
+  /** Con quién hay saldo a favor por notas de crédito (pedidos 197 y 241). */
   teDeben: ATuFavor[];
 };
 
-export type ATuFavor = DelProveedor & { compraId: string; fecha: string };
+export type { ATuFavor };
 export type PosibleDoble = DelProveedor & { id: string; montoCentavos: number; diasEntre: number };
 export type Deudor = DelProveedor & { montoCentavos: number; dias: number };
 export type Faltante = DelProveedor & { compraId: string; faltaron: string[] };
@@ -163,7 +164,7 @@ export function casosDeProveedores(datos: DatosDeProveedores, hoy: string): Caso
     faltantes: faltantes(datos.recibidos, novedad),
     raros: raros(datos.gastos, novedad),
     sinDetalle: sinDetalle(datos, desdeHace(hoy, DIAS_SIN_DETALLE)),
-    // Hasta que se resuelve, sin plazo: es plata o mercadería que falta.
+    // Hasta que se usa, sin plazo: es plata a favor.
     teDeben: datos.teDeben,
   };
 }
