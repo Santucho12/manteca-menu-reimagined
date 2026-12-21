@@ -231,7 +231,8 @@ test.describe('en la computadora', () => {
         .getByRole('row')
         .filter({ hasText: /sobran|faltan|Cierra/ });
       await expect(conCierre).toHaveCount(11);
-      await expect(page.locator('figure .recharts-bar-rectangle')).toHaveCount(11);
+      // Una barra por medio que no cierra: el del 2 de mayo tiene dos (efectivo y tarjeta).
+      await expect(page.locator('figure .recharts-bar-rectangle')).toHaveCount(12);
     } finally {
       await borrarReportesDeMillones(siembra);
     }
