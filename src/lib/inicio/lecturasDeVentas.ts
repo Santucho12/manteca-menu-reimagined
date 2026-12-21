@@ -24,6 +24,7 @@ type VentaConCambiados = {
     presentacion_id: string | null;
     descripcion: string;
     precio_unitario_centavos: number;
+    precio_menu_centavos: number | null;
   }[];
 };
 
@@ -34,6 +35,7 @@ const cambiadosDe = (venta: VentaConCambiados): RenglonConPrecioCambiado[] =>
     presentacionId: r.presentacion_id,
     descripcion: r.descripcion,
     precioCentavos: r.precio_unitario_centavos,
+    menuCentavos: r.precio_menu_centavos,
     motivo: venta.motivo_precio,
   }));
 
@@ -46,7 +48,7 @@ async function conPrecioCambiado(cliente: Cliente, hoy: string) {
   const { data, error } = await cliente
     .from('ventas')
     .select(
-      'id, motivo_precio, renglones:renglones_de_venta!inner(producto_id, presentacion_id, descripcion, precio_unitario_centavos)',
+      'id, motivo_precio, renglones:renglones_de_venta!inner(producto_id, presentacion_id, descripcion, precio_unitario_centavos, precio_menu_centavos)',
     )
     .eq('fecha', hoy)
     .eq('anulado', false)

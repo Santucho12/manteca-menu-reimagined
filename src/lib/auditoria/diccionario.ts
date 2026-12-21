@@ -36,6 +36,7 @@ export const DATOS: Record<string, { modulo: string; dato: string }> = {
   dias_sin_abrir: { modulo: 'Caja', dato: 'Día sin abrir' },
   postergaciones_de_cierre: { modulo: 'Caja', dato: 'Postergación del cierre' },
   ventas: { modulo: 'Ventas', dato: 'Venta' },
+  ventas_sin_mandar: { modulo: 'Ventas', dato: 'Venta sin mandar' },
   renglones_de_venta: { modulo: 'Ventas', dato: 'Producto vendido' },
   pagos_de_venta: { modulo: 'Ventas', dato: 'Pago' },
   canales_de_venta: { modulo: 'Ventas', dato: 'Tipo de venta' },

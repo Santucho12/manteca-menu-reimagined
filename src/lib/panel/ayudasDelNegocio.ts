@@ -31,7 +31,7 @@ export const AYUDAS_DEL_NEGOCIO: Partial<Record<ClaveDeAyuda, Ayuda>> = {
           'Cobrar abre una ventana con el total a la vista.',
           'Tipo de venta: viene elegido Local. Si es de Pedidos Ya, Cheaf u otro, tocá el suyo. Salen en el orden de Tipos de venta.',
           'Cómo paga: efectivo, débito, crédito, QR o transferencia. Con Paga con dos medios elegís el segundo y escribís cuánto va con el primero: el resto va con el segundo.',
-          'Con Hacer un descuento elegís porcentaje, monto fijo o Total final (lo que se cobra en total), escribís el valor y el motivo: el total a cobrar ya lo descuenta. Sin motivo no se aplica.',
+          'Con Hacer un descuento elegís porcentaje, monto fijo o Total final (lo que se cobra en total), escribís el valor y el motivo: el total a cobrar ya lo descuenta. Si falta algo, abajo dice qué, y no se cobra hasta completarlo o sacar el descuento.',
           'Confirmar cobro guarda la venta, de hoy y en la caja del turno, y te lleva a Ventas. Si fue en efectivo, ahí se abre Calcular vuelto: escribís con cuánto te pagaron y muestra el vuelto. Si no la tocás, se cierra sola a los 5 segundos.',
         ],
       },
@@ -42,7 +42,8 @@ export const AYUDAS_DEL_NEGOCIO: Partial<Record<ClaveDeAyuda, Ayuda>> = {
           'Si te equivocaste, en Ventas podés editar la venta durante la hora siguiente a cobrarla, o anularla si es de hoy y su turno no tiene cierre, siempre con un motivo. Después, avisale al encargado o a un admin.',
           'A la hora de cierre de cada turno, Vender se traba hasta que cargues el cierre. Si hay gente esperando, tocá Postergar 10 min: lo vendido mientras tanto queda en el turno que vas a cerrar. Cada postergación queda registrada.',
           'Después del cierre de la noche no se vende hasta el día siguiente.',
-          'Si se corta internet al cobrar, la venta queda en este equipo y se manda sola cuando vuelve la conexión: arriba avisa cuántas faltan mandar. No cierres la pestaña mientras tanto.',
+          'Si se corta internet al cobrar, la venta queda en este equipo y se manda sola cuando vuelve la conexión: arriba avisa cuántas faltan mandar. Se ve también en Cargar cierre: esperá a que entren antes de guardarlo.',
+          'Si una de esas ventas no se puede guardar (cambió un precio, un producto ya no se vende), queda con el motivo y las demás entran igual. Con Corregir vuelve a la cuenta y se cobra de nuevo; con Descartar no se guarda, y Auditoría anota quién y por qué. La que cobró otra persona no se manda sola: la mandás a tu nombre o la descartás.',
           'Si cambió un precio mientras armabas la cuenta, la venta no se guarda y aparece el precio nuevo.',
         ],
       },
@@ -86,7 +87,7 @@ export const AYUDAS_DEL_NEGOCIO: Partial<Record<ClaveDeAyuda, Ayuda>> = {
       {
         titulo: 'Editar y anular',
         puntos: [
-          'Abrí la venta y tocá Editar: se abre el mostrador con la venta cargada. Cambiá productos, cantidades o precios y tocá Revisar y guardar; ahí cambiás el tipo de venta, el medio o el descuento, escribís el motivo y tocás Guardar cambios. Se cobra con los precios del menú de hoy, salvo los cambiados a mano. Si un producto de la venta ya no está en el menú, no se carga y la pantalla lo avisa: si guardás, sale de la venta.',
+          'Abrí la venta y tocá Editar: se abre el mostrador con la venta cargada. Cambiá productos, cantidades o precios y tocá Revisar y guardar; ahí cambiás el tipo de venta, el medio o el descuento, escribís el motivo y tocás Guardar cambios. Lo que ya estaba conserva el precio con que se cobró, aunque el menú haya cambiado; lo que sumás va al precio de hoy.',
           'La venta queda marcada como Editada, y Auditoría guarda cómo estaba antes, cómo quedó, quién la cambió y el motivo.',
           'Caja ve todas las ventas del local y las edita durante la hora siguiente a cobrarlas. Después, solo el encargado o el admin.',
           'Cada venta cuenta en la caja del turno en que se cobró. Si ese turno ya tenía el cierre cargado, el cierre vuelve a calcular lo que debería haber y puede quedar con diferencia.',

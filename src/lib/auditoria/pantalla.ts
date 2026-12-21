@@ -28,7 +28,13 @@ export const MODULOS = {
   },
   ventas: {
     nombre: 'Ventas',
-    tablas: ['ventas', 'renglones_de_venta', 'pagos_de_venta', 'canales_de_venta'],
+    tablas: [
+      'ventas',
+      'renglones_de_venta',
+      'pagos_de_venta',
+      'canales_de_venta',
+      'ventas_sin_mandar',
+    ],
   },
   caja: {
     nombre: 'Caja',

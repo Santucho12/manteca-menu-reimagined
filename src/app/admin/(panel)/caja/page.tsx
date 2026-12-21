@@ -23,6 +23,7 @@ import { montoParaEditar } from '@/lib/gastos/plata';
 import type { Cliente } from '@/lib/supabase/cliente';
 import { unValor } from '@/lib/usuarios/presentacion';
 import { estadoDelMostrador, tiposParaVender } from '@/lib/vender/consultas';
+import { SinMandar } from '../vender/SinMandar';
 import { Carga } from './Carga';
 
 export const metadata: Metadata = { title: 'Cargar cierre' };
@@ -94,6 +95,10 @@ export default async function CargarCierre({ searchParams }: { searchParams: Par
       }
       ayuda="caja"
     >
+      <SinMandar
+        quien={{ id: perfil.id, nombre: perfil.nombre }}
+        nota="Todavía no cuentan para la caja: esperá a que entren antes de guardar el cierre."
+      />
       {datos.cargado ? (
         <YaCargado turno={datos.turno} fecha={datos.fecha} id={datos.cargado} corrige={corrige} />
       ) : (

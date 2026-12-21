@@ -60,15 +60,23 @@ en el celular. A la izquierda, lo que se vende; a la derecha, la cuenta del clie
   - el tipo de venta, que viene Local;
   - el medio: efectivo, débito, crédito, QR o transferencia. «Paga con dos medios» suma un
     segundo medio: se escribe cuánto va con el primero y el resto va con el segundo;
-  - «Hacer un descuento»: por porcentaje, por monto fijo o escribiendo el total final, con motivo
-    (pedido 102);
+  - «Hacer un descuento»: por porcentaje (con hasta dos decimales, «7,5 %»), por monto fijo o
+    escribiendo el total final, con motivo (pedido 102). Si falta el motivo o el número está mal,
+    abajo dice qué falta y no se cobra: antes cobraba el total entero sin avisar (pedido 239);
   - «Confirmar cobro», que la guarda.
 - **Al guardar,** lleva a Ventas. Si hubo efectivo, ahí se abre «Calcular vuelto»: se escribe con
   cuánto pagó el cliente y muestra el vuelto. Se cierra sola a los 5 segundos si no se la toca
   (pedido 102).
 - **Sin conexión** (pedido 102), la venta queda en el equipo y se manda sola cuando vuelve
-  internet; arriba avisa cuántas faltan mandar. Al mandarse tarde, toma la fecha y el turno del
-  momento en que llega.
+  internet; arriba avisa cuántas faltan mandar, y también en Cargar cierre. Al mandarse tarde, toma
+  la fecha y el turno del momento en que llega. Desde el pedido 239:
+  - una que la base rechaza (cambió un precio, un producto ya no se vende) no frena a las demás:
+    queda con su motivo, y se corrige en la cuenta o se descarta con motivo, que queda en Auditoría;
+  - si espera el cierre del turno, la caja del día siguiente o que alguien ingrese, sigue probando sola;
+  - la que cobró otra persona no se manda sola: se manda a nombre de quien ingresó o se descarta;
+  - con la sesión vencida al cobrar pasa lo mismo que sin internet: la venta no se pierde.
+- **La oferta** (pedido 239): si con una factura más se paga menos (5 sueltas contra la media
+  docena), la cuenta lo dice.
 
 ### Reglas del mostrador
 
@@ -145,8 +153,9 @@ compararlo; los cierres ya guardados conservan lo anotado, y al editarlos ya no 
 2. Lo anulado no cuenta en ningún total y sigue visible.
 3. Una venta se edita con motivo (excepción de Santiago a «una venta no se edita», pedido 102): el
    encargado y el admin siempre, y Caja durante la hora siguiente (pedido 231; eran 30 minutos). Queda marcada como Editada, con el motivo, quién y
-   cuándo, y Auditoría guarda cómo estaba y cómo quedó. Se vuelve a calcular con los precios del
-   menú de hoy, salvo los cambiados a mano. El costo de cada renglón que sigue con el mismo
+   cuándo, y Auditoría guarda cómo estaba y cómo quedó. Cada renglón que ya estaba conserva el
+   precio con que se cobró, aunque el menú haya cambiado o el producto ya no se venda; lo que se
+   suma va al precio de hoy (pedido 239; antes se recalculaba todo). El costo de cada renglón que sigue con el mismo
    producto y la misma forma es el que guardó al cobrarse; lo que se suma o cambia de forma toma el
    de hoy (pedido 147).
 4. Lo esperado de la caja suma lo cobrado en el mostrador. De las ventas viejas cargadas a mano,
@@ -158,8 +167,8 @@ compararlo; los cierres ya guardados conservan lo anotado, y al editarlos ya no 
 
 - Se vende o se edita una venta después de cargado el cierre de su turno: el resultado del cierre
   cambia y puede quedar con diferencia.
-- Se desactiva un producto con la cuenta armada: no se cobra, la pantalla avisa cuál y se saca
-  de la cuenta.
+- Se desactiva un producto con la cuenta armada: no se cobra, la pantalla dice cuál salió y se
+  saca de la cuenta.
 - Un empleado desactivado con ventas: siguen a su nombre.
 - Se cae la conexión justo al cobrar y la venta sí se guardó: el reintento no la duplica.
 - Una venta que esperó sin conexión toma la fecha y el turno de cuando llegó.
@@ -169,6 +178,7 @@ compararlo; los cierres ya guardados conservan lo anotado, y al editarlos ya no 
 - Cada venta: quién, cuándo y todo lo cobrado, con el precio a mano y el descuento, y sus motivos.
 - Cada edición: cómo estaba, cómo quedó, quién, cuándo y el motivo.
 - Cada anulación, con quién, cuándo y el motivo.
+- Cada venta sin mandar que se descarta: quién la cobró, qué llevaba, cuánto era y el motivo.
 
 ## Avisos en Inicio
 
@@ -176,8 +186,8 @@ De las ventas de hoy salen cuatro avisos de «Para atender»:
 
 - los descuentos de 30 % o más (pedido 102);
 - las ventas editadas después de cobrarlas (pedido 102);
-- los productos cobrados por debajo del precio que tiene hoy el menú, con cualquier baja y su
-  motivo (pedido 104);
+- los productos cobrados por debajo del precio del menú, con cualquier baja y su motivo (pedido
+  104): el que tenía al cobrar, si quedó guardado (pedido 239);
 - las ventas de 5 veces o más el ticket promedio de los últimos 30 días, si en esos días hubo al
   menos 20 ventas (pedido 104).
 
@@ -290,6 +300,17 @@ Migraciones aplicadas solo en `mantecatest`; falta pasarlas a la base de pruebas
 | `20261120200000_precio_a_mano` | El precio a mano y el total final, con motivo (`precio_cambiado`) |
 
 Los avisos de Inicio los cuenta `src/lib/inicio/ventasParaAvisar.ts`.
+
+### Pedido 239 (2026-12-21)
+
+| Migración | Qué hace |
+|---|---|
+| `20261221120000_corregir_sin_cambiar_lo_demas` | Al corregir, cada renglón que ya estaba conserva su precio, su precio de menú y su costo; `ventas_para_editar` trae lo guardado |
+| `20261221130000_descartar_venta_sin_mandar` | `ventas_descartar_sin_mandar`: anota en Auditoría la venta que no se va a guardar |
+
+La cola del equipo está en `src/lib/vender/cola.ts` (qué hacer con cada una) y `useCola.ts` (cuándo
+se manda). Una acción del panel sin sesión la contesta la acción y no el proxy
+(`src/lib/supabase/proxy.ts`), para que la pantalla no pierda lo escrito.
 
 ### El frente nuevo (2026-11-21)
 

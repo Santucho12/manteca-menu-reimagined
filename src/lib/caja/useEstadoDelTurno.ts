@@ -24,6 +24,12 @@ function useConsultas(estado: EstadoDelTurno, refrescar: () => void, ruta: strin
   }, [refrescar]);
 }
 
+/** Sin respuesta queda lo de antes en un objeto nuevo: así vuelve a esperar y a preguntar. */
+export const trasPreguntar = (
+  previo: EstadoDelTurno,
+  nuevo: EstadoDelTurno | null,
+): EstadoDelTurno => nuevo ?? { ...previo };
+
 /** El estado del mostrador al día, y también cuando una venta se rechaza por la traba. */
 export function useEstadoDelTurno(inicial: EstadoDelTurno, leer: Leer, ruta: string) {
   const [estado, setEstado] = useState(inicial);
@@ -35,7 +41,7 @@ export function useEstadoDelTurno(inicial: EstadoDelTurno, leer: Leer, ruta: str
   }
   const refrescar = useCallback(async () => {
     const nuevo = await leer().catch(() => null);
-    if (nuevo) setEstado(nuevo);
+    setEstado((previo) => trasPreguntar(previo, nuevo));
   }, [leer]);
   useConsultas(estado, refrescar, ruta);
   return { estado, refrescar };

@@ -5,16 +5,17 @@ import { Escena } from '@/components/bento/Escena';
 import { Vacio } from '@/components/bento/Pildoras';
 import { exigirPaginaYLeer } from '@/lib/acceso/servidor';
 import { catalogoParaVender, tiposParaVender } from '@/lib/vender/consultas';
-import { Mostrador } from './Mostrador';
 import { SinMandar } from './SinMandar';
+import { VenderEnPantalla } from './VenderEnPantalla';
 
 export const metadata: Metadata = { title: 'Vender' };
 
 export default async function Vender() {
-  const { datos } = await exigirPaginaYLeer('caja', (cliente) =>
+  const { datos, perfil } = await exigirPaginaYLeer('caja', (cliente) =>
     Promise.all([catalogoParaVender(cliente), tiposParaVender(cliente)]),
   );
   const [catalogo, tipos] = datos;
+  const quien = { id: perfil.id, nombre: perfil.nombre };
   return (
     <Escena
       titulo="Vender"
@@ -27,15 +28,17 @@ export default async function Vender() {
       }
       ayuda="vender"
     >
-      <SinMandar />
       {catalogo.length === 0 ? (
-        <Vacio
-          icono={UtensilsCrossed}
-          titulo="Todavía no hay productos con precio en el menú"
-          texto="Cargalos en Menú y vuelven a aparecer acá."
-        />
+        <>
+          <SinMandar quien={quien} />
+          <Vacio
+            icono={UtensilsCrossed}
+            titulo="Todavía no hay productos con precio en el menú"
+            texto="Cargalos en Menú y vuelven a aparecer acá."
+          />
+        </>
       ) : (
-        <Mostrador catalogo={catalogo} tipos={tipos} />
+        <VenderEnPantalla catalogo={catalogo} tipos={tipos} quien={quien} />
       )}
     </Escena>
   );

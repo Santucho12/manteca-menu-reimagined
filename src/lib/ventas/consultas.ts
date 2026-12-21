@@ -59,11 +59,12 @@ function comprobar<T>(
   return respuesta.data as T;
 }
 
-// Con un medio elegido, solo las ventas que tienen un pago con ese medio (inner join).
+// Con un medio elegido, solo las ventas que tienen un pago con ese medio (inner join). Va aparte de
+// los pagos que se muestran: con dos medios, la fila dice los dos (pedido 239).
 function columnasDe(filtros: FiltrosDeVentas, contar: boolean): string {
-  const pagos = `pagos:pagos_de_venta${filtros.medio ? '!inner' : ''}(medio)`;
-  if (contar) return `id, ${pagos}`;
-  return `id, fecha, cerrada_en, turno, origen, estado, anulado, editada, descuento_centavos, descuento_porcentaje, descuento_tipo, total_centavos, canal:canales_de_venta(nombre), autor:perfiles!ventas_creado_por_fkey(nombre), ${pagos}`;
+  const conEse = filtros.medio ? ', con_medio:pagos_de_venta!inner(medio)' : '';
+  if (contar) return `id${conEse}`;
+  return `id, fecha, cerrada_en, turno, origen, estado, anulado, editada, descuento_centavos, descuento_porcentaje, descuento_tipo, total_centavos, canal:canales_de_venta(nombre), autor:perfiles!ventas_creado_por_fkey(nombre), pagos:pagos_de_venta(medio)${conEse}`;
 }
 
 function consultaDe(cliente: Cliente, filtros: FiltrosDeVentas, contar = false) {
@@ -73,7 +74,7 @@ function consultaDe(cliente: Cliente, filtros: FiltrosDeVentas, contar = false) 
     .gte('fecha', filtros.desde)
     .lte('fecha', filtros.hasta);
   if (filtros.origen) consulta = consulta.eq('origen', filtros.origen);
-  if (filtros.medio) consulta = consulta.eq('pagos.medio', filtros.medio);
+  if (filtros.medio) consulta = consulta.eq('con_medio.medio', filtros.medio);
   if (filtros.tipo) consulta = consulta.eq('canal_id', filtros.tipo);
   if (filtros.persona) consulta = consulta.eq('creado_por', filtros.persona);
   if (filtros.estado === 'anulada') consulta = consulta.eq('anulado', true);

@@ -3099,6 +3099,10 @@ export type Database = {
         Args: { los_ids: string[] }
         Returns: undefined
       }
+      ventas_descartar_sin_mandar: {
+        Args: { datos: Json; el_motivo: string }
+        Returns: undefined
+      }
       ventas_para_editar: {
         Args: { la_venta: string }
         Returns: {

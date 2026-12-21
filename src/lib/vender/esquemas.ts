@@ -113,3 +113,15 @@ export function ventaDelTicket(
     pagos,
   };
 }
+
+/** Una venta que quedó en el equipo y no se va a guardar: lo que se anota en Auditoría. */
+export const esquemaVentaDescartada = z.object({
+  clave: z.uuid(),
+  totalCentavos: z.number().int().positive(),
+  detalle: z.string().optional(),
+  cobradaEn: z.iso.datetime().optional(),
+  cobradaPor: z.string().optional(),
+  motivo: z.string().trim().min(3).max(300),
+});
+
+export type VentaDescartada = z.infer<typeof esquemaVentaDescartada>;

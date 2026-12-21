@@ -1,58 +1,55 @@
 'use client';
 
 import { WifiOff } from 'lucide-react';
-import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
 import { Aviso } from '@/components/bento/Pildoras';
 import { formatearPesos } from '@/lib/plata';
-import { leerCola, sacarDeLaCola, type VentaEnCola } from '@/lib/vender/cola';
+import { paraMandar, type Persona, type VentaEnCola } from '@/lib/vender/cola';
+import { useCola } from '@/lib/vender/useCola';
 import { venderDesdeElMostrador } from './acciones';
+import { VentaSinMandar } from './VentaSinMandar';
 
-const CADA = 20_000;
+type Props = {
+  quien: Persona;
+  /** Abre la venta en la cuenta. Fuera de Vender no hay cuenta: desde ahí se va a Vender. */
+  corregir?: (venta: VentaEnCola) => void;
+  /** Ya hay una cuenta armada. */
+  ocupada?: boolean;
+  /** La que se está corrigiendo, que no se muestra. */
+  corrigiendo?: string | undefined;
+  nota?: string;
+};
 
-// Manda una por una; la clave hace que la base no la duplique si ya había llegado.
-async function mandarLaCola(): Promise<string | null> {
-  for (const venta of leerCola(localStorage)) {
-    const resultado = await venderDesdeElMostrador(venta).catch(() => null);
-    if (!resultado) return null;
-    if (!resultado.ok) return resultado.mensaje;
-    sacarDeLaCola(localStorage, venta.clave);
-  }
-  return null;
-}
-
-/** Las ventas cobradas sin conexión: se mandan solas al volver internet y, mientras, se avisan. */
-export function SinMandar() {
-  const router = useRouter();
-  const [cola, setCola] = useState<VentaEnCola[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
-    const probar = async () => {
-      if (leerCola(localStorage).length && navigator.onLine) {
-        setError(await mandarLaCola());
-        router.refresh();
-      }
-      setCola(leerCola(localStorage));
-    };
-    void probar();
-    const reloj = setInterval(probar, CADA);
-    window.addEventListener('online', probar);
-    return () => {
-      clearInterval(reloj);
-      window.removeEventListener('online', probar);
-    };
-  }, [router]);
-  if (cola.length === 0) return null;
-  const total = cola.reduce((s, v) => s + v.totalCentavos, 0);
+/** Las ventas cobradas que no llegaron: las que se mandan solas y las que alguien tiene que ver. */
+export function SinMandar({ quien, corregir, ocupada = false, corrigiendo, nota }: Props) {
+  const { cola, espera, mandarEsta } = useCola(quien.id, venderDesdeElMostrador);
+  const visibles = cola.filter((v) => v.clave !== corrigiendo);
+  if (visibles.length === 0) return null;
+  const total = visibles.reduce((s, v) => s + v.totalCentavos, 0);
   return (
     <Aviso tono="mal" icono={WifiOff}>
       <p className="font-semibold">
-        {cola.length} {cola.length === 1 ? 'venta' : 'ventas'} sin mandar ({formatearPesos(total)})
+        {visibles.length} {visibles.length === 1 ? 'venta' : 'ventas'} sin mandar (
+        {formatearPesos(total)})
       </p>
-      <p className="text-[13px]">
-        Quedaron en este equipo y se mandan solas cuando vuelve internet. No cierres esta pestaña.
-      </p>
-      {error ? <p className="mt-1 text-[13px] font-semibold">{error}</p> : null}
+      {paraMandar(visibles, quien.id).length > 0 ? (
+        <p className="text-[13px]">
+          Quedaron en este equipo y se mandan solas cuando vuelve internet.
+        </p>
+      ) : null}
+      {nota ? <p className="text-[13px]">{nota}</p> : null}
+      {espera ? <p className="mt-1 text-[13px] font-semibold">{espera}</p> : null}
+      <ul className="mt-3 space-y-2">
+        {visibles.map((venta) => (
+          <VentaSinMandar
+            key={venta.clave}
+            venta={venta}
+            quien={quien}
+            ocupada={ocupada}
+            corregir={corregir}
+            mandar={() => mandarEsta(venta)}
+          />
+        ))}
+      </ul>
     </Aviso>
   );
 }

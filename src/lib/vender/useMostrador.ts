@@ -3,7 +3,9 @@ import { useState } from 'react';
 import type { Medio } from '../caja/resultado';
 import { useGuardar } from '../gastos/useGuardar';
 import { exito, type Resultado } from '../resultado';
-import { encolar } from './cola';
+import { MENSAJES } from '../usuarios/errores';
+import { detalleDelTicket, encolar, type Borrador, type Persona } from './cola';
+import { avisarDeLaCola, sacarYAvisar } from './useCola';
 import {
   loQueSalio,
   paquetesDelCatalogo,
@@ -88,33 +90,64 @@ export function useEleccion(inicial: EleccionDeCobro = SIN_ELEGIR) {
 }
 
 type Vender = (datos: unknown) => Promise<Resultado<VentaGuardada>>;
+type PorQue = NonNullable<VentaGuardada['enElEquipo']>;
+type ParaCobrar = {
+  venta: Omit<VentaDelMostrador, 'clave'> & { totalCentavos: number };
+  borrador: Borrador;
+};
+
+// Sin internet no llega ni al servidor, y con la sesión vencida no la guarda nadie: la venta queda en
+// el equipo, con quién la cobró y qué llevaba, y se manda sola después.
+function guardarEnElEquipo(datos: ParaCobrar, quien: Persona, clave: string, porQue: PorQue) {
+  const { venta, borrador } = datos;
+  encolar(localStorage, {
+    ...venta,
+    clave,
+    borrador,
+    detalle: detalleDelTicket(borrador.ticket),
+    cobradaEn: new Date().toISOString(),
+    cobradaPor: quien,
+  });
+  avisarDeLaCola();
+  const { totalCentavos } = venta;
+  return exito<VentaGuardada>({ id: '', totalCentavos, enElEquipo: porQue });
+}
+
+// Si cambió un precio, vuelve a leer el catálogo: el ticket toma el nuevo. Si la traba del cierre
+// rechazó la venta, la ventana del cierre se entera y aparece.
+function alRechazar(mensaje: string, refrescar: () => void) {
+  refrescar();
+  if (esRechazoDeLaTraba(mensaje)) window.dispatchEvent(new Event(EVENTO_DE_LA_TRABA));
+}
+
+/** Manda la venta; si no llega nadie a guardarla, la deja en el equipo. */
+async function mandar(vender: Vender, datos: ParaCobrar, quien: Persona, clave: string) {
+  const quedaAca = (porQue: PorQue) => guardarEnElEquipo(datos, quien, clave, porQue);
+  const sinConexion = () => quedaAca('sin-conexion');
+  if (!navigator.onLine) return sinConexion();
+  const resultado = await vender({ ...datos.venta, clave }).catch(sinConexion);
+  const vencida = !resultado.ok && resultado.mensaje === MENSAJES.sesionVencida;
+  return vencida ? quedaAca('sesion-vencida') : resultado;
+}
 
 /**
  * Cobra una vez por toque. La clave queda hasta que la venta se guarda: si se corta la conexión
  * y se vuelve a tocar Cobrar, la base devuelve la venta que ya estaba en vez de duplicarla.
  */
-// Sin internet no llega ni al servidor: la venta queda en el equipo y se manda sola después.
-function guardarSinConexion(venta: { clave: string; totalCentavos: number }) {
-  encolar(localStorage, venta);
-  return exito<VentaGuardada>({ id: '', totalCentavos: venta.totalCentavos, sinConexion: true });
-}
-
-export function useCobrar(vender: Vender, alCobrar: (venta: VentaGuardada) => void) {
+export function useCobrar(
+  vender: Vender,
+  { quien, clave: deAntes }: { quien: Persona; clave?: string | undefined },
+  alCobrar: (venta: VentaGuardada) => void,
+) {
   const router = useRouter();
-  const [clave, setClave] = useState(() => crypto.randomUUID());
-  async function intentar(datos: Omit<VentaDelMostrador, 'clave'> & { totalCentavos: number }) {
-    const venta = { ...datos, clave };
-    const enElEquipo = () => guardarSinConexion(venta);
-    const resultado = navigator.onLine ? await vender(venta).catch(enElEquipo) : enElEquipo();
-    // Si cambió un precio, vuelve a leer el catálogo: el ticket toma el nuevo. Si la traba del
-    // cierre rechazó la venta, la ventana del cierre se entera y aparece.
-    if (!resultado.ok) router.refresh();
-    if (!resultado.ok && esRechazoDeLaTraba(resultado.mensaje)) {
-      window.dispatchEvent(new Event(EVENTO_DE_LA_TRABA));
-    }
+  const [clave, setClave] = useState(() => deAntes ?? crypto.randomUUID());
+  async function intentar(datos: ParaCobrar) {
+    const resultado = await mandar(vender, datos, quien, clave);
+    if (!resultado.ok) alRechazar(resultado.mensaje, router.refresh);
     return resultado;
   }
   return useGuardar(intentar, (venta: VentaGuardada) => {
+    if (!venta.enElEquipo) sacarYAvisar(clave);
     setClave(crypto.randomUUID());
     alCobrar(venta);
   });
