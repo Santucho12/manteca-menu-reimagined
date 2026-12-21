@@ -39,7 +39,13 @@ describe('cifrasDelMenu', () => {
       enLaCarta: 1,
       ocultos: 1,
       sinPrecio: 1,
+      fuera: 3,
     });
+  });
+
+  it('oculto y sin precio a la vez, cuenta una sola vez (pedido 242)', () => {
+    const menu = [categoria([producto({ visible: false, conPrecio: false })])];
+    expect(cifrasDelMenu(menu)).toMatchObject({ ocultos: 1, sinPrecio: 1, fuera: 1 });
   });
 
   it('un producto visible de una categoría oculta no está en la carta', () => {
@@ -49,15 +55,22 @@ describe('cifrasDelMenu', () => {
 
 describe('estadoDelProducto', () => {
   it('sin precio manda sobre oculto, y oculto sobre visible', () => {
-    expect(estadoDelProducto(producto({ conPrecio: false, visible: false }))).toEqual({
+    expect(estadoDelProducto(producto({ conPrecio: false, visible: false }), true)).toEqual({
       texto: 'Sin precio',
       tono: 'mal',
     });
-    expect(estadoDelProducto(producto({ visible: false }))).toEqual({
+    expect(estadoDelProducto(producto({ visible: false }), true)).toEqual({
       texto: 'Oculto',
       tono: 'apagado',
     });
-    expect(estadoDelProducto(producto())).toEqual({ texto: 'En la carta', tono: 'bien' });
+    expect(estadoDelProducto(producto(), true)).toEqual({ texto: 'En la carta', tono: 'bien' });
+  });
+
+  it('con la categoría oculta no está en la carta (pedido 242)', () => {
+    expect(estadoDelProducto(producto(), false)).toEqual({
+      texto: 'Categoría oculta',
+      tono: 'apagado',
+    });
   });
 });
 

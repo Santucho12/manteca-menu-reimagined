@@ -52,7 +52,13 @@ test('crea una categoria con foto y dos formas de venta; sin productos no sale e
   // «Foto» es un botón que abre el selector de archivos, como lo toca una persona.
   const selector = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: 'Foto' }).click();
+  // Con una conexión lenta: mientras sube, no deja guardar sin la foto (pedido 242).
+  await page.route('**/storage/v1/object/**', async (ruta) => {
+    await new Promise((listo) => setTimeout(listo, 2_000));
+    await ruta.continue();
+  });
   await (await selector).setFiles('e2e/archivos/foto-de-prueba.jpg');
+  await expect(page.getByRole('button', { name: 'Subiendo la foto...' })).toBeDisabled();
   await expect(page.getByRole('img', { name: `Foto de ${nombre}` })).toBeVisible();
   await page.getByRole('button', { name: 'Crear categoría' }).click();
   await expect(page).toHaveURL(/\/admin\/menu$/);
@@ -126,8 +132,15 @@ test('sacar una forma de venta avisa que productos se ocultan y, al confirmar, l
   await page.goto(`/admin/menu/categorias/${categoria.id}`);
   await esperarHidratacion(page.getByRole('button', { name: 'Quitar la forma de venta 2' }));
   await page.getByRole('button', { name: 'Quitar la forma de venta 2' }).click();
-  await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+  // El tacho pregunta antes: se pierden sus precios, recetas y packaging (pedido 242).
   const pregunta = page.getByRole('alertdialog');
+  await expect(pregunta).toContainText('¿Quitar Docena?');
+  await pregunta.getByRole('button', { name: 'Volver' }).click();
+  await expect(page.getByLabel('Se vende por')).toHaveCount(2);
+  await page.getByRole('button', { name: 'Quitar la forma de venta 2' }).click();
+  await pregunta.getByRole('button', { name: 'Confirmar' }).click();
+  await expect(page.getByLabel('Se vende por')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click();
   await expect(pregunta).toContainText(
     'Estos productos se van a ocultar porque quedan sin precio:',
   );

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { RecetaDelProducto } from './consultas';
+import type { PresentacionConCosto, RecetaDelProducto } from './consultas';
 import { datosDeLaReceta, insumosDeLaReceta } from './formulario';
 
 const renglon = (insumoId: string, cantidad: number) => ({
@@ -53,8 +53,24 @@ describe('datosDeLaReceta', () => {
     expect(datosDeLaReceta(receta(), 'u')).toMatchObject({
       presentacionId: 'u',
       rinde: '1',
-      renglones: [{ insumoId: 'i1', cantidad: '1.500' }],
+      // Lo de una, no lo de la tanda entera de 40 (pedido 242): si no, costaba 40 veces más.
+      desperdicio: '5,5',
+      renglones: [{ insumoId: 'i1', cantidad: '37,5' }],
     });
+  });
+
+  it('reparte según lo que trae la forma, en unidades o en gramos', () => {
+    const forma = (presentacionId: string, unidades: number | null, gramos: number | null) =>
+      ({ presentacionId, unidades, gramos }) as PresentacionConCosto;
+    const conFormas = (formas: PresentacionConCosto[], rinde: number) =>
+      receta({
+        producto: { ...receta().producto, presentaciones: formas },
+        base: { id: 'r1', rinde, desperdicio: 0, renglones: [renglon('i1', 1500)] },
+      });
+    const docena = conFormas([forma('u', 12, null)], 40);
+    expect(datosDeLaReceta(docena, 'u').renglones[0]?.cantidad).toBe('450');
+    const cuarto = conFormas([forma('u', null, 250)], 2000);
+    expect(datosDeLaReceta(cuarto, 'u').renglones[0]?.cantidad).toBe('187,5');
   });
 
   it('sin receta arranca vacia, y una presentacion que no es suya se ignora', () => {
