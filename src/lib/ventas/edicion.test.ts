@@ -1,36 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { catalogoDeFilas } from '../vender/catalogo';
-import { edicionParaLaBase, esquemaEdicionDeVenta, ticketDeLaVenta } from './edicion';
+import { edicionParaLaBase, esquemaEdicionDeVenta } from './edicion';
 
 // Editar una venta (Santiago, 2026-11-20, pedido 102): el mismo Vender, con la venta cargada.
 const U = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
-
-const CATALOGO = catalogoDeFilas([
-  {
-    categoria_id: 'f',
-    categoria: 'Facturas',
-    producto_id: U(1),
-    producto: 'Medialuna',
-    presentacion_id: U(2),
-    presentacion: 'Unidad',
-    precio_centavos: 300000,
-    unidades: 1,
-    gramos: null,
-    compartido: true,
-  },
-  {
-    categoria_id: 'c',
-    categoria: 'Clásicos',
-    producto_id: U(3),
-    producto: 'Palitos',
-    presentacion_id: U(4),
-    presentacion: 'Por cuarto',
-    precio_centavos: 800000,
-    unidades: null,
-    gramos: 250,
-    compartido: false,
-  },
-]);
 
 const edicion = {
   id: U(9),
@@ -65,39 +37,18 @@ describe('edicionParaLaBase', () => {
   });
 });
 
-describe('ticketDeLaVenta', () => {
-  it('arma el ticket con lo que se vendió, a los precios de hoy, y lo pesado en gramos', () => {
-    const { ticket, faltan } = ticketDeLaVenta(
-      [
-        { producto_id: U(1), presentacion_id: U(2), cantidad: 3 },
-        { producto_id: U(3), presentacion_id: U(4), cantidad: 1.2 },
-      ],
-      CATALOGO,
+describe('el motivo del precio a mano', () => {
+  it('es el que se escribió para el precio, no el de la edición (pedido 239)', () => {
+    const [renglon] = edicion.renglones;
+    const conPromo = esquemaEdicionDeVenta.parse({
+      ...edicion,
+      renglones: [{ ...renglon, precioEspecial: 250000 }],
+      motivoPrecio: 'Promo de la semana',
+    });
+    expect(edicionParaLaBase(conPromo).datos).toHaveProperty('motivo_precio', 'Promo de la semana');
+    expect(edicionParaLaBase(esquemaEdicionDeVenta.parse(edicion)).datos).not.toHaveProperty(
+      'motivo_precio',
     );
-    // La factura con precio para todos vuelve como surtida: Vender ya no la ofrece suelta (pedido 226).
-    expect(ticket).toMatchObject([
-      { surtida: true, presentacionId: U(2), cantidad: 3, precioCentavos: 300000 },
-      { productoId: U(3), cantidad: 1, gramos: 300 },
-    ]);
-    expect(faltan).toBe(0);
-  });
-
-  it('lo surtido, sin producto, vuelve a la cuenta con su forma (pedido 226)', () => {
-    const { ticket, faltan } = ticketDeLaVenta(
-      [{ producto_id: null, presentacion_id: U(2), cantidad: 2 }],
-      CATALOGO,
-    );
-    expect(ticket).toMatchObject([{ surtida: true, presentacionId: U(2), cantidad: 2 }]);
-    expect(faltan).toBe(0);
-  });
-
-  it('lo que ya no está en el menú no entra, y lo cuenta', () => {
-    const { ticket, faltan } = ticketDeLaVenta(
-      [{ producto_id: U(7), presentacion_id: U(8), cantidad: 1 }],
-      CATALOGO,
-    );
-    expect(ticket).toEqual([]);
-    expect(faltan).toBe(1);
   });
 });
 
@@ -110,6 +61,12 @@ describe('los avisos al editar', () => {
     expect(mensajeDeEdicion('PV305')).toBe('Esta venta está anulada y ya no se puede cambiar.');
     expect(mensajeDeEdicion('PV310')).toBe(
       'Cambió un precio del menú. Revisá la venta antes de guardar.',
+    );
+    expect(mensajeDeEdicion('PV313')).toBe('La cantidad es un número entero, desde 1.');
+    expect(mensajeDeEdicion('PV316')).toBe('Ese tipo de venta ya no está disponible. Elegí otro.');
+    expect(mensajeDeEdicion('PV323')).toBe('El precio a mano no es válido: revisalo.');
+    expect(mensajeDeEdicion('PV326')).toBe(
+      'Esta venta ya se corrigió desde que la abriste. Volvé a abrirla para ver cómo quedó.',
     );
     expect(mensajeDeEdicion('xx')).toBe('No pudimos guardar los cambios. Probá de nuevo.');
   });
