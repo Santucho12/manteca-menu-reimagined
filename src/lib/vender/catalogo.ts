@@ -1,3 +1,4 @@
+import { sinAcentos } from '../panel/sinAcentos';
 import { armarPaquetes, type Paquetes } from './cuenta';
 import { conSurtidas } from './surtidas';
 import { claveDe, type ItemDelCatalogo, type RenglonDelTicket } from './ticket';
@@ -85,4 +86,28 @@ export function preciosAlDia(
     const forma = formas.find((f) => claveDe(f) === claveDe(renglon));
     return forma ? [{ ...renglon, precioCentavos: forma.precioCentavos }] : [];
   });
+}
+
+/** Lo que salió de la cuenta porque ya no se vende: la pantalla dice qué fue (pedido 239). */
+export function loQueSalio(armado: RenglonDelTicket[], catalogo: CategoriaParaVender[]): string[] {
+  const quedan = new Set(preciosAlDia(armado, catalogo).map(claveDe));
+  return armado
+    .filter((r) => !quedan.has(claveDe(r)))
+    .map((r) => `${r.nombre} · ${r.presentacion}`);
+}
+
+/** Cada producto con el lugar de su categoría, que le da el color. */
+export type ProductoHallado = { producto: ProductoParaVender; lugar: number };
+
+/** Los productos que tienen ese texto en el nombre, sin mirar tildes ni mayúsculas. */
+export function productosQueCoinciden(
+  catalogo: CategoriaParaVender[],
+  texto: string,
+): ProductoHallado[] {
+  const buscado = sinAcentos(texto.trim());
+  return catalogo.flatMap((c, lugar) =>
+    c.productos
+      .filter((p) => sinAcentos(p.nombre).includes(buscado))
+      .map((producto) => ({ producto, lugar })),
+  );
 }

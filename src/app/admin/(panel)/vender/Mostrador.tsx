@@ -7,11 +7,11 @@ import { toast } from 'sonner';
 import { Boton } from '@/components/bento/Botones';
 import { formatearPesos } from '@/lib/plata';
 import { destinoAlCobrar } from '@/lib/ventas/edicion';
-import type { CategoriaParaVender } from '@/lib/vender/catalogo';
+import { paquetesDelCatalogo, type CategoriaParaVender } from '@/lib/vender/catalogo';
 import { estadoDelCobro } from '@/lib/vender/cobro';
 import type { TipoParaVender } from '@/lib/vender/consultas';
-import { descuentoEnCentavos } from '@/lib/vender/descuento';
 import { ventaDelTicket } from '@/lib/vender/esquemas';
+import { ofertasDeLaCuenta } from '@/lib/vender/ofertas';
 import type { ItemDelCatalogo } from '@/lib/vender/ticket';
 import {
   useCobrar,
@@ -61,11 +61,10 @@ export function Mostrador({ catalogo, tipos }: Props) {
   const pasos = usePasos(tipos);
   const ticket = useTicket(catalogo);
   const eleccion = useEleccion();
-  const descuento = useDescuento();
+  const descuento = useDescuento(ticket.totalCentavos);
   const precio = useMotivoDelPrecio(ticket.ticket);
   const [cobrando, setCobrando] = useState(false);
-  const descontado = descuentoEnCentavos(ticket.totalCentavos, descuento.elegido);
-  const total = ticket.totalCentavos - descontado;
+  const total = ticket.totalCentavos - descuento.descontadoCentavos;
   const cobro = estadoDelCobro(total, eleccion.eleccion, eleccion.pagaCon);
   const cobrar = useCobrar(venderDesdeElMostrador, (venta) => {
     const efectivo = cobro.pagos?.find((p) => p.medio === 'efectivo')?.montoCentavos ?? null;
@@ -100,6 +99,7 @@ export function Mostrador({ catalogo, tipos }: Props) {
       <LadoDeLaCuenta
         ticket={ticket}
         pasos={pasos}
+        ofertas={ofertasDeLaCuenta(ticket.ticket, paquetesDelCatalogo(catalogo))}
         pie={<BotonDeCobrar vacia={ticket.ticket.length === 0} cobrar={() => setCobrando(true)} />}
       />
       <BarraDeLaCuenta
@@ -117,7 +117,7 @@ export function Mostrador({ catalogo, tipos }: Props) {
         descuento={descuento}
         precio={precio}
         cobro={cobro}
-        descontado={descontado}
+        salieron={ticket.salieron}
         totalCentavos={total}
         enviando={cobrar.enviando}
         mensaje={cobrar.mensaje}

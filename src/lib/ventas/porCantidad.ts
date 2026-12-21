@@ -35,6 +35,6 @@ export function textoDelDescuento(
 ): string {
   if (tipo === 'total') return `Total cambiado a mano (−${formatearPesos(centavos)})`;
   return porcentaje
-    ? `${porcentaje} % de descuento (${formatearPesos(centavos)})`
+    ? `${String(porcentaje).replace('.', ',')} % de descuento (${formatearPesos(centavos)})`
     : `Descuento fijo de ${formatearPesos(centavos)}`;
 }

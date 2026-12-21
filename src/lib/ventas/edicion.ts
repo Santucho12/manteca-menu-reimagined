@@ -3,7 +3,7 @@ import { puedeEntrar, type EstadoDeAcceso } from '../acceso/estados';
 import { MEDIOS, type Medio, type MedioDeVenta } from '../caja/resultado';
 import { montoParaEditar } from '../gastos/plata';
 import type { EleccionDeCobro } from '../vender/cobro';
-import type { DescuentoEscrito } from '../vender/descuento';
+import type { DescuentoGuardado } from '../vender/descuento';
 import { esquemaVentaDelMostrador, ventaDelMostradorParaLaBase } from '../vender/esquemas';
 
 const MOTIVO = 'Escribí el motivo del cambio.';
@@ -25,7 +25,7 @@ export function edicionParaLaBase({ id, motivo, ...edicion }: EdicionDeVenta) {
 const MENSAJES: Record<string, string> = {
   '42501': 'No tenés permiso para editar ventas.',
   PV302: 'Sumá al menos un producto.',
-  PV304: 'Uno de los productos ya no se vende. Sacalo de la venta.',
+  PV304: 'Un producto de la venta ya no se vende. Revisala antes de guardar.',
   PV305: 'Esta venta está anulada y ya no se puede cambiar.',
   PV310: 'Cambió un precio del menú. Revisá la venta antes de guardar.',
   PV311: 'Los pagos no suman el total. Revisá cómo se cobra.',
@@ -106,17 +106,29 @@ export function vueltoDeLaDireccion(texto: string | string[] | undefined): numbe
 }
 
 type ConDescuento = {
+  total_centavos: number;
   descuento_centavos: number;
   descuento_porcentaje?: number | null;
+  descuento_tipo?: string | null;
   motivo_descuento: string | null;
 };
 
-/** El descuento de la venta para editarlo: como monto en pesos, con su motivo; null si no tuvo. */
-export function descuentoDeLaVenta(venta: ConDescuento): DescuentoEscrito | null {
+/** El descuento de la venta para corregirla, como se hizo (pedido 239); null si no tuvo. */
+export function descuentoDeLaVenta(venta: ConDescuento): DescuentoGuardado | null {
   if (!venta.descuento_centavos) return null;
   const motivo = venta.motivo_descuento ?? '';
-  if (venta.descuento_porcentaje)
-    return { tipo: 'porcentaje', valor: String(venta.descuento_porcentaje), motivo };
-  const valor = montoParaEditar(venta.descuento_centavos);
-  return { tipo: 'monto', valor, motivo: venta.motivo_descuento ?? '' };
+  const sumaCentavos = venta.total_centavos + venta.descuento_centavos;
+  const enMonto = {
+    tipo: 'monto' as const,
+    valor: montoParaEditar(venta.descuento_centavos),
+    motivo,
+  };
+  if (venta.descuento_porcentaje) {
+    const valor = String(venta.descuento_porcentaje).replace('.', ',');
+    const escrito = { tipo: 'porcentaje' as const, valor, motivo };
+    return { escrito, siCambiaLaSuma: escrito, sumaCentavos };
+  }
+  const final = { tipo: 'total' as const, valor: montoParaEditar(venta.total_centavos), motivo };
+  const escrito = venta.descuento_tipo === 'total' ? final : enMonto;
+  return { escrito, siCambiaLaSuma: enMonto, sumaCentavos };
 }

@@ -5,7 +5,11 @@ import { useState } from 'react';
 import { FLOTA } from '@/components/bento/tonos';
 import { formatearPesos } from '@/lib/plata';
 import { cn } from '@/lib/utils';
-import type { CategoriaParaVender, ProductoParaVender } from '@/lib/vender/catalogo';
+import {
+  productosQueCoinciden,
+  type CategoriaParaVender,
+  type ProductoParaVender,
+} from '@/lib/vender/catalogo';
 import { tonoEnLista, type Tono } from '@/lib/vender/colores';
 import { cuantasVan, type ItemDelCatalogo, type RenglonDelTicket } from '@/lib/vender/ticket';
 
@@ -121,12 +125,11 @@ function Categorias({
 export function Catalogo({ catalogo, ticket, elegir }: Props) {
   const [categoria, setCategoria] = useState(catalogo[0]?.id ?? '');
   const [busqueda, setBusqueda] = useState('');
-  const texto = busqueda.trim().toLowerCase();
+  const texto = busqueda.trim();
   // Cada producto con el color de su categoría, también cuando se lo busca.
-  const todos = catalogo.flatMap((c, i) => c.productos.map((p) => ({ p, i })));
-  const productos = texto
-    ? todos.filter(({ p }) => p.nombre.toLowerCase().includes(texto))
-    : todos.filter(({ i }) => catalogo[i]!.id === categoria);
+  const productos = productosQueCoinciden(catalogo, texto).filter(
+    ({ lugar }) => texto || catalogo[lugar]!.id === categoria,
+  );
   return (
     <section aria-label="Productos" className="min-w-0 space-y-4">
       <label className={cn('flex h-14 items-center gap-3 rounded-full bg-white px-5', FLOTA)}>
@@ -141,8 +144,14 @@ export function Catalogo({ catalogo, ticket, elegir }: Props) {
       </label>
       {texto ? null : <Categorias catalogo={catalogo} elegida={categoria} elegir={setCategoria} />}
       <ul className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
-        {productos.map(({ p, i }) => (
-          <Producto key={p.id} producto={p} tono={tonoEnLista(i)} ticket={ticket} elegir={elegir} />
+        {productos.map(({ producto, lugar }) => (
+          <Producto
+            key={producto.id}
+            producto={producto}
+            tono={tonoEnLista(lugar)}
+            ticket={ticket}
+            elegir={elegir}
+          />
         ))}
       </ul>
       {productos.length === 0 ? (

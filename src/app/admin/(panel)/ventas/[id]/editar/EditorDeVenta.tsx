@@ -10,7 +10,7 @@ import { useGuardar } from '@/lib/gastos/useGuardar';
 import type { CategoriaParaVender } from '@/lib/vender/catalogo';
 import { estadoDelCobro, type EleccionDeCobro } from '@/lib/vender/cobro';
 import type { TipoParaVender } from '@/lib/vender/consultas';
-import { descuentoEnCentavos, type DescuentoEscrito } from '@/lib/vender/descuento';
+import type { DescuentoGuardado } from '@/lib/vender/descuento';
 import { ventaDelTicket } from '@/lib/vender/esquemas';
 import type { ItemDelCatalogo, RenglonDelTicket } from '@/lib/vender/ticket';
 import {
@@ -33,7 +33,7 @@ type Props = {
     ticket: RenglonDelTicket[];
     tipo: string | null;
     eleccion: EleccionDeCobro;
-    descuento: DescuentoEscrito | null;
+    descuento: DescuentoGuardado | null;
     motivoPrecio: string;
   };
 };
@@ -69,12 +69,11 @@ export function EditorDeVenta({ id, catalogo, tipos, inicial }: Props) {
   const pasos = usePasos(tipos, inicial.tipo);
   const ticket = useTicket(catalogo, inicial.ticket);
   const eleccion = useEleccion(inicial.eleccion);
-  const descuento = useDescuento(inicial.descuento);
+  const descuento = useDescuento(ticket.totalCentavos, inicial.descuento);
   const precio = useMotivoDelPrecio(ticket.ticket, inicial.motivoPrecio);
   const [motivo, setMotivo] = useState('');
   const [guardando, setGuardando] = useState(false);
-  const descontado = descuentoEnCentavos(ticket.totalCentavos, descuento.elegido);
-  const total = ticket.totalCentavos - descontado;
+  const total = ticket.totalCentavos - descuento.descontadoCentavos;
   const cobro = estadoDelCobro(total, eleccion.eleccion, eleccion.pagaCon);
   const guardado = useGuardarEdicion(id);
   const elegir = (forma: ItemDelCatalogo) =>
@@ -123,12 +122,12 @@ export function EditorDeVenta({ id, catalogo, tipos, inicial }: Props) {
         descuento={descuento}
         precio={precio}
         cobro={cobro}
-        descontado={descontado}
+        salieron={ticket.salieron}
         totalCentavos={total}
         enviando={guardado.enviando}
         mensaje={guardado.mensaje}
         confirmar={guardar}
-        extraListo={motivo.trim().length >= 3}
+        extraFalta={motivo.trim().length >= 3 ? null : 'Escribí el motivo del cambio.'}
         extra={<MotivoDelCambio valor={motivo} cambiar={setMotivo} />}
       />
     </div>

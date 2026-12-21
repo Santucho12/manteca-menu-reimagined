@@ -4,11 +4,22 @@ import type { Medio } from '../caja/resultado';
 import { useGuardar } from '../gastos/useGuardar';
 import { exito, type Resultado } from '../resultado';
 import { encolar } from './cola';
-import { paquetesDelCatalogo, preciosAlDia, type CategoriaParaVender } from './catalogo';
+import {
+  loQueSalio,
+  paquetesDelCatalogo,
+  preciosAlDia,
+  type CategoriaParaVender,
+} from './catalogo';
 import type { EleccionDeCobro } from './cobro';
 import { EVENTO_DE_LA_TRABA } from '../caja/useEstadoDelTurno';
 import { esRechazoDeLaTraba, type VentaGuardada } from './escritura';
-import { descuentoEscrito, type DescuentoEscrito } from './descuento';
+import {
+  cambiarDescuento,
+  descuentoParaLaSuma,
+  estadoDelDescuento,
+  type DescuentoEscrito,
+  type DescuentoGuardado,
+} from './descuento';
 import type { VentaDelMostrador } from './esquemas';
 import {
   cambiarCantidad,
@@ -34,6 +45,7 @@ export function useTicket(catalogo: CategoriaParaVender[], inicial: RenglonDelTi
     ticket,
     cuenta,
     totalCentavos: cuenta.totalCentavos,
+    salieron: loQueSalio(armado, catalogo),
     sumar: (item: ItemDelCatalogo) => setTicket((t) => sumarAlTicket(t, item)),
     pesar: (item: ItemDelCatalogo, gramos: number) =>
       setTicket((t) => pesarEnElTicket(t, item, gramos)),
@@ -112,24 +124,26 @@ export function useCobrar(vender: Vender, alCobrar: (venta: VentaGuardada) => vo
 export function useMotivoDelPrecio(ticket: RenglonDelTicket[], inicial = '') {
   const [motivo, setMotivo] = useState(inicial);
   const aMano = ticket.some((r) => r.precioEspecial);
-  return { motivo, setMotivo, aMano, listo: !aMano || motivo.trim().length >= 3 };
+  const falta = aMano && motivo.trim().length < 3 ? 'Escribí por qué cambiaste el precio.' : null;
+  return { motivo, setMotivo, aMano, falta };
 }
 
-const SIN_DESCUENTO: DescuentoEscrito = { tipo: 'porcentaje', valor: '', motivo: '' };
-
-/** El descuento que se está escribiendo en el cobro (pedido 102): vale cuando tiene número y motivo. */
-export function useDescuento(inicial: DescuentoEscrito | null = null) {
-  const [abierto, setAbierto] = useState(!!inicial);
-  const [escrito, setEscrito] = useState(inicial ?? SIN_DESCUENTO);
+/** El descuento que se está escribiendo en el cobro (pedido 102), o el que tenía la venta. */
+export function useDescuento(sumaCentavos: number, guardado: DescuentoGuardado | null = null) {
+  const [abierto, setAbierto] = useState(!!guardado);
+  const [tocado, setTocado] = useState<DescuentoEscrito | null>(null);
+  const deEntrada = descuentoParaLaSuma(guardado, sumaCentavos);
+  const escrito = tocado ?? deEntrada;
   return {
     abierto,
     escrito,
-    elegido: abierto ? descuentoEscrito(escrito) : null,
+    ...estadoDelDescuento(abierto, escrito, sumaCentavos),
     alternar: () => setAbierto((a) => !a),
-    cambiar: (cambios: Partial<DescuentoEscrito>) => setEscrito((e) => ({ ...e, ...cambios })),
+    cambiar: (cambios: Partial<DescuentoEscrito>) =>
+      setTocado((t) => cambiarDescuento(t ?? deEntrada, cambios)),
     reiniciar: () => {
       setAbierto(false);
-      setEscrito(SIN_DESCUENTO);
+      setTocado(null);
     },
   };
 }

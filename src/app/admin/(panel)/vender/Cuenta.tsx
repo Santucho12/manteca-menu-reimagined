@@ -1,13 +1,14 @@
 'use client';
 
-import { Boxes, Minus, Pencil, Plus, Scale, ShoppingBag, Trash2 } from 'lucide-react';
+import { Boxes, Lightbulb, Minus, Pencil, Plus, Scale, ShoppingBag, Trash2 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { FLOTA } from '@/components/bento/tonos';
-import { conPuntosDeMiles } from '@/lib/gastos/plata';
+import { centavosDeMonto, conPuntosDeMiles } from '@/lib/gastos/plata';
 import { formatearPesos } from '@/lib/plata';
 import { cn } from '@/lib/utils';
 import type { Cuenta as LaCuenta } from '@/lib/vender/cuenta';
 import { claveDe, subtotalDelRenglon, type RenglonDelTicket } from '@/lib/vender/ticket';
+import { LoQueSalio } from './LoQueSalio';
 
 type Acciones = {
   cambiar: (clave: string, cambio: 1 | -1) => void;
@@ -44,12 +45,11 @@ function PrecioAMano({
       </button>
     );
   }
-  const pesos = Number(escrito.replace(/\./g, ''));
   return (
     <span className="flex flex-wrap items-center gap-1.5">
       <input
         aria-label={`Precio a mano de ${renglon.nombre}`}
-        inputMode="numeric"
+        inputMode="decimal"
         autoFocus
         placeholder={formatearPesos(renglon.precioCentavos)}
         value={escrito}
@@ -58,7 +58,7 @@ function PrecioAMano({
       />
       <button
         type="button"
-        onClick={() => usar(pesos > 0 ? pesos * 100 : undefined)}
+        onClick={() => usar(centavosDeMonto(escrito))}
         className="h-9 rounded-full bg-slate-900 px-3 text-[12px] font-semibold text-white"
       >
         Usar
@@ -161,10 +161,24 @@ function Renglon({
   );
 }
 
-type Props = Acciones & { ticket: RenglonDelTicket[]; cuenta: LaCuenta; pie: ReactNode };
+type Props = Acciones & {
+  ticket: RenglonDelTicket[];
+  cuenta: LaCuenta;
+  salieron: string[];
+  ofertas: string[];
+  pie: ReactNode;
+};
+
+/** Lo que conviene completar: se le puede ofrecer al cliente antes de cobrar (pedido 239). */
+const Oferta = ({ texto }: { texto: string }) => (
+  <p className="mx-6 mb-3 flex items-start gap-2.5 rounded-2xl bg-amber-50 p-3.5 text-[13px] font-semibold text-amber-800">
+    <Lightbulb size={15} aria-hidden="true" className="mt-0.5 shrink-0" />
+    {texto}
+  </p>
+);
 
 /** La cuenta del cliente: los renglones, la docena variada, el total grande y el botón del pie. */
-export function Cuenta({ ticket, cuenta, pie, ...acciones }: Props) {
+export function Cuenta({ ticket, cuenta, salieron, ofertas, pie, ...acciones }: Props) {
   return (
     <aside
       aria-label="La cuenta"
@@ -211,7 +225,11 @@ export function Cuenta({ ticket, cuenta, pie, ...acciones }: Props) {
           <span className="font-bold tabular-nums">{formatearPesos(v.ahoraCentavos)}</span>
         </div>
       ))}
+      {ofertas.map((texto) => (
+        <Oferta key={texto} texto={texto} />
+      ))}
       <footer className="space-y-3 p-6 pt-3">
+        <LoQueSalio nombres={salieron} />
         <div className="flex items-end justify-between">
           <span className="text-[13px] font-medium text-slate-500">Total</span>
           <span className="font-display text-[44px] font-bold leading-none tracking-tight tabular-nums">

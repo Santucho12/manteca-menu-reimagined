@@ -39,7 +39,7 @@ const sinRepetir = (pagos: Pago[]) => new Set(pagos.map((p) => p.medio)).size ==
 // El descuento en el cobro (pedido 102): la base lo calcula y lo controla.
 const descuento = z.object({
   tipo: z.enum(['porcentaje', 'monto', 'total']),
-  valor: z.number().int().positive(),
+  valor: z.number().positive().multipleOf(0.01),
   motivo: z.string().trim().min(3, 'Escribí el motivo del descuento.').max(300),
 });
 
