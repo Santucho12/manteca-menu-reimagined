@@ -87,7 +87,7 @@ export const AYUDAS_DEL_NEGOCIO: Partial<Record<ClaveDeAyuda, Ayuda>> = {
       {
         titulo: 'Editar y anular',
         puntos: [
-          'Abrí la venta y tocá Editar: se abre el mostrador con la venta cargada. Cambiá productos, cantidades o precios y tocá Revisar y guardar; ahí cambiás el tipo de venta, el medio o el descuento, escribís el motivo y tocás Guardar cambios. Lo que ya estaba conserva el precio con que se cobró, aunque el menú haya cambiado; lo que sumás va al precio de hoy.',
+          'Abrí la venta y tocá Editar: se abre el mostrador con la venta cargada. Cambiá productos, cantidades o precios y tocá Revisar y guardar; ahí cambiás el tipo de venta, el medio o el descuento, escribís el motivo y tocás Guardar cambios. Lo que ya estaba conserva el precio con que se cobró, aunque el menú haya cambiado; lo que ya no está en el menú queda igual. Lo que sumás va al precio de hoy.',
           'La venta queda marcada como Editada, y Auditoría guarda cómo estaba antes, cómo quedó, quién la cambió y el motivo.',
           'Caja ve todas las ventas del local y las edita durante la hora siguiente a cobrarlas. Después, solo el encargado o el admin.',
           'Cada venta cuenta en la caja del turno en que se cobró. Si ese turno ya tenía el cierre cargado, el cierre vuelve a calcular lo que debería haber y puede quedar con diferencia.',
