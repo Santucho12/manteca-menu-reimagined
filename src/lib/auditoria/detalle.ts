@@ -18,6 +18,16 @@ const FICHAS: Record<string, string[]> = {
   cierres_de_caja: ['fecha', 'turno', 'efectivo_centavos'],
   perfiles: ['nombre', 'email', 'rol'],
   postergaciones_de_cierre: ['fecha', 'turno'],
+  proveedores_de_formas: ['proveedor_id', 'forma_de_compra_id', 'precio_referencia_centavos'],
+  formas_de_compra: ['insumo_id', 'como_se_compra'],
+  formas_apagadas: ['producto_id', 'presentacion_id'],
+  precios: ['producto_id', 'presentacion_id', 'monto_centavos'],
+  recetas: ['producto_id', 'presentacion_id'],
+  renglones_de_receta: ['insumo_id', 'cantidad'],
+  renglones_de_preparacion: ['insumo_id', 'cantidad'],
+  costos_de_presentacion: ['presentacion_id', 'agregado_centavos'],
+  configuracion_de_costos: ['recargo_minimo_porcentaje', 'recargo_objetivo_porcentaje'],
+  aumentos: ['categoria_id', 'porcentaje'],
 };
 const COLUMNAS_UTILES = [
   'nombre',

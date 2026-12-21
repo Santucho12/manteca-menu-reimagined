@@ -201,6 +201,8 @@ export const OCULTAS = new Set([
   'clave',
   // Cambia en cada guardado de una receta: se ve en la fecha del cambio (pedido 141).
   'fecha_del_cambio_de_costo',
+  // De cuándo es el precio del insumo: cambia sola al cambiar el precio (pedido 242).
+  'fecha_del_precio',
   // El nombre sin tildes ni mayúsculas, para el buscador.
   'busqueda',
 ]);
