@@ -9,6 +9,10 @@ completan cuando se verificó el resultado, y se anota cómo.
 
 ## Todos los pedidos
 
+### 246. Pulir el panel en el celular
+
+Recorrer con Playwright todo el panel y la carta en el celular (360 y 390 px), varias vueltas, y corregir lo que no sea responsive hasta que una vuelta entera no encuentre nada (Santiago, 2026-12-22).
+
 ### 245. El círculo del nombre, gris claro
 
 En el pie de la barra, el círculo con la inicial de quien entró pasa a gris claro, sin color (Santiago, 2026-12-22).
@@ -1111,6 +1115,7 @@ cómo se verificó cada uno.
 
 | # | Pedido | Fecha | Cómo se verificó |
 |---|---|---|---|
+| 246 | Pulir el panel en el celular | 2026-12-22 | Por excepción de Santiago (2026-12-22: «si dale», subirlo sin la verificación entera): cuatro vueltas por las 61 pantallas del panel a 390 y 360 px, más la carta, Ingresar, Crear cuenta y las ventanas abiertas; la cuarta, limpia. Las pruebas de cada arreglo, en rojo y en verde en el celular; tipos, lint y formato en verde; capturas en teléfono y compu. Quedó sin hacer: `npm run verificar` y `npm run e2e` enteros (la corrida de cierre de Vender, Tipos de venta y Menú se cortó por falta de memoria en la 23 de 63, sin fallas) |
 | 245 | El círculo del nombre, gris claro | 2026-12-22 | Por excepción de Santiago (2026-12-22: «rapido», «pushea todo directo a main y desplegalo»), sin `npm run verificar` ni el e2e entero: test del pie (rojo y verde), los puros de `src/components/panel` (25) y captura del pie revisada en compu |
 | 244 | Corregir lo que vino vuelve a la ventana de pago | 2026-12-22 | Por excepción de Santiago (2026-12-22: «rapido», «pushea todo directo a main y desplegalo»), sin `npm run verificar` ni el e2e entero: test de `alGuardar` (rojo y verde), los puros de Compras (107), lint y tipos, y `e2e/volver-al-pago.spec.ts` y `e2e/nota-de-la-compra.spec.ts` en compu (4 de 4). Quedó sin hacer: el e2e en el celular y la corrida entera |
 | 243 | Inicio, Reportes, Auditoría y los números del menú: lo de la revisión general | 2026-12-21 | Por excepción de Santiago (2026-12-21: «publicá todo en las bd y pushealo todo a main»), sin terminar la verificación: la compu se quedó sin memoria y el sistema cortó `npm run verificar` a mitad de los tests de base. En verde: lint, tipos, los puros (2185, el último que faltaba corregido y repetido), los tests de base de cada pedido al construirlo y los que falló la corrida cortada (repetidos: pasan; el de Reportes estaba viejo y se puso al día), y el e2e de cada pedido en compu (el del 243: 114 de 118, las 2 que fallaron repetidas en verde). Capturas de Inicio, Auditoría, Reportes, Cierres, Proveedores, Compras, Gastos, Costos y Menú revisadas en teléfono y compu. Migraciones en pruebas y en la real. Quedó sin hacer: la corrida entera de los tests de base, el build local y el e2e en el celular de todo lo tocado |

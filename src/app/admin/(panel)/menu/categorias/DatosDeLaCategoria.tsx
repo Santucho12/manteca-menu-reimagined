@@ -64,14 +64,19 @@ function Foto({ subida }: { subida: SubidaDeFoto }) {
             <ImageUp size={28} aria-hidden="true" />
           </span>
         )}
-        <input
-          id="foto"
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          disabled={subiendo}
-          onChange={(e) => elegir(e.target.files?.[0])}
-          className="min-w-0 flex-1 text-sm text-slate-500 file:mr-3 file:cursor-pointer file:rounded-full file:border-none file:bg-slate-900 file:px-4 file:py-2.5 file:text-[13px] file:font-semibold file:text-white hover:file:bg-slate-800"
-        />
+        {/* El selector va invisible encima del botón: así el texto es nuestro y no el del navegador. */}
+        <span className="relative inline-flex items-center gap-2 rounded-full bg-slate-900 px-4 py-2.5 text-[13px] font-semibold text-white transition-colors focus-within:ring-2 focus-within:ring-slate-900 focus-within:ring-offset-2 hover:bg-slate-800 has-disabled:opacity-60">
+          <ImageUp size={15} aria-hidden="true" />
+          <span aria-hidden="true">{url ? 'Cambiar foto' : 'Elegir foto'}</span>
+          <input
+            id="foto"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            disabled={subiendo}
+            onChange={(e) => elegir(e.target.files?.[0])}
+            className="absolute inset-0 cursor-pointer rounded-full opacity-0 disabled:cursor-default"
+          />
+        </span>
       </div>
       {subiendo ? <p className="text-xs text-slate-500">Subiendo la foto…</p> : null}
       <ErrorDeEnvio mensaje={mensaje} />

@@ -151,6 +151,27 @@ test.describe('con la sesion de caja', () => {
     }
   });
 
+  // Pedido 246: a 360 px, el total no se mete debajo del botón de cobrar.
+  test('en un celular chico, el total y el botón de cobrar no se pisan', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 760 });
+    await abrirLaCategoria(page);
+    for (let i = 0; i < 6; i++) await sumar(page, 'Docena').click();
+    await irAlCobro(page);
+    const total = ventanaDeCobro(page).getByText('$108.000,00', { exact: true });
+    const boton = ventanaDeCobro(page).getByRole('button', { name: 'Confirmar cobro' });
+    // Lo que ocupa el texto escrito, no su caja: la caja se achica y el número se sale.
+    const t = await total.evaluate((e) => {
+      const rango = document.createRange();
+      rango.selectNodeContents(e);
+      const r = rango.getBoundingClientRect();
+      return { x: r.x, y: r.y, width: r.width, height: r.height };
+    });
+    const b = (await boton.boundingBox())!;
+    const aLaIzquierda = t.x + t.width <= b.x;
+    const arriba = t.y + t.height <= b.y || b.y + b.height <= t.y;
+    expect(aLaIzquierda || arriba).toBe(true);
+  });
+
   test('sin medio elegido no cobra', async ({ page }) => {
     await abrirLaCategoria(page);
     await sumar(page, 'Unidad').click();

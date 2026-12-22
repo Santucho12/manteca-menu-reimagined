@@ -41,7 +41,8 @@ function Pie(props: Props & { falta: string | null }) {
     <div className="sticky bottom-0 z-10 -mx-6 -mb-6 space-y-3 rounded-b-[32px] bg-white/95 px-6 py-5 backdrop-blur sm:-mx-8 sm:-mb-8 sm:px-8">
       <LoQueSalio nombres={props.salieron} />
       <ErrorDeEnvio mensaje={props.mensaje} />
-      <div className="flex items-center justify-between gap-4">
+      {/* En el celular, el total arriba y el botón abajo, a lo ancho: juntos no entran (pedido 246). */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
         <div className="min-w-0">
           <p className="text-[13px] text-slate-500">A cobrar</p>
           <p className="font-display text-[34px] font-bold leading-none tracking-tight tabular-nums">
@@ -52,6 +53,7 @@ function Pie(props: Props & { falta: string | null }) {
           estilo="principal"
           tamano="grande"
           icono={CheckCircle2}
+          className="w-full sm:w-auto"
           disabled={Boolean(props.falta) || props.enviando}
           aria-describedby="falta-para-cobrar"
           onClick={props.confirmar}
