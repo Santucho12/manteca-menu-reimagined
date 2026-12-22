@@ -65,12 +65,15 @@ export function AccionesDeCanal({ id, nombre, activo, deSistema, seControla }: P
   return (
     <div className="flex items-center gap-1.5">
       {deSistema ? null : <ControlDelCierre id={id} nombre={nombre} seControla={seControla} />}
-      <Interruptor
-        prendido={activo}
-        cambiar={alternar}
-        etiqueta={`Tipo de venta ${nombre} activo`}
-        deshabilitado={enviando}
-      />
+      <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-500">
+        Se ofrece
+        <Interruptor
+          prendido={activo}
+          cambiar={alternar}
+          etiqueta={`Tipo de venta ${nombre} activo`}
+          deshabilitado={enviando}
+        />
+      </span>
       <Link
         href={`/admin/ventas/canales/${id}`}
         aria-label={`Editar ${nombre}`}
