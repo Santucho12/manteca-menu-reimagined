@@ -16,7 +16,7 @@ export default async function LayoutDelMarco({ children }: { children: ReactNode
   const marco = datosDelMarco(acceso);
   const traba = await estadoParaLaTraba(acceso);
   return (
-    <MarcoDelPanel {...marco}>
+    <MarcoDelPanel {...marco} generadoEn={new Date().toISOString()}>
       {traba ? <TrabaDelCierre inicial={traba} acceso={acceso.estado} /> : null}
       {children}
     </MarcoDelPanel>

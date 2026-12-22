@@ -24,6 +24,10 @@ const configuracion: NextConfig = {
     // Una dirección que no existe muestra src/app/global-not-found.tsx, en castellano: con dos
     // layouts raíz no hay uno que arme el 404, y Next mostraba el suyo en inglés (pedido 238).
     globalNotFound: true,
+    // En desarrollo, React espera un canal de depuración que llega del servidor: sin internet la
+    // página no terminaba de cargar. En producción no existe; las pruebas en vivo lo apagan para
+    // probar el panel sin conexión como anda publicado (pedido 247).
+    reactDebugChannel: process.env.E2E !== '1',
   },
 };
 

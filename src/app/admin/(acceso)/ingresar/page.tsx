@@ -4,6 +4,7 @@ import { AvisoDeError } from '@/components/formularios/AvisoDeError';
 import { soloSinSesion } from '@/lib/acceso/servidor';
 import { MENSAJES } from '@/lib/usuarios/errores';
 import { unValor } from '@/lib/usuarios/presentacion';
+import { OlvidarLoGuardado } from '@/components/formularios/OlvidarLoGuardado';
 import { FormularioIngreso } from './FormularioIngreso';
 
 export const metadata: Metadata = { title: 'Ingresar' };
@@ -23,6 +24,7 @@ export default async function PaginaIngresar({ searchParams }: Props) {
       {desactivada ? (
         <AvisoDeError mensaje={MENSAJES.desactivada} variante="caja" className="mb-4" />
       ) : null}
+      <OlvidarLoGuardado />
       <FormularioIngreso />
       <BotonSecundarioDeAcceso href="/admin/registro" texto="Crear cuenta" />
     </>

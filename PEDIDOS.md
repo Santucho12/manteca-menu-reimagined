@@ -9,6 +9,10 @@ completan cuando se verificó el resultado, y se anota cómo.
 
 ## Todos los pedidos
 
+### 247. El panel abre sin internet (etapa 1)
+
+Sin internet, cada pantalla del panel que ya se abrió en el equipo vuelve a abrir con lo último que mostró, con un aviso arriba de que no hay conexión y de cuándo es lo que se ve; Vender, con su cola de ventas sin mandar. Lo que nunca se abrió dice que necesita internet. Salir borra lo guardado en el equipo. Las etapas siguientes (cargar el cierre, anotar en Caja y cargar gastos sin internet) van en pedidos aparte (Santiago, 2026-12-22: «quiero que ande todo sin internet», «implementa el 1»).
+
 ### 246. Pulir el panel en el celular
 
 Recorrer con Playwright todo el panel y la carta en el celular (360 y 390 px), varias vueltas, y corregir lo que no sea responsive hasta que una vuelta entera no encuentre nada (Santiago, 2026-12-22).
@@ -957,6 +961,7 @@ La pestaña del navegador no muestra ningún ícono. Va la medialuna 🥐, como 
 
 | # | Pedido | Qué falta |
 |---|---|---|
+| 247 | El panel abre sin internet (etapa 1) | Hecho en `feat/panel-sin-conexion`: tests puros (2201), lint, tipos, build y `e2e/panel-sin-conexion.spec.ts` en compu y celular en verde; capturas revisadas. Falta la corrida entera de `npm run verificar` y `npm run e2e` (memoria justa) y publicar, que decide Santiago |
 | 222 | Recargo sobre el costo en lugar de margen | Hecho con TDD: tipos, lint, los 1928 puros, los de base de Costos y su e2e en la computadora. Migración en pruebas y real. Publicado el 10/12 con OK de Santiago, sin la corrida entera |
 | 221 | Preparaciones: recetas dentro de recetas | Hecho con TDD: tipos, lint, los 1931 puros, los de base de Costos y preparaciones y su e2e en la computadora. Migración en pruebas y real. Publicado el 10/12 con OK de Santiago, sin la corrida entera |
 | 220 | Notas de crédito de proveedores | Hecho el 10/12: la nota es un gasto de Mercadería en negativo con su proveedor (resta el mes en que llega) y deja saldo a favor; desde la ficha del proveedor se carga («Cargar nota de crédito»), al marcar como pago se usa el saldo («Saldo a favor que usás») y una compra pagada que vino de menos ofrece «Me dieron una nota de crédito». Migración en pruebas y en la real. En verde: tipos, lint, 1934 puros, 102 de base de gastos y compras, e2e de notas y factura en computadora. Falta: `npm run e2e` entero y el celular |
