@@ -86,6 +86,8 @@ test('cada canal tiene editar, un interruptor para activarlo y borrar, a la vist
   const canal = fila(page, nombre);
   await expect(canal.getByRole('link', { name: `Editar ${nombre}` })).toBeVisible();
   const interruptor = canal.getByRole('switch', { name: `Tipo de venta ${nombre} activo` });
+  // Pedido 246: en el celular, el interruptor se entiende sin la columna de la compu.
+  await expect(canal.getByText('Se ofrece', { exact: true })).toBeVisible();
   await expect(interruptor).toHaveAttribute('aria-checked', 'true');
   await interruptor.click();
   await expect(interruptor).toHaveAttribute('aria-checked', 'false');

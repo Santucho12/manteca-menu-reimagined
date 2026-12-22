@@ -50,6 +50,8 @@ test('crea una categoria con foto y dos formas de venta; sin productos no sale e
   const nombre = nombreNuevo();
   await completarCategoria(page, nombre);
   // «Foto» es un botón que abre el selector de archivos, como lo toca una persona.
+  // Pedido 246: el botón dice qué hace en español, no el texto del navegador.
+  await expect(page.getByText('Elegir foto', { exact: true })).toBeVisible();
   const selector = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: 'Foto' }).click();
   // Con una conexión lenta: mientras sube, no deja guardar sin la foto (pedido 242).
