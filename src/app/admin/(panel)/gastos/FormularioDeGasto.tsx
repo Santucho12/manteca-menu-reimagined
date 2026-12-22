@@ -17,6 +17,7 @@ import { resumenDeRepeticion } from '@/lib/gastos/fijos';
 import { avisoDeLaCarga, opcionesDeFrecuencia } from '@/lib/gastos/pantalla';
 import { muestraProveedor, porQueNoCambiaElProveedor } from '@/lib/gastos/proveedor';
 import { useGuardar } from '@/lib/gastos/useGuardar';
+import { conCola } from '@/lib/sinConexion/conCola';
 import { cargarGastoDesdeElPanel, editarGastoDesdeElPanel } from './acciones';
 import { CamposDelGasto, type PropsDeCampos } from './CamposDelGasto';
 import { ResumenDeLaCarga } from './ResumenDeLaCarga';
@@ -121,18 +122,30 @@ type Props = {
   creditoUsadoCentavos?: number;
 };
 
+// Sin id se carga, y sin internet queda en el equipo (pedido 248); con id se corrige.
+function useGuardarGasto(id?: string) {
+  const router = useRouter();
+  const guardar = (datos: DatosDeCarga) =>
+    id
+      ? editarGastoDesdeElPanel({ ...datos, id })
+      : conCola('cargarGasto', cargarGastoDesdeElPanel)(datos);
+  const aGastos = () => router.push('/admin/gastos');
+  return useGuardar(
+    guardar,
+    (respuesta) => {
+      toast.success(
+        respuesta && 'tipo' in respuesta ? avisoDeLaCarga(respuesta.tipo) : 'Gasto guardado',
+      );
+      aGastos();
+    },
+    aGastos,
+  );
+}
+
 /** Cargar (sin id) un gasto suelto, por pagar o fijo, o corregir (con id) un gasto ya cargado. */
 export function FormularioDeGasto({ inicial, id, categorias, proveedores, ...resto }: Props) {
   const { deCaja = false, deCompra = false, hoy, pie, creditoUsadoCentavos = 0 } = resto;
-  const router = useRouter();
-  const guardar = (datos: DatosDeCarga) =>
-    id ? editarGastoDesdeElPanel({ ...datos, id }) : cargarGastoDesdeElPanel(datos);
-  const guardado = useGuardar(guardar, (respuesta) => {
-    toast.success(
-      respuesta && 'tipo' in respuesta ? avisoDeLaCarga(respuesta.tipo) : 'Gasto guardado',
-    );
-    router.push('/admin/gastos');
-  });
+  const guardado = useGuardarGasto(id);
   const { register, handleSubmit, control, formState } = useForm<DatosDeCarga>({
     resolver: zodResolver(esquemaCarga(hoy)),
     defaultValues: inicial,

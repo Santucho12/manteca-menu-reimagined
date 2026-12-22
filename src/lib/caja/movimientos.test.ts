@@ -27,6 +27,13 @@ describe('esquemaMovimiento', () => {
     });
   });
 
+  it('lleva la hora en que se anotó, para que sin internet quede en ese turno (pedido 248)', () => {
+    const anotadoEn = '2026-12-22T15:00:00.000Z';
+    const datos = esquemaMovimiento.parse({ ...retiro, anotadoEn });
+    expect(movimientoParaLaBase(datos)).toMatchObject({ anotado_en: anotadoEn });
+    expect(errorDe({ ...retiro, anotadoEn: 'ayer' })).toBeDefined();
+  });
+
   it('un gasto pide la categoría y la lleva a la base', () => {
     const gasto = { tipo: 'gasto', monto: '1.200', detalle: 'Hielo', categoriaId: '' };
     expect(errorDe(gasto)?.message).toBe('Elegí la categoría.');

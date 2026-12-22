@@ -22,6 +22,7 @@ import {
   type TipoDeMovimiento,
 } from '@/lib/caja/movimientos';
 import { useGuardar } from '@/lib/gastos/useGuardar';
+import { conCola } from '@/lib/sinConexion/conCola';
 import { formatearPesos } from '@/lib/plata';
 import { anotarMovimientoDesdeElPanel, anularMovimientoDesdeElPanel } from './acciones';
 
@@ -36,10 +37,17 @@ function FormularioMovimiento({
   categorias: Categoria[];
   alGuardar: () => void;
 }) {
-  const guardado = useGuardar(anotarMovimientoDesdeElPanel, () => {
-    toast.success(`${textoDelTipo(tipo)} anotado`);
-    alGuardar();
-  });
+  const guardado = useGuardar(
+    conCola('anotarMovimiento', anotarMovimientoDesdeElPanel),
+    () => {
+      toast.success(`${textoDelTipo(tipo)} anotado`);
+      alGuardar();
+    },
+    alGuardar,
+  );
+  // La hora del toque: sin internet se manda después y queda en este turno (pedido 248).
+  const anotar = (datos: DatosDeMovimiento) =>
+    guardado.enviar({ ...datos, anotadoEn: new Date().toISOString() });
   const { register, handleSubmit, formState } = useForm<DatosDeMovimiento>({
     resolver: zodResolver(esquemaMovimiento),
     defaultValues: { tipo, monto: '', detalle: '', categoriaId: '' },
@@ -47,7 +55,7 @@ function FormularioMovimiento({
   const labelDetalle =
     tipo === 'retiro' ? 'Quién retiró' : tipo === 'ingreso' ? 'De dónde vino' : 'En qué se gastó';
   return (
-    <form onSubmit={handleSubmit(guardado.enviar)} noValidate className="space-y-4">
+    <form onSubmit={handleSubmit(anotar)} noValidate className="space-y-4">
       <Entrada
         id="monto"
         etiqueta="Monto"

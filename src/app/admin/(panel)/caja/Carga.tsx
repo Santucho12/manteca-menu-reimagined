@@ -18,6 +18,7 @@ import { esquemaCierre, type DatosDeCierre } from '@/lib/caja/esquemas';
 import type { EstadoDelTurno } from '@/lib/caja/turnos';
 import { conValorInicial } from '@/lib/formularios/valorInicial';
 import { useGuardar } from '@/lib/gastos/useGuardar';
+import { conCola } from '@/lib/sinConexion/conCola';
 import { CartelDeLoQueQueda } from './CartelDeLoQueQueda';
 import { editarCierreDesdeElPanel, guardarCierreDesdeElPanel } from './acciones';
 import { LoContado, LoFacturado, QueCierre, type TipoControlado } from './PartesDeLaCarga';
@@ -91,13 +92,17 @@ function ElCierre({ registro, errors, tipos, control }: PropsDelCierre) {
 
 // Con id se editan los cambios de un cierre guardado; sin id, se guarda uno nuevo.
 const guardarSegun = (id?: string) => (datos: DatosDeCierre) =>
-  id ? editarCierreDesdeElPanel({ ...datos, id }) : guardarCierreDesdeElPanel(datos);
+  id
+    ? editarCierreDesdeElPanel({ ...datos, id })
+    : conCola('guardarCierre', guardarCierreDesdeElPanel)(datos);
 
 /** Cargar (o editar) un cierre: los bloques a la izquierda y lo contado, fijo, a la derecha. */
 export function Carga({ inicial, hoy, id, tipos = [], categorias = [], ...props }: Props) {
   const router = useRouter();
-  const guardado = useGuardar(guardarSegun(id), (r) =>
-    router.push(`/admin/caja/cierres/${id ?? (r as { id: string }).id}`),
+  const guardado = useGuardar(
+    guardarSegun(id),
+    (r) => router.push(`/admin/caja/cierres/${id ?? (r as { id: string }).id}`),
+    () => router.push('/admin/ventas'),
   );
   const { register, control, handleSubmit, formState, setValue, getValues } =
     useForm<DatosDeCierre>({

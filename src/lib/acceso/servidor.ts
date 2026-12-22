@@ -104,11 +104,13 @@ const avisosDelMarco = (cliente: Cliente, estado: EstadoDeAcceso): Promise<Aviso
  */
 export function datosDelMarco({ cliente, perfil, estado }: Acceso): {
   nombre: string;
+  quien: { id: string; nombre: string };
   enlaces: EnlaceDelPanel[];
   avisos: Promise<AvisoDelMarco[]> | null;
 } {
   return {
     nombre: perfil.nombre,
+    quien: { id: perfil.id, nombre: perfil.nombre },
     enlaces: enlacesDelPanel(estado),
     avisos: puedeEntrar(estado, 'encargado') ? avisosDelMarco(cliente, estado) : null,
   };

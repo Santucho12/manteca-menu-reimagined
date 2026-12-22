@@ -17,6 +17,7 @@ export const MENSAJES_DE_CAJA = {
   turnoConCierre: 'El turno ya cerró: se corrige editando el cierre.',
   loAnotadoCambio: 'Lo anotado en el turno cambió. Recargá la página y volvé a intentar.',
   yaAnulado: 'Eso ya estaba anulado.',
+  anotadoHaceUnDia: 'Se anotó sin internet hace más de un día: cargalo en el cierre de ese turno.',
   categoria: 'Esa categoría ya no está disponible. Recargá la página.',
   sinMotivo: 'Escribí el motivo de la anulación.',
   generico: 'No pudimos guardarlo. Revisá los datos e intentá de nuevo.',
@@ -34,6 +35,7 @@ const POR_CODIGO: Record<string, string> = {
   PC318: MENSAJES_DE_CAJA.turnoConCierre,
   PC319: MENSAJES_DE_CAJA.loAnotadoCambio,
   PC320: MENSAJES_DE_CAJA.yaAnulado,
+  PC321: MENSAJES_DE_CAJA.anotadoHaceUnDia,
   PG201: MENSAJES_DE_CAJA.categoria,
 };
 

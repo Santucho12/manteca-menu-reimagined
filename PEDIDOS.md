@@ -9,6 +9,10 @@ completan cuando se verificó el resultado, y se anota cómo.
 
 ## Todos los pedidos
 
+### 248. Lo que se carga en el panel, también sin internet
+
+Sin internet, cargar un gasto, pagar un gasto, cargar una compra, anotar en Caja, cargar el cierre y anular o corregir una venta quedan guardados en el equipo, con una lista arriba de lo que espera, y se mandan solos y en orden cuando vuelve la conexión, después de las ventas. Lo que la base no acepta queda con el motivo para descartarlo. Lo anotado en Caja queda en el turno de la hora en que se anotó (Santiago, 2026-12-22: «todo eso que no funciona sin internet sí que debe funcionar», «podemos hacer lo mismo que hiciste antes para otras cosas»).
+
 ### 247. El panel abre sin internet (etapa 1)
 
 Sin internet, cada pantalla del panel que ya se abrió en el equipo vuelve a abrir con lo último que mostró, con un aviso arriba de que no hay conexión y de cuándo es lo que se ve; Vender, con su cola de ventas sin mandar. Lo que nunca se abrió dice que necesita internet. Salir borra lo guardado en el equipo. Las etapas siguientes (cargar el cierre, anotar en Caja y cargar gastos sin internet) van en pedidos aparte (Santiago, 2026-12-22: «quiero que ande todo sin internet», «implementa el 1»).
@@ -961,6 +965,7 @@ La pestaña del navegador no muestra ningún ícono. Va la medialuna 🥐, como 
 
 | # | Pedido | Qué falta |
 |---|---|---|
+| 248 | Lo que se carga en el panel, también sin internet | En curso en `feat/cola-sin-conexion`. Migración aplicada en pruebas; falta en la real (OK de Santiago) |
 | 247 | El panel abre sin internet (etapa 1) | Completado por excepción de Santiago (2026-12-22): tests puros, lint, tipos, build y `e2e/panel-sin-conexion.spec.ts` en compu y celular en verde, sin la corrida entera de `verificar` ni de `e2e`. Publicado: PR #60, `dpl_4yrLm3xpSPboVBXnFyBoYnMgUDUN` READY |
 | 222 | Recargo sobre el costo en lugar de margen | Hecho con TDD: tipos, lint, los 1928 puros, los de base de Costos y su e2e en la computadora. Migración en pruebas y real. Publicado el 10/12 con OK de Santiago, sin la corrida entera |
 | 221 | Preparaciones: recetas dentro de recetas | Hecho con TDD: tipos, lint, los 1931 puros, los de base de Costos y preparaciones y su e2e en la computadora. Migración en pruebas y real. Publicado el 10/12 con OK de Santiago, sin la corrida entera |

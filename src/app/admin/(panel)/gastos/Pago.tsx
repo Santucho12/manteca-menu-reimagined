@@ -18,6 +18,7 @@ import { opcionesDeMedio } from '@/lib/gastos/pantalla';
 import { pagoInicial, type ItemPorPagar } from '@/lib/gastos/porPagar';
 import { ayudaDelMontoDelPago } from '@/lib/gastos/montoDeCompra';
 import { useGuardar } from '@/lib/gastos/useGuardar';
+import { conCola } from '@/lib/sinConexion/conCola';
 import { montoParaEditar } from '@/lib/gastos/plata';
 import { formatearPesos } from '@/lib/plata';
 import { avisoDeSuNota } from '@/lib/proveedores/saldoDeLaDeuda';
@@ -94,11 +95,15 @@ function FormularioDePago({ item, hoy, cerrar }: Props & { cerrar: () => void })
   const router = useRouter();
   // Una clave por ventana abierta: un toque repetido no anota dos pagos.
   const [clave] = useState(() => crypto.randomUUID());
-  const guardado = useGuardar(pagarDesdeElPanel, () => {
-    cerrar();
-    toast.success('Pago anotado');
-    router.refresh();
-  });
+  const guardado = useGuardar(
+    conCola('pagar', pagarDesdeElPanel),
+    () => {
+      cerrar();
+      toast.success('Pago anotado');
+      router.refresh();
+    },
+    cerrar,
+  );
   const { register, handleSubmit, control, formState, setValue } = useForm<DatosDePago>({
     resolver: zodResolver(esquemaPago(hoy)),
     defaultValues: pagoInicial(item, hoy, clave),
