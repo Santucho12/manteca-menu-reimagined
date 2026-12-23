@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { Boton } from '@/components/bento/Botones';
 import { Texto } from '@/components/bento/Campos';
 import { useGuardar } from '@/lib/gastos/useGuardar';
+import { conCola } from '@/lib/sinConexion/conCola';
 import type { CategoriaParaVender } from '@/lib/vender/catalogo';
 import { estadoDelCobro, type EleccionDeCobro } from '@/lib/vender/cobro';
 import type { TipoParaVender } from '@/lib/vender/consultas';
@@ -42,14 +43,18 @@ type Props = {
 function useGuardarEdicion(id: string) {
   const router = useRouter();
   const editar = async (datos: unknown) => {
-    const resultado = await editarVentaDesdeElPanel(datos);
+    const resultado = await conCola('editarVenta', editarVentaDesdeElPanel)(datos);
     if (!resultado.ok) router.refresh();
     return resultado;
   };
-  return useGuardar(editar, () => {
-    toast.success('Venta editada');
-    router.push(`/admin/ventas/${id}`);
-  });
+  return useGuardar(
+    editar,
+    () => {
+      toast.success('Venta editada');
+      router.push(`/admin/ventas/${id}`);
+    },
+    () => router.push(`/admin/ventas/${id}`),
+  );
 }
 
 // Al editar, el porqué del cambio queda en la venta y en Auditoría (pedido 102).

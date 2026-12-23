@@ -6733,12 +6733,13 @@ returns uuid
 language plpgsql
 security definer
 set search_path = ''
-as $$
+as $
 declare
   el_local uuid := public.local_del_usuario();
   el_tipo text := datos ->> 'tipo';
   el_monto bigint := (datos ->> 'monto_centavos')::bigint;
   el_detalle text := trim(coalesce(datos ->> 'detalle', ''));
+  el_momento timestamptz := least(coalesce((datos ->> 'anotado_en')::timestamptz, now()), now());
   e record;
   la_fecha date;
   el_turno smallint;
@@ -6756,7 +6757,10 @@ begin
   if el_detalle = '' then
     raise exception 'Escribi el detalle' using errcode = '22023';
   end if;
-  select * into e from public.caja_estado_del_turno(now());
+  if el_momento < now() - interval '24 hours' then
+    raise exception 'Se anoto hace mas de un dia' using errcode = 'PC321';
+  end if;
+  select * into e from public.caja_estado_del_turno(el_momento);
   if e.motivo = 'cerrada' then
     raise exception 'La caja de hoy ya cerro' using errcode = 'PC313';
   end if;
@@ -6780,7 +6784,7 @@ begin
   end if;
   return nuevo;
 end
-$$;
+$;
 
 -- 7. Anular algo anotado, con motivo, mientras el turno no tenga cierre. Despues se corrige
 --    editando el cierre.

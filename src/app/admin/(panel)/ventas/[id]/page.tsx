@@ -26,7 +26,14 @@ const Acciones = ({ id, editar, anular }: { id: string; editar: boolean; anular:
         Editar
       </BotonEnlace>
     ) : null}
-    {anular ? <Anular id={id} anular={anularVentaDesdeElPanel} titulo="Anular la venta" /> : null}
+    {anular ? (
+      <Anular
+        id={id}
+        anular={anularVentaDesdeElPanel}
+        titulo="Anular la venta"
+        sinConexion="anularVenta"
+      />
+    ) : null}
   </>
 );
 

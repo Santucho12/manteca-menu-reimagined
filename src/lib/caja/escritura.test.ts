@@ -9,6 +9,10 @@ describe('mensajeDe', () => {
     expect(mensajeDe({ code: 'PC319' })).toBe(MENSAJES_DE_CAJA.loAnotadoCambio);
     expect(mensajeDe({ code: 'PC320' })).toBe(MENSAJES_DE_CAJA.yaAnulado);
     expect(mensajeDe({ code: 'PG201' })).toBe(MENSAJES_DE_CAJA.categoria);
+    // Pedido 248: lo anotado sin internet hace más de un día va en el cierre de ese turno.
+    expect(mensajeDe({ code: 'PC321' })).toBe(
+      'Se anotó sin internet hace más de un día: cargalo en el cierre de ese turno.',
+    );
   });
 
   it('cada mensaje dice qué hacer', () => {

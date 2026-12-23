@@ -7,10 +7,13 @@ import { AvisoSinConexion } from './AvisoSinConexion';
 import { BarraLateral } from './BarraLateral';
 import { BarrasDelCelular } from './BarrasDelCelular';
 import { NumerosDelMenu } from './NumerosDelMenu';
+import { PendientesDelEquipo } from './PendientesDelEquipo';
 import { Principal } from './Principal';
 
 type Props = {
   nombre: string;
+  /** Quién entró: lo cargado sin internet en este equipo queda a su nombre. */
+  quien: { id: string; nombre: string };
   enlaces: EnlaceDelPanel[];
   /** De donde salen los números del menú; null para quien no los ve. */
   avisos: Promise<AvisoDelMarco[]> | null;
@@ -23,7 +26,7 @@ type Props = {
  * La raiz de Plan Reminder Pro. Sin sus manchas de color: alla quedan detras del fondo y no se
  * ven. La barra lateral y las del celular se dibujan siempre y las alterna el CSS.
  */
-export function MarcoDelPanel({ nombre, enlaces, avisos, generadoEn, children }: Props) {
+export function MarcoDelPanel({ nombre, quien, enlaces, avisos, generadoEn, children }: Props) {
   return (
     // Inicio pide fondo blanco con data-fondo; las demás pantallas siguen sobre el gris.
     <div className="min-h-screen bg-background has-[[data-fondo=blanco]]:bg-white">
@@ -35,6 +38,7 @@ export function MarcoDelPanel({ nombre, enlaces, avisos, generadoEn, children }:
         <Toaster />
         <AvisoDeProximamente />
         <AvisoSinConexion generadoEn={generadoEn} />
+        <PendientesDelEquipo quien={quien} />
         <div className="max-w-7xl mx-auto">{children}</div>
       </Principal>
     </div>

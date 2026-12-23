@@ -24,6 +24,8 @@ const base = z.object({
   monto: montoMayorQueCero,
   detalle: z.string().trim(),
   categoriaId: z.union([z.literal(''), z.uuid()]),
+  /** Cuándo se tocó Guardar: sin internet se manda después y queda en ese turno (pedido 248). */
+  anotadoEn: z.iso.datetime().optional(),
 });
 type Movimiento = z.infer<typeof base>;
 
@@ -47,6 +49,7 @@ export const movimientoParaLaBase = (datos: DatosDeMovimiento) => ({
   monto_centavos: centavosDeCaja(datos.monto)!,
   detalle: datos.detalle,
   categoria_id: datos.tipo === 'gasto' ? datos.categoriaId : null,
+  ...(datos.anotadoEn ? { anotado_en: datos.anotadoEn } : {}),
 });
 
 export const esquemaAnulacionDeMovimiento = z.object({

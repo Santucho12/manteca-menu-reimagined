@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { useGuardar } from '@/lib/gastos/useGuardar';
+import type { NombreDeAccion } from '@/lib/sinConexion/colaDeAcciones';
+import { conCola } from '@/lib/sinConexion/conCola';
 import type { Resultado } from '@/lib/resultado';
 import { Boton } from './Botones';
 import { Entrada, ErrorDeEnvio } from './Campos';
@@ -21,6 +23,8 @@ type Props = {
   aviso?: string;
   /** Solo el ícono, para una fila. */
   chico?: boolean;
+  /** Sin internet queda guardada en el equipo y se manda sola al volver (pedido 248). */
+  sinConexion?: NombreDeAccion;
 };
 
 /** Nada se borra: se anula con motivo, deja de contar y queda en el historial. */
@@ -32,15 +36,21 @@ export function Anular({
   confirmar = 'Confirmar anulación',
   aviso,
   chico,
+  sinConexion,
 }: Props) {
   const router = useRouter();
   const [abierta, setAbierta] = useState(false);
   const [motivo, setMotivo] = useState('');
-  const guardado = useGuardar(anular, () => {
-    setAbierta(false);
-    if (aviso) toast.success(aviso);
-    router.refresh();
-  });
+  const accion = sinConexion ? conCola(sinConexion, anular) : anular;
+  const guardado = useGuardar(
+    accion,
+    () => {
+      setAbierta(false);
+      if (aviso) toast.success(aviso);
+      router.refresh();
+    },
+    () => setAbierta(false),
+  );
   return (
     <>
       {chico ? (
