@@ -965,7 +965,7 @@ La pestaña del navegador no muestra ningún ícono. Va la medialuna 🥐, como 
 
 | # | Pedido | Qué falta |
 |---|---|---|
-| 248 | Lo que se carga en el panel, también sin internet | En curso en `feat/cola-sin-conexion`. Migración aplicada en pruebas; falta en la real (OK de Santiago) |
+| 248 | Lo que se carga en el panel, también sin internet | Hecho con TDD. Migración en pruebas y en la real (OK de Santiago, 2026-12-22). En verde: lint, tipos, build, los puros y los de base (corridos por partes; fallan solo 3 que esperan la noche de ayer sin cierre, por la venta suelta del 21/12 en pruebas), los e2e de lo tocado en la computadora (sin-conexion, panel-sin-conexion, caja, caja-sin-perder-nada, caja-turnos, ventas, ventas-editar, compras, gastos, volver-al-pago, vender-sin-mandar). Publicado con OK de Santiago sin el `npm run e2e` entero ni el celular |
 | 247 | El panel abre sin internet (etapa 1) | Completado por excepción de Santiago (2026-12-22): tests puros, lint, tipos, build y `e2e/panel-sin-conexion.spec.ts` en compu y celular en verde, sin la corrida entera de `verificar` ni de `e2e`. Publicado: PR #60, `dpl_4yrLm3xpSPboVBXnFyBoYnMgUDUN` READY |
 | 222 | Recargo sobre el costo en lugar de margen | Hecho con TDD: tipos, lint, los 1928 puros, los de base de Costos y su e2e en la computadora. Migración en pruebas y real. Publicado el 10/12 con OK de Santiago, sin la corrida entera |
 | 221 | Preparaciones: recetas dentro de recetas | Hecho con TDD: tipos, lint, los 1931 puros, los de base de Costos y preparaciones y su e2e en la computadora. Migración en pruebas y real. Publicado el 10/12 con OK de Santiago, sin la corrida entera |
