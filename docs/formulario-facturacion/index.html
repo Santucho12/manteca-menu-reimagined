@@ -191,7 +191,7 @@ body.escribiendo .barra{transform:translateY(calc(100% + 2px))}
       <li>Sacamos el certificado y el punto de venta nuevo, con la clave fiscal.</li>
       <li><b>Empezás a facturar desde el sistema.</b></li>
     </ol>
-    <div class="nota"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg><span>Si elegiste mandarme la foto de una factura, mandala por WhatsApp después de enviar las respuestas.</span></div>
+    <div class="nota"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg><span>Si elegiste mandarme la foto de una factura, mandala por WhatsApp después de enviar las respuestas. Y si algo de tu caso no entra en las opciones, escribímelo ahí mismo.</span></div>
     <p class="gracias">¡Gracias! Cualquier duda, escribime.</p>
     <button type="button" class="borrar" id="borrar">Borrar mis respuestas</button>
   </section>
@@ -221,6 +221,8 @@ const INFO = '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>';
 // si = cuándo se muestra: [pregunta, respuestas], o varias de esas (alcanza con que se cumpla una).
 // Quedan solo las que ARCA o el armado del sistema necesitan sí o sí (recorte del 2026-12-29); las
 // que tienen «si» aparecen solo cuando hacen falta, para no tener que volver a preguntar después.
+// «modo» y «equipo» eran «cuando» y «aparato»: cambiaron sus opciones y, como lo elegido se guarda
+// por posición, con el nombre viejo quedaría marcada una opción que nadie eligió.
 const SIN_FOTO = ["foto", ["No tengo ninguna a mano"]];
 const CON_TICKETERA = ["Impresa en una ticketera", "Las dos cosas, según el cliente"];
 const SIN_TICKETERA = "Impresa, pero todavía no tengo ticketera";
@@ -237,8 +239,8 @@ const SECCIONES = [
       ["Todo al 21 %"],
       ["Hay productos al 10,5 %", "Escribí cuáles", "Ej.: pan y facturas"],
       ["No sé", "Lo vemos con tu contador"]]},
-    {id:"foto", c:"Foto de una factura", t:"¿Me podés mandar una foto de una factura o ticket que hayas hecho hace poco?", tipo:"op",
-     ayuda:"De ahí saco los datos que van impresos en cada factura (razón social, dirección, Ingresos Brutos e inicio de actividades). Así no los tenés que escribir.", ops:[
+    {id:"foto", c:"Foto de una factura", t:"¿Me podés mandar una foto de una factura o ticket fiscal que hayas hecho hace poco?", tipo:"op",
+     ayuda:"De ahí saco los datos que van impresos en cada factura (razón social, dirección, Ingresos Brutos e inicio de actividades). Así no los tenés que escribir. Sirve cualquiera donde figure el CUIT.", ops:[
       ["Sí, te la mando por WhatsApp"],
       ["No tengo ninguna a mano", "Entonces escribí esos datos acá abajo"]]},
     {id:"razon", c:"Razón social", t:"Razón social (el nombre que figura en ARCA)", tipo:"texto", si:SIN_FOTO},
@@ -247,20 +249,25 @@ const SECCIONES = [
     {id:"iibb", c:"Ingresos Brutos", t:"Número de Ingresos Brutos (o «Convenio Multilateral»)", ayuda:"Si no lo sabés, escribí «no sé».", tipo:"texto", ph:"Número de inscripción", si:SIN_FOTO}]},
   {t:"Cómo querés facturar", color:"naranja",
    ic:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>', q:[
-    {id:"cuando", c:"Cuándo hacer la factura", t:"¿Cómo querés que el sistema haga las facturas?", tipo:"op", ops:[
+    {id:"modo", c:"Cuándo hacer la factura", t:"¿Cómo querés que el sistema haga las facturas?", tipo:"op", ops:[
       ["Sola, en cada venta", "Cada vez que cobrás, sale la factura"],
+      ["Sola, pero solo en algunas ventas", "Escribí en cuáles", "Ej.: solo las del local"],
       ["Con un botón", "Elegís en qué ventas hacer la factura"]]},
     {id:"anombre", c:"Factura a nombre de alguien", t:"¿Te piden factura a nombre de alguien?", ayuda:"Por ejemplo, una empresa que te pide la factura con su CUIT. Si pasa, el sistema tiene que pedir ese dato al cobrar.", tipo:"op", ops:[["Casi nunca"], ["A veces"], ["Seguido"]]},
     {id:"ticket", c:"Cómo entrega la factura", t:"¿Cómo le querés dar la factura al cliente?", tipo:"op", ops:[
-      [CON_TICKETERA[0], "Escribí la marca y el modelo", "Ej.: Epson TM-T20"],
+      [CON_TICKETERA[0], "Escribí la marca y el modelo: están en una etiqueta, abajo o atrás", "Ej.: Epson TM-T20"],
       [SIN_TICKETERA, "Te recomiendo una que ande con el sistema"],
       ["Por WhatsApp o mail, en PDF"],
-      [CON_TICKETERA[1], "Escribí la marca y el modelo de la ticketera", "Ej.: Epson TM-T20"]]},
+      [CON_TICKETERA[1], "Escribí la marca y el modelo de la ticketera: están en una etiqueta, abajo o atrás", "Ej.: Epson TM-T20"]]},
     {id:"conexion", c:"Conexión de la ticketera", t:"¿Cómo se conecta la ticketera?", si:["ticket", CON_TICKETERA], tipo:"op", ops:[["Con cable USB"], ["Por Bluetooth"], ["Por wifi o cable de red"], ["No sé"]]},
-    {id:"aparato", c:"Aparato para cobrar", t:"¿Desde qué aparato cobran en el mostrador?", ayuda:"Según el aparato, cambia cómo se manda el ticket a la ticketera.", si:["ticket", [...CON_TICKETERA, SIN_TICKETERA]], tipo:"op", ops:[["Una compu"], ["Una tablet"], ["Un celular"], ["Otro", null, "¿Cuál?"]]}]},
+    {id:"equipo", c:"Aparato para cobrar", t:"¿Desde qué aparato cobran en el mostrador?", ayuda:"Según el aparato, cambia qué ticketera sirve y cómo se le manda el ticket.", si:["ticket", [...CON_TICKETERA, SIN_TICKETERA]], tipo:"op", ops:[
+      ["Una compu"],
+      ["Una tablet o un celular Android", "Samsung, Motorola, Xiaomi…"],
+      ["Un iPad o un iPhone"],
+      ["Otro, o más de uno", null, "¿Cuáles?"]]}]},
   {t:"El permiso de ARCA", color:"violeta", sub:"ARCA pide dos cosas para que el sistema facture a nombre de Manteca: un certificado digital (es como una «llave») y un punto de venta nuevo. Se sacan una sola vez, con la clave fiscal. Es gratis y no cambia nada de lo que ya tenés.",
    ic:'<circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3"/>', q:[
-    {id:"clave", c:"Clave fiscal", t:"¿Quién tiene la clave fiscal de Manteca?", ayuda:"Con esa persona coordino para sacarlos. Lleva menos de media hora.", tipo:"op", ops:[["Yo"], ["Mi contador"], ["Los dos"]]},
+    {id:"clave", c:"Clave fiscal", t:"¿Quién tiene la clave fiscal de Manteca?", ayuda:"Con esa persona coordino para sacarlos. Lleva menos de media hora.", tipo:"op", ops:[["Yo"], ["Mi contador"], ["Los dos"], ["Otra persona", "Escribí su nombre y teléfono", "Ej.: Juan, 11 5555-5555"]]},
     {id:"contador", c:"Contador", t:"Nombre y teléfono de tu contador", ayuda:"Así lo coordino o lo consulto directo con él, sin volver a preguntarte. Si no tenés contador, escribí «no tengo».", tipo:"texto", ph:"Ej.: Laura, 11 5555-5555",
      si:[["clave", ["Mi contador"]], ["iva", ["No sé"]], ["alicuota", ["No sé"]], SIN_FOTO]}]}
 ];
