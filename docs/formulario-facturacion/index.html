@@ -261,8 +261,8 @@ const SECCIONES = [
   {t:"El permiso de ARCA", color:"violeta", sub:"ARCA pide dos cosas para que el sistema facture a nombre de Manteca: un certificado digital (es como una «llave») y un punto de venta nuevo. Se sacan una sola vez, con la clave fiscal. Es gratis y no cambia nada de lo que ya tenés.",
    ic:'<circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3"/>', q:[
     {id:"clave", c:"Clave fiscal", t:"¿Quién tiene la clave fiscal de Manteca?", ayuda:"Con esa persona coordino para sacarlos. Lleva menos de media hora.", tipo:"op", ops:[["Yo"], ["Mi contador"], ["Los dos"]]},
-    {id:"contador", c:"Contador", t:"Nombre y teléfono de tu contador", ayuda:"Así lo coordino o lo consulto directo con él, sin volver a preguntarte.", tipo:"texto", ph:"Ej.: Laura, 11 5555-5555",
-     si:[["clave", ["Mi contador"]], ["iva", ["No sé"]], ["alicuota", ["No sé"]]]}]}
+    {id:"contador", c:"Contador", t:"Nombre y teléfono de tu contador", ayuda:"Así lo coordino o lo consulto directo con él, sin volver a preguntarte. Si no tenés contador, escribí «no tengo».", tipo:"texto", ph:"Ej.: Laura, 11 5555-5555",
+     si:[["clave", ["Mi contador"]], ["iva", ["No sé"]], ["alicuota", ["No sé"]], SIN_FOTO]}]}
 ];
 const Q = SECCIONES.flatMap(s => s.q);
 const f = $("f");
